@@ -1,4 +1,5 @@
 // F08: an explanation gets the notes of its own question only.
+import { resolveProfile } from '@tutor/shared';
 import { expect, it } from 'vitest';
 import { fakeProvider } from '../brain/fake';
 import { saveKnowledge } from '../memory/knowledge';
@@ -89,7 +90,7 @@ it('passes each item’s skill on voice homework', async () => {
   const provider = fakeProvider(['{"items":[]}', '{"items":[]}']);
   saveKnowledge(db, { subject: 'math', topic: '认识图形', note: '数一数有几条边', state: 'learned' }, false, 1);
   const deps = { db, config: testConfig({}), figures: { save: () => () => {} }, brainFor: () => ({ provider, effort: 'off' }) };
-  const { explain } = voiceTools(deps as never, DEFAULT_SETTINGS);
+  const { explain } = voiceTools(deps as never, DEFAULT_SETTINGS, resolveProfile());
   const item = { question: '这是什么？', student: '', correct: '长方形' };
   await explain!('math', [item], 'w');
   await explain!('math', [{ ...item, skill: '认识图形' }], 'w');

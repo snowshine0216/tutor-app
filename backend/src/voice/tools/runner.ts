@@ -3,7 +3,7 @@
 // { error } result so the model can say something kind — a tool never crashes the conversation.
 import { mathVoice } from '../../brain/math-reading';
 import { z } from 'zod';
-import { acceptedOf, answerKeyMatch, isHelpQuestion, optionIndex, problemsOf, SUBJECTS, type AttemptInput, type ItemOccurrence, type Subject } from '@tutor/shared';
+import { acceptedOf, answerKeyMatch, isHelpQuestion, optionIndex, problemsOf, SUBJECTS, type AttemptInput, type GradePack, type ItemOccurrence, type Subject } from '@tutor/shared';
 import type { ToolCall } from '../seeduplex/events';
 import type { PracticeSet } from '../../brain/practice';
 import type { ExplainInput, PracticeSource } from '../../brain/prompts';
@@ -28,6 +28,7 @@ export type ToolDeps = {
   video?: (topic: string) => Promise<VideoTask>; // only while 视频小演示 is on (B2)
   heard?: () => string; // her last finished sentence (F7)
   notes?: NoteLookup; // T128: per-chat question note lookup
+  gradePack?: GradePack; // active grade pack captured when the voice session opened
 };
 export type ToolOutput = { callId: string; output: unknown; plainOutput?: unknown };
 
@@ -168,7 +169,7 @@ export const makeTools = (d: ToolDeps) => {
       case 'make_practice': return withArgs(practiceArgs, c.args, makePracticeTool);
       case 'make_video': return withArgs(videoArgs, c.args, makeVideo);
       case 'read_sheet_text': return sheetText(sheet, sheetTextArgs.parse(c.args ?? {}).n);
-      case 'get_method': return runTalkMethod(c.args, sheet, practice, () => epoch + practiceEpoch, d.notes);
+      case 'get_method': return runTalkMethod(c.args, sheet, practice, () => epoch + practiceEpoch, d.notes, d.gradePack);
       case 'get_learner_summary': return summaryForVoice(d.learner());
       case 'record_attempt': return withArgs(recordArgs, c.args, record);
       case 'show_writing': return withArgs(writingArgs, c.args, (a) => {

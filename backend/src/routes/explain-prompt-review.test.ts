@@ -1,3 +1,4 @@
+import { resolveProfile } from '@tutor/shared';
 import { expect, it } from 'vitest';
 import { OFF } from '../figures/feature';
 import { testConfig } from '../test-config';
@@ -17,7 +18,7 @@ it('ASK: the check and background explanation prompts keep their original bytes'
     expect((await h.post('/api/explain', { worksheetId: 'check', subject: 'math', items })).statusCode).toBe(200);
     const deps = { db: h.db, config: testConfig(), figures: OFF, pickBrain: () => ({ missing: 'test' }),
       brainFor: () => ({ provider: h.provider, effort: 'off' as const }) };
-    await sheetExplainer(deps, new Map())('math', items, 'background');
+    await sheetExplainer(deps, new Map(), resolveProfile())('math', items, 'background');
     expect(h.provider.calls[1].prompt).toMatchSnapshot('check prompt');
     expect(h.provider.calls[3].prompt).toMatchSnapshot('background prompt');
   } finally { await done(h.app, h.db); }

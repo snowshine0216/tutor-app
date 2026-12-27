@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { GRADE_1, type GradePack } from '@tutor/shared';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
@@ -57,6 +58,35 @@ describe('GET /api/brain/models', () => {
   });
 });
 
+const profileLabSetup = async () => {
+  const testPack: GradePack = {
+    ...GRADE_1, id: 'g-test', label: { zh: '测试年级', en: 'Test Grade' }, usualAge: 9,
+    skills: { math: ['测试数学技能'], chinese: ['测试语文技能'], english: ['Test English Skill'] },
+    explainMethods: 'TEST_EXPLAIN_METHODS_MARKER',
+  };
+  const db = openDb(':memory:');
+  const deepseek = fakeProvider([reply('<'), reply('<')]);
+  const qwen = fakeProvider([reply('<'), reply('<')], 'qwen3.8-flash');
+  const providers = { deepseek, qwen };
+  const app = await buildServer({
+    config: testConfig(), db, gradePacks: [GRADE_1, testPack],
+    brainFor: () => ({ provider: qwen, effort: 'low' }),
+    pickBrain: (c) => ({ provider: providers[c.provider], effort: c.effort }),
+  });
+  return { app, deepseek, qwen };
+};
+
+const checkProfileLabPrompts = async (app: Awaited<ReturnType<typeof buildServer>>, qwen: ReturnType<typeof fakeProvider>, deepseek: ReturnType<typeof fakeProvider>, truth: { n: number; question: string; answer: string }[]) => {
+  await app.inject({ method: 'PUT', url: '/api/settings', payload: { grade: 'g-test', age: 9, textbook: '北师大版', learnerNote: '秘密备注' } });
+  const { id } = (await app.inject({ method: 'POST', url: '/api/lab/fixtures', payload: { image: 'AAA', mime: 'image/jpeg', subject: 'math', truth } })).json();
+  await app.inject({ method: 'POST', url: '/api/grade', payload: { image: 'AAA', mime: 'image/jpeg', subject: 'math' } });
+  const run = await app.inject({ method: 'POST', url: '/api/lab/run', payload: { fixtureId: id, runs: [{ provider: 'deepseek', effort: 'off' }] } });
+  expect(run.statusCode).toBe(200);
+  expect(deepseek.calls[0].prompt).toBe(qwen.calls[0].prompt);
+  ['Test Grade', '北师大版', '9-year-old'].forEach((s) => expect(deepseek.calls[0].prompt).toContain(s));
+  expect(deepseek.calls[0].prompt).not.toContain('秘密备注');
+};
+
 describe('Lab fixtures and accuracy (T11)', () => {
   const tmpSetup = async () => {
     const db = openDb(':memory:');
@@ -99,5 +129,15 @@ describe('Lab fixtures and accuracy (T11)', () => {
     const { id } = (await app.inject({ method: 'POST', url: '/api/lab/fixtures', payload: { image: 'AAA', truth } })).json();
     expect((await app.inject({ method: 'DELETE', url: `/api/lab/fixtures/${id}` })).statusCode).toBe(200);
     expect((await app.inject({ method: 'GET', url: '/api/lab/fixtures' })).json().fixtures).toEqual([]);
+  });
+
+  it('uses the active learner profile prompt and isolates fixture stats by profile', { meta: { guards: ['R364.8'] } }, async () => {
+    const { app, qwen, deepseek } = await profileLabSetup();
+    try {
+      await checkProfileLabPrompts(app, qwen, deepseek, truth);
+      expect((await app.inject({ method: 'GET', url: '/api/lab/stats' })).json().stats).toHaveLength(1);
+      await app.inject({ method: 'PUT', url: '/api/settings', payload: { grade: 'g1', age: 7, textbook: '人教版' } });
+      expect((await app.inject({ method: 'GET', url: '/api/lab/stats' })).json().stats).toHaveLength(0);
+    } finally { await app.close(); }
   });
 });

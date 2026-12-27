@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { resolveProfile } from '@tutor/shared';
 import { runLab, type LabDeps } from './run';
 import { fakeProvider } from '../brain/fake';
 import type { UsageRow } from '../usage/ledger';
@@ -17,6 +18,7 @@ const deps = (byProvider: Record<string, ReturnType<typeof fakeProvider> | null>
     },
     record: (r) => { rows.push(r); },
     now: () => new Date('2026-12-12T02:00:00Z'),
+    profile: resolveProfile(),
   };
   return { d, rows };
 };

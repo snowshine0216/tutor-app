@@ -1,5 +1,6 @@
 // The cat + speech bubble, shared by every page. Spoken lines use Doubao read-aloud (or the browser voice, per Settings).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { DEFAULT_GRADE } from '@tutor/shared';
 import { getSettings, type Settings } from './api';
 import type { CatMood } from './components/Cat';
 import { t, type Lang } from './i18n';
@@ -9,7 +10,7 @@ import type { Speech } from './components/ListenButton';
 
 type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => void }; // key: which listen button asked (D33)
 export type Tutor = {
-  lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood; speech: Speech;
+  lang: Lang; tutorName: string; childName: string; grade: string; bubble: string; mood: CatMood; speech: Speech;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
   followup: boolean | undefined; // undefined while the initial settings request is pending
   applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
@@ -36,13 +37,13 @@ const useFollowup = (applySettings: Tutor['applySettings']) => {
 };
 
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
-  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud });
+  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud, grade: DEFAULT_GRADE });
   const [bubble, setBubble] = useState('');
   const [mood, setMood] = useState<CatMood>('idle');
   const [speech, setSpeech] = useState<Speech>({ key: '', state: 'idle' });
 
   const preparing = useRef(false);
-  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
+  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud, grade: s.grade ?? DEFAULT_GRADE }), []);
   const followup = useFollowup(applySettings);
 
   const hello = useMemo(() => {

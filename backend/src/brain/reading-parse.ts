@@ -49,7 +49,7 @@ export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kin
 // source: sha-256 of the uploaded photo bytes (server side): the stable identity of a worksheet across recognitions.
 export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[]; source?: string };
 
-// The calculator's answer wins (CLAUDE.md); a formula with no Grade 1 answer leaves the key empty.
+// The calculator's answer wins (CLAUDE.md); plausible currently uses the default Grade 1 rule (see SPEC §2 for T152).
 // Choose keeps the printed option; constrained English fills validate against printed pattern, dialogue or passage.
 // Chinese fills (R76), matching, multi-part and ambiguous blanks remain unresolved with an empty key.
 type Answer = { answer: string; answerSpec: ReadingAnswerSpec };

@@ -1,7 +1,11 @@
-// Redacts every configured API key (at least 8 chars) and ensures well-formed UTF-16 strings (docs/SPEC-tracing.md §3).
+// Redacts every configured API key (at least 8 chars) and private learner notes, and ensures well-formed UTF-16 strings.
+import { learnerNoteLine } from '@tutor/shared';
 import type { Config } from '../config';
 
 const MIN_SECRET_LEN = 8;
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const notePrefix = (lang: 'en' | 'zh') => escapeRe(learnerNoteLine('X', lang).replace('"X"', ''));
+const NOTE_LINE_RE = new RegExp(`(${notePrefix('en')}|${notePrefix('zh')})"(?:\\\\.|[^"\\\\])*(?:"|\\\\?$)`, 'g');
 
 export const collectSecrets = (cfg: Pick<Config, 'keys' | 'tracing'>): string[] =>
   [...new Set([...Object.values(cfg.keys), cfg.tracing?.apiKey])]
@@ -9,7 +13,9 @@ export const collectSecrets = (cfg: Pick<Config, 'keys' | 'tracing'>): string[] 
     .sort((a, b) => b.length - a.length);
 
 const redactText = (text: string, secrets: readonly string[]): string =>
-  secrets.reduce((s, secret) => s.replaceAll(secret, '[redacted]'), text).toWellFormed();
+  secrets.reduce((s, secret) => s.replaceAll(secret, '[redacted]'), text)
+    .replace(NOTE_LINE_RE, '$1"[redacted]"')
+    .toWellFormed();
 
 export const redactValue = <T>(value: T, secrets: readonly string[]): T => {
   if (typeof value === 'string') return redactText(value, secrets) as T;

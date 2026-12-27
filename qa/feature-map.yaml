@@ -273,11 +273,15 @@ journeys:
       - T45.AC4
   - id: J7
     title: Parent switches the grading model
-    result: covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it.
+    result: covers saving the 批改作业 model, the next grade using it (ledger cross-check), 调用记录 showing it, and
+      saving the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 at 1280 and 390 px. It checks grade
+      changes during age saves, inline save errors, preservation of newer text and save results, and
+      confirmation alongside an unrelated error.
     subFeatures:
       - j7-switch
       - j7-next-grade
       - j7-record
+      - j7-profile
     routes:
       - /check
       - /parent/settings
@@ -289,12 +293,33 @@ journeys:
     spec: qa/e2e/journeys/j7-model-switch.spec.ts
     cases:
       - "J7 parent switches the grading model: the next check uses it, and the call record shows it"
+      - J7 learner profile saves at 1280px
+      - J7 learner profile saves at 390px
+      - J7 keeps a typed age while its save is in flight
+      - J7 a failed age save does not count as a typed age
+      - J7 shows failed profile saves beside the field and keeps typed text
+      - J7 clears only the matching status when a profile field is corrected
+      - J7 reload forgets that the usual age was typed by hand
+      - J7 keeps newer profile text when an earlier save replies
+      - J7 only shows results from the latest age and grade saves
+      - J7 shows a profile save alongside an unrelated settings error
     steps:
       - 1 graded-by-qwen
       - 2 settings-before
       - 3 switched
       - 4 graded-by-deepseek
       - 5 call-record
+      - 1 age-save-in-flight
+      - 1 failed-age-uses-grade-default
+      - 1 profile-save-failure
+      - 1 profile-error-corrected
+      - 1 usual-age-after-reload
+      - 1 profile-draft-after-reply
+      - 1 profile-latest-save-message
+      - 1 profile-saved-with-other-error
+      - 1 profile-before
+      - 2 profile-saved
+      - 3 profile-reloaded
     caseSteps:
       "J7 parent switches the grading model: the next check uses it, and the call record shows it":
         - 1 graded-by-qwen
@@ -302,7 +327,32 @@ journeys:
         - 3 switched
         - 4 graded-by-deepseek
         - 5 call-record
+      J7 learner profile saves at 1280px:
+        - 1 profile-before
+        - 2 profile-saved
+        - 3 profile-reloaded
+      J7 learner profile saves at 390px:
+        - 1 profile-before
+        - 2 profile-saved
+        - 3 profile-reloaded
+      J7 keeps a typed age while its save is in flight:
+        - 1 age-save-in-flight
+      J7 a failed age save does not count as a typed age:
+        - 1 failed-age-uses-grade-default
+      J7 shows failed profile saves beside the field and keeps typed text:
+        - 1 profile-save-failure
+      J7 clears only the matching status when a profile field is corrected:
+        - 1 profile-error-corrected
+      J7 reload forgets that the usual age was typed by hand:
+        - 1 usual-age-after-reload
+      J7 keeps newer profile text when an earlier save replies:
+        - 1 profile-draft-after-reply
+      J7 only shows results from the latest age and grade saves:
+        - 1 profile-latest-save-message
+      J7 shows a profile save alongside an unrelated settings error:
+        - 1 profile-saved-with-other-error
     acIds:
+      - T147.PAGE
       - T46.AC1
   - id: J8
     title: 识别测试

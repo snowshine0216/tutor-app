@@ -9,11 +9,13 @@ without a restart. 调用记录 shows which model handled each call.
 - `j7-switch` saves the 批改作业 model at once (`PUT /api/settings`, status `已保存，马上生效`) and keeps it after a reload.
 - `j7-next-grade` grades the next check with the new model: the call ledger's newest `grade` row names it.
 - `j7-record` shows the model per call in 调用记录, newest first, filterable by 用途 (`?purpose=grade`).
+- `j7-profile` saves the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 and keeps it after a reload at 1280 and 390 px, showing only the Grade 1 pack until more packs exist. Failed saves show `保存失败` beside the field and keep typed values. Correcting a field clears its message at the top.
 - Not driven yet: the 出题和讲解 slot, 思考 (effort), 测试 (ping), and the voice and other settings.
 
 ## How to get to it (user POV)
 
 - 家长 → 设置 → 模型 → 批改作业（看照片） → 模型 dropdown.
+- 家长 → 设置 → 孩子和老师 → 年级 / 年龄 / 教材 / 老师要知道的事.
 - Then 检查作业 with a new photo; afterwards 家长 → 调用记录.
 
 ## Driving it with Playwright
@@ -28,6 +30,9 @@ Preconditions:
 - **Switch.** On `/parent/settings`, in the group `批改作业（看照片）`, select `DeepSeek Flash` in `模型`. The PUT body is `{ grading: { provider: 'deepseek', effort: 'low' } }`, and `已保存，马上生效` shows. After a reload the select still reads `deepseek`.
 - **After.** `checkSheet(page, 'sheet-2.png')`. The page shows `答对 3 / 5 题`, and the newest grade row is `fake-deepseek`.
 - **Record.** `/parent/trace?purpose=grade`: row 1 shows `fake-deepseek` and `批改作业`, and row 2 shows `fake-qwen`.
+- **Profile.** At 1280×844 and 390×844, open `/parent/settings`, check `年级` has only `一年级` (`g1`), `年龄` is `7`, `教材` is `人教版`, and the privacy hint under `老师要知道的事` is visible. At 390 px, enter invalid age `70` and blur: it stays `70`, marks `aria-invalid="true"`, shows `请输入 5 到 12 的整数` in the viewport tied via `aria-describedby`, and sends no PUT. Then change `年龄` to `8`, `教材` to `北师大版`, and `老师要知道的事` to `看图比看字快，害怕计时。`, check each `PUT /api/settings` and no horizontal overflow, then reload and confirm all three values are kept.
+- **Grade and save errors.** With two test packs, switch grade while an age save is pending and check that the grade request leaves the age alone. A failed age save lets the next grade change use the grade's usual age. Reloading also lets the next grade change set the usual age when the saved age is the old grade's usual age. Simulated save failures show the error beside the affected field. Correcting the age clears its matching message, including when returning to the saved age, and preserves an error for the daily limit.
+- **Overlapping profile saves.** Hold the save for `怕黑`, type `怕黑，喜欢恐龙`, and release the first reply. The newer text stays in the field and saves on blur. Repeat for age and textbook, then reload and check all three values. For age and grade, let a newer save succeed before releasing an older failure and check that the success message and valid field remain. When the daily limit shows `请输入数字`, a successful age save also shows `年龄已保存，马上生效`.
 
 ## Gotchas
 

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { occurrenceRows, SUBJECTS } from '@tutor/shared';
+import { occurrenceRows, SUBJECTS, type ResolvedProfile } from '@tutor/shared';
 import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
@@ -7,6 +7,7 @@ import { gradePhoto, regrade } from '../brain/grade';
 import { FriendlyError, type BrainDeps } from '../brain/call';
 import { recordUsage } from '../usage/ledger';
 import { loadSettings } from '../settings/repo';
+import { loadProfile } from '../settings/profile';
 import { makeGradeCache } from '../brain/cache';
 import { keepImage } from '../trace/images';
 import { unavailable } from './brain-errors';
@@ -24,10 +25,10 @@ const regradeBody = z.object({
   })).min(1),
 });
 
-export const brainDeps = (deps: ServerDeps, slot: 'grading' | 'practice'): BrainDeps => {
+export const brainDeps = (deps: ServerDeps, slot: 'grading' | 'practice', profile?: ResolvedProfile): BrainDeps => {
   const pick = deps.brainFor(slot);
   if ('missing' in pick) throw Object.assign(new FriendlyError('provider_unavailable', `Missing ${pick.missing}`), { missing: pick.missing });
-  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.figures.enabled };
+  return { ...pick, record: (r) => recordUsage(deps.db, r), now: () => new Date(), keepImage: keepImage(deps.config.dataDir), figures: deps.figures.enabled, profile: profile ?? loadProfile(deps.db, deps.gradePacks) };
 };
 
 export const photoBrainDeps = (deps: ServerDeps, log: FastifyBaseLogger): BrainDeps => ({

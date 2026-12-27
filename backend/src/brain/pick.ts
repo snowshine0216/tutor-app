@@ -56,7 +56,7 @@ export const notePicker = (d: BrainDeps, ref: string, { limitMs, totalMs } = LIM
   const work = pooled(items, PICK_CONCURRENCY, async (item, k) => {
     const ms = Math.min(limitMs, deadline - Date.now());
     if (ms <= 0 || request.signal.aborted) return; // out of time: not asked, so not paid
-    const answer = await askOne(d, { prompt: pickPrompt(subject, notes, item), ref, offered, ms, ended: request.signal });
+    const answer = await askOne(d, { prompt: pickPrompt(subject, notes, item, d.profile), ref, offered, ms, ended: request.signal });
     if (!request.signal.aborted) picks[k] = answer;
   });
   await within(totalMs, work, () => request.abort());

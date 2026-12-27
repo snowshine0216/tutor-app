@@ -88,7 +88,7 @@ const toolsFor = (lesson: KeyedLesson, s: ReadingState, opts: ReadingKitOptions)
   const move = batchAdvance(() => opts.focus?.(), () => s.revision, () => runNext(lesson, s, opts));
   const one = async ({ callId, name, args }: ToolCall) => {
     if (name === 'next_question' && s.auto) return toToolOutput(callId, move());
-    if (name === 'get_method') return toToolOutput(callId, await runReadingMethod(lesson, args, () => opts.focus?.(), moving ? undefined : opts.notes, true));
+    if (name === 'get_method') return toToolOutput(callId, await runReadingMethod(lesson, args, () => opts.focus?.(), moving ? undefined : opts.notes, true, opts.gradePack));
     if (name === 'make_video' && opts.video) return toToolOutput(callId, await runVideoTool(opts.video, opts.show, args));
     return toToolOutput(callId, { error: 'unknown tool' });
   };

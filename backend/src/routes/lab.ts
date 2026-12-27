@@ -1,8 +1,9 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { SUBJECTS } from '@tutor/shared';
+import { resolveProfile, SUBJECTS } from '@tutor/shared';
 import type { AppDeps } from '../deps';
 import { providerStatus } from '../config';
+import { loadProfile } from '../settings/profile';
 import { BRAIN_MODELS } from '../brain/registry';
 import { EFFORTS } from '../brain/types';
 import { newId } from '../brain/call';
@@ -10,7 +11,7 @@ import { keepImage } from '../trace/images';
 import { recordUsage } from '../usage/ledger';
 import { runLab, type LabColumn } from '../lab/run';
 import { disagreements } from '../lab/compare';
-import { listFixtureRuns, saveLabRuns } from '../lab/store';
+import { labProfileKey, listFixtureRuns, saveLabRuns } from '../lab/store';
 import { aggregate, scoreRun, type TruthItem } from '../lab/score';
 import { deleteFixture, getFixture, listFixtures, saveFixture } from '../lab/fixtures';
 import { sendError } from './grade';
@@ -43,12 +44,20 @@ const withScore = (truth?: TruthItem[]) => (c: LabColumn) =>
 const runPhoto = async (deps: AppDeps, p: Photo, runs: RunBody['runs']) => {
   const runId = newId();
   const now = () => new Date();
+  const profile = loadProfile(deps.db, deps.gradePacks);
+  const figures = Boolean(deps.config.figuresEnabled);
   const columns = (await runLab(
-    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now, keepImage: keepImage(deps.config.dataDir) },
+    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now, keepImage: keepImage(deps.config.dataDir), profile, figures },
     { runId, image: { mime: p.mime, base64: p.image }, subject: p.subject, choices: runs },
   )).map(withScore(p.truth));
-  saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns });
+  saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns, profileKey: labProfileKey(profile, figures) });
   return { runId, fixtureId: p.fixtureId, columns, disagree: disagreements(columns) };
+};
+
+const statsFor = (deps: AppDeps) => {
+  const profile = loadProfile(deps.db, deps.gradePacks);
+  const figures = Boolean(deps.config.figuresEnabled);
+  return aggregate(listFixtureRuns(deps.db, labProfileKey(profile, figures), labProfileKey(resolveProfile(), figures)));
 };
 
 export const labRoutes = (app: FastifyInstance, deps: AppDeps) => {
@@ -74,5 +83,5 @@ export const labRoutes = (app: FastifyInstance, deps: AppDeps) => {
     deleteFixture(deps.db, req.params.id);
     return { ok: true };
   });
-  app.get('/api/lab/stats', async () => ({ stats: aggregate(listFixtureRuns(deps.db)) }));
+  app.get('/api/lab/stats', async () => ({ stats: statsFor(deps) }));
 };
