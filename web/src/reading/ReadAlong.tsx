@@ -1,11 +1,13 @@
 import type { Lesson } from '@tutor/shared';
 import { ReadOwnerContext } from './ReadButton';
 import { FollowUp } from './FollowUp';
+import { reportExplanation } from './explain-taps';
 import { NotesOnly } from './NotesOnly';
 import { VideoHelp } from './VideoHelp';
 import { FigureCard } from '../figure/FigureCard';
 import type { useFigures } from '../figure/useFigures';
 import { forwardLabel, QuestionCard, StepPanel, StudyLater, Toggles } from './ReadParts';
+import type { ReadStep } from './steps';
 import { makeGo, nextTarget, useReadState, useReadVoice, type ReadState, type ReadVoice } from './useReadAlong';
 
 type Figures = ReturnType<typeof useFigures>;
@@ -14,12 +16,19 @@ type ViewProps = { lesson: Lesson; figures?: Figures; s: ReadState; v: ReadVoice
 const FigureSlot = ({ figures, slot }: { figures?: Figures; slot: ReadState['slot'] }) =>
   figures && slot ? <FigureCard slot={slot} onStage={(r) => figures.stage(slot, r)} onUpload={(f) => figures.upload(slot, f)} onMissing={() => figures.markMissing(slot)} /> : null;
 
+const backFromStep = (lesson: Lesson, steps: readonly ReadStep[], index: number, move: (i: number) => void) => {
+  const prev = steps[index - 1];
+  move(index - 1);
+  if (prev?.kind === 'meaning') reportExplanation(lesson.id, lesson.questions[prev.q].n);
+};
+
 const Step = ({ lesson, s, v }: ViewProps) => {
   const go = makeGo(lesson, s, v);
   const points = s.steps.filter((x) => x.kind === 'point').length;
   const busy = s.tutor.speech.state === 'loading' || v.chat.activity === 'thinking';
   return <StepPanel step={s.step} index={s.index} points={points} current={s.current} subject={lesson.subject} busy={busy}
-    forward={forwardLabel(s.step, s.steps[s.index + 1])} next={nextTarget(s)} onBack={() => v.move(s.index - 1)} onGo={go} />;
+    forward={forwardLabel(s.step, s.steps[s.index + 1])} next={nextTarget(s)} onBack={() => backFromStep(lesson, s.steps, s.index, v.move)} onGo={go}
+    onExplain={() => reportExplanation(lesson.id, s.current.n)} />;
 };
 
 const followNext = ({ lesson, s, v }: ViewProps) => (n: number) => {

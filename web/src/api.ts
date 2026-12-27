@@ -114,7 +114,7 @@ export type Page<T> = { rows: T[]; total: number; page: number; size: number };
 export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
-  question: string; student: string; correct: string; right: boolean; err: string; failCount?: number;
+  question: string; student: string; correct: string; right: boolean; err: string; failCount?: number; explainedCount?: number;
   figure?: FigureView; // T107 C: the original diagram of a visual question (attempt-scoped image URL)
   photo?: { url: string }; // T127: the worksheet page photo (always shown, independent of FIGURES_ENABLED)
 };

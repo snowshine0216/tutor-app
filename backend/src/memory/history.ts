@@ -17,11 +17,16 @@ export const figureView = (a: Pick<Attempt, 'id' | 'figure'>): FigureView => {
 };
 
 // figures: FIGURES_ENABLED. Off, a row is exactly what it was before the figure feature: no `figure` field.
-export const attemptHistory = (all: readonly Attempt[], f: AttemptFilter, p: Paging, figures = false) => {
+const historyRow = (a: Attempt, figures: boolean, explainedCount?: number) => ({
+  id: a.id, ts: a.ts, day: a.day, source: a.source, subject: a.subject, skill: a.skill, question: a.question, student: a.student,
+  correct: a.correct, right: a.right, err: a.err, failCount: a.failCount, ...(figures ? { figure: figureView(a) } : {}),
+  ...(explainedCount ? { explainedCount } : {}),
+});
+
+export const attemptHistory = (all: readonly Attempt[], f: AttemptFilter, p: Paging, figures = false, explained?: (a: Attempt) => number | undefined) => {
   const list = filterAttempts(latestHomework(all), f).sort((a, b) => b.ts - a.ts);
   const rows = list.slice((p.page - 1) * p.size, p.page * p.size)
-    .map((a) => ({ id: a.id, ts: a.ts, day: a.day, source: a.source, subject: a.subject, skill: a.skill, question: a.question, student: a.student,
-      correct: a.correct, right: a.right, err: a.err, failCount: a.failCount, ...(figures ? { figure: figureView(a) } : {}) }));
+    .map((a) => historyRow(a, figures, explained?.(a)));
   return { rows, total: list.length, ...p };
 };
 export type AttemptPage = ReturnType<typeof attemptHistory>;

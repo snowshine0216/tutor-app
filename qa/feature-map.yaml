@@ -1083,6 +1083,57 @@ journeys:
         - 4 settings-fail
     acIds:
       - T145.OFF
+  - id: J20
+    title: Explain taps
+    result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
+      accuracy, and opens practice and confirms deletion from 听过讲解的题.
+    subFeatures:
+      - j20-count
+      - j20-summary
+      - j20-list
+    routes:
+      - /read
+      - /api/read
+      - /api/read/explained
+      - /api/speak
+      - /parent/dashboard
+      - /api/summary
+      - /api/explained
+      - /api/explained/:id
+      - /practice
+      - /api/practice
+    guide: .claude/skills/verify-tutor/features/j20-explain-taps.md
+    spec: qa/e2e/journeys/j20-explain-taps.spec.ts
+    cases:
+      - J20 explain taps at 1280px
+      - J20 explain taps at 390px
+    steps:
+      - 1 first-reading
+      - 2 repeated-explanation
+      - 3 count-one
+      - 4 read-again
+      - 5 count-two-same-accuracy
+      - 6 practice
+      - 7 delete
+    caseSteps:
+      J20 explain taps at 1280px:
+        - 1 first-reading
+        - 2 repeated-explanation
+        - 3 count-one
+        - 4 read-again
+        - 5 count-two-same-accuracy
+        - 6 practice
+        - 7 delete
+      J20 explain taps at 390px:
+        - 1 first-reading
+        - 2 repeated-explanation
+        - 3 count-one
+        - 4 read-again
+        - 5 count-two-same-accuracy
+        - 6 practice
+        - 7 delete
+    acIds:
+      - T146.PAGE
 notDriven:
   - routes:
       - /api/video/:taskId

@@ -6,7 +6,7 @@
 const WORD_NOTE = /[（(][^（）()]*[\p{Script=Han}A-Za-z][^（）()]*[）)]/gu;
 const SIMILAR = 0.8;
 
-const clean = (q: string) => q.normalize('NFKC').replace(WORD_NOTE, '');
+export const clean = (q: string) => q.normalize('NFKC').replace(WORD_NOTE, '');
 
 export const questionKey = (q: string): string => clean(q).toLowerCase().replace(/[\s\p{P}]/gu, '');
 

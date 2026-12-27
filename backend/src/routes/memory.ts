@@ -14,6 +14,8 @@ import type { Resolved } from '../figures/store';
 import type { Db } from '../store/db';
 import { tryLinkPhotos } from '../photos/link';
 import { attachPhotos } from '../photos/read';
+import { explainedCounts } from '../memory/explained';
+import { explainedListRoutes } from './explained';
 
 const attemptBase = z.object({
   knowledgeId: z.number().int().positive().optional(), source: z.enum(['homework', 'practice']), subject: z.enum(SUBJECTS), skill: z.string().max(80),
@@ -55,12 +57,13 @@ const historyPage = (deps: ServerDeps, query: unknown) => {
   const { page, size, knowledgeId, ...filter } = historyQuery.parse(query);
   const attempts = knowledgeId ? forTopic(deps.db, deps.figures, knowledgeId) : listAttempts(deps.db, deps.figures);
   const figures = deps.figures.enabled;
-  const history = attemptHistory(attempts, filter, { page, size }, figures);
+  const history = attemptHistory(attempts, filter, { page, size }, figures, explainedCounts(deps.db));
   return { ...history, rows: attachPhotos(deps.db, withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows))) };
 };
 
 export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   attemptManagementRoutes(app, deps);
+  explainedListRoutes(app, deps.db, summaryQuery);
   creationRoute(app, deps);
   app.get('/api/summary', async (req, reply) => {
     try { return summarize(listAttempts(deps.db, deps.figures), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
