@@ -1034,6 +1034,7 @@ journeys:
       - j19-old-page
       - j19-video-copy
     routes:
+      - /parent/dashboard
       - /talk
       - /check
       - /read
