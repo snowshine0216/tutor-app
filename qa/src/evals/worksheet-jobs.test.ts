@@ -42,7 +42,7 @@ describe('worksheet eval jobs (I3, T69)', () => {
   });
   it.each(['english-types-across-3-topics-18', 'english-types-across-2-topics-10'])(
     'T144: the production replies that lost the sheet now make a whole one: %s', { meta: { guards: ['R361.1'], cases: [
-      'T144: the production replies that lost the sheet now make a whole one: english-types-across-3-topics-18', 'T144: the production replies that lost the sheet now make a whole one: english-types-across-2-topics-10'] } }, async (id) => {
+      'worksheet eval jobs (I3, T69) T144: the production replies that lost the sheet now make a whole one: english-types-across-3-topics-18', 'worksheet eval jobs (I3, T69) T144: the production replies that lost the sheet now make a whole one: english-types-across-2-topics-10'] } }, async (id) => {
       const committed = JSON.parse(readFileSync(new URL('../../evals/worksheet/replies.json', import.meta.url), 'utf8')) as Recorded[];
       const [run] = await replaySheets(committed.filter((r) => r.case === id), SHEET_CASES, now);
       expect(run.error).toBeUndefined();
