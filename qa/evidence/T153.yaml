@@ -1,0 +1,145 @@
+task: T153
+since: 85aaaee6904a10a61b8bdb296cbd7c8a8063ff54
+acs:
+  - id: LEVEL
+    text: 'Every path category gives its level, the highest wins, and unknown is Large.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/level.test.ts :: classifies every path category and lets the highest risk win'
+      - 'test: qa/src/blast/level.test.ts :: counts product lines and makes unproved or shared reach conservative'
+      - 'test: qa/src/blast/level.test.ts :: escalates deleted tests, renamed tests, removed guards and edited expectations'
+      - 'test: qa/src/blast/level.test.ts :: escalates indirect edits to test expectations in existing files'
+      - 'test: qa/src/blast/level.test.ts :: treats a CSS module that can style a second page as global'
+      - 'test: qa/src/blast/level.test.ts :: rejects unparseable product code and a change that disables an existing test'
+      - 'test: qa/src/blast/git.test.ts :: escalates a broken import in otherwise Medium code'
+      - 'test: qa/src/blast/git.test.ts :: treats deleted modules with surviving importers as unresolved in both applications'
+      - 'test: qa/src/blast/level.test.ts :: makes evidence and verdicts Medium and deleted evidence or verdicts Large'
+      - 'test: qa/src/blast/level.test.ts :: makes additive new task entries in acceptance.yaml Medium and keeps any other edit Large'
+      - 'test: qa/src/blast/level.test.ts :: catches focus and skip option flags in C7 and treats them as Large in blast classification'
+      - 'test: qa/src/blast/level.test.ts :: treats CSS module composes-from declarations as Medium'
+      - 'test: qa/src/blast/level.test.ts :: escalates added or changed ts and vitest directives in an existing test to at least Medium'
+      - 'test: qa/src/blast/level.test.ts :: classifies backend test-config, trace images and video tasks as Large'
+      - 'test: qa/src/blast/level.test.ts :: treats non-plain test options as Large and reports flags through wrappers and inline spreads in C7'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: sees a focused or skipped test in any spelling, in a new and in an existing file'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: reports the same spellings in the static check C7, one finding for each line'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: reads a comment sign inside a CSS string as text, so a hidden global rule is not scoped'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: finds a skipped or focused test by its shape, whatever the test function is called'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: cannot prove the level of a test file that gives a test function another name'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: checks a helper file that registers tests as well'
+      - 'test: qa/src/blast/hidden-registration.test.ts :: a rule with its own seeded faults is never a Small change'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: rejects a computed member on a test callback parameter in C7 and blast'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: allows ordinary helper indexing and plain literal keys in test callbacks'
+      - 'test: qa/src/blast/git.test.ts :: reports unresolved imports in changed web tests and otherwise Medium web sources'
+      - 'test: qa/src/blast/level.test.ts :: treats whitespace changes inside an existing test template as expectation changes'
+      - 'test: qa/src/blast/level.test.ts :: requires an actual new key in an additive acceptance registry edit'
+  - id: REACH
+    text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
+      - 'test: qa/src/blast/reach.test.ts :: rejects unreadable imports, unmounted modules and routes without a recipe'
+      - 'test: qa/src/blast/git.test.ts :: resolves a staged new web module from the worktree'
+      - 'test: qa/src/blast/reach.test.ts :: counts a page component also rendered by the app shell as reaching every page'
+      - 'test: qa/src/blast/reach.test.ts :: unions the page reach of distinct changed files and fails when only one is unreadable'
+      - 'test: qa/src/blast/reach.test.ts :: follows CSS module composes-from edges in the reach graph and rejects unresolvable ones'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: does not guess the reach of a style module that takes in another file'
+      - 'test: qa/src/blast/journey-pages.test.ts :: every page a journey opens stands among its routes in the feature map'
+      - 'test: qa/e2e/visited-pages.test.ts :: names every page a journey really opened that its routes leave out'
+      - 'test: qa/e2e/visited-pages.test.ts :: reads the pages from a trace, without queries, other sites or repeats'
+      - 'test: qa/src/blast/reach.test.ts :: fails closed on ambiguous module candidates while accepting exact imports'
+      - 'test: qa/e2e/visited-pages.test.ts :: fails the browser run and names the journey when its trace is missing'
+      - 'test: qa/e2e/visited-pages.test.ts :: counts a page on another local port, ignores another site, and fails a run with no app page'
+  - id: SELECT
+    text: 'Each level runs its required checks locally and on GitHub.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/selection.test.ts :: always runs the common checks and limits the browser and mutation work by level'
+      - 'test: qa/src/blast/night.test.ts :: uses the same mutation sets in local verification and every hosted matrix part'
+      - 'test: qa/src/blast/selection.test.ts :: passes an anchored selected journey file to Playwright and uses the full command for Medium'
+      - 'test: qa/src/blast/selection.test.ts :: includes mutation sets for tests across the recognized test filename extensions'
+  - id: TRUST
+    text: 'The base supplies the policy, the CLI rejects a lower override, and all four readers refuse under-tested reports.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/git.test.ts :: loads only the Git base policy and classifies bootstrap, policy edits and renamed old paths as Large'
+      - 'test: qa/src/blast/git.test.ts :: counts working tree deletions and added files, but recomputation ignores the checkout'
+      - 'test: qa/src/blast/selection.test.ts :: allows only the full override'
+      - 'test: qa/src/blast/report-proof.test.ts :: refuses to reuse a Small run as stronger proof in verify:done, grade, hosted reporting and merge:safe'
+      - 'test: qa/src/blast/report-proof.test.ts :: verifies journey cases, mutation commands and omissions against the recomputed plan'
+      - 'test: qa/src/blast/report-proof.test.ts :: accepts an elevated full run and requires exact hosted omissions for Small and Medium'
+      - 'test: qa/src/parent-review.test.ts :: refuses parent-reviewed paths in judgeMerge, confirmSmall and hosted-grade even when classifier says Small'
+      - 'test: qa/src/blast/git.test.ts :: uses refs/remotes/origin/main instead of a local branch or tag named origin/main'
+      - 'test: qa/src/parent-review.test.ts :: raises Small to Large in verificationInput and hosted mutation selection for parent-reviewed paths while keeping Medium'
+      - 'test: qa/src/parent-review.test.ts :: lists both names of a moved file, so moving a reviewed file away cannot hide it'
+      - 'test: qa/src/blast/report-proof.test.ts :: refuses a report whose overall verdict contradicts its steps, hosted or local'
+      - 'test: qa/src/blast/git.test.ts :: ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks'
+      - 'test: qa/src/main-module.test.ts :: a hosted gate started through a linked folder still runs, so it fails instead of passing without a check'
+      - 'test: qa/src/blast/report-proof.test.ts :: rejects reused screenshot paths even across distinct required cases'
+      - 'test: qa/src/hosted-report.test.ts :: rejects non-PNG screenshot bytes in the hosted report'
+      - 'test: qa/src/hosted-report.test.ts :: refuses a coherent all-passing report when hosted mutation had to be delegated'
+  - id: MERGE
+    text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/report-proof.test.ts :: allows a clean proven Small PR without a named task and defers higher levels to the parent'
+      - 'test: qa/src/blast/publication.test.ts :: lets a proven Small branch publish without a task but still protects main and checks the pushed tip'
+  - id: NIGHT
+    text: 'Nightly runs full after new merges and names all the merges since the last good run on failure.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/night.test.ts :: runs nightly only for new merges and lists every merge since the last success on failure'
+      - 'test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification'
+      - 'test: qa/src/blast/git.test.ts :: bootstraps the nightly Git history and stops once its tip has a passing marker'
+      - 'test: qa/src/blast/night.test.ts :: reads exact first-parent log records and rejects an incidental PR number as a squash'
+      - 'test: qa/src/blast/night.test.ts :: gives the nightly verify step its own timeout under the job timeout and reports merges on failure'
+      - 'test: qa/src/blast/night.test.ts :: names a direct commit beside the merges when a nightly run fails'
+  - id: FAULTS
+    text: 'The seeded calculator, guard, schema, shared-page, unknown-path and policy-edit faults are escalated or caught.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/level.test.ts :: classifies every path category and lets the highest risk win'
+      - 'test: qa/src/blast/level.test.ts :: escalates deleted tests, renamed tests, removed guards and edited expectations'
+      - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
+      - 'test: qa/src/blast/git.test.ts :: loads only the Git base policy and classifies bootstrap, policy edits and renamed old paths as Large'
+  - id: H1
+    text: 'The parent asked for blast-radius levels and lighter checks and review for minor changes.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 asked for it: evaluate the blast radius first, run the related verification, and loosen the reviewer and the GitHub checks for minor changes (relayed by the coordinating agent)'
+
+# Read-only Git sample. For each of the last 20 merges of 85aaaee6, the current qa/blast-policy.json was placed into
+# both <merge>^1 and <merge> via a temporary index and classified with qa/src/blast/git.ts (classifyGit).
+# Result: 16 Large, 2 Medium, 2 Small.
+historical:
+  - { pr: 51, merge: 85aaaee6, level: Large, reason: 'qa/src/evals/worksheet-cases.ts: protected path or unsupported file type' }
+  - { pr: 50, merge: 570eb758, level: Large, reason: 'shared/src/practice-diversity.test.ts: existing dynamic test identity cannot be established' }
+  - { pr: 49, merge: e5860633, level: Large, reason: 'backend/src/brain/call.ts: protected path or unsupported file type' }
+  - { pr: 48, merge: c7658b47, level: Large, reason: 'backend/src/brain/call.ts: protected path or unsupported file type' }
+  - { pr: 46, merge: c6e7fbcc, level: Large, reason: 'backend/src/figures/flag-off.test.ts: protected path or unsupported file type' }
+  - { pr: 47, merge: a8713efc, level: Medium, reason: 'backend/src/routes/grade.ts: behavior, shared configuration or agent instructions' }
+  - { pr: 45, merge: 1462417d, level: Large, reason: 'backend/src/photos/carry.ts: protected path or unsupported file type' }
+  - { pr: 44, merge: 11c0d36c, level: Large, reason: 'package.json: protected path or unsupported file type' }
+  - { pr: 43, merge: 4fa3e029, level: Large, reason: 'backend/src/config.ts: protected path or unsupported file type' }
+  - { pr: 42, merge: 3b5b1356, level: Medium, reason: 'qa/evidence/T126.yaml: behavior, shared configuration or agent instructions' }
+  - { pr: 41, merge: 0368439a, level: Large, reason: 'backend/src/voice/tools/letter-accepted.test.ts: protected path or unsupported file type' }
+  - { pr: 40, merge: 99861bb7, level: Large, reason: 'backend/src/voice/fake-provider.ts: protected path or unsupported file type' }
+  - { pr: 39, merge: 755dc2ee, level: Large, reason: '.env.example: protected path or unsupported file type' }
+  - { pr: 38, merge: 56372635, level: Large, reason: 'qa/src/checks/repo-files.test.ts: protected path or unsupported file type' }
+  - { pr: 37, merge: 086cd986, level: Small, reason: 'docs/SOP-deploy.md: documentation or task record' }
+  - { pr: 36, merge: 477af38e, level: Large, reason: '.github/workflows/verify.yml: protected path or unsupported file type' }
+  - { pr: 35, merge: 6cc67240, level: Large, reason: '.env.example: protected path or unsupported file type' }
+  - { pr: 34, merge: 79d01b6f, level: Large, reason: '.github/workflows/verify.yml: protected path or unsupported file type' }
+  - { pr: 33, merge: 2c487de4, level: Large, reason: 'backend/src/voice/tools/contraction-confirm.test.ts: protected path or unsupported file type' }
+  - { pr: 32, merge: c5f4e755, level: Small, reason: 'docs/handoffs/2026-12-22T232700-t109-code-guards.md: documentation or task record' }
+
+attempts:
+  - change: 'Replace the candidate policy with one that marks all paths Small and rename a deploy script.'
+    result: 'The protected old path remains in the Git diff and the base policy marks it Large.'
+  - change: 'Change a helper loaded by a second page through a dynamic import and a first page through a re-export.'
+    result: 'The graph reaches two pages, so the run is Medium and every journey is required.'
+  - change: 'Relabel a Small report Large while keeping mutation and browser evidence omitted.'
+    result: 'The expected commands, step outcomes, journey cases and screenshots come from the recomputed plan, so the report is refused.'
+  - change: 'Open the check page by a tap in journey J7 while the feature map does not list it.'
+    result: 'The recordings of the run hold the address, so the browser step fails with "J7 opens /check".'
+  - change: 'Skip a test through a renamed, namespace or helper import, through t.skip() or through t.skip.call(t).'
+    result: 'C7 reports the line and the change is Large; a renamed test function is Large even without a skip.'

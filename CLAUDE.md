@@ -35,6 +35,12 @@ qa/            harness: checks, evals, e2e journeys, fixtures, feature-map.yaml;
 
 For focused iteration use `npm run check:fast`. Full verification proves every correction guard from the test results and each check's own run, and checks offline evidence. [Verification and publication](docs/qa/trust-loop.md) describes the independent grade, proposed hosted policy and worktree hooks. Report unproven stages separately. The shared trust-loop `run`/`verify` gate (and `npm run checks:plan` / `checks:verify`) is report-only for Tutor until `fuzz` has a native command in `.trust-loop/adapter.json`; its FAIL/UNPROVEN result is reported separately and does not block closure, while `npm run verify`, `verify:done` and `merge:safe` remain the blocking gates.
 
+Run `npm run blast` before choosing verification. It reads the reviewed Git base policy and reports Small, Medium or Large.
+Every level runs static checks, typechecking, all unit tests, offline replay and build. Small runs the journeys of its one
+affected page, when present. Medium runs all journeys and the mutation sets it touches. Large runs everything. Missing
+policy, paths or reach make the change Large. Use `npm run verify -- --full` to raise coverage. Main always verifies in full.
+Medium and Large need task evidence and independent grading. Small can use `verify:done` without a task after its run passes.
+
 ## Which check when (before every commit)
 | The change touches | Do this in the same commit |
 |---|---|

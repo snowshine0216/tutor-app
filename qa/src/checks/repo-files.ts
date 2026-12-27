@@ -7,7 +7,7 @@ import type { BaseSnapshot, SourceFile } from './types';
 export const repoRoot = (cwd?: string): string => spawnSync('git', ['rev-parse', '--show-toplevel'], { cwd, encoding: 'utf8' }).stdout.trim();
 
 const gitBytes = (root: string, args: string[], input?: string) =>
-  spawnSync('git', args, { cwd: root, input, maxBuffer: 512 * 1024 * 1024 });
+  spawnSync('git', args, { cwd: root, input, env: { ...process.env, GIT_NO_REPLACE_OBJECTS: '1' }, maxBuffer: 512 * 1024 * 1024 });
 
 type Read = { at: number; texts: (string | undefined)[] };
 // One `<oid> <type> <size>\n<bytes>\n` record of `cat-file --batch`; a missing object has a header line only.
@@ -46,7 +46,7 @@ export const mergeBase = (root: string, a: string, b: string): string | undefine
 
 // Only Git supplies the reviewed snapshot. A missing revision fails closed in C5 and C10.
 export const readBaseTree = (root: string, accept: (path: string) => boolean, head = 'HEAD') => {
-  const rev = mergeBase(root, head, 'origin/main');
+  const rev = mergeBase(root, head, 'refs/remotes/origin/main');
   return rev ? { rev, tree: readTree(root, rev, accept) } : undefined;
 };
 

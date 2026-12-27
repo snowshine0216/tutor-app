@@ -1,0 +1,108 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T153",
+    "candidate": "5928c3c93e2d5e5bc6156f8b1fda9876b1898ed4",
+    "builderId": "agent-builder",
+    "runId": "20261227-131845-5928c3c",
+    "policyDigest": "e3f1310396e164701399be4ebac2f5f1e8f46e08b05c5696fb0e46829601874e",
+    "criteria": [
+      "LEVEL",
+      "REACH",
+      "SELECT",
+      "TRUST",
+      "MERGE",
+      "NIGHT",
+      "FAULTS",
+      "H1"
+    ],
+    "evidenceDigest": "21d78fcc6c1187f6744c541001412d9eeaae5b562c0bef0b4dd26aad422914b6",
+    "runStartedAt": "2026-12-27T13:18:45.628Z",
+    "reviewer": {
+      "id": "claude-reviewer-t153",
+      "sessionId": "claude-code-agent/claude-reviewer-t153",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-27T14:31:05.978Z",
+    "counterexample": "Tried to pass a too-small run as proof. In a throwaway clone with the candidate as main, a branch changing backend/src/routes/grade.ts (Medium) got a report relabelled Small with e2e skipped and no journeys: merge:safe --dry-run (with a local stub gh, no network) exited 1 with \"report level Small does not meet Medium\". On a Small docs branch, verify:done exited 1 for a dirty report, ok=false, a missing unit-test step, a loose file and no run, and merge:safe exited 1 for a wrong comparison base; the honest Small report passed verify:done, gate, hosted-grade, hosted-report and merge:safe. A second attempt partly succeeded: a new test that skips itself through const tools = { stop: t.skip }; tools.stop(), a ternary callee, a default parameter or a callback stays Small with no C7 finding, and Vitest really skips it (3 of 3 tried). The same trick in an existing test becomes Medium. SPEC section 6 excludes deliberate hiding, so it is recorded as non-blocking under LEVEL.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LEVEL",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 27 cited LEVEL tests present once and passed",
+          "qa/src/blast/level.ts, qa/src/blast/tests.ts, qa/blast-policy.json",
+          "reviewer scenarios on the real tree, each checked uncommitted and committed"
+        ],
+        "finding": "The real tree with the candidate as base gave the expected level in every scenario, including calculator, parser, schema, workflow, policy edit and move, symlink, new folder, orphan module, deleted test, weakened acceptance entry, new acceptance entry, over 150 lines and a Chinese file name. All files that write SQL match a Large rule. 16 edits of an existing test and 21 CSS shapes were classified as the spec says. Non-blocking gaps: qa/src/checks/mode-shapes.ts:20-24 and 51-54 do not follow t.skip held in an object, array, ternary, default parameter or callback, so such a new test stays Small; wrapping an existing test in if (false) is Medium, not Large. The Large result for a symlink or gitlink (level.ts:21) works but no test fails when it is removed."
+      },
+      {
+        "id": "REACH",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 13 cited REACH tests present once and passed",
+          "qa/runs/20261227-131845-5928c3c/e2e: 54 traces read by the reviewer",
+          "qa/src/blast/reach.ts, qa/e2e/visited-pages.ts"
+        ],
+        "finding": "An independent import walk agreed with reach() on pages and journeys for all 129 non-test web source files (69 reach one page). Reading the 54 recorded traces separately found no opened page missing from the feature map and no declared page that was not opened. The generated Playwright filter for a Lab change lists only the J8, J9 and J10 specs."
+      },
+      {
+        "id": "SELECT",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 4 cited SELECT tests present once and passed",
+          "qa/src/blast/selection.ts, qa/src/blast/mutations.ts, qa/src/mutation-part-cli.ts, .github/workflows/verify.yml"
+        ],
+        "finding": "Local and hosted mutation sets were equal for seven changes run through both paths (for example shared/src/choice.ts gives shared, web/src/api.ts gives reading, Large gives all seven). The hosted CLIs print \"not needed: small\" and exit 0 on a Small change, and exit 1 on a wrong head or missing base. Non-blocking test gap: making hostedMutationSets (mutation-part-cli.ts:12) return nothing for Medium, or everything for Small, fails no test in the QA suite; the behaviour is right today."
+      },
+      {
+        "id": "TRUST",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 16 cited TRUST tests present once and passed",
+          "qa/src/blast/git.ts, qa/src/blast/report-proof.ts, qa/src/blast/small-proof.ts, qa/src/parent-review.ts",
+          "reviewer runs of done.ts, grade-cli.ts, hosted-grade.ts, hosted-report-cli.ts and merge-safe.ts"
+        ],
+        "finding": "The policy blob is read from the merge base; editing or moving it is Large. Only --full is accepted. Removing the proof check from any one of the four readers (evidence-report.ts, grade-context.ts, hosted-report.ts, merge.ts) fails a cited test, as does removing the parent-review floor. Non-blocking test gap: for a Small change verify:done, the local gate and pre-push rely on confirmSmall, and deleting its report check or its clean-tree check (small-proof.ts:12-15) fails no test; the real commands do refuse those reports. Removing \"main is always full\" (git.ts:75) or the run-folder containment (proof-files.ts:12) also fails no test, though both work. The spec openly leaves a PR that edits both the classifier and the floor to the parent."
+      },
+      {
+        "id": "MERGE",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: both cited MERGE tests present once and passed",
+          "qa/src/merge.ts, qa/src/merge-safe.ts"
+        ],
+        "finding": "The real merge-safe.ts with a local stub gh answered LOW RISK for a proven Small docs PR and a proven Small page PR that name no task. Medium and Large PRs with their own complete reports were refused and sent to the parent. Making Small need a task, letting Medium merge alone or ignoring a red check each failed a test."
+      },
+      {
+        "id": "NIGHT",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 6 cited NIGHT tests present once and passed",
+          ".github/workflows/verify-nightly.yml, qa/src/blast/night-cli.ts, qa/src/blast/night.ts"
+        ],
+        "finding": "night-cli.ts on a real Git history ran on the first night, did not run with nothing new, ran after two merges and a direct commit, named all three on failure and ran again the next night because no good marker was saved. The workflow itself has not run on GitHub; it only can after the merge. Non-blocking: with only direct commits the preflight fails visibly but does not name the commit (night.ts:6)."
+      },
+      {
+        "id": "FAULTS",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261227-131845-5928c3c/tests.json: all 4 cited FAULTS tests present once and passed",
+          "reviewer scenarios for each fault of section 5"
+        ],
+        "finding": "Calculator, schema, new unlisted folder and policy self-edit are Large on the real tree. A component shared by pages is Medium with every journey. A removed or changed guard is Large, and switching off that check fails a test. The 20 historical merges were reclassified independently and all 20 levels and reasons match the evidence file."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T153.yaml H1: dated parent entry of 2026-12-27",
+          "docs/SPEC-blast-radius.md introduction"
+        ],
+        "finding": "The dated parent entry and the spec record the same request: judge the blast radius first, run the related checks, and need no reviewer and fewer GitHub checks for minor changes. The entry says it was relayed by the coordinating agent, so this shows the recorded sign-off the repository asks for and does not authenticate the parent. The PR is Large, so only the parent can merge it."
+      }
+    ]
+  }
+}

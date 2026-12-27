@@ -30,6 +30,7 @@ jobs:
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
           TUTOR_HEAD: ${{ github.event.pull_request.head.sha }}
+          TUTOR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TUTOR_SKIP_SYNTHETIC_GEN: '1'
           QA_MUTATE_ELSEWHERE: '1'
         run: |
@@ -67,6 +68,7 @@ jobs:
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
           TUTOR_HEAD: ${{ github.event.pull_request.head.sha }}
+          TUTOR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TUTOR_SKIP_SYNTHETIC_GEN: '1'
           # Keep temp files out of /tmp so look-alike data dirs left there do not trigger the bash guard.
           TMPDIR: ${{ runner.temp }}

@@ -1,4 +1,4 @@
-import { exampleJourney, exampleProof, exampleSources } from './grade-fixture';
+import { exampleJourney, exampleProof, exampleSources, pngFixture } from './grade-fixture';
 import { describe, expect, it } from 'vitest';
 import { prepareGradeContext } from './grade-context';
 import { VERIFY_STEPS } from './steps';
@@ -29,7 +29,8 @@ describe('grade request context', () => {
   it('derives criterion identities and binds actual test artifact contents', () => {
     const first = prepareGradeContext(input());
     expect(first.criteria).toEqual(['C1']);
-    expect(prepareGradeContext({ ...input(), readArtifact: path => exampleProof(report.sha).get(path) ?? Buffer.from('tampered') }).evidenceDigest).not.toBe(first.evidenceDigest);
+    const artifacts = exampleProof(report.sha).set('@run/screen.png', Buffer.concat([pngFixture, Buffer.from('tampered')]));
+    expect(prepareGradeContext({ ...input(), readArtifact: path => artifacts.get(path) }).evidenceDigest).not.toBe(first.evidenceDigest);
   });
   it.each([
     { dirty: true }, { sha: 'c'.repeat(40) }, { ok: false }, { steps: report.steps.slice(1) },

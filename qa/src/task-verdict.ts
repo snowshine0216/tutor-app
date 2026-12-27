@@ -1,72 +1,53 @@
-// I/O: load qa/evidence/<task>.yaml, the latest verify run and the task's diff, then judge. Shared by verify:done and merge:safe.
+// I/O: bind one task to the current verification run, comparison base and task window.
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { parse } from 'yaml';
-import { readdirSync } from 'node:fs';
 import { acceptKinds, judge, type EvidenceFile, type RunReport, type TestRow, type Verdict } from './evidence';
 import { taskBlock } from './review-codex';
-import { diffLines } from './hooks/staged';
-import { acceptedFor, REGISTRY, isPolicyInput } from './acceptance';
-import { taskCommits } from './task-window';
+import { acceptedFor, REGISTRY } from './acceptance';
 import { treeStatus } from './tree-status';
+import { verificationProof } from './blast/proof-files';
+import { taskDiff } from './task-diff';
 
 export type TaskVerdict = { file: EvidenceFile; verdict: Verdict; report?: RunReport; reportFile: string; tests?: TestRow[]; since: string };
-
-const lines = (text: string) => text.split('\n').filter(Boolean);
 
 export const latestRunDir = (root: string): string => {
   const latest = join(root, 'qa', 'runs', 'latest');
   return existsSync(latest) ? readFileSync(latest, 'utf8').trim() : '';
 };
 
-const readJson = <T>(p: string): T | undefined => (p && existsSync(p) ? (JSON.parse(readFileSync(p, 'utf8')) as T) : undefined);
+const text = (path: string) => path && existsSync(path) ? readFileSync(path, 'utf8') : undefined;
+const readJson = <T>(path: string): T | undefined => { const bytes = text(path); return bytes ? JSON.parse(bytes) as T : undefined; };
 export const latestReport = (root: string): RunReport | undefined => { const d = latestRunDir(root); return readJson<RunReport>(d && join(d, 'report.json')); };
 
-export const taskVerdict = (root: string, task: string, targetSha?: string): TaskVerdict | undefined => {
-  const run = (...args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-  const git = (...args: string[]) => run(...args).stdout.trim();
-  const runDir = latestRunDir(root);
-  // "@run/…" names an artifact of the latest verify run (screenshots, videos and eval reports are git-ignored).
-  const resolvePath = (p: string) => (p.startsWith('@run/') ? (runDir ? join(runDir, p.slice(5)) : '') : join(root, p));
-  const read = (p: string) => { const full = resolvePath(p); return full && existsSync(full) ? readFileSync(full, 'utf8') : undefined; };
+const todoEntry = (root: string, task: string) => {
+  const dir = join(root, 'tasks');
+  const entry = (existsSync(dir) ? readdirSync(dir) : []).filter(f => f.endsWith('.md'))
+    .map(f => taskBlock(readFileSync(join(dir, f), 'utf8'), task)).find(Boolean);
+  return { found: entry !== undefined, kinds: entry ? acceptKinds(entry) : [] };
+};
 
-  const evidencePath = join(root, 'qa', 'evidence', `${task}.yaml`);
-  if (!existsSync(evidencePath)) return undefined;
-  const file = parse(readFileSync(evidencePath, 'utf8')) as EvidenceFile;
-  if (file.task !== task) throw new Error('Task identity mismatch');
-  const reportFile = runDir && join(runDir, 'report.json');
+const runInputs = (root: string, candidate?: string) => {
+  const dir = latestRunDir(root);
+  const reportFile = dir && join(dir, 'report.json');
   const report = readJson<RunReport>(reportFile);
-  const tests = readJson<TestRow[]>(runDir && join(runDir, 'tests.json'));
+  const tests = readJson<TestRow[]>(dir && join(dir, 'tests.json'));
+  const read = (p: string) => p.startsWith('@run/') ? text(dir && join(dir, p.slice(5))) : text(join(root, p));
+  return { reportFile, report, tests, read, verification: report ? verificationProof(root, dir, { candidate }) : undefined };
+};
 
-  // The task's diff is its own commits plus the unnamed ones right after them (QD13, task-window.ts); `since:` in
-  // the evidence file means everything from there to HEAD. With no commit naming the task, the whole branch counts.
-  const base = git('merge-base', 'HEAD', 'origin/main');
-  const branch = git('log', '--reverse', '--format=%H%x00%B%x1e', `${base}..HEAD`).split('\x1e').map((r) => r.trim()).filter(Boolean)
-    .map((r) => { const [sha, message = ''] = r.split('\0'); return { sha, message }; });
-  const shas = file.since ? [] : taskCommits(branch, task);
-  const since = file.since ?? (shas.length ? `${shas[0]}^` : base);
-  const ranges = shas.length ? shas.map((sha) => [`${sha}^`, sha]) : [[since, 'HEAD']];
-  if (!base) throw new Error('Missing origin/main comparison base');
-  // Submitted since: or selective task commits must never hide branch-wide policy changes.
-  const policyDiff = run('diff', '--name-only', '--no-renames', '-z', base, 'HEAD');
-  if (policyDiff.status !== 0) throw new Error('Cannot establish policy diff');
-  const taskPaths = [...new Set([
-    ...ranges.flatMap(([from, to]) => lines(git('diff', '--name-only', from, to))),
-    ...policyDiff.stdout.split('\0').filter(isPolicyInput),
-  ])];
-  const codeDiffs = ranges.map(([from, to]) => diffLines(run('diff', '-U0', '--no-color', '--no-ext-diff', from, to, '--', '*.ts', '*.tsx').stdout));
-  const changedSince = (sha: string) => (run('merge-base', '--is-ancestor', sha, 'HEAD').status === 0 ? lines(git('diff', '--name-only', sha, 'HEAD')) : undefined);
-
-  const todoDir = join(root, 'tasks');
-  const entry = (existsSync(todoDir) ? readdirSync(todoDir) : []).filter((f) => f.endsWith('.md'))
-    .map((f) => taskBlock(readFileSync(join(todoDir, f), 'utf8'), task)).find(Boolean);
-  const todo = { found: entry !== undefined, kinds: entry ? acceptKinds(entry) : [] };
-
+export const taskVerdict = (root: string, task: string, targetSha?: string): TaskVerdict | undefined => {
+  const bytes = text(join(root, 'qa', 'evidence', `${task}.yaml`));
+  if (!bytes) return undefined;
+  const file = parse(bytes) as EvidenceFile;
+  if (file.task !== task) throw new Error('Task identity mismatch');
+  const head = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
+  const run = runInputs(root, targetSha);
+  const { since, ...diff } = taskDiff(root, file);
   const verdict = judge({
-    accepted: acceptedFor(read(REGISTRY) ?? '', task),
-    file, headSha: targetSha ?? git('rev-parse', 'HEAD'), treeClean: treeStatus(root).trim() === '', report, tests,
-    taskPaths, taskLines: codeDiffs.flatMap((d) => [...d.added, ...d.removed]), changedSince, read, todo,
+    ...run, ...diff, file, headSha: targetSha ?? head, treeClean: treeStatus(root).trim() === '',
+    accepted: acceptedFor(run.read(REGISTRY) ?? '', task), todo: todoEntry(root, task),
   });
-  return { file, verdict, report, reportFile, tests, since };
+  return { file, verdict, report: run.report, reportFile: run.reportFile, tests: run.tests, since };
 };

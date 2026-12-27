@@ -1,14 +1,16 @@
 // Pure: turn the steps of one `npm run verify` into a report, its markdown and its exit code.
+import type { Level } from './blast/level';
 import type { Journey } from './journeys';
 
 export type StepStatus = 'pass' | 'fail' | 'skip';
 export type Step = { name: string; command: string; status: StepStatus; durationMs: number; output: string };
-export type ReportInput = { sha: string; dirty: boolean; startedAt: string; steps: readonly Step[]; journeys?: readonly Journey[] };
+type Selection = { journeys: string[]; omittedJourneys: string[]; mutations: string[]; omittedMutations: string[]; review: boolean };
+export type ReportInput = { selection?: Selection; sha: string; dirty: boolean; startedAt: string; steps: readonly Step[]; journeys?: readonly Journey[]; base?: string; level?: Level; reasons?: readonly string[] };
 export type Report = ReportInput & { ok: boolean; failed: string[]; skipped: string[]; durationMs: number };
 
 const namesWith = (steps: readonly Step[], status: StepStatus) => steps.filter((s) => s.status === status).map((s) => s.name);
 
-export const buildReport = (input: ReportInput): Report => {
+export const buildReport = (input: ReportInput, omitted: readonly string[] = []): Report => {
   const failed = namesWith(input.steps, 'fail');
   const skipped = namesWith(input.steps, 'skip');
   return {
@@ -16,7 +18,7 @@ export const buildReport = (input: ReportInput): Report => {
     steps: [...input.steps],
     failed,
     skipped,
-    ok: input.steps.length > 0 && failed.length === 0 && skipped.length === 0,
+    ok: input.steps.length > 0 && failed.length === 0 && skipped.every(name => omitted.includes(name)),
     durationMs: input.steps.reduce((sum, s) => sum + s.durationMs, 0),
   };
 };
@@ -54,15 +56,26 @@ const journeysBlock = (journeys: readonly Journey[]): string[] => (journeys.leng
 
 const failureBlock = (s: Step) => [`### ${s.name} (${s.command})`, '```', tail(s.output, 40), '```'].join('\n');
 
+const selectionBlock = (s?: Selection): string[] => s ? [
+  '',
+  ...(s.omittedJourneys.length ? ['Journeys omitted by page reach · ' + s.omittedJourneys.join(', ')] : []),
+  ...(s.omittedMutations.length ? ['Mutation sets outside the selected scope · ' + s.omittedMutations.join(', ')] : []),
+  s.review ? 'Independent grade and acceptance evidence required' : 'Independent grade and acceptance evidence not needed',
+  '',
+] : [];
+
 export const renderMarkdown = (r: Report): string => [
   `# verify: ${r.ok ? 'PASS' : 'FAIL'}`,
   '',
   `Commit \`${r.sha}\` · started ${r.startedAt} · ${seconds(r.durationMs)}`,
+  ...(r.level ? ['', `Blast radius · ${r.level}`, ...(r.reasons ?? []).map(reason => '- ' + reason)] : []),
   ...(r.dirty ? ['', '**Warning: the tree had uncommitted changes, so this run cannot serve as evidence.**'] : []),
   '',
   '| Step | Result | Time |',
   '|---|---|---|',
   ...r.steps.map((s) => `| ${s.name} | ${s.status} | ${seconds(s.durationMs)} |`),
+  ...r.steps.filter(s => s.status === 'skip').map(s => `- Skipped ${s.name} · ${s.output}`),
+  ...selectionBlock(r.selection),
   ...journeysBlock(r.journeys ?? []),
   ...r.steps.filter((s) => s.status === 'fail').flatMap((s) => ['', failureBlock(s)]),
   '',
