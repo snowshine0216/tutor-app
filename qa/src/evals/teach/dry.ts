@@ -1,7 +1,7 @@
 // Offline teaching eval. Adapts the historical plans and runs the same planner, session and checks.
 import type { TeachPlan } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, Effort } from '../../../../backend/src/brain/types';
-import { recordedHintChecks, recordedPlanEdits } from './dry-hints';
+import { recordedClosingEdits, recordedHintChecks, recordedPlanEdits } from './dry-hints';
 import { runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import type { CheckedTalk, TeachTalkSpec } from './types';
 
@@ -11,8 +11,9 @@ const recordedPlan = (recording: TeachRecordedTalk): TeachPlan => {
   const plan = JSON.parse(reply.text) as TeachPlan;
   const checks = recordedHintChecks[recording.caseId];
   const edits = recordedPlanEdits[recording.caseId];
+  const closingQuestion = recordedClosingEdits[recording.caseId] ?? plan.closingQuestion;
   if (plan.steps.length !== checks?.length) throw new Error(`Unexpected plan shape for ${recording.id}; dry mode needs recording 1`);
-  return { ...plan, steps: plan.steps.map((step, i) => ({ ...step, ...edits?.[i], hintCheck: checks[i] })) };
+  return { ...plan, closingQuestion, steps: plan.steps.map((step, i) => ({ ...step, ...edits?.[i], hintCheck: checks[i] })) };
 };
 
 const fakeSpeaker = (prompt: string): string => {

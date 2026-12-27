@@ -6,7 +6,8 @@ import { checkPlaceValue, mentionsPlaceValue, placeValueSubject } from './place-
 import { numberOccurrences } from './spoken-numbers';
 import { countQuestions, splitSentences } from './speech-shape';
 
-const size = /(?:不?比|大于|小于|一样多|相等|相差|[<>≥≤≠]|\b(?:than|equal(?:s)?|same as)\b)/i;
+const size = /(?:不?比\s*[\d零一二两三四五六七八九十]|大于|小于|一样多|相等|相差|[<>≥≤≠]|\b(?:than|equal(?:s)?|same as)\b)/i;
+const hasResultClaim = /(?:还?剩|一共|合起来|加起来|等于|(?<![加减乘除])得|是|分成|拆成|合成|凑成|\b(?:leaves?|equals?|makes?|is|are)\b|=)/i;
 const capacity = /(?:不?够|不能|可以)(?:拿走|减)|减不了/;
 const prompt = /几|多少|哪|什么|吗(?:\s|$)|还是|要不要|\b(?:or|how|which|what|can|could|would|does|is|are)\b/i;
 const confirm = /(?:对|好|行|明白|懂|知道|看到)了?吗|\b(?:right|okay|got it)\b/i;
@@ -40,7 +41,9 @@ const trueThree = (t: string, values: number[]): boolean => {
   if (pairedCapacity(t) || negatedEquality(t)) return true;
   const [a, b, c] = values;
   if (a === undefined || b === undefined || c === undefined) return false;
-  if (/分成|拆成|合成|\b(?:split|make)\b/.test(t)) return a === b + c || (/合成|make/.test(t) && a + b === c);
+  if (/(\d+)\s*比\s*(\d+)\s*多\s*(\d+)/.test(t)) return a - b === c;
+  if (/(\d+)\s*比\s*(\d+)\s*少\s*(\d+)/.test(t)) return b - a === c;
+  if (/分成|拆成|合成|凑成|\b(?:split|make)\b/.test(t)) return a === b + c || (/(?:合成|凑成|make)/.test(t) && a + b === c);
   if (/弯下|去掉|拿走|减|take away|minus|leaves/.test(t)) return a - b === c;
   if (/一共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c;
   return false;
@@ -72,15 +75,16 @@ const badStatement = (clause: string, subject?: number): boolean => {
   if (hasFalseEquation(clause)) return true;
   if (mentionsPlaceValue(clause)) return true;
   if (values.length < 2) return false;
-  return (values.length >= 3 || size.test(clause) || capacity.test(clause)) && !readsAsTrue(clause, subject);
+  const compares = size.test(clause) && !/(?:分成|拆成)一样多/.test(clause);
+  return (values.length >= 3 || compares || capacity.test(clause)) && !readsAsTrue(clause, subject);
 };
 
-const checkClauses = (parts: readonly string[]): { bad: boolean; okPlace: boolean } =>
-  parts.reduce<{ bad: boolean; okPlace: boolean; subject?: number }>((acc, part) => {
+const checkClauses = (parts: readonly string[]): { bad: boolean; okClaim: boolean } =>
+  parts.reduce<{ bad: boolean; okClaim: boolean; subject?: number }>((acc, part) => {
     const nextSubject = placeValueSubject(asNumbers(part)) ?? acc.subject;
-    const isPlace = checkPlaceValue(asNumbers(part), acc.subject) === true;
-    return { bad: acc.bad || badStatement(part, acc.subject), okPlace: acc.okPlace && (isPlace || Boolean(spokenEquations(part).length)), subject: nextSubject };
-  }, { bad: false, okPlace: true });
+    const ok = readsAsTrue(part, acc.subject) || checkPlaceValue(asNumbers(part), acc.subject) === true || Boolean(spokenEquations(part).length);
+    return { bad: acc.bad || badStatement(part, acc.subject), okClaim: acc.okClaim || ok, subject: nextSubject };
+  }, { bad: false, okClaim: false });
 
 const badStatementGroup = (parts: readonly string[]): boolean => {
   const trimmed = parts.map((p) => p.trim()).filter(Boolean);
@@ -91,9 +95,9 @@ const badStatementGroup = (parts: readonly string[]): boolean => {
   if (cross !== null) return !cross;
   const clauses = checkClauses(trimmed);
   if (clauses.bad) return true;
-  if (clauses.okPlace || pairedCapacity(asNumbers(full))) return false;
+  if (clauses.okClaim || pairedCapacity(asNumbers(full))) return false;
   if (spokenEquations(full).length === 1 && /[,，]\s*不?是\s*\d+/.test(asNumbers(full))) return !readsAsTrue(full);
-  return numberOccurrences(full).length >= 3 && !readsAsTrue(full);
+  return hasResultClaim.test(full) && numberOccurrences(full).length >= 3 && !readsAsTrue(full);
 };
 
 const statementClauses = (sentence: string, isQuestion: boolean): readonly string[] => {

@@ -23,6 +23,12 @@ export const recordedHintChecks: Readonly<Record<string, readonly StepCheck[]>> 
 
 // Recording 1 predates the stricter limits. These are explicit edits to old fixture
 // wording and answer forms. The dry run still sends each adapted plan through createPlan.
+export const recordedClosingEdits: Readonly<Record<string, string>> = {
+  e1: 'How did you count Tom first?',
+  e2: 'What did you check about She first?',
+  e3: 'How did you count two pens first?',
+};
+
 export const recordedPlanEdits: Readonly<Record<string, readonly Partial<TeachStep>[]>> = {
   m3: [{}, { together: '一份给小蓝，一份留给小红。' }, { together: '6 ÷ 2 = 3。' }],
   me1: [{}, { together: '3 is smaller than 5.' }],

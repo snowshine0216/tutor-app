@@ -27,7 +27,7 @@ export const numberOccurrences = (text: string, question?: string) => {
   return [...line.matchAll(new RegExp(NUMBER_TOKEN.replace('-?\\d+', '\\d+'), 'gi'))].flatMap((match) => {
     const before = line.slice(0, match.index), after = line.slice(match.index + match[0].length);
     const value = numberWord(match[0]);
-    const ordinal = /第\s*$/.test(before) && /^[步句题个声]/.test(after);
+    const ordinal = /第\s*$/.test(before) && /^\s*[步句题个声]/.test(after);
     const idiom = value === 1 && /^(?:\s+)?(?:way|of them)\b/.test(after);
     const method = value === 10 && (/[凑破]$/.test(before) && /^(?:法|$)/.test(after) || /^位/.test(after));
     const pronoun = /^one$/i.test(match[0]) && /\b(?:which|this|that|the)\s*$/i.test(before);
