@@ -1,0 +1,109 @@
+{
+  "statement": {
+    "task": "T153",
+    "candidate": "309e6466ccaaea26eee3d2e9be9038b692ddc34e",
+    "builderId": "agent-builder",
+    "runId": "20261227-061951-309e646",
+    "policyDigest": "b41cf1e568ab378d8999866a64feef3d7d7539fb70be7ec3cca67e79d986a304",
+    "criteria": [
+      "LEVEL",
+      "REACH",
+      "SELECT",
+      "TRUST",
+      "MERGE",
+      "NIGHT",
+      "FAULTS",
+      "H1"
+    ],
+    "evidenceDigest": "6d283ae3594d3f5fa671da0ac59db6ce2c4fa6ec497ff857bc8deae0451a2891",
+    "runStartedAt": "2026-12-27T06:19:51.475Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "independent-reviewer-t153",
+      "sessionId": "9a679eaf-916f-4fcd-a28e-04f1210433f2",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-27T07:24:09.342Z",
+    "counterexample": "In a throwaway clone with the candidate as origin/main, I changed qa/src/blast/level.ts so that its own path, the evidence and the acceptance registry count as Small, and named a task with evidence. The altered classifier said Small. verificationInput still raised the plan to Large and named the paths, hostedMutationSets returned the full sets for the three parts I asked for (rest, qa-1, qa-4), and verify:done and the hosted report both refused a Small report with \"report level Small does not meet Large\". At cc064d68 a change of this kind had passed every reader and merge:safe as LOW RISK. Reader flows used a fabricated report and a fake gh.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "LEVEL",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 15 cited tests, each present once and passed",
+          "qa/blast-policy.json, qa/src/blast/level.ts, tests.ts, acceptance.ts",
+          "about 120 constructed changes replayed over the review rounds"
+        ],
+        "finding": "Every row of the level table gives its level, the highest wins, and unlisted paths, symlinks, unparseable code and a missing base are Large. 31 edits of the acceptance registry behaved as intended. Follow-up, stricter only: a test with a named function and a timeout is Large. The blast files score 69.44% in mutation testing, routes.ts, imports.ts and tests.ts lowest; acceptance.ts, git.ts, plan.ts and parent-review.ts are not in the mutation list, so for those I relied on tests and direct probing."
+      },
+      {
+        "id": "REACH",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 6 cited tests, each present once and passed",
+          "qa/src/blast/reach.ts, imports.ts, routes.ts",
+          "probes against the real web import graph and feature map"
+        ],
+        "finding": "Direct, re-exported, type-only, app-shell and composes-from uses select the right pages and journeys; unresolved or computed imports are Large. Follow-up (R2): @import and @value from between CSS modules are not followed. The repository has no .module.css file, so nothing is misjudged today, and the spec names CSS effects as a limit."
+      },
+      {
+        "id": "SELECT",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 3 cited tests, each present once and passed",
+          "@run/report.json: 7 of 7 steps passed, 54 journeys passed, nothing skipped",
+          "documents-only and one-page changes taken through the hosted report, grade and mutation selection"
+        ],
+        "finding": "Small runs the common checks plus the journeys of its page, Medium all journeys plus touched mutation sets, Large everything, with the same selection locally and on GitHub. I checked the hosted commands locally, not on GitHub."
+      },
+      {
+        "id": "TRUST",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 10 cited tests, each present once and passed",
+          "selectedReportProblems recomputed on @run/report.json: Large, base e5860633, no problems",
+          "missing, empty, orphan, shallow, double and shadowed bases"
+        ],
+        "finding": "The policy comes from the Git base, only --full is accepted, and the readers refuse a report below the recomputed level. The parent-review floor holds when the classifier alone is changed. A PR that changes both the classifier and the floor is caught by the parent, as the spec says. Follow-up (R1): hosted-grade.ts and mutation-part-cli.ts exit 0 without working when started through a symlinked path. verify.yml and package.json start them by relative path, which I confirmed works, also from a symlinked folder, so it is not reachable today. This is my fourth review round: I proposed some of the fixes but wrote none of the code."
+      },
+      {
+        "id": "MERGE",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 2 cited tests, each present once and passed",
+          "merge:safe --dry-run with a fake gh and a fabricated passing report"
+        ],
+        "finding": "A documents-only change and a one-page web change with its test are LOW RISK without a task. Changes to qa/ code and to evidence go to the parent, as do Medium and Large. No real merge was tried."
+      },
+      {
+        "id": "NIGHT",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 5 cited tests, each present once and passed",
+          ".github/workflows/verify-nightly.yml, qa/src/blast/night.ts, night-cli.ts"
+        ],
+        "finding": "The unit tests prove the criterion: a full run only after new merges, success recorded only after verification, and all merges since the last good run named on failure. The workflow has never run on GitHub, because a schedule only runs from main. Whether a step timeout reaches the failure() step is not confirmed: the GitHub page I read says the process is killed, not how the step is marked. The PR text tells the parent to look at the first run."
+      },
+      {
+        "id": "FAULTS",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json (run 20261227-061951-309e646): 4 cited tests, each present once and passed",
+          "own probes for a dropped or renamed test, a shared component, a new folder and a policy edit"
+        ],
+        "finding": "The calculator, guard, schema, shared-page, unlisted-folder and policy-edit faults are each put at the level the spec names."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T153.yaml H1: 'parent: 2026-12-27 asked for it ...'",
+          "docs/SPEC-blast-radius.md, opening line"
+        ],
+        "finding": "The record is dated and matches what was built: levels by blast radius and a lighter reviewer and GitHub checks for minor changes. It is second-hand, relayed by the coordinating agent, and I did not see the parent write it. MET means the request is recorded and fits the scope, not that I confirmed it. The parent confirms by merging, since this PR is Large."
+      }
+    ]
+  }
+}
