@@ -118,6 +118,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
    A sentence that names the answer and two other numbers that make a true a + b = c or a − b = c gives the answer away,
    in any order and even when the sentence asks. Two mentions of the same number count twice (`2 + 2 = 4`); one mention is never used twice (`从 4 里拿走 2`).
    Quotation marks hide a mention only when the question asks to write or read a number and the quoted text is only that number word, exactly as the question writes it.
+   答案, 得数, 结果 or answer before that quoted word, followed by nothing, 是, 为 or a colon, still states the result, so `答案“十七”` and `answer: “seventeen”` go.
    In every other case marks such as “” 「」 『』 《》 "" '' ** and brackets change nothing, so `答案：“两个”` and `Each child gets “two”.` go.
    A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,

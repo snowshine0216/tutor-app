@@ -10,6 +10,12 @@ const EN2 = 'Two children share 4 apples. How many each?';
 const ENL = 'There are 6 birds. 3 birds fly away. How many are left?';
 const WRITE = '十七写作（ ）';
 const WRITE_EN = 'Write seventeen as a number.';
+const SUB = '13 - 5 = □';
+const SHARE4 = '4 个苹果平均分给 2 个小朋友，每人几个？';
+const COINS = '小红有 10 块，小蓝有 4 块，给几块一样多？';
+const ADD = '3 + □ = 8';
+const FIVES = '5 + 5 = □';
+const PENS = 'Tom has 5 pens and 3 pencils. How many in all?';
 const kept = (hints: readonly string[], answer: string, question: string) =>
   hints.filter((hint) => !givesAnswer(hint, answer, question));
 const dropped = (hints: readonly string[], answer: string, question: string) =>
@@ -83,4 +89,24 @@ it('KEEP: a quoted number word still leaks when the sentence names the answer ag
 it('KEEP: a doubtful "one" in the question does not count as 1', { meta: { guards: ['R366.67'] } }, () => {
   expect(givesAnswer('Take away 1.', '1', 'Ming gives one to Hong. How many are left?')).toBe(true);
   expect(givesAnswer('Take away 1.', '1', 'There is 1 bird. How many after 2 more come?')).toBe(false);
+});
+
+const statedQuoted = [
+  [WRITE, '17', '答案“十七”'], [WRITE, '17', '答案：“十七”'], [WRITE, '17', '得数是“十七”'],
+  [WRITE, '17', '结果：“十七”'], [WRITE_EN, '17', 'answer: “seventeen”'],
+] as const;
+
+const probe10Leaks = [
+  [SUB, '8', '13 是 5 和 8 合起来的。'], [SUB, '8', '想 8 和 5 能组成 13。'], [SUB, '8', '5 to 8 makes 13.'],
+  [SUB, '8', '八和五是十三。'], [SUB, '8', '●●●●●●●● 再来 ●●●●● 是 13。'], [ADD, '5', '3 个朋友加 5 个朋友，来了 8 个。'],
+  [SHARE4, '2', '每人〔2〕个'], [SHARE4, '2', '每人‘2’个。'], [SHARE4, '2', '每人`2`个'], [SHARE4, '2', '每人 _2_ 个'],
+  [WRITE, '17', '答案“十七”'], [WRITE, '17', '“十七”等于“17”'], [COINS, '3', '给 3 块就行。'],
+  [FIVES, '10', '五个五个数，数到十。'], [PENS, '8', '5 pens and 3 pencils make “eight”.'],
+  [SHARE4, '2', '两个小朋友，每人两个，用完 4 个。'],
+] as const;
+
+it('KEEP: 答案, 得数, 结果 or answer before a quoted number word still states the result', { meta: { guards: ['R366.73'] } }, () => {
+  expect([...statedQuoted, ...probe10Leaks].filter(([question, answer, hint]) => !givesAnswer(hint, answer, question))).toEqual([]);
+  const stay = ['“十七”里，十在左边还是七在左边？先写哪个数字呢？', '先看“十七”的第一个字是什么？'];
+  expect(kept(stay, '17', WRITE)).toEqual(stay);
 });

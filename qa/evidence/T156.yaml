@@ -72,6 +72,7 @@ acs:
       - 'test: shared/src/hint-complete.test.ts :: KEEP: an asking word in the next sentence does not finish the step'
       - 'test: shared/src/hint-complete.test.ts :: KEEP: a quoted number word still leaks when the sentence names the answer again'
       - 'test: shared/src/hint-complete.test.ts :: KEEP: a doubtful "one" in the question does not count as 1'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: 答案, 得数, 结果 or answer before a quoted number word still states the result'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit
