@@ -27,7 +27,9 @@ const chosenOrExample = (text: string, key: string, item: TeachItem): boolean =>
   const token = escape(prepare(key));
   if (new RegExp(`(?:^|[.。!！]\\s*)${token}\\s+(?:goes with|is for)\\b|["“]${token}["”]|\\b${token}\\s+${token}\\b`, 'i').test(text)) return true;
   const blank = prepare(item.question).split(/_{2,}|□/)[1]?.replace(/\s*\([^)]*\)\s*$/, '').trim() ?? '';
-  return Boolean(blank && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+${escape(blank)}`, 'i').test(text));
+  if (blank && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+${escape(blank)}`, 'i').test(text)) return true;
+  const noun = blank.split(/\s+/).filter((word) => word.length > 2 && !/^(the|and|for)$/.test(word)).at(-1) ?? '';
+  return Boolean(noun && new RegExp(`\\b(?!she\\b)[a-z]+\\s+${token}\\s+(?:a |an |the )?(?:\\w+\\s+)?${escape(noun)}\\b`, 'i').test(text));
 };
 
 const printedSame = (text: string, item: TeachItem): boolean => {
@@ -42,7 +44,8 @@ export const choiceLeak = (text: string, item: TeachItem, childText = ''): boole
   const line = prepare(text);
   if (printedSame(line, item)) return true;
   if (!(item.options?.length)) return false;
-  if (placeOrForm.test(line) || affirmDeny.test(line)) return true;
+  if (placeOrForm.test(line)) return true;
+  if (affirmDeny.test(line) && (item.options ?? []).some((option) => whole(line, option) || line.includes(prepare(option)))) return true;
   if (bothNamed(line, item)) return false;
   const key = item.correctAnswer;
   if (childText && whole(prepare(childText), key)) return false;

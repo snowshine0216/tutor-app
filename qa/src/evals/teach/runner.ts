@@ -8,6 +8,7 @@ import { subjectOfKind, type TeachItem, type TeachNote, type TeachPlan } from '@
 import { replayProvider, type RecordedCall } from '../replies';
 import { scriptedChildTurns } from './cases';
 import { checkTalk } from './checks';
+import { applyRecordedGuards } from './recorded-guards';
 import type { CheckedTalk, LookupTrace, TalkTranscript, TeachTalkSpec, TranscriptTurn } from './types';
 
 type PromptDigests = { pick: string[]; plan: string[]; speak: string[]; read?: string[] };
@@ -84,7 +85,7 @@ const stepScriptedTurn = (session: ReturnType<typeof createTalkSession>) =>
     const r = await session.send(ev.type === 'child' ? { type: 'child', text: ev.text } : { type: 'silence', elapsedMs: ev.elapsedMs });
     const tutorTurns: TranscriptTurn[] = r.lines.map((l) => ({
       role: 'tutor', text: l.text, stepIndex: r.state.stepIndex, reason: l.reason,
-      language: r.state.language, source: l.source, modelSpeech: l.modelSpeech, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
+      language: l.language, source: l.source, modelSpeech: l.modelSpeech, usedFallback: l.usedFallback, ...(l.problems.length ? { fallbackProblems: l.problems } : {}),
     }));
     const lookups: LookupTrace[] = r.lookups.map(({ trigger, query }) => ({ trigger, query, turnIndex }));
     return { turns: [...acc.turns, childTurn, ...tutorTurns], lookups: [...acc.lookups, ...lookups] };
@@ -96,7 +97,7 @@ const driveTalk = async (
   const session = createTalkSession(item, plan, { brain: makeBrain(providers.speak, effort, now), reader: makeBrain(providers.read, effort, now), lookup: { entries: () => spec.notePool } });
   const open = await session.opening;
   const startTurns: TranscriptTurn[] = open.lines.map((l) => ({
-    role: 'tutor', text: l.text, stepIndex: open.state.stepIndex, reason: l.reason, language: open.state.language, source: l.source, usedFallback: l.usedFallback,
+    role: 'tutor', text: l.text, stepIndex: open.state.stepIndex, reason: l.reason, language: l.language, source: l.source, usedFallback: l.usedFallback,
   }));
   const done = await scriptedChildTurns(spec.child, plan, item, spec.id).reduce(stepScriptedTurn(session), Promise.resolve({ turns: startTurns, lookups: [] }));
   return {
@@ -177,11 +178,11 @@ const replaySteps = async (spec: TeachTalkSpec, rec: TeachRecordedTalk, now: () 
   const itemWithNote: TeachItem = found.note ? { ...spec.item, note: found.note } : spec.item;
   const planRes = await createPlan(makeBrain(replayWithDigests(rec, 'plan', rec.planCalls, stale), rec.effort as Effort, now), itemWithNote);
   if (stale.error) return { id: spec.id, error: stale.error };
-  if (!planRes.ok) return failedPlanTalk(spec, itemWithNote, found.note?.id ?? null, planRes.problems);
+  if (!planRes.ok) return applyRecordedGuards(failedPlanTalk(spec, itemWithNote, found.note?.id ?? null, planRes.problems), rec);
   const providers = { speak: replayWithDigests(rec, 'speak', rec.speakCalls, stale),
     read: replayWithDigests(rec, 'read', rec.readCalls ?? [], stale) };
   const transcript = await driveTalk(spec, itemWithNote, found.note?.id ?? null, planRes.plan, providers, rec.effort as Effort, now);
-  return stale.error ? { id: spec.id, error: stale.error } : { transcript, checks: checkTalk(transcript) };
+  return stale.error ? { id: spec.id, error: stale.error } : applyRecordedGuards({ transcript, checks: checkTalk(transcript) }, rec);
 };
 
 export const replayTeachTalk = async (

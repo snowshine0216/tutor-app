@@ -3,7 +3,7 @@ import type { TeachKind } from '@tutor/shared';
 import type { TeachRecordedTalk } from './runner';
 import { readerTotals, type ReaderOutcome } from './reader-suite';
 import { formatRecordedWaits } from './wait-times';
-import { failedChecks, replacementProblems, unplannedProblems, unplannedQuestions } from './limits';
+import { failedChecks, readerFloorProblems, replacementProblems, unplannedProblems, unplannedQuestions } from './limits';
 import { CHECK_NAMES, type CheckedTalk, type TeachCheckName, type TranscriptTurn } from './types';
 
 const KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chinese'];
@@ -60,7 +60,8 @@ export const formatTeachReport = (talks: readonly CheckedTalk[], metrics: Report
   const reader = metrics.reader && readerTotals(metrics.reader);
   const fails = [...failureLines(talks),
     ...[...unplannedProblems(talks), ...replacementProblems(modelReplacements(talks))].map((problem) => `FAIL ${problem}`),
-    ...(reader && (reader.wrong || reader.ruleRead || metrics.reader?.length !== 40) ? ['FAIL reader corpus'] : [])];
+    ...(reader && (reader.wrong || reader.ruleRead || metrics.reader?.length !== 40) ? ['FAIL reader corpus'] : []),
+    ...(reader ? readerFloorProblems(reader.right).map((problem) => `FAIL ${problem}`) : [])];
   const head = `Teaching talk eval: ${talks.length} talks, ${fails.length} failure(s)`;
   const limits = metrics.cutOffCalls ? ` (includes ${metrics.cutOffCalls} cut-off calls charged at request limits)` : '';
   const cost = metrics.spentCny === undefined ? [] : [`Actual cost: ¥${metrics.spentCny.toFixed(4)}${limits}`];

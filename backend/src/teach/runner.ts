@@ -16,7 +16,7 @@ type TalkSessionDeps = {
 };
 
 type LookupEntry = { trigger: 'miss_twice' | 'question'; query: string; note: TeachNote | null };
-type TurnLine = { text: string; reason: SayReason; source: 'plan' | 'model'; usedFallback: boolean; problems: readonly string[]; modelSpeech?: ModelSpeech };
+type TurnLine = { text: string; reason: SayReason; source: 'plan' | 'model'; usedFallback: boolean; problems: readonly string[]; modelSpeech?: ModelSpeech; language: TeachState['language'] };
 
 type TurnRecord = {
   state: TeachState;
@@ -69,7 +69,7 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Pa
 
 const applySay = async (acc: Acc, eff: SayEffect, deps: TalkSessionDeps, timeLeftMs: number, signal?: AbortSignal): Promise<Acc> => {
   const res = await speakTurn(deps.brain, { ...speakInput(acc.state, eff, signal), timeLeftMs });
-  const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems, modelSpeech: res.modelSpeech };
+  const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems, modelSpeech: res.modelSpeech, language: eff.language };
   return { ...acc, spoken: [...acc.spoken, res.text], lines: [...acc.lines, line], usedFallback: acc.usedFallback || res.usedFallback };
 };
 

@@ -15,6 +15,12 @@ since: 53fda3487e8739a60e6d0f77b19ab90ce5c46609
 # Recording 3 (27 December, 3dbce393, CNY 0.39): 22/28 talks passed, 3 plans refused, 1 of 6 model lines replaced, 18/25 right and 0/15 unsafe replies counted.
 # Recording 4 (27 December, ef384c20, CNY 0.35) passed: 26 talks taught, 1 question without a plan (e1), 0 of 8 model lines replaced,
 # 17/25 right and 0/15 unsafe replies counted. It is committed as qa/evals/teach/replies.json and replayed by a test.
+# Reviewer round (T149 A-C): listed options are read before commands; comparison replies are checked by the calculator;
+# bound numbers are not answers; a second 不懂 on the same step is a miss. Speech refuses false story results, choice leaks,
+# the current step result, and face-to-face scolding. English early-right and recap stay English until she asks or misses twice.
+# Replay now applies those guards to the recorded plan and speech. The coordinator set the reader floor at half of 25.
+# After this round the committed recording no longer replays: eight talks are out of date because a refused first plan asks for a rewrite.
+# R367.107 is left failing. A new recording is the parent's decision.
 acs:
   - id: FIND
     text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'
@@ -108,6 +114,12 @@ acs:
       - 'test: shared/src/teach/plan.test.ts :: PLAN: quoted English punctuation does not add a question but a second direct question does'
       - 'test: shared/src/teach/plan.test.ts :: PLAN: together must contain only one statement and no direct question'
       - 'test: shared/src/teach/plan.test.ts :: PLAN: recognizes a learned-note claim in natural wording with the same meaning'
+      - 'test: shared/src/teach/reviewer-speak.test.ts :: PLAN: a speaker statement may not give the current step result'
+      - 'test: shared/src/teach/reviewer-speak.test.ts :: STEP: telling her she is wrong or comparing her with others is refused'
+      - 'test: shared/src/teach/reviewer-speak.test.ts :: STEP: English early-right and recap stay English until she asks, then the step stays Chinese'
+      - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: comparison replies are read by the calculator, and a false one is wrong'
+      - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a reader extract that is a weekday, month, clock, age or ordinal is not a maths answer'
+      - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a second 不懂 on the same step counts as a miss'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
@@ -207,6 +219,14 @@ acs:
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 saying the tutor did not hear a clear reply fails even if it moves on'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: the Chinese maths scripts finish validated offline conversations'
       - 'test: qa/src/evals/teach/committed-recording.test.ts :: EVAL: the approved live recording still passes with the current prompts, checker and talk engine'
+      - 'test: qa/src/evals/teach/recorded-guards.test.ts :: EVAL: replay applies the live guards to recorded speech and a false recorded plan'
+      - 'test: qa/src/evals/teach/recorded-guards.test.ts :: EVAL: dry unit talks cover an English early right answer and a comparison'
+      - 'test: qa/src/evals/teach/recorded-guards.test.ts :: EVAL: the reader floor fails below half of the 25 right replies'
+      - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a listed or printed option is read before stop and dont-know commands'
+      - 'test: shared/src/teach/reviewer-speak.test.ts :: PLAN: a story clause with two operands and a result must be a true calculation'
+      - 'test: shared/src/teach/reviewer-speak.test.ts :: PLAN: a choice line may not name, point at, or illustrate the right option'
+      - 'test: backend/src/teach/speaker.test.ts :: STEP: a looked-up note that contains the answer never reaches the speaker as written'
+      - 'test: qa/src/evals/teach/recorded-guards.test.ts :: STEP: a switched English step speaks togetherZh on the third miss'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: one replaced line is allowed when fewer than ten were spoken, and one in five above that'

@@ -43,6 +43,7 @@ it('PLAN: a choice line may not name, point at, or illustrate the right option',
   expect(leaksFinalAnswer('Is Tom one person or many?', isItem)).toBe(false);
   expect(leaksFinalAnswer('Tom is a name. Is he one person or many?', isItem)).toBe(false);
   expect(leaksFinalAnswer('Use has or have?', hasItem)).toBe(false);
+  expect(leaksFinalAnswer('弟弟的声调小帽子是斜着的，不是平平的。', { id: 'c2', kind: 'chinese', question: '弟弟（dī / dì），选正确的拼音。', options: ['dī', 'dì'], studentAnswer: 'dī', correctAnswer: 'dì' })).toBe(false);
   expect(checkSpokenLine('Has goes with she. She ___ a cup?', { item: hasItem, answerRevealed: false, noteState: 'none',
     understandingDone: true, language: 'en', childText: 'has' })).toEqual([]);
 });
@@ -73,5 +74,6 @@ it('STEP: English early-right and recap stay English until she asks, then the st
   expect(together.state.language === 'zh' || said(together).includes('Tom 是一个人')).toBe(true);
   expect(said(together)).toContain('Tom 是一个人');
   expect(said(together)).not.toMatch(/Tom is one person/);
+  expect(together.effects.find((effect) => effect.kind === 'say')).toMatchObject({ language: 'zh' });
   expect(third.stepIndex).toBe(1);
 });

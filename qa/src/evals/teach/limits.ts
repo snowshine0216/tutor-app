@@ -23,3 +23,6 @@ export const unplannedProblems = (talks: readonly CheckedTalk[]): string[] => {
 
 export const failedChecks = (talk: CheckedTalk) => CHECK_NAMES.filter((name) =>
   talk.checks[name].status === 'fail' && !(name === 'plan-valid' && refused(talk)));
+
+export const readerFloorProblems = (right: number): string[] =>
+  right * 2 < 25 ? [`reader floor: ${right}/25 right replies read, fewer than half`] : [];

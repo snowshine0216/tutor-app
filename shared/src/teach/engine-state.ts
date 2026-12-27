@@ -83,5 +83,6 @@ export const advanceStep = (state: TeachState, viaTogether: boolean): TeachOutpu
     ? togetherAdvanceLine(prevStep, stepAt(base), state.plan.closingQuestion, state.language, language)
     : nextLine(stepAt(base), language);
   const next = markNote(base, text);
-  return { state: next, effects: [say(next, text, viaTogether ? 'together' : 'next')] };
+  const spoken = viaTogether ? { ...next, language: state.language } : next;
+  return { state: next, effects: [say(spoken, text, viaTogether ? 'together' : 'next')] };
 };

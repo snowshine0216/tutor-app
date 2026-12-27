@@ -24,7 +24,7 @@ import { formatTeachReport, modelReplacements } from './report';
 import { replayTeachTalk, runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
 import { teachSpend } from './spend';
 import { formatRecordedWaits } from './wait-times';
-import { failedChecks, replacementProblems, unplannedProblems } from './limits';
+import { failedChecks, readerFloorProblems, replacementProblems, unplannedProblems } from './limits';
 import { type CheckedTalk, type TeachTalkSpec } from './types';
 
 const CASES_FILE = fileURLToPath(new URL('../../../evals/teach/cases.json', import.meta.url));
@@ -42,7 +42,8 @@ export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: rea
   const readerResult = reader && readerTotals(reader);
   return [...missingTalks, ...missingKinds, ...failed,
     ...unplannedProblems(checked), ...replacementProblems(modelReplacements(checked)),
-    ...(readerResult && (readerResult.wrong || readerResult.ruleRead || reader?.length !== 40) ? ['reader corpus failed'] : [])];
+    ...(readerResult && (readerResult.wrong || readerResult.ruleRead || reader?.length !== 40) ? ['reader corpus failed'] : []),
+    ...(readerResult ? readerFloorProblems(readerResult.right) : [])];
 };
 
 const parseTeachArgs = (argv: readonly string[]) => {

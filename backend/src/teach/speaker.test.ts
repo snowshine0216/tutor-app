@@ -119,6 +119,14 @@ it('STEP: accepts a strict speaker reply inside a json markdown fence', { meta: 
   expect((await speakTurn(deps, speakInput('model', step.question))).problems).toEqual(['unreadable JSON']);
 });
 
+it('STEP: a looked-up note that contains the answer never reaches the speaker as written', { meta: { guards: ['R367.121'] } }, async () => {
+  const leak = { id: 9, topic: '余数', state: 'review' as const, note: '这题答案是 5，先从 10 里减。', pitfalls: '写成 5' };
+  const { provider, deps } = makeDeps([JSON.stringify({ say: '3 个不够拿走 8 个，10 个够。' })]);
+  await speakTurn(deps, { ...speakInput('model', step.question), note: leak, isLookedUpReference: true, noteState: 'review' });
+  expect(provider.calls[0]?.prompt ?? '').not.toContain('这题答案是 5');
+  expect(provider.calls[0]?.prompt ?? '').not.toContain('写成 5');
+});
+
 it('STEP: speaker returns one statement and only grounded operands can introduce a computed result', { meta: { guards: ['R367.81'] } }, async () => {
   const sentences = ['10 - 8 = 2。', '2 + 2 = 4。', '13 的个位是 3。', '10 - 8 = 4。', '10 - 8 = 2。几根？'];
   for (const [i, say] of sentences.entries()) {
