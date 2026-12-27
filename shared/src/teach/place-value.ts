@@ -55,7 +55,7 @@ export const placeValueSubject = (t: string): number | undefined => {
 };
 
 export const mentionsPlaceValue = (clause: string): boolean =>
-  /(?:个位|(?:十|10)位)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|[\d零一二三四五六七八九]\s*的(?:个位|(?:十|10)位|左边)|左边\s*都?是\s*[\d零一二三四五六七八九]/.test(clause);
+  /(?:个位|(?:十|10)位)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|[\d零一二三四五六七八九]\s*的(?:个位|(?:十|10)位|左边)\s*(?:都?是|有|为)\s*[\d零一二三四五六七八九]|左边\s*都?是\s*[\d零一二三四五六七八九]/.test(clause);
 
 export const checkPlaceValue = (t: string, subject?: number): boolean | null => {
   const claim = placeValueClaim(t, subject);

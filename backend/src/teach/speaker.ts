@@ -79,8 +79,10 @@ const parseReply = (raw: string): string => {
 };
 
 const parseJson = (raw: string): unknown => {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
   try {
-    return JSON.parse(raw);
+    return JSON.parse(fenced ? fenced[1]! : trimmed);
   } catch {
     throw new Error('unreadable JSON');
   }

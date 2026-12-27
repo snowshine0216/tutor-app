@@ -2,7 +2,7 @@
 // A check that found nothing to inspect returns status: 'unchecked' (never silently 'pass').
 import {
   afterWorksheetQuote, ALLOW_LAST_STEP_ANSWER, countQuestions, hasFalseEquation, leaksFinalAnswer, mentionsLearned,
-  splitSentences, translatesWholeEnglishQuestion,
+  splitSentences, SPOKEN_LIMITS, translatesWholeEnglishQuestion,
   type TeachStep,
 } from '@tutor/shared';
 import { progressionChecks } from './progression';
@@ -74,7 +74,10 @@ const checkTurnShape = (t: TalkTranscript): CheckResult => {
   const bad = lines.find((x) => {
     const endTurn = x.reason === 'done' || x.reason === 'stop' || x.reason === 'max_turns' || x.reason === 'suspect';
     const qs = countQuestions(x.text);
-    return splitSentences(x.text).length > 2 || (endTurn ? qs > 1 : qs !== 1);
+    const maxLength = SPOKEN_LIMITS.length[x.language ?? (t.kind === 'english' ? 'en' : 'zh')];
+    return splitSentences(x.text).length > SPOKEN_LIMITS.sentences
+      || x.text.trim().length > maxLength
+      || (endTurn ? qs > SPOKEN_LIMITS.questions : qs !== SPOKEN_LIMITS.questions);
   });
   return bad ? fail(`bad turn shape: "${bad.text}"`) : pass();
 };

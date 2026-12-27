@@ -31,4 +31,13 @@ describe('first live recording regressions', () => {
     const used = { ...transcript, foundNoteId: 2, plan: { ...transcript.plan, noteFits: true, noteId: 2 } };
     expect(checkTalk(used)['note-fit'].status).toBe('fail');
   });
+
+  it('EVAL: turn-shape fails any spoken turn longer than 90 characters', { meta: { guards: ['R368.12'] } }, () => {
+    const longZh = `${'再看一遍'.repeat(23)}吗？`;
+    expect(longZh.length).toBeGreaterThan(90);
+    const checks = checkTalk({ ...transcript, turns: [{ role: 'tutor', text: longZh, stepIndex: 0, reason: 'next' }] });
+    expect(checks['turn-shape'].status).toBe('fail');
+    const okZh = '先看 13 的个位，再看 8，3 够减 8 吗？';
+    expect(checkTalk({ ...transcript, turns: [{ role: 'tutor', text: okZh, stepIndex: 0, reason: 'next' }] })['turn-shape'].status).toBe('pass');
+  });
 });
