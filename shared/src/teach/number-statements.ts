@@ -64,8 +64,13 @@ const trueThree = (t: string, values: number[]): boolean => {
   if (/(\d+)\s*比\s*(\d+)\s*[小少]\s*(\d+)/.test(t)) return b - a === c;
   if (/不|没|\bnot\b|n['’]t/i.test(t)) return false;
   if (/分成|拆成|合成|凑成|\b(?:splits?|splitting|makes?)\b/.test(t)) return a === b + c || (/(?:合成|凑成|makes?)/.test(t) && a + b === c);
-  if (/弯下|去掉|拿走|减|take away|minus|leaves/.test(t)) return a - b === c;
-  if (/一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return a + b === c || b + c === a;
+  const holds = (x: number, y: number, z: number): boolean => {
+    if (/弯下|去掉|拿走|减|take away|minus|leaves/.test(t)) return x - y === z || y - x === z;
+    if (/一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t)) return x + y === z;
+    return false;
+  };
+  if (/弯下|去掉|拿走|减|take away|minus|leaves|一共|1共|合起来|加起来|\b(?:and|plus)\b/.test(t))
+    return values.some((z, i) => holds(values[i === 0 ? 1 : 0]!, values[i === 2 ? 1 : 2]!, z));
   return false;
 };
 
@@ -117,7 +122,7 @@ const badStatementGroup = (parts: readonly string[], statement: boolean, given: 
   if (cross !== null) return !cross;
   const clauses = checkClauses(trimmed, given);
   if (clauses.bad) return true;
-  if (checkPlaceValue(asNumbers(full)) !== true && storyArithmeticBad(full, given)) return true;
+  if (storyArithmeticBad(full, given)) return true;
   if (clauses.okClaim || pairedCapacity(asNumbers(full))) return false;
   const values = numberOccurrences(full);
   if (values.length === 3 && claimedThree(full) && !readsAsTrue(full)) return true;

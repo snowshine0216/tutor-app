@@ -48,6 +48,10 @@ const bundleClaim = (t: string): boolean | null => {
   const inside = t.match(new RegExp(`(\\d+)\\s*(?:里)?面?有\\s*(\\d+)\\s*个\\s*${tensWord}(?:\\s*和\\s*(\\d+)\\s*个\\s*${onesWord})?`));
   if (inside) return Math.floor(Number(inside[1]) / 10) === Number(inside[2])
     && (inside[3] === undefined || Number(inside[1]) % 10 === Number(inside[3]));
+  const onesTens = t.match(new RegExp(`(\\d+)\\s*个\\s*${onesWord}\\s*和\\s*(\\d+)\\s*个\\s*${tensWord}\\s*是\\s*(\\d+)`));
+  if (onesTens) return Number(onesTens[1]) + Number(onesTens[2]) * 10 === Number(onesTens[3]);
+  const tensOnes = t.match(new RegExp(`(\\d+)\\s*个\\s*${tensWord}\\s*和\\s*(\\d+)\\s*个\\s*${onesWord}\\s*是\\s*(\\d+)`));
+  if (tensOnes) return Number(tensOnes[1]) * 10 + Number(tensOnes[2]) === Number(tensOnes[3]);
   const groups = t.match(new RegExp(`(\\d+)\\s*个\\s*${tensWord}\\s*是\\s*(\\d+)`));
   return groups ? Number(groups[1]) * 10 === Number(groups[2]) : null;
 };
