@@ -11,12 +11,13 @@ import { speedLabel, toNumber } from '../settings/form';
 type ProfileField = keyof LearnerProfile;
 type Status = { kind: 'idle' | 'saved' | 'error'; text?: string; field?: ProfileField; savedField?: ProfileField };
 type NumKey = 'dailyLimitMin' | 'fxRate' | 'monthlyBudgetCny';
-type ProfileRequests = Partial<Record<ProfileField, symbol>>;
+type SettingsRequests = Partial<Record<keyof S, symbol>>;
 
 const SAVED = '已保存，马上生效';
 const PROFILE_LABELS: Record<ProfileField, string> = { grade: '年级', age: '年龄', textbook: '教材', learnerNote: '老师要知道的事' };
+const TUTOR_KEYS = new Set<keyof S>(['uiLang', 'tutorName', 'childName', 'readAloud', 'grade']);
 
-const savedStatus = (status: Status, keys: readonly ProfileField[], field?: ProfileField): Status =>
+const savedStatus = (status: Status, keys: readonly (keyof S)[], field?: ProfileField): Status =>
   field && status.kind === 'error' && (!status.field || !keys.includes(status.field))
     ? { ...status, savedField: field } : { kind: 'saved', text: SAVED };
 
@@ -25,23 +26,30 @@ const profileFieldStatus = (status: Status, field: ProfileField, text: string): 
   return status.field === field ? { kind: 'idle' } : status;
 };
 
-// Concurrent profile saves each return a full snapshot, which can contain older values for other fields.
-const savedProfile = (current: S, saved: S, keys: readonly ProfileField[]): S => ({
-  ...current, ...Object.fromEntries(keys.map((key) => [key, saved[key]])),
-});
+const pickSettings = (saved: S, keys: readonly (keyof S)[]): Partial<S> =>
+  Object.fromEntries(keys.map((key) => [key, saved[key]])) as Partial<S>;
 
-const profileRequest = (latest: RefObject<ProfileRequests>, patch: Partial<S>, field?: ProfileField) => {
-  const keys = field ? Object.keys(patch) as ProfileField[] : [];
+// Concurrent saves each return a full snapshot, which can contain older values for other fields.
+const settingsRequest = (latest: RefObject<SettingsRequests>, patch: Partial<S>, field?: ProfileField) => {
+  const keys = Object.keys(patch) as Array<keyof S>;
   const id = Symbol();
-  if (field) latest.current = { ...latest.current, ...Object.fromEntries(keys.map((key) => [key, id])) };
-  const isLatest = (key: ProfileField) => latest.current[key] === id;
-  return { obsolete: () => field && !isLatest(field), savedKeys: () => keys.filter(isLatest) };
+  latest.current = { ...latest.current, ...Object.fromEntries(keys.map((key) => [key, id])) };
+  const isLatest = (key: keyof S) => latest.current[key] === id;
+  const savedKeys = () => keys.filter(isLatest);
+  return { obsolete: () => (field ? !isLatest(field) : savedKeys().length === 0), savedKeys };
 };
 
 const saveError = (e: unknown, field?: ProfileField): Status => {
   const fields = e instanceof ApiError ? (e.body as { fields?: Record<string, string> }).fields : undefined;
   const detail = fields ? Object.entries(fields).map(([k, msg]) => `${k}：${msg}`).join('；') : '';
   return { kind: 'error', text: detail ? `没保存：${detail}` : '保存失败', field };
+};
+
+const applySaved = (saved: S, keys: readonly (keyof S)[], setSpeed: (v: number) => void, applyTutor: (s: Partial<S>) => void) => {
+  const updated = pickSettings(saved, keys);
+  if (keys.includes('speed')) setSpeed(saved.speed);
+  if (keys.some((k) => TUTOR_KEYS.has(k))) applyTutor(updated);
+  return updated;
 };
 
 const SettingsHeading = ({ status }: { status: Status }) => (
@@ -94,20 +102,19 @@ export const Settings = () => {
   const [speed, setSpeed] = useState(0);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const tutor = useTutor();
-  const latest = useRef<ProfileRequests>({});
+  const latest = useRef<SettingsRequests>({});
   useEffect(() => {
     getSettings().then((d) => { setData(d); setSpeed(d.settings.speed); }).catch(() => setStatus({ kind: 'error', text: '连不上后端' }));
   }, []);
 
   const save = async (patch: Partial<S>, field?: ProfileField) => {
-    const request = profileRequest(latest, patch, field);
+    const request = settingsRequest(latest, patch, field);
     try {
       const { settings } = await putSettings(patch);
       if (request.obsolete()) return true;
       const keys = request.savedKeys();
-      setData((d) => d && { ...d, settings: field ? savedProfile(d.settings, settings, keys) : settings });
-      if (!field) setSpeed(settings.speed);
-      if (!field || field === 'grade') tutor.applySettings(settings);
+      const updated = applySaved(settings, keys, setSpeed, tutor.applySettings);
+      setData((d) => d && { ...d, settings: { ...d.settings, ...updated } });
       setStatus((current) => savedStatus(current, keys, field));
       return true;
     } catch (e) {

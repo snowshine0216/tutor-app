@@ -13,7 +13,7 @@ export type Tutor = {
   lang: Lang; tutorName: string; childName: string; grade: string; bubble: string; mood: CatMood; speech: Speech;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
   followup: boolean | undefined; // undefined while the initial settings request is pending
-  applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
+  applySettings: (s: Partial<Settings>) => void; // hot reload after the parent saves Settings
 };
 
 const TutorCtx = createContext<Tutor | null>(null);
@@ -36,6 +36,12 @@ const useFollowup = (applySettings: Tutor['applySettings']) => {
   return followup;
 };
 
+type Prefs = { lang: Lang; tutorName: string; childName: string; readAloud: ReadAloud; grade: string };
+const mergePrefs = (prev: Prefs, s: Partial<Settings>): Prefs => ({
+  lang: s.uiLang ?? prev.lang, tutorName: s.tutorName ?? prev.tutorName,
+  childName: s.childName ?? prev.childName, readAloud: s.readAloud ?? prev.readAloud, grade: s.grade ?? prev.grade,
+});
+
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud, grade: DEFAULT_GRADE });
   const [bubble, setBubble] = useState('');
@@ -43,7 +49,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [speech, setSpeech] = useState<Speech>({ key: '', state: 'idle' });
 
   const preparing = useRef(false);
-  const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud, grade: s.grade ?? DEFAULT_GRADE }), []);
+  const applySettings = useCallback((s: Partial<Settings>) => setPrefs((prev) => mergePrefs(prev, s)), []);
   const followup = useFollowup(applySettings);
 
   const hello = useMemo(() => {
