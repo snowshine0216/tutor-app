@@ -25,3 +25,9 @@ it('rejects unreadable imports, unmounted modules and routes without a recipe', 
   expect(reach({ ...files, 'web/src/lost.ts': '' }, ['web/src/lost.ts'], recipes)).toHaveProperty('error');
   expect(reach(files, [view], [])).toHaveProperty('error');
 });
+
+it('counts a page component also rendered by the app shell as reaching every page', { meta: { guards: ['R362.24'] } }, () => {
+  const shared = { ...files, 'web/src/main.tsx': "import './App';",
+    'web/src/App.tsx': files['web/src/App.tsx'] + ' export const Header = () => <Read />;' };
+  expect(reach(shared, ['web/src/reading/view.ts'], recipes)).toEqual({ pages: ['/read', '/talk'], journeys: ['J1', 'J2', 'J3'] });
+});

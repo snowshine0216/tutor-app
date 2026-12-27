@@ -26,7 +26,8 @@ const reachedPages = (files: Readonly<Record<string, string>>, changed: readonly
   const graph = graphOf(files, externals);
   const pages = pagesOf(files);
   const mounted = new Set(pages.map(page => page.path));
-  const shellImports = (graph.get(ROUTER) ?? []).filter(target => !mounted.has(target));
+  const shared = new Set(pages.filter(page => page.shared).map(page => page.path));
+  const shellImports = (graph.get(ROUTER) ?? []).filter(target => !mounted.has(target) || shared.has(target));
   const shell = reachable('web/src/main.tsx', new Map([...graph, [ROUTER, shellImports]]));
   const closures = pages.map(page => ({ ...page, dependencies: reachable(page.path, graph) }));
   const canReach = (path: string) => shell.has(path) || closures.some(page => page.dependencies.has(path));

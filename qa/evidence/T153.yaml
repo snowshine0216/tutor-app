@@ -20,6 +20,7 @@ acs:
       - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
       - 'test: qa/src/blast/reach.test.ts :: rejects unreadable imports, unmounted modules and routes without a recipe'
       - 'test: qa/src/blast/git.test.ts :: resolves a staged new web module from the worktree'
+      - 'test: qa/src/blast/reach.test.ts :: counts a page component also rendered by the app shell as reaching every page'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
