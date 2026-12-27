@@ -36,7 +36,9 @@ export const numberOccurrences = (text: string, question?: string) => {
   });
 };
 
-export const spokenNumbers = (text: string, question?: string): number[] => [
+export const spokenNumbers = (text: string): number[] => spokenNumbersIn(text);
+
+const spokenNumbersIn = (text: string, question?: string): number[] => [
   ...numberOccurrences(text, question).map(({ value }) => value),
   ...(text.match(/●+/g) ?? []).map((dots) => dots.length),
 ];
@@ -53,8 +55,8 @@ const groundedPlaceDigits = (line: string, allowed: ReadonlySet<number>): number
 };
 
 export const numberGroundingProblems = (line: string, item: TeachItem, sources: readonly string[]): string[] => {
-  const allowed = new Set([item.question, ...sources].flatMap((s) => spokenNumbers(s, item.question)));
+  const allowed = new Set([item.question, ...sources].flatMap((s) => spokenNumbersIn(s, item.question)));
   for (const digit of groundedPlaceDigits(line, allowed)) allowed.add(digit);
-  const foreign = [...new Set(spokenNumbers(line, item.question).filter((value) => !allowed.has(value)))];
+  const foreign = [...new Set(spokenNumbersIn(line, item.question).filter((value) => !allowed.has(value)))];
   return foreign.length ? [`uses new numbers (${foreign.join(', ')}); use only numbers in the question, current step or hint, or her last reply`] : [];
 };
