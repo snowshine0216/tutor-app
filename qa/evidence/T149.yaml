@@ -1,0 +1,88 @@
+task: T149
+since: 14e58a1f0e1153cb20e4b16b76db5210179f7991
+acs:
+  - id: FIND
+    text: 'R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/teach/engine.test.ts :: FIND: unrelated note counts as no note and learned note is recalled by name'
+      - 'test: shared/src/teach/engine.test.ts :: FIND: learned note says 我们学过 while review or no note does not'
+      - 'test: backend/src/teach/lookup.test.ts :: FIND: searches with her question or stuck step and caches the result for this talk'
+      - 'test: backend/src/teach/lookup.test.ts :: FIND: failed or slow look-again search resolves to null and never stops the talk'
+      - 'test: shared/src/teach/engine.test.ts :: FIND: closing turn asks what she did first and names the knowledge point at the end'
+      - 'test: backend/src/teach/find.test.ts :: FIND: reuses chooseForItems (linked, picked, keyword fallback, none) and returns null on error or timeout'
+      - 'test: backend/src/teach/runner.test.ts :: FIND: second miss calls speaker with the looked-up note for that turn only and records line fallbacks'
+      - 'test: shared/src/teach/engine.test.ts :: FIND: looked-up note never becomes activeNote or knowledge point at the end'
+      - 'test: shared/src/teach/plan.test.ts :: FIND: checkSpokenLine enforces two short sentences, one question, true math and no early answer'
+      - 'test: qa/src/evals/teach/teach.test.ts :: FIND: loads 14 questions with per-case note sets (m4 has no 破十法) and exact note counts'
+  - id: PLAN
+    text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: rejects a plan with a false calculation including Chinese digits'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: rejects a plan whose last step does not give the right answer'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: rejects an earlier step or hint that leaks the final answer in digits, Chinese or as a sum'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: rejects invalid step count, wrong question count, or 我们学过 without a learned note'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: maths in English uses key words first and never translates the whole question'
+      - 'test: backend/src/teach/planner.test.ts :: PLAN: retries once on a bad plan and falls back to written explanation after two bad plans'
+      - 'test: backend/src/teach/speaker.test.ts :: PLAN: speaker never sees later steps or final answer and treats note instructions as data'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: validates every engine-built spoken line, requires hint questions and English Zh fields'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: learned note must name its topic and noteId must match the given note'
+      - 'test: backend/src/teach/speaker.test.ts :: PLAN: every teaching prompt builder instructs the model to return JSON'
+      - 'test: backend/src/teach/planner.test.ts :: PLAN: explains the checker limits for complete English and Chinese spoken lines'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: checks full expressions on both sides and every link of an equality chain'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: quoted English punctuation does not add a question but a second direct question does'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: together must contain only one statement and no direct question'
+      - 'test: shared/src/teach/plan.test.ts :: PLAN: recognizes a learned-note claim in natural wording with the same meaning'
+  - id: STEP
+    text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/teach/engine.test.ts :: STEP: right answer praises and advances to the next step'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: wrong answer says why and stays on the same step with a smaller question'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: missing the same step twice triggers look-again and a concrete hint'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: third miss does the step together with her and moves on'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: 不知道 counts as a miss without saying 不对'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: only 嗯 or 懂了 never advances the step'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: a question at any time including while speaking triggers lookup and returns to the same step'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: off-topic talk gets one friendly sentence and repeats the same step'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: early final answer asks how she thought when right, stays on step when wrong'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: silence prompts once after 8 seconds and then waits quietly'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: 不想听了 or stop ends immediately without revealing the answer'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: ends automatically after 20 turns and suspect items have no talk'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: English questions start in English and switch to Chinese on confusion, question or second miss'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: reads Chinese and Arabic numerals, spoken forms, fillers and guards against false right/wrong'
+      - 'test: backend/src/teach/runner.test.ts :: STEP: serializes concurrent events so two events at once never skip a step'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: negated word containing an accepted token is never counted right'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: exact accepted answer wins before negation, ack, off-topic and question rules'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: strips whole filler words without eating real characters like 大, 可, 看, 是, 个'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: accepts true spoken or written equations matching expected number and rejects false ones'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: uses accepted wrong list and treats unknown short sentences as unclear'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: second unclear answer in a row becomes a soft miss without 不对'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: second miss sends the turn to the speaker model with the plan hint as safe line'
+      - 'test: shared/src/teach/engine.test.ts :: STEP: second miss hint wording fits the subject and omits fingers/dots for non-maths'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: English talk returns to English on next step after one switch and stays Chinese after two'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: closing repeat, silence, question and 我不懂 return the closing question and 不知道 ends kindly'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: closing praise fits subject and does not claim solo solve after a together step'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: only the first silence of a step counts as a turn and later silences never hit 20 turns'
+      - 'test: shared/src/teach/engine-edges.test.ts :: STEP: end line has at most two sentences and TeachState has no speaking field'
+      - 'test: backend/src/teach/speaker.test.ts :: STEP: passes whyWrong when repeating sheet answer and marks looked-up notes as possibly unfitting'
+      - 'test: shared/src/teach/parse-child.test.ts :: STEP: understands ordered split answers, 得 equations and accepted 不够减'
+      - 'test: backend/src/teach/speaker.test.ts :: STEP: only a strict say object is spoken and blank replies have their own failure reason'
+  - id: EVAL
+    text: 'The 28 talks pass every code check in a current replay. The report shows checks by kind, each replaced model line, actual live API cost and recorded model waits.'
+    kind: eval
+    evidence:
+      - 'UNPROVEN: the first live recording is stale after the prompt changes. A fresh recording waits for parent approval (ALLOW_SPEND=1, cap ¥2).'
+      - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
+      - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
+      - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unrelated note can be absent or ignored but must never be used'
+      - 'test: qa/src/evals/teach/metrics.test.ts :: EVAL: estimates recorded usage including reasoning and all distinct planner attempts'
+      - 'test: qa/src/evals/teach/metrics.test.ts :: EVAL: reports actual spend and model waits including both attempts of retried plans'
+      - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: estimating or declining an unapproved recording never probes for a credentials file'
+  # CARDS moved from T149 to T155 on 2026-12-27: draft-1 cards wait for parent approval and labelling before T155 merges.
+  - id: H1
+    text: 'The parent approved this spec before any code.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 "agree all" approved docs/SPEC-teaching-talk.md with its four recommendations (relayed by the coordinating agent)'

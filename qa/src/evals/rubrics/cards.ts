@@ -11,7 +11,8 @@ const APPROVED_FINGERPRINTS = new Map<string, Readonly<Record<string, string>>>(
   ['V-ask', { '1.0': '1155140e70f7' }], ['T-step', { '1.0': '5fea552344bf' }],
   ['G-start', { '1.0': '9b53a4c97d2a', '1.1': '1774987516b6' }],
 ]);
-const IDS = [...APPROVED_FINGERPRINTS.keys()];
+const DRAFT_IDS = ['T-lead', 'T-answer', 'K-use'] as const;
+const IDS = [...APPROVED_FINGERPRINTS.keys(), ...DRAFT_IDS];
 
 const text = z.string().trim().min(1);
 const version = z.string({ error: 'write the version as text, in quotes if it is a number' }).regex(/^(draft-[1-9]\d*|[1-9]\d*\.\d+)$/, 'use draft-N or N.N');

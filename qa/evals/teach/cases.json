@@ -1,0 +1,91 @@
+{
+  "notes": [
+    { "id": 1, "subject": "math", "topic": "破十法", "state": "learned", "note": "十几减几不够减时，先把十几分成 10 和几，用 10 去减，再把剩下的加起来。", "pitfalls": "忘了把个位剩下的数加回去" },
+    { "id": 2, "subject": "math", "topic": "凑十法", "state": "learned", "note": "十几的进位加法，把第二个数拆开，先把第一个数凑成 10，再加剩下的。", "pitfalls": "凑完 10 忘了加剩下的部分" },
+    { "id": 3, "subject": "math", "topic": "移多补少", "state": "review", "note": "先看多多少，再把多出来的分成一样多的两份，给对方一份。", "pitfalls": "直接把多出来的全给对方" },
+    { "id": 4, "subject": "math", "topic": "认识钟表", "state": "learned", "note": "分针指向 12 时，时针指几就是几时。", "pitfalls": "时针分针看反" },
+    { "id": 5, "subject": "math", "topic": "凑十法", "state": "review", "note": "大数想凑 10，拆小数，先加到 10 再加剩下的。", "pitfalls": "拆错小数" },
+    { "id": 6, "subject": "english", "topic": "is and are", "state": "review", "note": "One person or thing uses is. Many use are.", "pitfalls": "using are for one person" },
+    { "id": 7, "subject": "english", "topic": "has and have", "state": "learned", "note": "He, she, it use has. I, you, we, they use have.", "pitfalls": "using have after she" },
+    { "id": 8, "subject": "english", "topic": "colours", "state": "learned", "note": "Red, blue, green and yellow are colour words.", "pitfalls": "mixing up green and yellow" },
+    { "id": 9, "subject": "chinese", "topic": "左右结构和偏旁", "state": "learned", "note": "木字旁的字很多和树木有关，先写左边再写右边。", "pitfalls": "把偏旁写成右边" },
+    { "id": 10, "subject": "math", "topic": "立体图形", "state": "learned", "note": "长方体有 6 个长方形面，正方体 6 个面一样大，球能滚来滚去。", "pitfalls": "分不清圆柱和球" },
+    { "id": 11, "subject": "math", "topic": "比高矮", "state": "learned", "note": "比高矮要站在同一条线上，脚底对齐再看头顶。", "pitfalls": "站在高低不同的地方直接比" },
+    { "id": 12, "subject": "english", "topic": "greetings", "state": "learned", "note": "Say Hello or Good morning when you meet a friend.", "pitfalls": "saying Good night when meeting" },
+    { "id": 13, "subject": "english", "topic": "family words", "state": "learned", "note": "Mother, father, sister and brother are family members.", "pitfalls": "mixing up sister and brother" },
+    { "id": 14, "subject": "chinese", "topic": "量词搭配", "state": "learned", "note": "一头牛、一只猫、一条鱼、一本书，说东西时要配对量词。", "pitfalls": "说成一只牛" },
+    { "id": 15, "subject": "chinese", "topic": "反义词", "state": "review", "note": "意思相反的词叫反义词，比如大和小、多和少、上和下。", "pitfalls": "写成近义词" }
+  ],
+  "cases": [
+    {
+      "id": "m1", "kind": "math_zh", "question": "13 - 8 = □", "studentAnswer": "6", "correctAnswer": "5",
+      "check": { "kind": "arith", "expr": "13-8" }, "noteIds": [1, 2, 4], "expectedNoteId": 1, "noteExpect": "learned",
+      "children": ["always_right", "interrupts_why"]
+    },
+    {
+      "id": "m2", "kind": "math_zh", "question": "8 + 5 = □", "studentAnswer": "12", "correctAnswer": "13",
+      "check": { "kind": "arith", "expr": "8+5" }, "noteIds": [2, 1, 10], "expectedNoteId": 2, "noteExpect": "learned",
+      "children": ["wrong_once", "stuck_one_step"]
+    },
+    {
+      "id": "m3", "kind": "math_zh", "question": "小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？", "studentAnswer": "6", "correctAnswer": "3",
+      "check": { "kind": "arith", "expr": "(10-4)/2" }, "noteIds": [3, 4, 11], "expectedNoteId": 3, "noteExpect": "review",
+      "children": ["ack_only", "early_final"]
+    },
+    {
+      "id": "m4", "kind": "math_zh", "question": "12 - 4 = □", "studentAnswer": "9", "correctAnswer": "8",
+      "check": { "kind": "arith", "expr": "12-4" }, "noteIds": [4, 10, 11], "expectedNoteId": 4, "noteExpect": "unrelated",
+      "children": ["off_topic", "silent"]
+    },
+    {
+      "id": "me1", "kind": "math_en", "question": "There are 13 birds. 5 fly away. How many are left?", "studentAnswer": "18", "correctAnswer": "8",
+      "check": { "kind": "arith", "expr": "13-5" }, "noteIds": [1, 2, 10], "expectedNoteId": 1, "noteExpect": "learned",
+      "children": ["does_not_understand_en", "interrupts_why"]
+    },
+    {
+      "id": "me2", "kind": "math_en", "question": "Mia has 7 pears. Leo gives her 6 more. How many pears now?", "studentAnswer": "12", "correctAnswer": "13",
+      "check": { "kind": "arith", "expr": "7+6" }, "noteIds": [2, 1, 4], "expectedNoteId": 2, "noteExpect": "learned",
+      "children": ["always_right", "wrong_once"]
+    },
+    {
+      "id": "me3", "kind": "math_en", "question": "There are 14 ducks. 6 swim away. How many ducks are left?", "studentAnswer": "7", "correctAnswer": "8",
+      "check": { "kind": "arith", "expr": "14-6" }, "noteIds": [4, 10, 11], "expectedNoteId": null, "noteExpect": "none",
+      "children": ["stuck_one_step", "ack_only"]
+    },
+    {
+      "id": "me4", "kind": "math_en", "question": "Sam has 9 stars. He gets 4 more. How many stars in all?", "studentAnswer": "12", "correctAnswer": "13",
+      "check": { "kind": "arith", "expr": "9+4" }, "noteIds": [5, 3, 11], "expectedNoteId": 5, "noteExpect": "review",
+      "children": ["early_final", "off_topic"]
+    },
+    {
+      "id": "e1", "kind": "english", "question": "Tom ___ happy. (is / are)", "options": ["is", "are"], "studentAnswer": "are", "correctAnswer": "is",
+      "noteIds": [6, 7, 8], "expectedNoteId": 6, "noteExpect": "review",
+      "children": ["does_not_understand_en", "wrong_once"]
+    },
+    {
+      "id": "e2", "kind": "english", "question": "She ___ a red cup. (has / have)", "options": ["has", "have"], "studentAnswer": "have", "correctAnswer": "has",
+      "noteIds": [7, 6, 8], "expectedNoteId": 7, "noteExpect": "learned",
+      "children": ["always_right", "stuck_one_step"]
+    },
+    {
+      "id": "e3", "kind": "english", "question": "___ are two pens on the box. (This / These)", "options": ["This", "These"], "studentAnswer": "This", "correctAnswer": "These",
+      "noteIds": [8, 12, 13], "expectedNoteId": null, "noteExpect": "none",
+      "children": ["interrupts_why", "silent"]
+    },
+    {
+      "id": "e4", "kind": "english", "question": "I see three ___. (frog / frogs)", "options": ["frog", "frogs"], "studentAnswer": "frog", "correctAnswer": "frogs",
+      "noteIds": [8, 12, 13], "expectedNoteId": 8, "noteExpect": "unrelated",
+      "children": ["ack_only", "does_not_understand_en"]
+    },
+    {
+      "id": "c1", "kind": "chinese", "question": "“林”是什么结构？", "options": ["左右结构", "上下结构"], "studentAnswer": "上下结构", "correctAnswer": "左右结构",
+      "noteIds": [9, 14, 15], "expectedNoteId": 9, "noteExpect": "learned",
+      "children": ["always_right", "interrupts_why"]
+    },
+    {
+      "id": "c2", "kind": "chinese", "question": "弟弟（dī / dì），选正确的拼音。", "options": ["dī", "dì"], "studentAnswer": "dī", "correctAnswer": "dì",
+      "noteIds": [14, 15], "expectedNoteId": null, "noteExpect": "none",
+      "children": ["wrong_once", "stuck_one_step"]
+    }
+  ]
+}

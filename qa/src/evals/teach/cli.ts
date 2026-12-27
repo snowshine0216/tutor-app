@@ -1,0 +1,149 @@
+// CLI for `npm run eval -- teach --mode estimate|replay|live`.
+// Replay requires a committed or --from recording; live requires ALLOW_SPEND=1, estimate and --budget.
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs, parseEnv } from 'node:util';
+import type { BrainProvider } from '../../../../backend/src/brain/types';
+import { DEFAULT_BRAIN, pickBrain } from '../../../../backend/src/brain/defaults';
+import { BRAIN_MODELS } from '../../../../backend/src/brain/registry';
+import { loadConfig } from '../../../../backend/src/config';
+import { brainCost, toBoth } from '../../../../backend/src/usage/cost';
+import { DEFAULT_SETTINGS } from '../../../../backend/src/settings/schema';
+import type { TeachKind } from '@tutor/shared';
+import { runDirName } from '../../report';
+import { treeStatus } from '../../tree-status';
+import { liveRefusal, withinBudget } from '../budget';
+import { fromCaller } from '../paths';
+import { reserveRunDir } from '../run-directory';
+import { buildTalks, loadTeachCases } from './cases';
+import { estimateTeachCny } from './estimate';
+import { formatTeachReport } from './report';
+import { replayTeachTalk, runTeachTalkLive, type CaseCacheEntry, type TeachRecordedTalk } from './runner';
+import { formatRecordedWaits } from './wait-times';
+import { CHECK_NAMES, type CheckedTalk, type TeachTalkSpec } from './types';
+
+const CASES_FILE = fileURLToPath(new URL('../../../evals/teach/cases.json', import.meta.url));
+const DEFAULT_RECORDING = fileURLToPath(new URL('../../../evals/teach/replies.json', import.meta.url));
+const ALL_KINDS: readonly TeachKind[] = ['math_zh', 'math_en', 'english', 'chinese'];
+const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
+const stop = (msg: string): never => { console.error(msg); process.exit(1); };
+
+export const exitProblems = (checked: readonly CheckedTalk[], expectedTalks: readonly TeachTalkSpec[]): string[] => {
+  const seenIds = new Set(checked.map((c) => c.transcript.id));
+  const missingTalks = expectedTalks.filter((t) => !seenIds.has(t.id)).map((t) => `missing talk: ${t.id}`);
+  const seenKinds = new Set(checked.map((c) => c.transcript.kind));
+  const missingKinds = ALL_KINDS.filter((k) => !seenKinds.has(k)).map((k) => `missing kind: ${k}`);
+  const failed = checked.flatMap((c) =>
+    CHECK_NAMES.filter((name) => c.checks[name].status === 'fail').map((name) => `${c.transcript.id} [${name}]`));
+  return [...missingTalks, ...missingKinds, ...failed];
+};
+
+const parseTeachArgs = (argv: readonly string[]) => {
+  const { values } = parseArgs({
+    args: [...argv],
+    allowPositionals: true,
+    options: { mode: { type: 'string' }, budget: { type: 'string' }, from: { type: 'string' } },
+  });
+  const mode = (values.mode ?? 'replay') as 'replay' | 'live' | 'estimate';
+  if (!['replay', 'live', 'estimate'].includes(mode)) stop(`--mode must be replay, live or estimate (got ${mode})`);
+  const budgetCny = Number(values.budget ?? '2');
+  if (!Number.isFinite(budgetCny) || budgetCny <= 0) stop(`--budget must be positive (got ${values.budget})`);
+  return { mode, budgetCny, from: values.from };
+};
+
+const writeReport = (
+  root: string, suffix: string, checked: readonly CheckedTalk[], extra: { file: string; data: unknown },
+  metrics: Parameters<typeof formatTeachReport>[1],
+) => {
+  const sha = git('rev-parse', 'HEAD');
+  const dir = reserveRunDir(join(root, 'qa', 'runs'), `${runDirName(new Date().toISOString(), sha)}-eval-teach-${suffix}`);
+  const report = formatTeachReport(checked, metrics);
+  writeFileSync(join(dir, extra.file), `${JSON.stringify(extra.data, null, 2)}\n`);
+  writeFileSync(join(dir, 'report.md'), `${report}\n`);
+  console.log(`${report}\nresults: ${dir}`);
+};
+
+const readRecording = (path: string): TeachRecordedTalk[] => {
+  if (!existsSync(path)) stop(`No recording found at ${path}. A live run needs parent approval (ALLOW_SPEND=1) and cap ¥2.`);
+  return JSON.parse(readFileSync(path, 'utf8')) as TeachRecordedTalk[];
+};
+
+const replayAll = async (talks: readonly TeachTalkSpec[], records: readonly TeachRecordedTalk[]): Promise<CheckedTalk[]> => {
+  const byId = new Map(records.map((r) => [r.id, r]));
+  return talks.reduce<Promise<CheckedTalk[]>>(async (accP, spec) => {
+    const acc = await accP;
+    const rec = byId.get(spec.id);
+    if (!rec) return stop(`Missing recorded talk: ${spec.id}`);
+    const res = await replayTeachTalk(spec, rec, () => new Date());
+    if ('error' in res) return stop(`Replay failed for ${res.id}: ${res.error}`);
+    return [...acc, res];
+  }, Promise.resolve([]));
+};
+
+const trackedProvider = (provider: BrainProvider, budgetCny: number) => {
+  const spent = { cny: 0 };
+  const guarded = withinBudget(provider, () => spent.cny, budgetCny);
+  const complete: BrainProvider['complete'] = async (req) => {
+    const r = await guarded.complete(req);
+    const { cost, currency } = brainCost(provider.model, r.usage, new Date());
+    spent.cny += toBoth(cost, currency, DEFAULT_SETTINGS.fxRate).cny;
+    return r;
+  };
+  return { provider: { ...guarded, complete }, spentCny: () => spent.cny };
+};
+
+const liveAll = async (talks: readonly TeachTalkSpec[], envFileText: string, budgetCny: number) => {
+  const cfg = loadConfig({ ...parseEnv(envFileText), ...process.env });
+  const pick = pickBrain(cfg, DEFAULT_BRAIN.practice);
+  if ('missing' in pick) return stop(`${DEFAULT_BRAIN.practice.provider} needs ${pick.missing} in .env`);
+  const tracked = trackedProvider(pick.provider, budgetCny);
+  const caseCache = new Map<string, CaseCacheEntry>();
+  const outcomes = await talks.reduce<Promise<{ checked: CheckedTalk[]; recorded: TeachRecordedTalk[] }>>(async (accP, spec) => {
+    const acc = await accP;
+    const r = await runTeachTalkLive(spec, tracked.provider, DEFAULT_BRAIN.practice.effort, () => new Date(), caseCache);
+    return { checked: [...acc.checked, r.checked], recorded: [...acc.recorded, r.recorded] };
+  }, Promise.resolve({ checked: [], recorded: [] }));
+  return { ...outcomes, spentCny: tracked.spentCny() };
+};
+
+const runLiveMode = async (root: string, talks: readonly TeachTalkSpec[], casesCount: number, budgetCny: number, estCny: number, model: string) => {
+  const approval = liveRefusal({ env: process.env, envFileText: '', estimateCny: estCny, budgetCny });
+  if (approval) stop(approval);
+  const envFile = join(root, '.env');
+  const envFileText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
+  console.log(`live: ${casesCount} questions, ${talks.length} talks (${model}), estimated ¥${estCny.toFixed(2)} (budget ¥${budgetCny})`);
+  const refusal = liveRefusal({ env: process.env, envFileText, estimateCny: estCny, budgetCny });
+  if (refusal) stop(refusal);
+  const results = await liveAll(talks, envFileText, budgetCny);
+  writeReport(root, 'live', results.checked, { file: 'replies.json', data: results.recorded }, { recording: results.recorded, spentCny: results.spentCny });
+  const probs = exitProblems(results.checked, talks);
+  if (probs.length) stop(`teach eval failed (${probs.length} problem(s))`);
+};
+
+const runReplayMode = async (root: string, talks: readonly TeachTalkSpec[], from?: string) => {
+  const recording = readRecording(from ? fromCaller(from) : DEFAULT_RECORDING);
+  const checked = await replayAll(talks, recording);
+  const sha = git('rev-parse', 'HEAD');
+  const data = { suite: 'teach', mode: 'replay', sha, dirty: treeStatus().trim() !== '', spentCny: 0, talks: checked };
+  writeReport(root, 'replay', checked, { file: 'eval.json', data }, { recording });
+  const probs = exitProblems(checked, talks);
+  if (probs.length) stop(`teach eval failed (${probs.length} problem(s))`);
+};
+
+export const runTeach = async (argv: readonly string[]) => {
+  const a = parseTeachArgs(argv);
+  const loaded = loadTeachCases(CASES_FILE);
+  const talks = buildTalks(loaded);
+  const model = BRAIN_MODELS.find((m) => m.id === DEFAULT_BRAIN.practice.provider)!.model;
+  const est = estimateTeachCny({ cases: loaded.cases.length, talks: talks.length, model, fx: DEFAULT_SETTINGS.fxRate, at: new Date() });
+  if (a.mode === 'estimate') {
+    console.log(`teach estimate: ${loaded.cases.length} questions, ${talks.length} talks, ~${est.pickCalls} picker + ~${est.planCalls} planner + ~${est.speakCalls} speaker calls (${est.model}), estimated ¥${est.cny.toFixed(2)} (based on the first recording)`);
+    if (a.from) console.log(formatRecordedWaits(readRecording(fromCaller(a.from))).join('\n'));
+    return;
+  }
+  const root = git('rev-parse', '--show-toplevel');
+  if (a.mode === 'replay') return runReplayMode(root, talks, a.from);
+  await runLiveMode(root, talks, loaded.cases.length, a.budgetCny, est.cny, est.model);
+};

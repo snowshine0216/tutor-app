@@ -25,8 +25,6 @@ import { treeStatus } from '../tree-status';
 
 const git = (...a: string[]) => spawnSync('git', a, { encoding: 'utf8' }).stdout.trim();
 const root = git('rev-parse', '--show-toplevel');
-const ENV_FILE = join(root, '.env');
-const envFileText = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8') : '';
 const FX = DEFAULT_SETTINGS.fxRate; // ¥ per $, as the Costs page assumes until the parent changes it
 
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
@@ -45,7 +43,7 @@ const recordedFor = (a: EvalArgs, l: Loaded) => {
   return stop('No recorded replies for the synthetic set yet: the baseline run (T52) records them. Pass --from qa/runs/<run>/replies.json.');
 };
 
-const liveProviders = (a: EvalArgs): BrainProvider[] => {
+const liveProviders = (a: EvalArgs, envFileText: string): BrainProvider[] => {
   const cfg = loadConfig({ ...parseEnv(envFileText), ...process.env });
   return (a.providers ?? ['qwen', 'deepseek']).map((provider) => {
     const pick = pickBrain(cfg, { provider, effort: a.effort ?? 'low' });
@@ -64,9 +62,11 @@ const plan = (a: EvalArgs, l: Loaded): { jobs: Job[]; notes: string[] } => {
   const models = BRAIN_MODELS.filter((m) => (a.providers ?? ['qwen', 'deepseek']).includes(m.id)).map((m) => m.model);
   const estimate = estimateCny(models.map((model) => ({ model, calls: l.cases.length * a.repeats })), { fx: FX, at: new Date() });
   console.log(`live: ${l.cases.length} cases × ${models.join(', ')} × ${a.repeats} repeats, estimated ¥${estimate.toFixed(2)} (budget ¥${a.budgetCny})`);
+  const envFile = join(root, '.env');
+  const envFileText = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
   const refusal = liveRefusal({ env: process.env, envFileText, estimateCny: estimate, budgetCny: a.budgetCny });
   if (refusal) stop(refusal);
-  return { jobs: liveJobs(l.cases, liveProviders(a), a.effort ?? 'low', a.repeats), notes: [] };
+  return { jobs: liveJobs(l.cases, liveProviders(a, envFileText), a.effort ?? 'low', a.repeats), notes: [] };
 };
 
 const main = async () => {
@@ -99,4 +99,5 @@ if (process.argv[2] === 'practice') await import('./practice-run').then((m) => m
 else if (process.argv[2] === 'reading') await import('./reading-run').then((m) => m.runReading(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'worksheets') await import('./worksheet-eval').then((m) => m.runWorksheets(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'retrieval') await import('./retrieval-run').then((m) => m.runRetrieval(process.argv.slice(2))).catch((e: Error) => stop(e.message));
+else if (process.argv[2] === 'teach') await import('./teach/cli').then((m) => m.runTeach(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else await main().catch((e: Error) => stop(e.message));

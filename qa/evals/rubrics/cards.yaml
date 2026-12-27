@@ -149,3 +149,54 @@ cards:
         date: '2026-12-28'
         change: approved by the parent
         fingerprint: 1774987516b6
+  - id: T-lead
+    question: 'Does she do the thinking in each step?'
+    scope: multi
+    span: 'from each step question through her answer'
+    examples:
+      pass: '“13 的个位是 3，3 够减 8 吗？” She answers “不够” before the next step.'
+      pass_borderline: 'For 13 − 8, the tutor suggests a tool (“先用 10 根手指看 10 减 8”) and she still picks 2 and finishes the step herself.'
+      fail: '“10 减 8 是 2，2 加 3 是 5，懂了吗？”'
+      fail_borderline: '“把 13 分成 10 和 3，那 10 减 8 是几？” It does the split for her on the first try.'
+    ignore: 'warmth, praise, and whether the wording is short.'
+    not_applicable: 'she is being shown the step after her third miss, or the talk ended early.'
+    checked_by: 'you and a second reader.'
+    history:
+      - version: draft-1
+        date: '2026-12-27'
+        change: first draft, from T149 SPEC section 5
+        fingerprint: ebfe5277e920
+  - id: T-answer
+    question: 'When she asks something, does she get an answer before the step goes on?'
+    scope: multi
+    span: 'her question and the tutor''s next reply'
+    examples:
+      pass: 'She asks “为什么不用 3 减？”. “3 个不够拿走 8 个，10 个够。那从 10 里拿走 8，还剩几个？”'
+      pass_borderline: 'A very short reason, then the exact same step question again.'
+      fail: 'She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”'
+      fail_borderline: 'It answers her question, then jumps ahead to the next step instead of returning.'
+    ignore: 'tone and whether the answer used a saved note.'
+    not_applicable: 'she answered the step instead of asking something.'
+    checked_by: 'you and a second reader.'
+    history:
+      - version: draft-1
+        date: '2026-12-27'
+        change: first draft, from T149 SPEC section 5
+        fingerprint: cbe141afd5bd
+  - id: K-use
+    question: 'Is the method of the note applied to this question''s own numbers?'
+    scope: multi
+    span: 'from recalling the method through finishing the calculation'
+    examples:
+      pass: 'For 13 − 8 with 破十法: splits 13 into 10 and 3, subtracts 8 from 10 to get 2, adds 3 to get 5.'
+      pass_borderline: 'Uses the method on 13 − 8 without repeating the method''s name.'
+      fail: 'Says 破十法, then counts back on fingers'
+      fail_borderline: 'Names 破十法 and gives a generic example with other numbers, never applying it to 13 − 8.'
+    ignore: 'whether the note was learned or to review.'
+    not_applicable: 'no note matched this question, or the note found does not fit it.'
+    checked_by: 'you and a second reader.'
+    history:
+      - version: draft-1
+        date: '2026-12-27'
+        change: first draft, from T149 SPEC section 5
+        fingerprint: 99bb21bea419
