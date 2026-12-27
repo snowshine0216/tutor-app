@@ -80,6 +80,7 @@ acs:
     kind: unit
     evidence:
       - 'test: shared/src/teach/hint-check.test.ts :: STEP: an open hint never hides the step answer or the final answer'
+      - 'test: shared/src/teach/reply-context.test.ts :: STEP: an exact accepted phrase cannot override a false equation'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: ordinary framing keeps the whole answer and each nonempty remainder'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: reads totals and worksheet quantities as whole numeric replies'
       - 'test: shared/src/teach/reply-context.test.ts :: STEP: a short contextual clause may contain one unambiguous accepted answer'

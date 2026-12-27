@@ -72,3 +72,10 @@ it('STEP: worksheet nouns and contextual wording extend beyond the original exam
   const operation = { ...accepted('该加法还是减法？', '减法'), check: { kind: 'accepted' as const, accepted: ['减法'], wrong: ['加法'] } };
   expect(readChildUtterance('加减法', operation, base.item)).toMatchObject({ kind: 'unclear' });
 });
+
+it('STEP: an exact accepted phrase cannot override a false equation', { meta: { guards: ['R367.78'] } }, () => {
+  const item: TeachItem = { ...base.item, kind: 'math_zh', question: '13 − 8 = □', correctAnswer: '5' };
+  const step = accepted('还剩几个？', '2 + 2 = 5', '2');
+  expect(readChildUtterance('2 + 2 = 5', step, item)).toMatchObject({ kind: 'unclear' });
+  expect(readChildUtterance('10 − 8 = 2', step, item)).toMatchObject({ match: 'step' });
+});

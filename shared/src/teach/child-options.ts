@@ -141,10 +141,11 @@ export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) =
   if (step.check.kind !== 'accepted') return null;
   if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
   const { accepted, wrong } = step.check;
+  const equation = completeEquation(text);
+  if (equation && !equation.isTrue) return null;
   const exact = [...accepted].sort((a, b) => b.length - a.length)
     .find((key) => bareReply(childText(key)) === text);
   if (exact && !wrong?.some((key) => sameTeachAnswer(key, exact))) return { kind: 'answer' as const, match: 'step' as const, value: exact };
-  const equation = completeEquation(text);
   const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
   if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
   if (equation) return earlyMathAnswer(text, item);
