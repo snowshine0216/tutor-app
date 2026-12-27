@@ -93,14 +93,10 @@ const numericAnswerMatches = (text: string, key: string, step: TeachStep, equati
   return equation.rhs === expected || Boolean(expression && isInverseAddition(equation, expression, expected));
 };
 
-export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
-  if (step.check.kind !== 'accepted') return null;
-  if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
-  const { accepted, wrong: listedWrong } = step.check;
-  const equation = completeEquation(text);
-  const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
-  if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
-  if (equation) return earlyMathAnswer(text, item);
+type ChoiceCheck = Extract<TeachStep['check'], { kind: 'accepted' }>;
+
+const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: ChoiceCheck) => {
+  const { accepted, wrong: listedWrong } = check;
   const forms = stripForQuestion(text, step, item);
   const matches = (key: string) => forms.some((form) => sameTeachAnswer(form, key));
   const hit = accepted.find(matches);
@@ -112,4 +108,15 @@ export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) =
     item.kind !== 'math_zh' && item.kind !== 'math_en' && [item.correctAnswer, ...(item.acceptedAnswers ?? [])].some((key) => sameTeachAnswer(text, key))
       ? { kind: 'answer' as const, match: 'early_final' as const, value: text } : null
   );
+};
+
+export const acceptedAnswer = (text: string, step: TeachStep, item: TeachItem) => {
+  if (step.check.kind !== 'accepted') return null;
+  if (pureAck.test(text) && !yesNoQuestion.test(step.question)) return null;
+  const { accepted } = step.check;
+  const equation = completeEquation(text);
+  const numericHit = accepted.find((a) => numericAnswerMatches(text, a, step, equation));
+  if (numericHit) return { kind: 'answer' as const, match: 'step' as const, value: numericHit };
+  if (equation) return earlyMathAnswer(text, item);
+  return readListedReply(text, step, item, step.check);
 };
