@@ -14,6 +14,9 @@ const entry = (id: number, subject: Subject, topic: string, note: string, pitfal
 
 const ALL_SECTIONS = { includeSummary: true, includeHints: true, includeExamples: true, usePitfalls: true, useMistakes: true, useMethods: true };
 
+// The parent's real choice: all four English task types, on a sheet built from several topics (T144).
+const FOUR_TYPES = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - with or without options provided 3) Reading 4) spelling';
+
 export const SHEET_CASES: readonly SheetCase[] = [
   {
     id: 'three-topics-progressive-12', kind: 'worksheet',
@@ -60,6 +63,26 @@ export const SHEET_CASES: readonly SheetCase[] = [
       usePitfalls: true,
       useMethods: true,
     },
+    mistakes: [],
+  },
+  // T144: the first replies of two production runs that lost the whole sheet because one topic had no fill-blank or no reading question.
+  {
+    id: 'english-types-across-3-topics-18', kind: 'worksheet',
+    entries: [
+      entry(8, 'english', 'Meals – breakfast, lunch, dinner', 'I eat breakfast in the morning. I eat lunch at noon.'),
+      entry(9, 'english', 'People – cheerful, brave, mean, kind, smart, funny, rude, polite, tall, short', ''),
+      entry(10, 'english', 'My body – ice-pack, bandage', 'My foot hurts. Do you need an ice-pack?'),
+    ],
+    options: { subject: 'english', count: 18, difficulty: 'progressive', requirements: FOUR_TYPES, usePitfalls: true, useMethods: true },
+    mistakes: [],
+  },
+  {
+    id: 'english-types-across-2-topics-10', kind: 'worksheet',
+    entries: [
+      entry(8, 'english', 'Meals – breakfast, lunch, dinner', 'I eat breakfast in the morning. I eat lunch at noon.'),
+      entry(11, 'english', 'Where do you live now?', 'Where do you live? I live in China.'),
+    ],
+    options: { subject: 'english', count: 10, difficulty: 'progressive', requirements: FOUR_TYPES, usePitfalls: true, useMethods: true },
     mistakes: [],
   },
 ];
