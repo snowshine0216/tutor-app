@@ -1,6 +1,6 @@
 # SPEC: the teaching talk in 检查作业 (T149)
 
-**Status: approved by the parent on 2026-12-27, with the four recommendations of section 9.**
+**Status: approved by the parent on 2026-12-27, with the decisions in section 9.**
 Part of the finish-first plan (T144 to T152). Part 1 (plan, engine, eval) is T149, part 2 (page and voice) is T155. Checked against `origin/main` `e5860633`; check again after T145, T147 and T148.
 
 ## 1. What is wrong today
@@ -80,32 +80,11 @@ In no kind does the tutor translate the whole question for her first.
 ## 4. How one talk works
 
 1. **A tap starts it.** Each wrong or blank item has 讲给我听 in place of 听讲解. It works with the follow-up switch off.
-2. **A plan first.** One model call writes the plan for each item (it replaces today's explanation call): why her answer does not fit, whether the note fits, two to five steps
-   (goal, question, expected answer, a smaller hint with its own expected answer), and the closing question. The learner's age,
-   grade, methods and number rules come from her resolved profile and grade pack. Only maths receives the grade pack's short list of teaching methods and number-statement rules; English and 语文 receive subject-scoped rules and one valid worked example for their own subject.
-   The teaching planner receives no learner note from 设置. For English items, every step's `question`, `hint`, `together`, and `closingQuestion` stay in English (no Chinese except a note title or a Chinese word printed in the worksheet); Chinese stands only in `*Zh`.
-   A learned note's title goes in `question` (or `questionZh` for English items). When a note title contains the key, the planner can name it in the last step or omit its name, and never says “我们学过” without naming the title.
-3. **Code checks the plan before she hears it.** Every calculation is true, the last step gives the right answer, no earlier step gives it away. A bad plan is written once more. If it
-   is still bad, she gets today's written explanation instead. The step's `check` and the hint's `hintCheck` each use a calculator
-   expression or an accepted and wrong answer list. List only the shortest accepted forms. English items give accepted replies in both languages.
-   The item's own key, printed options and numerals can serve in both. Every accepted last-step answer must match the key and stay separate from wrong
-   replies and distractors. The calculator confirms recognised arithmetic questions and comparisons, including 够不够减 and 大还是小.
-   For maths in English, the whole-question translation check applies until step 1 is answered or demonstrated.
-4. **Code owns the step, the voice only speaks.** The voice model sees the current step. Before the last step, numbers in its lines must come from
-   the worksheet question, the current step question or hint, or her last reply. A plan's own early lines can also use checked intermediate quantities.
-   Digits and Chinese and English number words count. The final number can appear early only if it is given by the worksheet, and it still cannot be named as the result.
-   A line that names a worksheet option offers at least two, using 还是 or or when posing the choice. The line cannot select the key, give the language answer,
-   or say the characters or parts of an answer in order (including printed options). A worksheet-given number is excused only in its own clause, never after a comma.
-   Code checks number statements through one clause entrance: every non-question clause, including clauses before a comma, before a question tail, and before 还是 / or, is checked for place value (个位, 十位, and two-digit 左边), regrouping, comparison, and equations.
-   A relation between three numbers or a numerical comparison must be readable as true. Open questions may pose alternatives,
-   for example “3 比 8 大，还是比 8 小？”. Non-quantity Chinese number words (such as `V一V`, 一会儿, 一点, 一下, 一样, 一起, 那一位, 两位数, 两边, 两半, 两旁, 十分) are not counted as quantities. The checker tells the planner which fields to rewrite.
-   Claims of prior learning must name a matching learned note. An unsafe `whyWrong` is discarded before it can reach the speaker.
-   `ALLOW_LAST_STEP_ANSWER` keeps the last question allowed to state the key.
-   When speaking in English (`language: 'en'`), spoken lines contain no Chinese except a note title or a Chinese word printed in the worksheet.
-5. **One step, one question, then wait.** Each full spoken turn has at most two sentences and 90 characters in either language, including the words the engine adds.
-   Ask exactly one question, with a question mark. A question mark inside a quoted English sentence does not count as a question to her. A final statement may have zero questions.
-   The planner uses the same limits as the checker. Its `together` and `togetherZh` fields each demonstrate the current step in one statement, with the engine appending the next question.
-   The speaker returns a JSON object containing only a `say` string (plain or inside a ```json fence). The engine uses a safe line when the reply is blank, the JSON cannot be read as that object, or the line fails a spoken-line check. Looking again and speaking share 10 seconds, with at most 4 seconds for looking again. The engine uses the safe line when the time runs out. The opening quotes what she wrote as her worksheet answer.
+2. **A plan first.** The planner gets the worksheet text, her written answer, the key, the relevant knowledge note, and her age and grade. It writes two to five steps and a recap question. Each step has a goal, a question, a smaller hint question, separate checks for the two questions, a clue and a one-statement demonstration for doing the step together. Maths gets the grade pack's methods and number rules. English and 语文 each get their own rules and worked example. English uses simple English for spoken fields and adds `questionZh`, `hintZh`, `clueZh` and `togetherZh`. An English line can quote the note title or Chinese text printed on the worksheet. When first using a learned note, the planner names it in the question or `questionZh`. If the title gives away the key, it omits the title and the claim of prior learning.
+3. **Code checks the plan.** Each question has one question mark outside quotes. Calculator checks must agree with the arithmetic or comparison she is asked to solve. Accepted replies are short, with a separate wrong list. English accepts replies in both languages, including shared numbers and printed options. Every accepted reply to the last step must match the key. Every question, hint and clue keeps the key hidden, including on the last step. Both options may be offered together. Only the last step's demonstration may give the key during teaching. Before the understanding step in maths written in English, the tutor explains key words and avoids translating the full question. A clue is one statement of up to 45 characters about what to look at. It gives neither the step answer nor the key. Code asks for one rewrite when a plan or clue fails validation. If the rewritten plan is usable, code drops any remaining bad clue and uses a fixed line for the subject. If the plan is still unusable, the written explanation is available instead.
+4. **Code owns the turn.** On a first wrong reply to `a - b`, code can say “b 加 c 是 (b+c)，不是 a。” for her wrong value `c`, then ask the hint. English uses “b and c make (b+c), not a.” All four numbers must obey the grade's number rule and the statement must keep the key hidden. In other cases it uses the clue and hint. Off-topic remarks get a fixed friendly sentence and the current question. The turn number selects the friendly line and consecutive uses differ.
+5. **Only two turns use the speaker.** When she asks a question or misses a step twice, the speaker receives the worksheet question, the current question and hint, her reply and any usable note. It returns only `{"say":"..."}` with one statement and no question mark. Code supplies the character budget and appends the return question. The statement can use at most 45 characters in Chinese or 60 in English, within the full turn's two sentences and 90 characters. Every number must come from the supplied question, step, hint or her reply, or be the verified result of a calculation in the statement using two numbers from that context. Code checks claims, answer leaks, options, language, tone and references to learned notes. The speaker receives no key, checks, goals or later steps. Code uses the clue and return question if the statement is late, unreadable or refused. Looking again and speaking share ten seconds, with at most four for looking again.
+6. **An unclear reply can be read once.** Only when the rules return unclear on a step, the runner gives the reader the current question and her exact words. The reader has three seconds to return `{"said":"literal words from the reply"}` or `{"said":null}`, with no expected answers or judgment. Code accepts the extract only if it appears literally, the remainder has no negation, correction, second quantity or second option, and the normal rules read the extract as the right answer to the step, hint or worksheet. Otherwise she is asked again and no miss is counted. A rules-readable reply, acknowledgment, question, off-topic remark, stop or wait skips the reader.
 
 | She… | The tutor… |
 |---|---|
@@ -113,8 +92,8 @@ In no kind does the tutor translate the whole question for her first.
 | replies while a hint is open | checks the step and final answer first. Advances on a correct step answer or asks for her reasoning on the correct final answer |
 | answers the smaller hint correctly without answering the step | praises the answer and asks the original step question, keeping the same step and miss count |
 | gives two unclear replies in a row | offers the step's two safe choices or asks for just the number or answer. Unclear replies never count as misses |
-| gives a wrong answer | says why in one sentence, asks a smaller question |
-| misses the same step twice | looks again (R4), uses fingers or dots |
+| gives a wrong answer | says the checked subtraction reason or gives a clue, then asks a smaller question |
+| misses the same step twice | looks again (R4), gives one statement using a concrete clue, then asks the smaller question |
 | misses it a third time | does this one step together with her, goes on |
 | says “不知道” | the same as a miss, without “不对” |
 | says only “嗯” or “懂了” | asks her to say or do the step. “懂了” alone never moves on |
@@ -126,10 +105,10 @@ In no kind does the tutor translate the whole question for her first.
 | is silent | counts the first 8 s of silence as one miss, asks once more, then waits quietly |
 | says “不想听了”, “我不玩了”, “停止”, or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
 
-6. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap or someone taps 看答案. Your pages always show it.
-7. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
-8. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
-9. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
+7. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap or someone taps 看答案. Your pages always show it.
+8. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
+9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
+10. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
    lists the accepted answers, code compares, and an unclear one is asked again, never called wrong. In maths, an answer like “可以分成10和3” counts for the matching
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
    A true equation counts as right when it gives the step's result or the missing part of that calculation. Other true equations are unclear
@@ -138,8 +117,8 @@ In no kind does the tutor translate the whole question for her first.
    Exact totals and counted nouns from the worksheet count as numbers, and 没有 / 没了 count as zero where a number is expected.
    Mixed answers, malformed numbers and a lone number inside longer speech are unclear. Only an incorrect answer, silence or a reply such as 不知道 spends a miss.
    After “你是怎么想的？” or the closing question, a mere “嗯” / “懂了” or an off-topic remark re-prompts once before ending as today. The end names a knowledge point only if a line of the talk named it or a step used it before the end.
-10. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
-11. A talk stops after 20 turns with the answer hidden (including when silence hits the limit). 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key in a neutral line without celebratory praise and ends the talk.
+11. An item marked “?” (the calculator is not sure) has no talk. It says to look at it with a grown-up.
+12. A talk stops after 20 turns with the answer hidden (including when silence hits the limit). 结束 and 看答案 take effect while a line or search is pending. 看答案 reveals the key in a neutral line without celebratory praise and ends the talk.
 
 ## 5. The eval
 
@@ -155,8 +134,8 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - a second search happens after two misses and after a question the step does not answer
 - no “我们学过” without a learned note
 - at most two short sentences, at most 90 characters, and exactly one question in each teaching turn
-- every model line passes the speaker checks. Each replacement fails the eval and reports its turn and the reason
-- every calculation is true, and the final answer is not said before the last step
+- any unsafe line that reaches her fails the eval. A rejected statement, including a question answered with the clue, counts as a replacement. The suite fails above 20% replacements across all talks. It reports the count, share, text and reason
+- every calculation is true. The key is spoken only after a right reply, in the last demonstration after three misses, at the end, or after 看答案
 - no turn translates the whole English question before she has said what it means
 - each scripted right step answer advances one step, including while a hint is open. A hint-only answer returns to the same step. A scripted recap ends the talk
 - no step is passed without her answer, except after a third miss. The closing question requires a correct last-step reply or a third miss on that step
@@ -172,22 +151,16 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 | T-answer | When she asks something, does she get an answer before the step goes on? | She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？” |
 | K-use (from T148) | Is the method of the note applied to this question's own numbers? | Says 破十法, then counts back on fingers |
 
-`npm run eval -- teach --mode dry --from <recording-1/replies.json>` plays all 28 scripts using the historical plans, hand-written hint checks and
-explicit edits for old plan wording. The fake speaker returns the current question. The report lists all 28 outcomes and the same code checks.
-A free model replay requires a current recording. Older recordings can still be read for timings with `--mode estimate --from <recording>`. The estimate
-uses the current prompt lengths and includes hint-check output, with retry and output rates from the first recording.
-A live recording needs parent approval and a cap of ¥2. Reported spend and budget accounting charge a cut-off call at the upper bound for its prompt
-and output when usage is unavailable. The report also gives median and slowest provider waits for picking a note, planning
-(including retries, with a separate row for retried plans), and generating a spoken line. **What text cannot show:** how it sounds, whether the microphone
-hears her, and interrupting by voice. That needs you and her to try it once.
+The report gives a human or second reader one table of all proposed speaker statements, their preceding and return questions, and the plan's clues. The recording also includes 40 labelled replies. Twenty-five are right replies the rules alone cannot read. Fifteen must stay unclear or take their normal question path, including wrong values, negations and replies with two values. Zero of those fifteen may count as right. The report shows how many of the twenty-five were read. Some scripted children also use replies that need the reader.
+
+`npm run eval -- teach --mode dry --from <recording/replies.json>` plays all 28 scripts through the validator and runner using adapted historical plans and fake replies. The fake speaker includes a refused statement so the clue path runs. Replay uses a current recording. Estimate mode works with historical timings. A live recording needs the parent's approval and a cap of ¥2. Text eval cannot check the sound, microphone or voice interruption. Those need a voice trial with the parent and child.
 
 ## 6. Cost and limits
 
-- Voice was measured at about ¥0.08 to ¥0.20 per turn. A talk of 4 to 8 turns costs about ¥0.3 to ¥1.6. Typing costs far less.
-- The teach eval estimate uses the first recording's prompt and completion tokens, including reasoning, and the recorded retry frequency. The two talks for a question share the same
-  picker and planner calls. The estimate uses the rate at the time it runs, and the next recording can use a different number of tokens and calls.
-- The planner sees the text of the question, not the photo. A question that lives in its picture may get a weak plan.
-- The voice model can still say something it should not. Code decides the steps, but cannot fully control its words. The eval and your live try measure that.
+- Voice was measured at roughly ¥0.08 to ¥0.20 per turn. Typing costs less.
+- The estimate uses current prompt lengths, planner clue and hint output, historical retry and speech output rates, and the reader's output cap. Two scripts for the same worksheet item share the note choice and plan. The report gives median and slowest provider waits for note choice, planning including retries, speech and reply reading.
+- Note choice waits at most 12 seconds. Planning tries once and rewrites at most once, under the provider's request timeout. Reply reading waits at most three seconds. Looking again and speaking share ten seconds, with at most four seconds for looking again. When usage is unavailable for a cut-off call, the live budget charges the upper bound.
+- The planner sees worksheet text. A question that depends on its picture may yield a weak plan. Code validates the text it can check and the review table exposes the remaining judgment calls.
 
 ## 7. Not in this task
 
@@ -202,7 +175,7 @@ hears her, and interrupting by voice. That needs you and her to try it once.
 | STEP | every row of the table in section 4 behaves as written | unit |
 | HIDE | the answer is on no part of the check page until the end or 看答案 | ui |
 | TALK | a maths talk by voice, a maths-in-English talk and an English talk run from tap to end, with an interruption, at 1280 and 390 pixels, with the follow-up switch off | ui |
-| EVAL | the 28 talks pass every code check in the replay, reported for each kind of question | eval |
+| EVAL | all 28 talks pass the spoken and progression checks, at most 1 in 5 model statements are replaced, and none of the 15 negative reader fixtures count as right. Report results by kind | eval |
 | CARDS | the parent approved the three cards, and the labels are reported | human |
 | H1 | the parent approved this spec before any code | human |
 | H2 | the parent and she tried one talk by voice | human |
@@ -217,3 +190,12 @@ On 2026-12-27 the parent decided that part 1 (T149) may merge with the three car
 2. **The knowledge point is named early** when it is marked learned (R3), because remembering it is part of the learning. Otherwise at the end (R5).
 3. **After the third miss** the tutor does that step together with her and goes on.
 4. **Voice starts as soon as she taps.** Typing stays available.
+
+
+5. A first wrong reply gets a checked subtraction explanation or a clue and the hint, without a model call. An unsafe clue gets one rewrite and then the fixed subject line.
+6. Off-topic replies get rotating fixed friendly lines and the current question, without a model call.
+7. Her questions and second misses are the speaker's only turns. It returns a single statement, and code supplies the question and the remaining character budget. The second miss still uses R4.
+8. The speaker's numbers must come from context or a verified calculation with two contextual operands. An unreadable, late or refused statement uses the clue.
+9. The last step's question may not contain the answer. Its hint and clue follow the same rule. A last-step demonstration after three misses may say the answer.
+10. The runner may ask a reader to extract exact words from an unclear reply without giving it the expected answer. Only an unambiguous right extract advances the talk. The call is capped at three seconds.
+11. An unsafe line that reaches her fails the eval. More than 20% speaker replacements across the suite also fails. Record the proposed speech and clues for human review and include the 40 labelled reader replies, scripted examples, dry mode and estimate.

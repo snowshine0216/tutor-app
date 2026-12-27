@@ -34,6 +34,7 @@ acs:
     text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
     kind: unit
     evidence:
+      - 'test: backend/src/teach/planner.test.ts :: PLAN: bad clues use the one rewrite and only the unsafe clue is dropped'
       - 'test: shared/src/teach/closed-lines.test.ts :: PLAN: indirect quantities cannot compute the key using otherwise grounded numbers'
       - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: English steps, closing question, and English speech forbid Chinese except note title or worksheet Chinese'
       - 'test: shared/src/teach/language-and-statements.test.ts :: PLAN: statement checks inspect every clause including question leads, clauses before 还是/or, and 十位'
@@ -89,6 +90,11 @@ acs:
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
     evidence:
+      - 'test: backend/src/teach/runner-review.test.ts :: STEP: first subtraction miss is calculated locally and off-topic replies rotate locally'
+      - 'test: backend/src/teach/runner-review.test.ts :: STEP: reader extracts a literal right answer from an unclear reply without seeing the key'
+      - 'test: backend/src/teach/speaker.test.ts :: STEP: speaker returns one statement and only grounded operands can introduce a computed result'
+      - 'test: backend/src/teach/reader.test.ts :: STEP: unreadable and timed-out extracts leave the step and misses unchanged'
+      - 'test: backend/src/teach/reader.test.ts :: STEP: the reader skips controls and cannot rescue a negation or a second option'
       - 'test: shared/src/teach/hint-check.test.ts :: STEP: an open hint never hides the step answer or the final answer'
       - 'test: shared/src/teach/reply-phrases.test.ts :: STEP: corrections are not questions and 声 is only a unit for pinyin steps'
       - 'test: shared/src/teach/reply-phrases.test.ts :: STEP: reads everyday maths and English replies, wrong full sentences, and child controls'
@@ -158,9 +164,11 @@ acs:
       - 'test: shared/src/teach/parse-child.test.ts :: STEP: understands ordered split answers, 得 equations and accepted 不够减'
       - 'test: backend/src/teach/speaker.test.ts :: STEP: only a strict say object is spoken and blank replies have their own failure reason'
   - id: EVAL
-    text: 'The 28 talks pass every code check in a current replay. The report shows checks by kind, each replaced model line, actual live API cost and recorded model waits.'
+    text: 'All 28 talks pass spoken safety and progression checks. At most 20% of speaker statements are replaced and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'
     kind: eval
     evidence:
+      - 'test: qa/src/evals/teach/reader-suite.test.ts :: EVAL: labelled reader fixtures rescue only right replies the rules could not read'
+      - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unsafe spoken statement fails even when the replacement share is zero'
       - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: the worked planner example shares no numbers with the evaluation items'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: turn-shape fails any spoken turn longer than 90 characters'
       - 'test: qa/src/evals/teach/planner-prompts.test.ts :: EVAL: each subject prompt has a valid worked example disjoint from eval cases'
@@ -175,7 +183,7 @@ acs:
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 a scolding line fails even when the tutor returns to the right question'
       - 'test: qa/src/evals/teach/progression.test.ts :: EVAL: B10 saying the tutor did not hear a clear reply fails even if it moves on'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: the Chinese maths scripts finish validated offline conversations'
-      - 'UNPROVEN: the first recording is stale after the prompt and hint-check changes. Round 5 used estimate mode, reviewer probes and dry mode with a fake speaker. A current recording is needed for replay.'
+      - 'UNPROVEN: The historical recording predates the speaker and reader contracts. Dry mode and fake-provider replay can run offline. A current recording is needed for model replay.'
       - 'test: qa/src/evals/teach/teach.test.ts :: EVAL: records and replays pick/plan/speak deterministically and detects out-of-date prompt digests'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: every replaced model line fails with its turn and reason'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unrelated note can be absent or ignored but must never be used'
