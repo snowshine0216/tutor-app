@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { loadConfig, providerStatus } from './config';
 
-it('enables follow-up only for trimmed 1 or case-insensitive true', { meta: { guards: ['R361.1'] } }, () => {
+it('enables follow-up only for trimmed 1 or case-insensitive true', { meta: { guards: ['R368.1'] } }, () => {
   const enabled = (value: string | undefined) => loadConfig({ TUTOR_FOLLOWUP_ENABLED: value }).followupEnabled;
   const off = [undefined, '', '0', 'false', 'yes', 'on', ' ', '11', '01', 'true x'];
   const on = ['1', ' 1 ', 'true', ' TrUe\t'];

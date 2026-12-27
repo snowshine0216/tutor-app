@@ -21,14 +21,14 @@ const world = async (enabled?: string) => {
   return { app, db, brainFor, voice, fake, post };
 };
 
-it('reports the follow-up switch alongside figures in GET /api/settings', { meta: { guards: ['R361.2'] } }, async () => {
+it('reports the follow-up switch alongside figures in GET /api/settings', { meta: { guards: ['R368.2'] } }, async () => {
   const off = await world();
   expect((await off.app.inject('/api/settings')).json().features).toEqual({ figures: false, followup: false });
   const on = await world('TRUE');
   expect((await on.app.inject('/api/settings')).json().features).toEqual({ figures: false, followup: true });
 });
 
-it('refuses a typed follow-up before validation or lesson lookup and records nothing', { meta: { guards: ['R361.3'] } }, async () => {
+it('refuses a typed follow-up before validation or lesson lookup and records nothing', { meta: { guards: ['R368.3'] } }, async () => {
   const { post, db, brainFor } = await world();
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   expect(id).toEqual(expect.any(String));
@@ -58,7 +58,7 @@ const firstVoiceFrame = async (app: App, path: string) => {
   } finally { socket.terminate(); }
 };
 
-it('refuses Talk and reading sockets before lookup or provider creation', { meta: { guards: ['R361.4'] } }, async () => {
+it('refuses Talk and reading sockets before lookup or provider creation', { meta: { guards: ['R368.4'] } }, async () => {
   const { app, db, voice, brainFor, fake } = await world();
   await firstVoiceFrame(app, '/ws/voice');
   await firstVoiceFrame(app, '/ws/voice?reading=expired&q=1&auto=1');

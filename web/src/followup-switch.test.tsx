@@ -40,13 +40,13 @@ const lesson: Lesson = {
 
 afterEach(() => { vi.unstubAllGlobals(); probe.start.mockClear(); probe.complete.mockClear(); });
 
-it('keeps the Talk tab and page hidden while settings are pending', { meta: { guards: ['R361.5'] } }, () => {
+it('keeps the Talk tab and page hidden while settings are pending', { meta: { guards: ['R368.5'] } }, () => {
   const html = render(<App />, '/talk');
   expect(html).not.toContain('聊一聊');
   expect(html).not.toContain('开始聊天');
 });
 
-it('hides follow-up controls before settings while preserving reading and save controls', { meta: { guards: ['R361.6'] } }, () => {
+it('hides follow-up controls before settings while preserving reading and save controls', { meta: { guards: ['R368.6'] } }, () => {
   const html = render(<ReadAlong lesson={lesson} />);
   expect(html).not.toMatch(/继续提问|>提问<|语音追问|自动模式/);
   expect(html).not.toContain('答错或没听懂的题会自动记入');
@@ -55,7 +55,7 @@ it('hides follow-up controls before settings while preserving reading and save c
   }
 });
 
-it('ignores saved auto mode before settings without overwriting the choice', { meta: { guards: ['R361.7'] } }, () => {
+it('ignores saved auto mode before settings without overwriting the choice', { meta: { guards: ['R368.7'] } }, () => {
   const storage = { getItem: vi.fn(() => '1'), setItem: vi.fn() };
   vi.stubGlobal('localStorage', storage);
   render(<ReadAlong lesson={lesson} />);
@@ -65,11 +65,11 @@ it('ignores saved auto mode before settings without overwriting the choice', { m
   expect(storage.setItem).not.toHaveBeenCalled();
 });
 
-it('shows the finish-first message to a page left open before the switch was turned off', { meta: { guards: ['R361.8'] } }, () => {
+it('shows the finish-first message to a page left open before the switch was turned off', { meta: { guards: ['R368.8'] } }, () => {
   expect(followupError(new ApiError(403, { code: 'followup_off' }))).toBe('先把作业写完，再来检查吧。');
 });
 
-it('counts failed settings and an older server without the switch as off', { meta: { guards: ['R361.10'] } }, async () => {
+it('counts failed settings and an older server without the switch as off', { meta: { guards: ['R368.10'] } }, async () => {
   const apply = vi.fn();
   const answer = (features?: object) => vi.stubGlobal('fetch', vi.fn(async () => Response.json({ settings: { uiLang: 'zh' }, features })));
   answer({ figures: false, followup: true });
