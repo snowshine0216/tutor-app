@@ -1,0 +1,27 @@
+import { expect, it } from 'vitest';
+import { reach } from './reach';
+
+const files = {
+  'web/src/App.tsx': "import { Read } from './pages/Read'; import { Talk } from './pages/Talk'; const PAGES = { '/read': Read, '/talk': Talk };",
+  'web/src/pages/Read.tsx': "export { View as Read } from '../reading/view';",
+  'web/src/pages/Talk.tsx': "import('../common'); export const Talk = () => null;",
+  'web/src/reading/view.ts': "import { common } from '../common'; export const View = common;",
+  'web/src/common.ts': 'export const common = () => null;',
+};
+const recipes = [
+  { routes: ['/read'], id: 'J1' }, { routes: ['/read', '/talk'], id: 'J2' }, { routes: ['/talk', '/api/talk'], id: 'J3' },
+];
+
+it('selects journeys of pages that import the change directly or through a re-export', { meta: { guards: ['R362.5'] } }, () => {
+  expect(reach(files, ['web/src/reading/view.ts'], recipes)).toEqual({ pages: ['/read'], journeys: ['J1', 'J2'] });
+  expect(reach(files, ['web/src/common.ts'], recipes)).toEqual({ pages: ['/read', '/talk'], journeys: ['J1', 'J2', 'J3'] });
+});
+
+it('rejects unreadable imports, unmounted modules and routes without a recipe', { meta: { guards: ['R362.6'] } }, () => {
+  const view = 'web/src/reading/view.ts';
+  for (const text of ["import('../missing')", 'import(unknown)', 'import.meta.glob("./*.ts")', 'import(']) {
+    expect(reach({ ...files, [view]: text }, [view], recipes)).toHaveProperty('error');
+  }
+  expect(reach({ ...files, 'web/src/lost.ts': '' }, ['web/src/lost.ts'], recipes)).toHaveProperty('error');
+  expect(reach(files, [view], [])).toHaveProperty('error');
+});

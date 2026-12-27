@@ -23,7 +23,8 @@
     "gate": "tsx qa/src/grade-cli.ts",
     "voice:to-test": "tsx backend/scripts/voice-to-test.ts",
     "check:fast": "npm run verify:checks && npm run typecheck && npm test -w shared && npm test -w qa -- coverage correction-proof guards steps merge grade architecture hosted publication",
-    "verify": "npm run verify -w @tutor/qa",
+    "verify": "npm run verify -w @tutor/qa --",
+    "blast": "tsx qa/src/blast/cli.ts",
     "feature-map": "tsx qa/src/feature-map.ts",
     "context": "tsx qa/src/context/cli.ts",
     "verify:checks": "npm run verify:checks -w @tutor/qa",
@@ -47,6 +48,7 @@
     "eval:rubric": "npm run eval:rubric -w @tutor/qa --",
     "review:codex": "npm run -s review:codex -w @tutor/qa --",
     "mutate:reading": "node qa/reading-mutants.mjs",
+    "mutate:selected": "tsx qa/src/blast/mutate-cli.ts",
     "mutate:part": "tsx qa/src/mutation-part-cli.ts",
     "mutate": "npm run -s mutate:reading && stryker run shared/stryker.config.json && stryker run backend/stryker.config.json && stryker run qa/stryker.config.json"
   },

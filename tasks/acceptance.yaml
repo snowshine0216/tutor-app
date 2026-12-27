@@ -88,3 +88,5 @@ T141: [READ:unit, GRADE:unit, TIME:unit, TEXT:unit, RECORD:unit, PAGE:ui, REPLAY
 T142: [ATTEMPTS:unit, HOST:unit, SAFE:unit, ISOLATION:unit, STORE:unit, PAGE:ui, REPLAY:eval, H1:human]
 # T143 handle study-notes-only worksheet pages cleanly across reading, talk and check.
 T143: [READ:unit, LONG:unit, PROMPT:unit, PAGE:unit, ASK:unit, TALK:unit, JOURNEY:ui, REPLAY:eval, H1:human]
+# T153 Checks in proportion to the change. Criteria from docs/SPEC-blast-radius.md; the parent asked for it 2026-12-27.
+T153: [LEVEL:unit, REACH:unit, SELECT:unit, TRUST:unit, MERGE:unit, NIGHT:unit, FAULTS:unit, H1:human]

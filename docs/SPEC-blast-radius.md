@@ -1,0 +1,73 @@
+# SPEC: checks in proportion to the change (T153)
+
+The parent asked for this on 2026-12-27: work out the blast radius first, run the related checks, and need no reviewer and fewer GitHub checks for a minor change. The goal is good PRs, quickly.
+It replaces the rule in [plan-verification-guards](../tasks/plan-verification-guards.md) that selection never makes the full run smaller.
+
+## 1. Where the time goes
+
+A full local verify takes about 45 minutes. On GitHub (PR #49) the five mutation jobs took 12 to 29 minutes each and everything else together 14. Mutation testing covers
+`shared/src/verify.ts`, `backend/src/brain/parse.ts`, the reading rules and about 30 files of the QA gate. It runs on every PR, also when none of those files changed.
+
+## 2. Three levels
+
+Code decides the level from the changed files. The highest matching row wins.
+
+| Level | A change is at this level when |
+|---|---|
+| **Large** | it touches the calculator, the reply parser, the database schema or stored data, the voice relay or a provider, safety or config of secrets, `deploy/`, dependencies, the QA gate, workflows, hooks or test configuration; **or** it removes or renames a guard or a test, or edits `qa/src/guards/changes.ts`; **or** a path is not in the policy |
+| **Medium** | everything else that changes behaviour: `backend/`, `shared/`, prompts, evals, routes, settings, a screen shared by several pages; or an existing test's expectation changed; or more than 150 changed lines of product code; or agent instructions (`CLAUDE.md`, `AGENTS.md`, the verify skill) |
+| **Small** | only documents, new tests, styles, or web code that reaches at most one page |
+
+| | Small | Medium | Large |
+|---|---|---|---|
+| Static checks, type check, **all** unit tests, offline replays, build | yes | yes | yes |
+| Browser journeys | those of the page it reaches; none for documents and tests only | all | all |
+| Mutation tests | no | only the sets whose files, or whose own tests, changed | all |
+| Independent reviewer and grade | no | yes | yes |
+| Acceptance entry and evidence file | no | yes | yes |
+| GitHub | the same selection; the mutation and grade jobs pass at once and say “not needed: small” | the same selection | everything |
+
+All unit tests always run: they are quick, and the correction guards are proven from them.
+
+## 3. Rules that keep it honest
+
+1. **The policy comes from `main`**, not from the PR, both on the machine and on GitHub. A PR cannot lower its own level.
+2. An agent can ask for a higher level (`--full`), never a lower one.
+3. Unknown means Large: an unlisted path, no merge base, a parse failure, an import that cannot be resolved.
+4. “Which page does this reach” comes from the import graph, followed through to the page files, and from the routes in the feature map. No hand-kept list of components.
+5. A report states its level, the reasons, what ran and what was left out and why. A left-out step is never shown as passed. `verify:done`, the grade, the hosted report and `merge:safe`
+   work out the level again themselves and refuse a report that ran less than its level needs.
+6. **Safety net:** a full run on `main` every night on which something was merged. If it fails, the workflow fails visibly and names the merges since the last good run.
+7. Moved files count with their old and new path. Deleted files count.
+
+## 4. Commands
+
+- `npm run blast` prints the level, the reasons and the checks, in a second or two, without running them.
+- `npm run verify` runs what the level needs. `npm run verify -- --full` runs everything. On `main` it is always full.
+- `merge:safe`: a Small PR needs green checks and a clean merge, and no named task. For Medium and Large it keeps today's rules: they need the parent. The 400-line limit stays.
+- `CLAUDE.md`, `docs/qa/trust-loop.md`, `docs/qa/independent-grade.md` and the verify skill describe the levels. The table “Which check when” stays.
+
+## 5. Proof that it is safe enough
+
+- The last 20 merged PRs are classified and listed in the evidence, with the reason for each level.
+- Seeded faults, one per row: a broken calculator, a dropped guard, a schema change, a shared component that breaks a second page, a new unlisted folder, a PR that edits the policy to
+  lower itself. Each is put at the right level or caught.
+- This PR is Large by its own rule and by the old one, so it gets the full run and an independent reviewer.
+
+## 6. Limits
+
+- A Small change that breaks another page through the database, browser storage or CSS is not seen until the nightly run. Global styles therefore count as Medium.
+- Most tasks of the current plan are Medium or Large. They mainly save the mutation time.
+
+## 7. Acceptance
+
+| ID | Yes if | Proof |
+|---|---|---|
+| LEVEL | every row of the first table gives its level, the highest wins, and unknown is Large | unit |
+| REACH | a changed web file selects exactly the journeys of the pages that import it, directly or not | unit |
+| SELECT | each level runs exactly the checks of the second table, locally and on GitHub | unit |
+| TRUST | the policy is read from the base, a lower level cannot be requested, and a report that ran too little is refused by all four readers | unit |
+| MERGE | `merge:safe` accepts a proven Small PR without a task and still sends Medium and Large to the parent | unit |
+| NIGHT | the nightly full run starts only after a merge, and a failure names the merges since the last good run | unit |
+| FAULTS | each seeded fault of section 5 lands where the section says | unit |
+| H1 | the parent asked for the levels and the lighter review of small changes | human |
