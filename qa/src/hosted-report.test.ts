@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hostedReportProblems } from './hosted-report';
 import { buildReport, type Step } from './report';
-import { exampleJourney, exampleProof } from './grade-fixture';
+import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
 import { VERIFY_STEPS } from './steps';
 
 const SHA = 'a'.repeat(40);
@@ -46,7 +46,7 @@ const hostedFixture = (dir: string, latest: string) => {
   git('-c', 'user.name=Tutor Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
     '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
   const sha = git('rev-parse', 'HEAD');
-  writeFileSync(join(dir, 'screen.png'), 'fixture');
+  writeFileSync(join(dir, 'screen.png'), pngFixture);
   const report = { ...good(), level: 'Large', sha, base: sha, journeys: [exampleJourney] };
   const env = { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha };
   return { report, runCli: () => spawnSync(TSX, [CLI, latest], { cwd: dir, env, encoding: 'utf8' }) };
@@ -85,7 +85,8 @@ describe('hostedReportProblems', () => {
       expect(runCli().status).toBe(1);
       writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
       expect(runCli().status).toBe(0);
-      writeFileSync(join(dir, 'report.json'), JSON.stringify({ ...report, skipped: [], ok: true }));
+      writeFileSync(join(dir, 'report.json'), JSON.stringify({ ...report, ok: true, skipped: [],
+        steps: report.steps.map(step => ({ ...step, status: 'pass' })) }));
       const res = runCli();
       expect(res.status).toBe(1);
       expect(res.stderr).toContain('incorrect skipped steps');
@@ -93,4 +94,30 @@ describe('hostedReportProblems', () => {
       rmSync(dir, { recursive: true, force: true });
     }
   });
+});
+
+it('rejects non-PNG screenshot bytes in the hosted report', { meta: { guards: ['R362.65'] }, timeout: 60_000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-png-'));
+  try {
+    const latest = join(dir, 'latest');
+    const { report, runCli } = hostedFixture(dir, latest);
+    writeFileSync(latest, dir);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    writeFileSync(join(dir, 'screen.png'), '{}');
+    const rejected = runCli();
+    expect.soft(rejected.status).toBe(1);
+    expect(rejected.stderr).toContain('invalid PNG screenshot screen.png');
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+it('refuses a coherent all-passing report when hosted mutation had to be delegated', { meta: { guards: ['R362.66'] } }, () => {
+  const sha = SHA;
+  const recipes = [{ id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts', routes: ['/read'],
+    cases: ['J1 example'], steps: ['1 screen'], caseSteps: { 'J1 example': ['1 screen'] } }];
+  const input = { blast: { level: 'Large' as const, candidate: sha, base: sha, reasons: [], paths: [], journeys: [] }, recipes, mutations: [] };
+  const full = { ...withSteps(baseSteps().map(step => ({ ...step, status: 'pass' }))),
+    level: 'Large', base: sha, journeys: [exampleJourney] };
+  expect(full).toMatchObject({ ok: true, skipped: [], failed: [] });
+  const problems = hostedReportProblems(full, sha, { input, readArtifact: () => pngFixture });
+  expect(problems).toContain('verification step "mutate" does not match its required command, order or result');
 });

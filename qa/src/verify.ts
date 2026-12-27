@@ -19,6 +19,7 @@ import { buildReport, exitCode, renderMarkdown, runDirName, type Step } from './
 import { testRows } from './runfiles';
 import { TEST_RESULTS_FILE } from './steps';
 import { parseBlastArgs } from './blast/args';
+import { readRunArtifact } from './blast/proof-files';
 import { ciBase, verificationInput, verificationPlan } from './blast/plan';
 import { runSteps } from './blast/run-steps';
 import { treeStatus } from './tree-status';
@@ -71,7 +72,7 @@ const specs = recipes.map((r: { spec: string }) => r.spec);
 const gaps = [
   ...journeyGaps(journeys, ids),
   ...stepGaps(specs, playwright, path => existsSync(join(root, path)) ? read(path) : undefined),
-  ...caseGaps(recipes, journeys, p => existsSync(join(dir, p))),
+  ...caseGaps(recipes, journeys, p => readRunArtifact(dir, p)),
 ];
 const steps = ran.map((s): Step => {
   if (s.status === 'skip') return s;

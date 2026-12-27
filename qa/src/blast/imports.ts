@@ -1,10 +1,20 @@
 import { posix } from 'node:path';
 import { descend, literal, parseSource, type N } from '../guards/ast';
 
+const EXTENSIONS = ['.ts', '.tsx', '.js', '.jsx', '.mts', '.mjs', '.json'];
+const tsFallback = (path: string): string[] => {
+  const ext = posix.extname(path);
+  if (ext === '.js') return [path.slice(0, -3) + '.ts', path.slice(0, -3) + '.tsx'];
+  return /^\.(?:mjs|cjs|jsx)$/.test(ext) ? [path.slice(0, -ext.length) + ext.replace('js', 'ts')] : [];
+};
+
 export const relativeModule = (from: string, spec: string, exists: (path: string) => boolean) => {
-  const base = posix.join(posix.dirname(from), spec.replace(/\.[cm]?js$/, ''));
-  return [posix.join(posix.dirname(from), spec), ...['.ts', '.tsx', '.js', '.jsx', '.mts', '.cts', '/index.ts', '/index.tsx'].map(ext => base + ext)]
-    .find(exists);
+  const exact = posix.join(posix.dirname(from), spec);
+  if (exists(exact)) return exact;
+  if (exists(exact + '/package.json')) return undefined;
+  const candidates = [...tsFallback(exact), ...EXTENSIONS.map(ext => exact + ext),
+    ...EXTENSIONS.map(ext => exact + '/index' + ext)].filter(exists);
+  return candidates.length === 1 ? candidates[0] : undefined;
 };
 
 const importSource = (node: N): N[] => {

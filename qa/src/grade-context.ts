@@ -58,7 +58,7 @@ const readReport = (i: GradeRequestInput) => {
   if (report.sha !== i.candidate) throw new Error('stale report: candidate mismatch');
   if (!i.verification) requireFullSteps(report.steps);
   const map = parse(i.readArtifact('qa/feature-map.yaml')?.toString() ?? '');
-  const gaps = caseGaps(map.journeys, report.journeys, () => true);
+  const gaps = caseGaps(map.journeys, report.journeys, path => i.readArtifact('@run/' + path));
   if (gaps.length) throw new Error(gaps.join('; '));
   return report;
 };

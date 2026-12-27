@@ -14,7 +14,7 @@ const reportShape = z.object({
     steps: z.array(z.object({ name: text, path: text })) })),
 });
 
-export type VerificationProof = { input: VerificationInput; exists: (path: string) => boolean };
+export type VerificationProof = { input: VerificationInput; readArtifact: (path: string) => Buffer | undefined };
 
 const expectedOf = (input: VerificationInput, level: z.output<typeof reportShape>['level']) => {
   const forceFull = level === 'Large' && input.blast.level !== 'Large';
@@ -48,5 +48,5 @@ export const selectedReportProblems = (report: unknown, proof: VerificationProof
   if (value.sha !== candidate || value.base !== base) return ['report commit or comparison base does not match'];
   if (value.level !== level && value.level !== 'Large') return [`report level ${value.level} does not meet ${level}`];
   const plan = expectedOf(proof.input, value.level);
-  return [...stepProblems(value, plan, hosted), ...caseGaps([...plan.recipes], value.journeys, proof.exists)];
+  return [...stepProblems(value, plan, hosted), ...caseGaps([...plan.recipes], value.journeys, proof.readArtifact)];
 };

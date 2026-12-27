@@ -53,3 +53,15 @@ it('follows CSS module composes-from edges in the reach graph and rejects unreso
   const bare = { ...cssFiles, 'web/src/fx.module.css': '.b { composes: a from local; }\n' };
   expect(reach(bare, ['web/src/pages/Read.module.css'], recipes)).toHaveProperty('error');
 });
+
+it('fails closed on ambiguous module candidates while accepting exact imports', { meta: { guards: ['R362.58'] } }, () => {
+  const js = 'web/src/common.js';
+  const talk = 'web/src/pages/Talk.tsx';
+  const view = 'web/src/reading/view.ts';
+  const both = { ...files, [js]: files['web/src/common.ts'], [view]: files[view].replace('../common', '../common.js') };
+  expect.soft(reach(both, [js], recipes)).toHaveProperty('error', expect.stringContaining('../common'));
+  expect.soft(reach({ ...files, 'web/src/common/index.ts': '' }, [talk], recipes)).toHaveProperty('error');
+  const exact = { ...both, [talk]: both[talk].replace('../common', '../common.js'),
+    [view]: files[view].replace('../common', '../common.ts') };
+  expect(reach(exact, [js], recipes)).toEqual({ pages: ['/talk'], journeys: ['J2', 'J3'] });
+});

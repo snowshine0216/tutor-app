@@ -52,3 +52,28 @@ it('does not guess the reach of a style module that takes in another file', { me
     expect(result(css)).toEqual({ error: 'web/src/pages/a.module.css: unresolved import' });
   }
 });
+
+it('rejects a computed member on a test callback parameter in C7 and blast', { meta: { guards: ['R362.57'] } }, () => {
+  const path = 'web/src/computed.test.ts';
+  const forms = [
+    "it('test', t => { const mode = 'skip'; t[mode](); });",
+    "it('test', t => t['sk' + 'ip']());",
+    "it('test', t => { const a = (t as any); const b = a; const fn = b[mode]; });",
+    "it('test', t => { let a; a = t; const { [mode]: fn } = a; fn(); });",
+    "it('test', ({ [mode]: fn }) => fn());",
+    "function body(t: any) { const fn = t?.[mode]; fn?.(); } it('test', body);",
+    "const body = (t: any) => t[mode]; const alias = body; it.each([1])('test', alias);",
+  ];
+  for (const form of forms) {
+    const text = head + form;
+    expect.soft(focusCheck.run([{ path, text }]), form).toMatchObject([{ check: 'C7', path }]);
+    expect.soft(levelOf(path, undefined, text), form).toBe('Large');
+  }
+});
+
+it('allows ordinary helper indexing and plain literal keys in test callbacks', { meta: { guards: ['R362.67'] } }, () => {
+  const path = 'web/src/computed.test.ts';
+  const text = head + "function visit(rows, i) { rows[i](); } it('test', t => { visit(rows, 0); return t['expect']; });";
+  expect(focusCheck.run([{ path, text }])).toEqual([]);
+  expect(levelOf(path, undefined, text)).toBe('Small');
+});

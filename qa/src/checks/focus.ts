@@ -2,11 +2,10 @@
 import { chain, descend, parseSource, type N } from '../guards/ast';
 import { modeShapeLines, optionFlagLines } from './mode-shapes';
 import { testModeLines } from './test-modes';
-import { isTest, matchLines, type Check, type Finding, type SourceFile } from './types';
+import { matchLines, testFile, type Check, type Finding, type SourceFile } from './types';
 
 // A helper that takes in a test runner can register tests too.
 const registers = (text: string) => /(?:\bfrom|\bimport\s*\()\s*['"](?:vitest|@playwright\/test)['"]/.test(text);
-const isJourney = (path: string) => /\.spec\.tsx?$/.test(path);
 
 // Any chain such as it.skip.each, describe.concurrent.only, it.skipIf(…), test.todo, Playwright's test.fixme and test.fail
 // (P2 review #2); xit; and ctx.skip() inside a test.
@@ -30,7 +29,7 @@ const optionFindings = (file: SourceFile): Finding[] => {
 export const focusCheck: Check = {
   id: 'C7', guards: ['R19.1'],
   title: 'No .only / .skip / .skipIf / .runIf / .todo / .fixme / .fail / xit or focus/skip options in tests and journeys',
-  run: (files) => files.filter((f) => isTest(f.path) || isJourney(f.path) || registers(f.text))
+  run: (files) => files.filter((f) => testFile(f.path) || registers(f.text))
     .flatMap((f) => {
       const plain = matchLines('C7', f, FOCUS, MESSAGE);
       return [...plain, ...optionFindings(f).filter(({ line }) => !plain.some((p) => p.line === line))];

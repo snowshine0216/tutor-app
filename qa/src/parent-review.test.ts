@@ -1,3 +1,4 @@
+import { pngFixture } from './grade-fixture';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -39,7 +40,7 @@ const mergeInputFor = (path: string, previousPath?: string) => {
     hosted: { path: '.github/workflows/verify.yml', head_sha: sha, event: 'pull_request', status: 'completed', conclusion: 'success',
       pull_requests: [{ number: 9 }], jobs: ['verify-tutor', 'mutate-tutor', 'grade-tutor', 'approve-tutor'].map(name => ({ name, conclusion: 'success' })) },
   };
-  return { pr, headSha: sha, treeClean: true, report: smallReport(), tasks: [], verification: { input, exists: () => true } };
+  return { pr, headSha: sha, treeClean: true, report: smallReport(), tasks: [], verification: { input, readArtifact: () => pngFixture } };
 };
 
 const gitAt = (dir: string) => (...args: string[]) => execFileSync('git', ['-c', 'user.name=T153', '-c', 'user.email=test@example.invalid',

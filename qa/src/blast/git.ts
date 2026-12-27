@@ -2,21 +2,20 @@ import { checkNonWebImports } from './nonweb';
 import { REGISTRY } from '../acceptance';
 import { DEFAULT_BASE_REF } from '../parent-review';
 import { readRepoFiles } from '../checks/repo-files';
-import { isTest } from '../checks/types';
 import { classify, large, webPath, type Change, type Classification } from './level';
 import { parsePolicy, POLICY_PATH, type Policy } from './policy';
 import { byPath, changedPaths, gitText, workingText } from './git-diff';
 import { FEATURE_MAP, readRecipes } from './recipes';
-import { reach, type Reach } from './reach';
+import { checkWebImports, reach, webSource, type Reach } from './reach';
 
 type Options = { base?: string; candidate?: string; working?: boolean; full?: boolean };
 export type GitBlast = Classification & { base?: string; candidate: string; paths: string[] };
 const empty: Reach = { pages: [], journeys: [] };
 const blob = (root: string, sha: string, path: string) => byPath(root, sha, p => p === path)[path];
 
-const webSource = (path: string) => path.startsWith('web/src/') && !isTest(path);
+const webFile = (path: string) => path.startsWith('web/src/') && !/(?:^|\/)\.env[^/]*$/.test(path);
 const webTree = (root: string, candidate: string, working: boolean) =>
-  working ? Object.fromEntries(readRepoFiles(root, webSource).map(f => [f.path, f.text])) : byPath(root, candidate, webSource);
+  working ? Object.fromEntries(readRepoFiles(root, webFile).map(f => [f.path, f.text])) : byPath(root, candidate, webFile);
 
 const changesWithText = (root: string, base: string, tip: string, working: boolean, changes: Change[]) => {
   const code = new Set(changes.map(c => c.path).filter(p => /\.(?:[cm]?[jt]sx?|module\.css)$/.test(p) || p === REGISTRY));
@@ -28,13 +27,7 @@ const changesWithText = (root: string, base: string, tip: string, working: boole
   } : change);
 };
 
-const webReach = (root: string, snapshot: Snapshot, policy: Policy, changes: Change[]): Reach => {
-  const paths = changes.filter(c => webPath(policy, c.path)).map(c => c.path);
-  if (!paths.length) return empty;
-  const recipes = readRecipes(blob(root, snapshot.base, FEATURE_MAP) ?? '');
-  const old = webTree(root, snapshot.base, false);
-  const next = webTree(root, snapshot.candidate, snapshot.working);
-  const externals = ['@tutor/shared', ...policy.externals];
+const compareReach = (old: Record<string, string>, next: Record<string, string>, paths: string[], recipes: ReturnType<typeof readRecipes>, externals: string[]): Reach => {
   const before = paths.filter(p => Object.hasOwn(old, p));
   const after = paths.filter(p => Object.hasOwn(next, p));
   if (paths.some(p => !before.includes(p) && !after.includes(p))) throw new Error('unreadable changed web path');
@@ -46,6 +39,18 @@ const webReach = (root: string, snapshot: Snapshot, policy: Policy, changes: Cha
 };
 
 type Snapshot = { base: string; candidate: string; working: boolean };
+const webReach = (root: string, snapshot: Snapshot, policy: Policy, changes: Change[]): Reach => {
+  const sources = changes.map(c => c.path).filter(webSource);
+  if (!sources.length) return empty;
+  const next = webTree(root, snapshot.candidate, snapshot.working);
+  const externals = ['@tutor/shared', ...policy.externals];
+  checkWebImports(next, sources.filter(p => Object.hasOwn(next, p)), externals);
+  const paths = sources.filter(p => webPath(policy, p));
+  if (!paths.length) return empty;
+  const recipes = readRecipes(blob(root, snapshot.base, FEATURE_MAP) ?? '');
+  return compareReach(webTree(root, snapshot.base, false), next, paths, recipes, externals);
+};
+
 const evaluate = (root: string, snapshot: Snapshot): GitBlast => {
   const { base, candidate, working } = snapshot;
   const diffs = changedPaths(root, base, candidate, working);

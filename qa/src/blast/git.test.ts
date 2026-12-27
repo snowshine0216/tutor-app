@@ -5,7 +5,6 @@ import { expect, it } from 'vitest';
 import { classifyGit } from './git';
 import { changedPaths } from './git-diff';
 import { changedPathsFromGit } from '../parent-review';
-
 const sandbox = (test: (dir: string, git: (...args: string[]) => string, write: (path: string, text: string) => void) => void) => {
   const work = join(import.meta.dirname, '../../runs');
   mkdirSync(work, { recursive: true });
@@ -21,7 +20,6 @@ const sandbox = (test: (dir: string, git: (...args: string[]) => string, write: 
     test(dir, git, write);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
-
 const policy = JSON.stringify({
   schema: 1, large: ['^qa/', '^deploy/'], medium: ['^backend/'], small: ['^docs/'],
   tests: '\\.test\\.tsx?$', web: '^web/', product: '^(backend|web)/', externals: [],
@@ -181,5 +179,20 @@ it('ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlink
     const diffs = changedPaths(join(dir, 'docs'), baseSha, tip, false);
     expect(diffs.map(d => d.path)).toEqual(expect.arrayContaining(['qa/src/blast/level.ts', 'qa/sub']));
     expect(diffs.find(d => d.path === 'qa/sub')?.special).toBe(true);
+  });
+});
+
+it('reports unresolved imports in changed web tests and otherwise Medium web sources', { meta: { guards: ['R362.60'] } }, () => {
+  sandbox((dir, git, write) => {
+    write('qa/blast-policy.json', JSON.stringify({ ...JSON.parse(policy), medium: ['^web/src/settings/'] }));
+    git('add', '.'); git('commit', '-qm', 'base'); git('checkout', '-qb', 'candidate');
+    const paths = ['web/src/example.test.ts', 'web/src/settings/model.ts'];
+    for (const path of paths) {
+      write(path, "import './missing';");
+      expect.soft(classifyGit(dir, { base: 'main', working: true })).toMatchObject({
+        level: 'Large', reasons: [expect.stringContaining(path + ': unresolved import ./missing')],
+      });
+      write(path, 'export {};');
+    }
   });
 });

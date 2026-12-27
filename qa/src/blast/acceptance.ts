@@ -33,11 +33,11 @@ const addedOnly = (before: string, after: string, removed?: number): boolean => 
   if (!old || !next) return false;
   const unchanged = Object.keys(old).every(k => Object.hasOwn(next, k) && JSON.stringify(old[k]) === JSON.stringify(next[k]));
   const added = Object.keys(next).filter(k => !Object.hasOwn(old, k));
-  return unchanged && added.every(k => validNewTask(after, k));
+  return unchanged && added.length > 0 && added.every(k => validNewTask(after, k));
 };
 
 export const isAcceptance = (path: string) => path === REGISTRY;
 export const acceptanceFindings = ({ before, after, removed, deleted }: Change): Finding[] =>
   !deleted && before !== undefined && after !== undefined && addedOnly(before, after, removed)
     ? [{ level: 'Medium', reason: 'acceptance registry only adds new task entries' }]
-    : [{ level: 'Large', reason: 'acceptance entry changed, removed, duplicated or unparsable' }];
+    : [{ level: 'Large', reason: 'acceptance registry edit is not solely an addition of new tasks' }];

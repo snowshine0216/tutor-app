@@ -1,16 +1,18 @@
-import { realpathSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { isAbsolute, relative, resolve } from 'node:path';
 import { verificationInput } from './plan';
 import type { VerificationProof } from './report-proof';
 
-const artifactExists = (dir: string, path: string): boolean => {
+export const readRunArtifact = (dir: string, path: string): Buffer | undefined => {
   try {
-    if (!dir || isAbsolute(path)) return false;
-    const full = realpathSync(resolve(dir, path));
-    const local = relative(realpathSync(dir), full);
-    return !!local && local !== '..' && !local.startsWith('../') && !isAbsolute(local) && statSync(full).isFile();
-  } catch { return false; }
+    if (!dir || isAbsolute(path)) return undefined;
+    const base = realpathSync(dir);
+    const target = resolve(base, path);
+    const local = relative(base, target);
+    if (!local || local === '..' || local.startsWith('../') || isAbsolute(local)) return undefined;
+    return realpathSync(target) === target && statSync(target).isFile() ? readFileSync(target) : undefined;
+  } catch { return undefined; }
 };
 
 export const verificationProof = (root: string, dir: string, options?: Parameters<typeof verificationInput>[1]): VerificationProof =>
-  ({ input: verificationInput(root, options), exists: path => artifactExists(dir, path) });
+  ({ input: verificationInput(root, options), readArtifact: path => readRunArtifact(dir, path) });

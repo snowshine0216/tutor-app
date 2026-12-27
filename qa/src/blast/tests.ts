@@ -38,20 +38,24 @@ const testMode = (call: N, suites: readonly N[], inverted: boolean) => JSON.stri
   return [chain(n.callee), flags];
 })]);
 
+// The guard printer normalizes template layout. Test comparison also retains the template text itself.
+const templates = (node: N): string => JSON.stringify(descend(node).filter(n => n.type === 'TemplateElement').map(n => n.value.raw));
+
 const inspect = (path: string, text = '') => {
   const source = parseSource({ path, text });
   const calls = testCalls(source.program, source);
   const tests = calls.map(({ call, suites, around, unread, inverted }) => ({
     identity: JSON.stringify([...suites.map(s => s.text), titleOf(call, source).text]),
     dynamic: unread || suites.some(s => s.dynamic) || titleOf(call, source).dynamic,
-    body: print(call), mode: testMode(call, around, inverted),
+    body: print(call), templates: templates(call), mode: testMode(call, around, inverted),
   }));
   // Replace registered calls by empty statements, then remove those statements, leaving fixture/helper syntax.
   const scrubbed = calls.reduceRight((code, { call }) => code.slice(0, call.start) + ';' + code.slice(call.end), text);
   const program = parseSource({ path, text: scrubbed }).program;
   const context = JSON.stringify(JSON.parse(print(program), (_key, value) =>
     Array.isArray(value) ? value.filter(node => node?.type !== 'EmptyStatement') : value));
-  return { tests, context, directives: directives(source), forbidden: testModeLines(source.program).length > 0 || modeShapeLines(source.program).length > 0 || calls.some(hasForbiddenMode) };
+  return { tests, context, templates: templates(program), directives: directives(source),
+    forbidden: testModeLines(source.program).length > 0 || modeShapeLines(source.program).length > 0 || calls.some(hasForbiddenMode) };
 };
 
 const existingTests = (change: Change): Finding[] => {
@@ -62,8 +66,8 @@ const existingTests = (change: Change): Finding[] => {
   if (matched.some(rows => rows.length !== 1) || before.tests.some((t, i) => t.mode !== matched[i][0]?.mode)) {
     return [{ level: 'Large', reason: 'test removed, renamed, duplicated or changed execution mode' }];
   }
-  const contextChanged = before.context !== after.context || before.directives !== after.directives;
-  const changed = contextChanged || before.tests.some((t, i) => t.body !== matched[i][0]?.body);
+  const contextChanged = before.context !== after.context || before.templates !== after.templates || before.directives !== after.directives;
+  const changed = contextChanged || before.tests.some((t, i) => t.body !== matched[i][0]?.body || t.templates !== matched[i][0]?.templates);
   if (changed && before.tests.some(t => t.dynamic)) return [{ level: 'Large', reason: 'existing dynamic test identity cannot be established' }];
   return changed ? [{ level: 'Medium', reason: 'existing test or its setup changed' }] : [];
 };
@@ -90,6 +94,3 @@ export const testFindings = (change: Change, test: boolean): Finding[] => {
     return [{ level: 'Large', reason: 'test or guard could not be parsed' }];
   }
 };
-
-// Common test filenames outside the product exemption still need the Large removal/rename rule.
-export const testFile = (path: string) => /(?:^|\/)(?:[^/]+\.)?(?:test|spec)\.[cm]?[jt]sx?$/.test(path);

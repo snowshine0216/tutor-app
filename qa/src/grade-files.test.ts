@@ -1,4 +1,4 @@
-import { exampleJourney, exampleProof } from './grade-fixture';
+import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
 import { spawnSync } from 'node:child_process';
 import { symlinkSync, readFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -88,7 +88,7 @@ describe('grade CLI hosted boundary', () => {
     for (const [file, value] of exampleProof(candidate)) {
       if (file.startsWith('@run/')) writeFileSync(join(runDir, file.slice(5)), value);
     }
-    writeFileSync(join(runDir, 'screen.png'), 'fixture');
+    writeFileSync(join(runDir, 'screen.png'), pngFixture);
     const request = run(['T999', '--request']);
     expect(request.stderr).toBe(''); expect(request.status).toBe(1);
     const context = JSON.parse(request.stdout).context;

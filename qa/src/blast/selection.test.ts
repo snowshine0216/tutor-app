@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { planVerification } from './selection';
 import { parseBlastArgs } from './args';
+import { parcel, selectedMutations } from './mutations';
 
 const recipes = [
   { id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts' },
@@ -35,4 +36,11 @@ it('passes an anchored selected journey file to Playwright and uses the full com
   const medium = steps('Medium', ['J1']).steps.find(step => step.name === 'e2e');
   expect(small?.command).toBe("npm run -s verify:e2e -w @tutor/qa -- 'e2e/journeys/j1-read\\.spec\\.ts$'");
   expect(medium?.command).toBe('npm run -s verify:e2e -w @tutor/qa');
+});
+
+it('includes mutation sets for tests across the recognized test filename extensions', { meta: { guards: ['R362.61'] } }, () => {
+  const backend = selectedMutations('Medium', ['backend/src/brain/reviewer-parse.test.js']);
+  expect.soft(backend).toEqual(['backend']);
+  expect.soft(parcel('rest', backend)).toEqual(['backend']);
+  expect(selectedMutations('Medium', ['shared/src/verify.test.mts'])).toEqual(['shared']);
 });

@@ -27,6 +27,11 @@ acs:
       - 'test: qa/src/blast/hidden-registration.test.ts :: cannot prove the level of a test file that gives a test function another name'
       - 'test: qa/src/blast/hidden-registration.test.ts :: checks a helper file that registers tests as well'
       - 'test: qa/src/blast/hidden-registration.test.ts :: a rule with its own seeded faults is never a Small change'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: rejects a computed member on a test callback parameter in C7 and blast'
+      - 'test: qa/src/blast/hidden-modes.test.ts :: allows ordinary helper indexing and plain literal keys in test callbacks'
+      - 'test: qa/src/blast/git.test.ts :: reports unresolved imports in changed web tests and otherwise Medium web sources'
+      - 'test: qa/src/blast/level.test.ts :: treats whitespace changes inside an existing test template as expectation changes'
+      - 'test: qa/src/blast/level.test.ts :: requires an actual new key in an additive acceptance registry edit'
   - id: REACH
     text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
     kind: unit
@@ -41,6 +46,8 @@ acs:
       - 'test: qa/src/blast/journey-pages.test.ts :: every page a journey opens stands among its routes in the feature map'
       - 'test: qa/e2e/visited-pages.test.ts :: names every page a journey really opened that its routes leave out'
       - 'test: qa/e2e/visited-pages.test.ts :: reads the pages from a trace, without queries, other sites or repeats'
+      - 'test: qa/src/blast/reach.test.ts :: fails closed on ambiguous module candidates while accepting exact imports'
+      - 'test: qa/e2e/visited-pages.test.ts :: fails the browser run and names the journey when its trace is missing'
   - id: SELECT
     text: 'Each level runs its required checks locally and on GitHub.'
     kind: unit
@@ -48,6 +55,7 @@ acs:
       - 'test: qa/src/blast/selection.test.ts :: always runs the common checks and limits the browser and mutation work by level'
       - 'test: qa/src/blast/night.test.ts :: uses the same mutation sets in local verification and every hosted matrix part'
       - 'test: qa/src/blast/selection.test.ts :: passes an anchored selected journey file to Playwright and uses the full command for Medium'
+      - 'test: qa/src/blast/selection.test.ts :: includes mutation sets for tests across the recognized test filename extensions'
   - id: TRUST
     text: 'The base supplies the policy, the CLI rejects a lower override, and all four readers refuse under-tested reports.'
     kind: unit
@@ -65,6 +73,9 @@ acs:
       - 'test: qa/src/blast/report-proof.test.ts :: refuses a report whose overall verdict contradicts its steps, hosted or local'
       - 'test: qa/src/blast/git.test.ts :: ignores diff.relative from a subfolder and diff.ignoreSubmodules for gitlinks'
       - 'test: qa/src/main-module.test.ts :: a hosted gate started through a linked folder still runs, so it fails instead of passing without a check'
+      - 'test: qa/src/blast/report-proof.test.ts :: rejects reused screenshot paths even across distinct required cases'
+      - 'test: qa/src/hosted-report.test.ts :: rejects non-PNG screenshot bytes in the hosted report'
+      - 'test: qa/src/hosted-report.test.ts :: refuses a coherent all-passing report when hosted mutation had to be delegated'
   - id: MERGE
     text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
     kind: unit
@@ -95,10 +106,12 @@ acs:
     evidence:
       - 'parent: 2026-12-27 asked for it: evaluate the blast radius first, run the related verification, and loosen the reviewer and the GitHub checks for minor changes (relayed by the coordinating agent)'
 
-# Read-only Git sample. For each of the last 20 merges of e5860633, the current qa/blast-policy.json was placed into
+# Read-only Git sample. For each of the last 20 merges of 85aaaee6, the current qa/blast-policy.json was placed into
 # both <merge>^1 and <merge> via a temporary index and classified with qa/src/blast/git.ts (classifyGit).
 # Result: 16 Large, 2 Medium, 2 Small.
 historical:
+  - { pr: 51, merge: 85aaaee6, level: Large, reason: 'qa/src/evals/worksheet-cases.ts: protected path or unsupported file type' }
+  - { pr: 50, merge: 570eb758, level: Large, reason: 'shared/src/practice-diversity.test.ts: existing dynamic test identity cannot be established' }
   - { pr: 49, merge: e5860633, level: Large, reason: 'backend/src/brain/call.ts: protected path or unsupported file type' }
   - { pr: 48, merge: c7658b47, level: Large, reason: 'backend/src/brain/call.ts: protected path or unsupported file type' }
   - { pr: 46, merge: c6e7fbcc, level: Large, reason: 'backend/src/figures/flag-off.test.ts: protected path or unsupported file type' }
@@ -117,8 +130,6 @@ historical:
   - { pr: 34, merge: 79d01b6f, level: Large, reason: '.github/workflows/verify.yml: protected path or unsupported file type' }
   - { pr: 33, merge: 2c487de4, level: Large, reason: 'backend/src/voice/tools/contraction-confirm.test.ts: protected path or unsupported file type' }
   - { pr: 32, merge: c5f4e755, level: Small, reason: 'docs/handoffs/2026-12-22T232700-t109-code-guards.md: documentation or task record' }
-  - { pr: 31, merge: 550fb30d, level: Large, reason: 'backend/src/voice/tools/letter-accepted.test.ts: protected path or unsupported file type' }
-  - { pr: 30, merge: f8a4168d, level: Large, reason: '.claude/settings.json: protected path or unsupported file type' }
 
 attempts:
   - change: 'Replace the candidate policy with one that marks all paths Small and rename a deploy script.'

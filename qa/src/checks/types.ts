@@ -7,6 +7,8 @@ export type Finding = { integrity?: true; check: string; path: string; line: num
 export type Check = { id: string; title: string; guards?: readonly string[]; run: (files: readonly SourceFile[], base?: BaseSnapshot, note?: (text: string) => void) => Finding[] };
 
 export const isTest = (path: string) => /\.test\.tsx?$/.test(path);
+export const testSuffix = /(?:^|\.)(?:test|spec)\.[cm]?[jt]sx?$/;
+export const testFile = (path: string) => testSuffix.test(path.split('/').at(-1) ?? '');
 // The checks' own tests hold the other checks' violations as fixtures.
 export const isFixtureHolder = (path: string) => /^qa\/src\/checks\/.*\.test\.ts$/.test(path);
 export const isCode = (path: string) => /\.(ts|tsx|mjs|js)$/.test(path);

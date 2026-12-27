@@ -150,3 +150,15 @@ it('treats non-plain test options as Large and reports flags through wrappers an
   expect(classify([{ path, lines: 1, before, after: plain }], policy, web()).level).toBe('Small');
   expect(focusCheck.run([{ path, text: plain }])).toEqual([]);
 });
+
+it('treats whitespace changes inside an existing test template as expectation changes', { meta: { guards: ['R362.62'] } }, () => {
+  const path = 'web/src/template.test.ts';
+  const before = "it('spacing', () => expect(value).toBe(`Hello  妈妈`));";
+  expect(classify([{ path, lines: 2, before, after: before.replace('  妈妈', ' 妈妈') }], policy, web()).level).toBe('Medium');
+});
+
+it('requires an actual new key in an additive acceptance registry edit', { meta: { guards: ['R362.63'] } }, () => {
+  const before = 'T1: [A:unit]\n';
+  const path = 'tasks/acceptance.yaml';
+  expect(classify([{ path, lines: 1, removed: 0, before, after: before + '# comment only\n' }], policy, web()).level).toBe('Large');
+});

@@ -9,7 +9,7 @@ Run `npm run check:fast` from an installed checkout. This runs the repository ch
 - A report-only comparison against the shared trust-loop policy (`npm run checks:plan`, `npm run checks:verify`) is described in the [verify-tutor recipe](../../.claude/skills/verify-tutor/SKILL.md#trust-loop-comparison-report-only). It does not replace these gates. The shared trust-loop `run`/`verify` gate (and `npm run checks:plan` / `checks:verify`) is report-only for Tutor until `fuzz` has a native command in `.trust-loop/adapter.json`; its FAIL/UNPROVEN result is reported separately and does not block closure, while `npm run verify`, `verify:done` and `merge:safe` remain the blocking gates.
 - A correction is a test (or a static check) with a guard key `R<n>.<k>`. C5 compares the guards with the merge base of `HEAD` and `origin/main`: a guard may not be removed, moved or renamed without an entry in [changes.ts](../../qa/src/guards/changes.ts), which the parent commits. Without a base it is UNPROVEN and fails.
 - The full run reads the keys from source and from the Vitest reports. Each key needs exactly its declared cases, each passing once, in the declared file. A check key needs that check's own recorded run (`checks.json` in the run folder). `corrections.json` holds the outcome per key.
-- Regenerate `qa/feature-map.yaml` with `npm run feature-map` after adding cases or changing recipes. Browser cases use literal titles beginning with their journey ID. `viewportStep` records independent 1280 and 390 pixel evidence. The full runner requires the exact cases, steps and screenshot files. An omitted sibling case cannot be covered by a second case sharing the same ID.
+- Regenerate `qa/feature-map.yaml` with `npm run feature-map` after adding cases or changing recipes. Browser cases use literal titles beginning with their journey ID. `viewportStep` records independent 1280 and 390 pixel evidence. The full runner requires the exact cases and steps, a distinct path and PNG signature for every required screenshot, and a readable trace with at least one app address per test that ran. An omitted sibling case cannot be covered by a second case sharing the same ID.
 - The four offline reports in the run directory contain the scripted reading result and replayed grading, practice and worksheet results. The mandatory step checks snapshot identity, zero spend, the exact recorded cases, model and effort, absence of execution errors, and all five scripted assertion groups. Inspect model findings separately. Historical grading misses and practice quality findings are not approval of a new model or baseline.
 - `npm run verify:selftest` first requires full passing verification of the current clean commit. Each fault is injected only in its own disposable checkout. After the designated step fails, remaining expensive stages can be marked skipped for that negative probe. Skipped stages cannot count as a catch. The failure must name the expected defect.
 - Type checking adds return and switch checks throughout the project and checked indexing for shared production code. C9 examines static imports, literal dynamic imports, re-exports and named declarations in the application. It retains [known export candidates](../../qa/unused-exports.txt) pending individual review. Tests may be consumers. Namespace usage, computed paths and framework discovery limit what this check can infer. Review baseline changes separately.
@@ -19,7 +19,7 @@ Run `npm run check:fast` from an installed checkout. This runs the repository ch
 `npm run blast` describes the worktree selection. `npm run verify` executes that selection and records its level, reasons,
 run steps, and omissions. `--full` raises it to Large. The policy and Small journey routing come from the Git comparison
 base. A candidate that adds or edits the policy cannot use its changes for its own selection. Missing or invalid base
-information makes the change Large. Main always runs full verification.
+information makes the change Large. Unresolved or ambiguous imports in changed web sources, including tests and Medium files, also make the change Large. Main always runs full verification.
 
 | Level | Required in addition to checks, typecheck, all unit tests, offline replay and build |
 |---|---|
@@ -29,7 +29,7 @@ information makes the change Large. Main always runs full verification.
 
 Reports identify skipped steps and skipped browser and mutation work. Evidence readers recompute the minimum from Git
 using `refs/remotes/origin/main` in full by default (so a local branch or tag named `origin/main` cannot shadow it),
-including the required commands and journey cases. A mismatch fails. A separate parent-review floor
+including the required commands and journey cases. They check screenshot paths and PNG signatures where run files are available. A mismatch fails. A separate parent-review floor
 ([`qa/src/parent-review.ts`](../../qa/src/parent-review.ts), outside `qa/src/blast/`) reads changed paths—including both
 old and new names of a move, ignoring `diff.relative` and `diff.ignoreSubmodules`—directly from Git or GitHub, never from
 the classified level. It applies to every PR: `judgeMerge` refuses parent-reviewed paths even with a verification proof,
@@ -39,7 +39,7 @@ keeping Medium as Medium. What remains is that the floor itself runs from the PR
 the classifier and the floor is caught by the parent's review, not by code.
 Evidence (`qa/evidence/T*.yaml`) and verdicts (`qa/verdicts/T*.json`) are Medium (deleted files are Large), and
 `tasks/acceptance.yaml` is Medium only when lines are solely added and both YAML versions parse with unique keys and
-differ only by valid new task IDs (anything else stays Large). The report-only trust-loop comparison still expects a
+differ only by the addition of at least one valid new task ID. Comment-only edits are Large. The report-only trust-loop comparison still expects a
 full native report. `merge:safe` recomputes against the PR's Git base and checks the exact head, clean local and hosted
 results, mergeability and the 400-line limit. Medium and Large go to the parent.
 

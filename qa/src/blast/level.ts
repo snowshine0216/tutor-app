@@ -4,7 +4,8 @@ import { hasSeededFaults } from './mutations';
 import type { Policy } from './policy';
 import type { Reach } from './reach';
 import { usesPlainRunner } from './plain-runner';
-import { testFile, testFindings } from './tests';
+import { testFile } from '../checks/types';
+import { testFindings } from './tests';
 
 export const LEVELS = ['Small', 'Medium', 'Large'] as const;
 export type Level = typeof LEVELS[number];

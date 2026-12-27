@@ -1,6 +1,7 @@
 import { withoutComments, withoutStrings } from './css';
 import { imports, relativeModule } from './imports';
 import { pagesOf, ROUTER } from './routes';
+import { testFile } from '../checks/types';
 
 export type Reach = { pages: string[]; journeys: string[] } | { error: string };
 export type RouteRecipe = { id: string; routes: string[] };
@@ -29,12 +30,21 @@ const cssImports = (path: string, text: string): string[] => {
 };
 
 const depsOf = (path: string, text: string, files: Readonly<Record<string, string>>, externals: readonly string[]) => {
-  const specs = path.endsWith('.module.css') ? cssImports(path, text) : imports(path, text, true);
+  const specs = path.endsWith('.css') ? cssImports(path, text) : imports(path, text, true);
   return specs.flatMap(spec => targetOf(spec, path, files, externals));
 };
 
+export const webSource = (path: string) => path.startsWith('web/src/') && /\.(?:[cm]?[jt]sx?|css)$/.test(path);
+
+export const checkWebImports = (files: Readonly<Record<string, string>>, changed: readonly string[], externals: readonly string[]): void => {
+  for (const path of changed) {
+    const allowed = testFile(path) ? [...externals, 'vitest', 'react-dom/server'] : externals;
+    depsOf(path, files[path], files, allowed);
+  }
+};
+
 const graphOf = (files: Readonly<Record<string, string>>, externals: readonly string[]) =>
-  new Map(Object.entries(files).filter(([path]) => /\.[jt]sx?$|\.module\.css$/.test(path))
+  new Map(Object.entries(files).filter(([path]) => webSource(path) && !testFile(path))
     .map(([path, text]) => [path, depsOf(path, text, files, externals)]));
 
 const reachable = (root: string, graph: ReadonlyMap<string, string[]>, seen = new Set<string>()): Set<string> => {
