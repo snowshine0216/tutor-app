@@ -139,6 +139,10 @@ so a careful reader passes all three. One card asks one question, so this needs 
    can guide the learner alongside 先算 when the question mentions no steps or repetitions in either language.
    Both exceptions need a question. 一半, 哪一步 and 一共 can guide the learner without giving a number.
    When in doubt, remove the hint. A lost hint costs less than giving the answer away.
+
+   **What the filter promises** (the parent's decision, 2026-12-28). It removes what the filter before this task (`85aaaee6`) removed because it
+   states the answer, and the forms listed above. No list of words covers every sentence a model can write, so a wording outside
+   the list is not a fault of the filter: the prompt rule and the parent's G-leak labels cover it, and a wording seen in a real hint is added to the list.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.
@@ -156,7 +160,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
 | START | the card G-start loads with the wording above, shares used hints with G-leak and cannot be labelled before approval | unit |
 | BATCH | both batch 1 sheets are committed as labelled, load, and give 17 of 20 and 0 of 3 | unit |
 | HINT | both maths prompts carry the shared first-step rule, and the 语文 and English prompts are unchanged | unit |
-| KEEP | the leak filter keeps a hint that names the answer only as an operand of an unfinished step, and removes every other mention, including a finished calculation | unit |
+| KEEP | the leak filter removes every hint that the filter before this task removed because it states the answer, and every form listed in point 4, and keeps the good hints listed there; other wordings are covered by the prompt and the G-leak labels | unit |
 | PIN | hand-edited wording with a matching fingerprint is refused by the pinned fingerprints | unit |
 | PAIR | rows removed from or repeated in both sheets, and an edited card copy, are refused, and a sheet without a count still loads | unit |
 | FAULT | each listed fault makes a test fail | unit |
