@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import type { LearnerProfile } from '@tutor/shared';
-import { ApiError, getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
+import { getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
 import { OffsiteSection } from '../settings/OffsiteSection';
 import { BrainSlot } from '../settings/BrainSlot';
 import { ProfileFields } from '../settings/ProfileFields';
+import { blurSends, confirmSave, failSave, startField, startSave, type FieldSave } from '../settings/field-save';
+import { saveErrorText } from '../settings/save-error';
 import { speedLabel, toNumber } from '../settings/form';
 
 type ProfileField = keyof LearnerProfile;
@@ -39,11 +41,8 @@ const settingsRequest = (latest: RefObject<SettingsRequests>, patch: Partial<S>,
   return { obsolete: () => (field ? !isLatest(field) : savedKeys().length === 0), savedKeys };
 };
 
-const saveError = (e: unknown, field?: ProfileField): Status => {
-  const fields = e instanceof ApiError ? (e.body as { fields?: Record<string, string> }).fields : undefined;
-  const detail = fields ? Object.entries(fields).map(([k, msg]) => `${k}：${msg}`).join('；') : '';
-  return { kind: 'error', text: detail ? `没保存：${detail}` : '保存失败', field };
-};
+const saveError = (e: unknown, field?: ProfileField): Status =>
+  ({ kind: 'error', text: saveErrorText(e), field });
 
 const applySaved = (saved: S, keys: readonly (keyof S)[], setSpeed: (v: number) => void, applyTutor: (s: Partial<S>) => void) => {
   const updated = pickSettings(saved, keys);
@@ -66,10 +65,21 @@ const NumberField = ({ label, value, step, onSave }: { label: string; value: num
   return <label>{label}<input inputMode="decimal" step={step} value={raw} onChange={(e) => setRaw(e.target.value)} onBlur={() => onSave(toNumber(raw))} /></label>;
 };
 
-const TextField = ({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => void }) => {
+const TextField = ({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => Promise<boolean | undefined> | void }) => {
   const [raw, setRaw] = useState(value);
-  useEffect(() => setRaw(value), [value]);
-  return <label>{label}<input value={raw} maxLength={20} onChange={(e) => setRaw(e.target.value)} onBlur={() => raw !== value && onSave(raw)} /></label>;
+  const slot = useRef<FieldSave<string>>(startField(value));
+  useEffect(() => {
+    setRaw(value);
+    if (slot.current.pending === undefined && !slot.current.unconfirmed) slot.current = { ...slot.current, confirmed: value };
+  }, [value]);
+  const onBlur = async () => {
+    if (slot.current.pending === raw || !blurSends(slot.current, raw)) return;
+    slot.current = startSave(slot.current, raw);
+    const saved = await onSave(raw);
+    if (saved === true) slot.current = confirmSave(slot.current, raw, raw);
+    if (saved === false) slot.current = failSave(slot.current, raw);
+  };
+  return <label>{label}<input value={raw} maxLength={20} onChange={(e) => setRaw(e.target.value)} onBlur={() => { void onBlur(); }} /></label>;
 };
 
 const voiceGroups = (voices: SettingsResponse['voices']) => ({
@@ -112,10 +122,10 @@ export const Settings = () => {
     try {
       const { settings } = await putSettings(patch);
       if (request.obsolete()) return true;
-      const keys = request.savedKeys();
-      const updated = applySaved(settings, keys, setSpeed, tutor.applySettings);
+      const savedKeys = request.savedKeys();
+      const updated = applySaved(settings, savedKeys, setSpeed, tutor.applySettings);
       setData((d) => d && { ...d, settings: { ...d.settings, ...updated } });
-      setStatus((current) => savedStatus(current, keys, field));
+      setStatus((current) => savedStatus(current, savedKeys, field));
       return true;
     } catch (e) {
       if (request.obsolete()) return;

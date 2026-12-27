@@ -45,19 +45,17 @@ const runPhoto = async (deps: AppDeps, p: Photo, runs: RunBody['runs']) => {
   const runId = newId();
   const now = () => new Date();
   const profile = loadProfile(deps.db, deps.gradePacks);
-  const figures = Boolean(deps.config.figuresEnabled);
   const columns = (await runLab(
-    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now, keepImage: keepImage(deps.config.dataDir), profile, figures },
+    { pick: deps.pickBrain, record: (r) => recordUsage(deps.db, r), now, keepImage: keepImage(deps.config.dataDir), profile },
     { runId, image: { mime: p.mime, base64: p.image }, subject: p.subject, choices: runs },
   )).map(withScore(p.truth));
-  saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns, profileKey: labProfileKey(profile, figures) });
+  saveLabRuns(deps.db, { runId, ts: now().getTime(), fixtureId: p.fixtureId, columns, profileKey: labProfileKey(profile) });
   return { runId, fixtureId: p.fixtureId, columns, disagree: disagreements(columns) };
 };
 
 const statsFor = (deps: AppDeps) => {
   const profile = loadProfile(deps.db, deps.gradePacks);
-  const figures = Boolean(deps.config.figuresEnabled);
-  return aggregate(listFixtureRuns(deps.db, labProfileKey(profile, figures), labProfileKey(resolveProfile(), figures)));
+  return aggregate(listFixtureRuns(deps.db, labProfileKey(profile), labProfileKey(resolveProfile())));
 };
 
 export const labRoutes = (app: FastifyInstance, deps: AppDeps) => {

@@ -35,12 +35,11 @@ describe('lab run store', () => {
     expect(labProfileKey(resolveProfile({ age: 8 }))).not.toBe(base);
     expect(labProfileKey(resolveProfile({ textbook: '北师大版' }))).not.toBe(base);
     expect(labProfileKey(resolveProfile({}, [anotherPack]))).not.toBe(base);
-    expect(labProfileKey(profile, true)).not.toBe(base);
   });
 
   it('counts unstamped fixture runs as the default profile', { meta: { guards: ['R364.19'] } }, () => {
     const db = openDb(':memory:');
-    const defaultKey = labProfileKey(resolveProfile(), false);
+    const defaultKey = labProfileKey(resolveProfile());
     const otherKey = labProfileKey(resolveProfile({ age: 9 }));
     db.prepare(`INSERT INTO lab_runs (id, ts, fixture_id, provider, model, effort, items_json, accuracy,
       latency_ms, cost, currency, ok, error) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`)

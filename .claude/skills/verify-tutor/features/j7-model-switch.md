@@ -9,7 +9,7 @@ without a restart. 调用记录 shows which model handled each call.
 - `j7-switch` saves the 批改作业 model at once (`PUT /api/settings`, status `已保存，马上生效`) and keeps it after a reload.
 - `j7-next-grade` grades the next check with the new model: the call ledger's newest `grade` row names it.
 - `j7-record` shows the model per call in 调用记录, newest first, filterable by 用途 (`?purpose=grade`).
-- `j7-profile` saves the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 and keeps it after a reload at 1280 and 390 px, showing only the Grade 1 pack until more packs exist. Failed saves show `保存失败` beside the field and keep typed values. Correcting a field clears its message at the top.
+- `j7-profile` saves the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 and keeps it after a reload at 1280 and 390 px, showing only the Grade 1 pack until more packs exist. Failed saves show `保存失败` beside the field and keep typed values. After a failed save, leaving the field again sends the value even when it matches the last value the page knew. Correcting a field clears its message at the top. A rejected save shows the profile field's own Chinese message, or `没保存：<field> 的值不对` for any other server text.
 - Not driven yet: the 出题和讲解 slot, 思考 (effort), 测试 (ping), and the voice and other settings.
 
 ## How to get to it (user POV)

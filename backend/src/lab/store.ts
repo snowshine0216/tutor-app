@@ -10,9 +10,9 @@ export type LabRunRow = {
   items: unknown[] | null; accuracy: number | null; latencyMs: number; cost: number; currency: string; ok: boolean; error: string | null;
 };
 
-/** Fixture history follows learner facts and the figures setting across prompt revisions. */
-export const labProfileKey = ({ profile: { grade, age, textbook } }: ResolvedProfile, figures = false): string =>
-  createHash('sha256').update(JSON.stringify([grade, age, textbook, figures])).digest('hex').slice(0, 16);
+/** Fixture history follows learner facts across prompt revisions. */
+export const labProfileKey = ({ profile: { grade, age, textbook } }: ResolvedProfile): string =>
+  createHash('sha256').update(JSON.stringify([grade, age, textbook])).digest('hex').slice(0, 16);
 
 const toParams = (runId: string, ts: number, fixtureId: string | null) => (c: ScoredColumn, i: number) => [
   `${runId}:${i}`, ts, fixtureId, c.provider, c.model, c.effort,

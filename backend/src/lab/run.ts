@@ -11,7 +11,7 @@ import { FriendlyError } from '../brain/call';
 
 export type LabDeps = {
   pick: (c: BrainChoice) => BrainPick; record: (r: UsageRow) => void; now: () => Date;
-  keepImage?: (img: ImageInput) => string; profile: ResolvedProfile; figures?: boolean;
+  keepImage?: (img: ImageInput) => string; profile: ResolvedProfile;
 };
 export type LabInput = { runId: string; image: ImageInput; subject: GradeSubject; choices: readonly BrainChoice[] };
 
@@ -48,7 +48,7 @@ const runColumn = async (d: LabDeps, input: LabInput, choice: BrainChoice): Prom
   const rows: UsageRow[] = []; // this column's calls, collected at the I/O edge
   const record = (r: UsageRow) => { rows.push(r); d.record(r); };
   try {
-    const g = await gradePhoto({ ...pick, record, now: d.now, keepImage: d.keepImage, profile: d.profile, figures: d.figures },
+    const g = await gradePhoto({ ...pick, record, now: d.now, keepImage: d.keepImage, profile: d.profile },
       { image: input.image, subject: input.subject, purpose: 'lab', worksheetId: input.runId });
     return { ...head, ...sumSpend(rows), ok: true, subject: g.subject, title: g.title, items: g.items };
   } catch (e) {

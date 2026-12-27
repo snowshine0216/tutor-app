@@ -7,6 +7,7 @@ acs:
     evidence:
       - 'test: backend/src/brain/profile-same.test.ts :: SAME: every prompt builder and voice instruction matches the merge base byte for byte'
       - 'test: backend/src/brain/profile-same.test.ts :: SAME: default voice tool specs match the merge base byte for byte'
+      - 'test: backend/src/routes/lab-figures.test.ts :: SAME: Lab keeps the merge-base grading prompt when figures are on and still counts those runs'
   - id: PACK
     text: 'Grade text, skills and number rules come from the pack only, and the static test fails when a grade is written elsewhere.'
     kind: unit
@@ -28,6 +29,7 @@ acs:
       - 'test: backend/src/lab/store.test.ts :: keys lab runs by learner facts instead of prompt wording and ignores learnerNote'
       - 'test: backend/src/lab/store.test.ts :: counts unstamped fixture runs as the default profile'
       - 'test: web/src/pages/Practice.test.tsx :: takes skill chips from the active grade pack'
+      - 'test: web/src/tutor.test.tsx :: FLOW: 练一练 skill list uses the grade saved in settings'
   - id: NOTE
     text: 'The note reaches the three prompts it may reach and no other, as data, and is limited to 200 characters.'
     kind: unit
@@ -39,6 +41,8 @@ acs:
     evidence:
       - 'test: backend/src/settings/profile-save.test.ts :: SAVE: saves valid fields, rejects out-of-range/non-int/string age, empty textbook, and >200 note, and recovers from old/broken/newer stored values'
       - 'test: web/src/tutor.test.tsx :: applySettings merges only provided keys and keeps unrelated prefs'
+      - 'test: web/src/settings/field-save.test.ts :: SAVE: after a failed or unanswered save the next blur always sends until one save is confirmed'
+      - 'test: web/src/settings/save-error.test.ts :: PAGE: profile Chinese save errors stay as they are and other server text uses the old sentence'
   - id: PAGE
     text: 'The 设置 journey passes at both sizes.'
     kind: ui

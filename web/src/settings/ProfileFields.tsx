@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { GradeOption, LearnerProfile } from '@tutor/shared';
+import { blurSends, confirmSave, failSave, startField, startSave, type FieldSave } from './field-save';
 import { gradePatch, NOTE_HINT, noteError, parseAge, safeGrades, safeProfileValues, textbookError } from './profile-form';
 
 type SaveValue<T> = (value: T) => Promise<boolean | undefined>;
@@ -37,23 +38,26 @@ const useFieldDraft = (value: string, setError: (error: string) => void) => {
   return { raw, edit, edited };
 };
 
-const usePendingSave = <T,>(onSave: SaveValue<T>, setError: (error: string) => void) => {
-  const pending = useRef<{ value: T } | undefined>(undefined);
+const usePendingSave = <T,>(confirmed: T, onSave: SaveValue<T>, setError: (error: string) => void) => {
+  const slot = useRef<FieldSave<T>>(startField(confirmed));
+  useEffect(() => {
+    if (slot.current.pending === undefined && !slot.current.unconfirmed) slot.current = { ...slot.current, confirmed };
+  }, [confirmed]);
   const save = async (value: T) => {
-    const request = { value };
-    pending.current = request;
+    slot.current = startSave(slot.current, value);
     const saved = await onSave(value);
-    if (pending.current !== request) return;
-    pending.current = undefined;
-    if (saved === false) setError(SAVE_FAILED);
+    if (saved === true) slot.current = confirmSave(slot.current, value, value);
+    if (saved !== false) return;
+    slot.current = failSave(slot.current, value);
+    if (slot.current.unconfirmed) setError(SAVE_FAILED);
   };
-  return { pending, save };
+  return { slot, save };
 };
 
 function useValidatedField<T>(value: T, validate: (raw: string) => { value: T } | { error: string }, onSave: SaveValue<T>, onError: (t: string) => void) {
   const { error, setError, clearError } = useFieldError(onError);
   const { raw, edit, edited } = useFieldDraft(String(value), setError);
-  const { pending, save } = usePendingSave(onSave, setError);
+  const { slot, save } = usePendingSave(value, onSave, setError);
   const onChange = (next: string) => {
     edit(next);
     if ('value' in validate(next)) clearError();
@@ -62,9 +66,9 @@ function useValidatedField<T>(value: T, validate: (raw: string) => { value: T } 
     const res = validate(raw);
     if ('error' in res) { setError(res.error); onError(res.error); return; }
     clearError();
-    if (pending.current?.value === res.value) return;
+    if (slot.current.pending === res.value) return;
     edited.current = false;
-    if (pending.current || res.value !== value) void save(res.value);
+    if (blurSends(slot.current, res.value)) void save(res.value);
   };
   return { raw, error, onChange, onBlur };
 }
@@ -125,7 +129,7 @@ const NoteField = ({ value, onSave, onError }: { value: string; onSave: SaveValu
 
 const GradeSelect = ({ list, value, onSave, onError }: { list: readonly GradeOption[]; value: string; onSave: SaveValue<string>; onError: (text: string) => void }) => {
   const { error, setError, clearError } = useFieldError(onError);
-  const { save } = usePendingSave(onSave, setError);
+  const { save } = usePendingSave(value, onSave, setError);
   const change = (id: string) => {
     clearError();
     void save(id);

@@ -1,4 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
+import { GRADE_1, gradePack, type GradePack } from '@tutor/shared';
 
 const state: { idx: number; bubble: string; onNoSound?: () => void; prefsUpdates: unknown[] } = { idx: 0, bubble: '', prefsUpdates: [] };
 vi.mock('react', async (orig) => {
@@ -43,5 +44,21 @@ describe('TutorProvider no-sound bubble language', () => {
     expect(typeof updater).toBe('function');
     const prev = { lang: 'en', tutorName: '喵老师', childName: '', readAloud: 'browser', grade: 'g2' };
     expect((updater as (p: typeof prev) => typeof prev)(prev)).toEqual({ ...prev, childName: '小雨' });
+  });
+
+  it('FLOW: 练一练 skill list uses the grade saved in settings', { meta: { guards: ['R364.38'] } }, async () => {
+    const testPack: GradePack = {
+      ...GRADE_1, id: 'g-test',
+      skills: { math: ['测试数学技能'], chinese: ['测试语文技能'], english: ['Test English Skill'] },
+    };
+    state.idx = 0;
+    state.prefsUpdates = [];
+    const { TutorProvider } = await import('./tutor');
+    const el = TutorProvider({ children: null }) as { props: { value: { applySettings: (s: Record<string, unknown>) => void } } };
+    el.props.value.applySettings({ grade: 'g-test' });
+    const updater = state.prefsUpdates[0] as (p: { lang: string; tutorName: string; childName: string; readAloud: string; grade: string }) => { grade: string };
+    const next = updater({ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1' });
+    expect(gradePack(next.grade, [GRADE_1, testPack]).skills.math).toContain('测试数学技能');
+    expect(gradePack(next.grade, [GRADE_1, testPack]).skills.math).not.toContain('20以内的进位加法');
   });
 });
