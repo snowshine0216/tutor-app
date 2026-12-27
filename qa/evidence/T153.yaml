@@ -1,0 +1,94 @@
+task: T153
+since: e5860633aa0d7baf576f20608846ee1583c3476b
+acs:
+  - id: LEVEL
+    text: 'Every path category gives its level, the highest wins, and unknown is Large.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/level.test.ts :: classifies every path category and lets the highest risk win'
+      - 'test: qa/src/blast/level.test.ts :: counts product lines and makes unproved or shared reach conservative'
+      - 'test: qa/src/blast/level.test.ts :: escalates deleted tests, renamed tests, removed guards and edited expectations'
+      - 'test: qa/src/blast/level.test.ts :: escalates indirect edits to test expectations in existing files'
+      - 'test: qa/src/blast/level.test.ts :: treats a CSS module that can style a second page as global'
+      - 'test: qa/src/blast/level.test.ts :: rejects unparseable product code and a change that disables an existing test'
+      - 'test: qa/src/blast/git.test.ts :: escalates a broken import in otherwise Medium code'
+  - id: REACH
+    text: 'Changed web files select the journeys of exactly the pages that import them, directly or indirectly.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
+      - 'test: qa/src/blast/reach.test.ts :: rejects unreadable imports, unmounted modules and routes without a recipe'
+  - id: SELECT
+    text: 'Each level runs its required checks locally and on GitHub.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/selection.test.ts :: always runs the common checks and limits the browser and mutation work by level'
+      - 'test: qa/src/blast/night.test.ts :: uses the same mutation sets in local verification and every hosted matrix part'
+  - id: TRUST
+    text: 'The base supplies the policy, the CLI rejects a lower override, and all four readers refuse under-tested reports.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/git.test.ts :: loads only the Git base policy and classifies bootstrap, policy edits and renamed old paths as Large'
+      - 'test: qa/src/blast/git.test.ts :: counts working tree deletions and added files, but recomputation ignores the checkout'
+      - 'test: qa/src/blast/selection.test.ts :: allows only the full override'
+      - 'test: qa/src/blast/report-proof.test.ts :: refuses to reuse a Small run as stronger proof in verify:done, grade, hosted reporting and merge:safe'
+      - 'test: qa/src/blast/report-proof.test.ts :: verifies journey cases, mutation commands and omissions against the recomputed plan'
+  - id: MERGE
+    text: 'A verified, clean Small PR with green checks needs no named task, while other levels go to the parent.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/report-proof.test.ts :: allows a clean proven Small PR without a named task and defers higher levels to the parent'
+      - 'test: qa/src/blast/publication.test.ts :: lets a proven Small branch publish without a task but still protects main and checks the pushed tip'
+  - id: NIGHT
+    text: 'Nightly runs full after new merges and names all the merges since the last good run on failure.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/night.test.ts :: runs nightly only for new merges and lists every merge since the last success on failure'
+      - 'test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification'
+  - id: FAULTS
+    text: 'The seeded calculator, guard, schema, shared-page, unknown-path and policy-edit faults are escalated or caught.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/blast/level.test.ts :: classifies every path category and lets the highest risk win'
+      - 'test: qa/src/blast/level.test.ts :: escalates deleted tests, renamed tests, removed guards and edited expectations'
+      - 'test: qa/src/blast/reach.test.ts :: selects journeys of pages that import the change directly or through a re-export'
+      - 'test: qa/src/blast/git.test.ts :: loads only the Git base policy and classifies bootstrap, policy edits and renamed old paths as Large'
+  - id: H1
+    text: 'The parent asked for blast-radius levels and lighter checks and review for minor changes.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 asked for it: evaluate the blast radius first, run the related verification, and loosen the reviewer and the GitHub checks for minor changes (relayed by the coordinating agent)'
+
+# Read-only Git sample. For each merge, its first parent was the reviewed main base.
+# git log origin/main --first-parent --merges -20
+# git cat-file -e "<merge>^1:qa/blast-policy.json"
+# All 20 first parents lack the policy, so the bootstrap rule applies even to docs-only PRs.
+historical:
+  - { pr: 49, merge: e5860633, level: Large, reason: 'No policy in first parent' }
+  - { pr: 48, merge: c7658b47, level: Large, reason: 'No policy in first parent' }
+  - { pr: 46, merge: c6e7fbcc, level: Large, reason: 'No policy in first parent' }
+  - { pr: 47, merge: a8713efc, level: Large, reason: 'No policy in first parent' }
+  - { pr: 45, merge: 1462417d, level: Large, reason: 'No policy in first parent' }
+  - { pr: 44, merge: 11c0d36c, level: Large, reason: 'No policy in first parent' }
+  - { pr: 43, merge: 4fa3e029, level: Large, reason: 'No policy in first parent' }
+  - { pr: 42, merge: 3b5b1356, level: Large, reason: 'No policy in first parent' }
+  - { pr: 41, merge: 0368439a, level: Large, reason: 'No policy in first parent' }
+  - { pr: 40, merge: 99861bb7, level: Large, reason: 'No policy in first parent' }
+  - { pr: 39, merge: 755dc2ee, level: Large, reason: 'No policy in first parent' }
+  - { pr: 38, merge: 56372635, level: Large, reason: 'No policy in first parent' }
+  - { pr: 37, merge: 086cd986, level: Large, reason: 'No policy in first parent' }
+  - { pr: 36, merge: 477af38e, level: Large, reason: 'No policy in first parent' }
+  - { pr: 35, merge: 6cc67240, level: Large, reason: 'No policy in first parent' }
+  - { pr: 34, merge: 79d01b6f, level: Large, reason: 'No policy in first parent' }
+  - { pr: 33, merge: 2c487de4, level: Large, reason: 'No policy in first parent' }
+  - { pr: 32, merge: c5f4e755, level: Large, reason: 'No policy in first parent' }
+  - { pr: 31, merge: 550fb30d, level: Large, reason: 'No policy in first parent' }
+  - { pr: 30, merge: f8a4168d, level: Large, reason: 'No policy in first parent' }
+
+attempts:
+  - change: 'Replace the candidate policy with one that marks all paths Small and rename a deploy script.'
+    result: 'The protected old path remains in the Git diff and the base policy marks it Large.'
+  - change: 'Change a helper loaded by a second page through a dynamic import and a first page through a re-export.'
+    result: 'The graph reaches two pages, so the run is Medium and every journey is required.'
+  - change: 'Relabel a Small report Large while keeping mutation and browser evidence omitted.'
+    result: 'The expected commands, step outcomes, journey cases and screenshots come from the recomputed plan, so the report is refused.'

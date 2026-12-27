@@ -101,7 +101,12 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
 
 ## Evidence
 
-`npm run verify` runs every journey too, writing into `qa/runs/<time>-<sha>/e2e/`; its `report.md` has a Journeys table that
+Run `npm run blast` for the level and journey selection from the Git base policy. Small verifies only the
+journeys reached by the changed page. Medium and Large verify every journey. Use `npm run verify -- --full` to exercise
+all journeys and mutation sets. Main always verifies in full. Every level requires the common static, unit, type, replay
+and build checks. Task evidence and independent grade apply to Medium and Large.
+
+`npm run verify` writes its selected journey evidence into `qa/runs/<time>-<sha>/e2e/`; its `report.md` has a Journeys table that
 links each journey's video, trace and step screenshots. A `ui` AC cites them as `journey: J4 :: 4 confirmed-by-voice`
 (a step name, or `video`): `verify:done` checks that journey passed in the verify run at HEAD and has that step. A file path is
 not accepted, since a file can be stale or come from a failed run (P2 review #1).
