@@ -1,7 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import { replaySheets, runSheetCases } from './worksheet-jobs';
 import { SHEET_CASES } from './worksheet-cases';
+import type { Recorded } from './replies';
 
 const reply = (pairs: Array<[number, number, number]>) => JSON.stringify({ items: pairs.map(([level, a, b]) => ({
   level, q_zh: a > b ? `${a} - ${b} = ?` : `${a} + ${b} = ?`, q_en: '', answer: String(a > b ? a - b : a + b), choices: [],
@@ -38,4 +40,12 @@ describe('worksheet eval jobs (I3, T69)', () => {
     expect(r.runs).toHaveLength(0);
     expect(r.stopped).toMatch(/budget/);
   });
+  it.each(['english-types-across-3-topics-18', 'english-types-across-2-topics-10'])(
+    'T144: the production replies that lost the sheet now make a whole one: %s', { meta: { guards: ['R361.1'], cases: [
+      'worksheet eval jobs (I3, T69) T144: the production replies that lost the sheet now make a whole one: english-types-across-3-topics-18', 'worksheet eval jobs (I3, T69) T144: the production replies that lost the sheet now make a whole one: english-types-across-2-topics-10'] } }, async (id) => {
+      const committed = JSON.parse(readFileSync(new URL('../../evals/worksheet/replies.json', import.meta.url), 'utf8')) as Recorded[];
+      const [run] = await replaySheets(committed.filter((r) => r.case === id), SHEET_CASES, now);
+      expect(run.error).toBeUndefined();
+      expect(run.findings.filter((f) => ['count', 'coverage', 'requirement-types'].includes(f.check))).toEqual([]);
+    });
 });
