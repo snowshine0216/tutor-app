@@ -31,5 +31,8 @@ it('PLAN: planner receives short grade methods only for maths and gives actionab
   const note = { id: 1, state: 'learned' as const, topic: '左右结构和偏旁', note: '' };
   const chinese = { ...item, kind: 'chinese' as const, correctAnswer: '左右结构', note };
   expect(plannerPrompt(chinese)).toMatch(/标题.*最后一步.*省略/);
+  const reviewing = plannerPrompt({ ...chinese, note: { ...note, state: 'review' } });
+  expect(reviewing).toContain('绝不要说“我们学过”');
+  expect(reviewing).toMatch(/标题.*最后一步.*省略/);
   expect(plannerPrompt({ ...chinese, note: { ...note, topic: '看字形' } })).toContain('第一次用到');
 });

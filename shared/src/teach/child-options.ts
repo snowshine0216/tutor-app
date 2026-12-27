@@ -126,12 +126,11 @@ const readListedReply = (text: string, step: TeachStep, item: TeachItem, check: 
   const keys = [...new Set([...accepted, ...(listedWrong ?? []), ...(item.options ?? [])].map(answerToken))];
   const contextual = contextualAnswer(text, `${step.question} ${step.questionZh ?? ''} ${item.question}`,
     keys.map((key) => ({ key, phrases: answerForms(key) })));
-  const hit = [...accepted].sort((a, b) => b.length - a.length).find((key) =>
-    matches(key) || (contextual !== undefined && sameTeachAnswer(key, contextual)));
+  const accepts = (key: string) => matches(key) || (contextual !== undefined && sameTeachAnswer(key, contextual));
+  const hit = [...accepted].sort((a, b) => b.length - a.length).find(accepts);
   const wrong = [...(listedWrong ?? []), ...offeredOptions(step, item).filter((o) => !accepted.some((a) => sameTeachAnswer(a, o)))].find(matches);
-  if (hit && wrong) return null;
+  if ((hit && wrong) || (!hit && !wrong && acknowledgement.test(text))) return null;
   if (hit || wrong) return { kind: 'answer' as const, match: hit ? 'step' as const : 'wrong' as const, value: (hit ?? wrong)! };
-  if (acknowledgement.test(text)) return null;
   return earlyMathAnswer(text, item) ?? (
     item.kind !== 'math_zh' && item.kind !== 'math_en' && [item.correctAnswer, ...(item.acceptedAnswers ?? [])].some((key) => sameTeachAnswer(text, key))
       ? { kind: 'answer' as const, match: 'early_final' as const, value: text } : null

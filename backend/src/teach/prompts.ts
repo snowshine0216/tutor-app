@@ -24,11 +24,12 @@ const kindGuidance = (kind: TeachKind): string => {
 const noteStateGuidance = (grade: string, item: TeachItem): string => {
   const note = item.note;
   if (!note) return `没有相关学习记录：用适合${grade}的简单方法从零开始教，用看得见的东西（手指、圆点或关键词），绝不要说“我们学过”。`;
-  if (noteTitleGivesAnswer(item)) return '记录标题含有答案，只能在最后一步说标题，也可以省略标题。';
-  if (note.state === 'learned') {
-    return '如果判断记录匹配（noteFits=true），第一次用到时从记录数据的 topic 读出名字，说“我们学过的……”；英文题放在 questionZh。';
+  const titleLeaks = noteTitleGivesAnswer(item);
+  const title = titleLeaks ? '记录标题含有答案，只能在最后一步说标题，也可以省略标题。' : '';
+  if (note.state !== 'learned') {
+    return `这条记录未掌握或待复习：从零开始用看得见的东西（手指、圆点或句子里的词）教，绝不要说“我们学过”。${title}`;
   }
-  return '这条记录未掌握或待复习：从零开始用看得见的东西（手指、圆点或句子里的词）教，绝不要说“我们学过”。';
+  return title || '如果判断记录匹配（noteFits=true），第一次用到时从记录数据的 topic 读出名字，说“我们学过的……”；英文题放在 questionZh。';
 };
 
 const PLANNER_RULES = [
