@@ -6,7 +6,7 @@ import { mainCommits, nightlyPlan, failureSummary } from './night.ts';
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 
 const fallback = () => {
-  const introduced = git('log', '--first-parent', '--diff-merges=first-parent', '--diff-filter=A', '-1', '--format=%H',
+  const introduced = git('log', '--no-patch', '--first-parent', '--diff-merges=first-parent', '--diff-filter=A', '-1', '--format=%H',
     '--', '.github/workflows/verify-nightly.yml');
   if (!introduced) throw new Error('Cannot establish activation commit for nightly verification');
   return git('rev-parse', introduced + '^1');

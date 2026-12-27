@@ -47,6 +47,7 @@ acs:
     evidence:
       - 'test: qa/src/blast/night.test.ts :: runs nightly only for new merges and lists every merge since the last success on failure'
       - 'test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification'
+      - 'test: qa/src/blast/git.test.ts :: bootstraps the nightly Git history and stops once its tip has a passing marker'
   - id: FAULTS
     text: 'The seeded calculator, guard, schema, shared-page, unknown-path and policy-edit faults are escalated or caught.'
     kind: unit

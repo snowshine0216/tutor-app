@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
 import { classifyGit } from './git';
@@ -101,5 +101,31 @@ it('resolves a staged new web module from the worktree', { meta: { guards: ['R36
     write('web/src/staged.ts', 'export const View = () => null;');
     git('add', 'web/src');
     expect(classifyGit(dir, { base: 'main', working: true })).toMatchObject({ level: 'Small', journeys: ['J1'] });
+  });
+});
+
+const nightly = (dir: string, command: string) => spawnSync(process.execPath, [join(import.meta.dirname, 'night-cli.ts'), command], {
+  cwd: dir, encoding: 'utf8', env: { ...process.env, RUNNER_TEMP: dir, GITHUB_REF: 'refs/heads/main',
+    GITHUB_OUTPUT: join(dir, 'output'), GITHUB_STEP_SUMMARY: join(dir, 'summary') },
+});
+
+it('bootstraps the nightly Git history and stops once its tip has a passing marker', { meta: { guards: ['R362.23'] }, timeout: 60_000 }, () => {
+  sandbox((dir, git, write) => {
+    git('commit', '--allow-empty', '-qm', 'Before rollout');
+    write('.github/workflows/verify-nightly.yml', 'schedule fixture');
+    git('add', '.'); git('commit', '-qm', 'Install nightly (#50)');
+    git('checkout', '-qb', 'candidate'); git('commit', '--allow-empty', '-qm', 'Worksheet fix');
+    git('checkout', '-q', 'main'); git('merge', '--no-ff', '-qm', 'Merge pull request #51 from fixture', 'candidate');
+    const first = nightly(dir, 'preflight');
+    expect(first.stderr).toBe('');
+    expect(first.status).toBe(0);
+    expect(readFileSync(join(dir, 'output'), 'utf8')).toMatch(/^run=true/m);
+    expect(nightly(dir, 'failure').status).toBe(0);
+    const summary = readFileSync(join(dir, 'summary'), 'utf8');
+    expect(summary).toContain('Install nightly (#50)');
+    expect(summary).toContain('Merge pull request #51');
+    write('tutor-last-good.txt', git('rev-parse', 'HEAD'));
+    expect(nightly(dir, 'preflight').status).toBe(0);
+    expect(readFileSync(join(dir, 'output'), 'utf8')).toMatch(/^run=false/m);
   });
 });
