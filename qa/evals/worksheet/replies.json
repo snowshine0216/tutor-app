@@ -153,5 +153,73 @@
         "latencyMs": 7131
       }
     ]
+  },
+  {
+    "case": "english-types-across-3-topics-18",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "medium",
+    "repeat": 1,
+    "calls": [
+      {
+        "text": "{\"tip\":{\"zh\":\"\",\"examples\":[\"I eat breakfast in the morning.\",\"I eat lunch at noon.\",\"I eat dinner in the evening.\"],\"mistake\":\"Do not say 'I eat breakfast at morning'. Say 'in the morning' for morning and evening, but 'at noon'.\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"I eat breakfast in the ___. Choose the best word.\",\"answer\":\"morning\",\"check\":{\"kind\":\"none\"},\"choices\":[\"morning\",\"noon\",\"evening\"],\"hint_zh\":\"\",\"hint_en\":\"Which part of the day comes first?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"Fill in the blank: I eat lunch at ___.\",\"answer\":\"noon\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"What word means 12 o'clock in the middle of the day?\"},{\"level\":3,\"q_zh\":\"\",\"q_en\":\"A: When do you eat dinner?\\nB: ___\",\"answer\":\"In the evening.\",\"check\":{\"kind\":\"none\"},\"choices\":[\"In the morning.\",\"In the evening.\",\"At noon.\"],\"hint_zh\":\"\",\"hint_en\":\"Think about dinner time. Is it light or dark outside?\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"A: When do you eat breakfast?\\nB: ___\",\"answer\":\"In the morning.\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Answer with a full sentence like this: In the ___.\"},{\"level\":5,\"q_zh\":\"\",\"q_en\":\"Read: Tom eats breakfast at 7 in the morning. He eats lunch at noon. He eats dinner in the evening.\\nQuestion: What meal does Tom eat at noon?\",\"answer\":\"lunch\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Find the sentence with the word 'noon' and see which meal it names.\"},{\"level\":6,\"q_zh\":\"\",\"q_en\":\"Clue: This is the meal we eat in the morning. Write the missing letter: b r e a k f __ s t\",\"answer\":\"a\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Say the word slowly and listen for the letter after 'f'.\"}]}",
+        "usage": {
+          "inputTokens": 1270,
+          "cachedInputTokens": 1024,
+          "outputTokens": 2752,
+          "reasoningTokens": 2234
+        },
+        "latencyMs": 12052
+      },
+      {
+        "text": "{\n  \"tip\": {\n    \"zh\": \"When you read, ask one question: does the person say 'Please' and 'Thank you'? Then the person is polite. If they never say them and they shout, they are rude.\",\n    \"examples\": [\n      \"She says 'Please' and 'Thank you'. She is polite.\",\n      \"He shouts at people. He is not polite. He is rude.\"\n    ],\n    \"mistake\": \"Do not mix up 'polite' and 'rude'. 'Polite' is good; 'rude' means not polite.\"\n  },\n  \"items\": [\n    {\n      \"level\": 1,\n      \"q_zh\": \"\",\n      \"q_en\": \"Tim never says \\\"Please\\\". He shouts at people. He is not polite. He is ___.\",\n      \"answer\": \"rude\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [\"rude\", \"kind\", \"smart\"],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"What do we call a person who is not polite?\"\n    },\n    {\n      \"level\": 2,\n      \"q_zh\": \"\",\n      \"q_en\": \"A: Is your new neighbour rude?\\nB: No, she is not. She always says \\\"Please\\\" and \\\"Thank you\\\". She is very ___.\",\n      \"answer\": \"polite\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [\"polite\", \"mean\", \"short\"],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"She says \\\"Please\\\" and \\\"Thank you\\\". Which word means that?\"\n    },\n    {\n      \"level\": 3,\n      \"q_zh\": \"\",\n      \"q_en\": \"Spelling: This word means a person who helps others and is good to people. Write the whole word: k _ n d\",\n      \"answer\": \"kind\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Say the word out loud. Which sound is missing between k and n?\"\n    },\n    {\n      \"level\": 4,\n      \"q_zh\": \"\",\n      \"q_en\": \"Tom is not afraid of the dark. He sleeps in his room alone. He is very ___.\",\n      \"answer\": \"brave\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Which word tells us that he is not afraid?\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"\",\n      \"q_en\": \"Sam never says \\\"Please\\\". He never says \\\"Thank you\\\". He shouts at his friends. He is not polite.\\nWhat is Sam like? Write one word: ___\",\n      \"answer\": \"rude\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Which word is the opposite of \\\"polite\\\"?\"\n    },\n    {\n      \"level\": 6,\n      \"q_zh\": \"\",\n      \"q_en\": \"Lucy is tall and cheerful. She smiles every day. Her brother Ben is short and funny. He tells jokes.\\nQuestion: What is Lucy like?\",\n      \"answer\": \"cheerful\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [\"cheerful\", \"funny\", \"short\"],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Read again. Which sentence is about Lucy, not Ben?\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1627,
+          "cachedInputTokens": 0,
+          "outputTokens": 4838,
+          "reasoningTokens": 4048
+        },
+        "latencyMs": 20464
+      },
+      {
+        "text": "{\"tip\":{\"zh\":\"\",\"examples\":[\"My arm hurts. Do you need a bandage?\",\"Yes, please. Thank you.\"],\"mistake\":\"Leaving the blank empty. Always write one short word you know, like 'bandage' or 'long'.\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"Tom says, \\\"My foot ___.\\\" He needs an ice-pack. Choose the word.\",\"answer\":\"hurts\",\"check\":{\"kind\":\"none\"},\"choices\":[\"hurts\",\"hurt\",\"hurting\"],\"hint_zh\":\"\",\"hint_en\":\"Say the sentence out loud: \\\"My foot ...\\\" Which word sounds right for now?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"A: Do you need an ice-pack?\\nB: Yes, ___. Thank you.\",\"answer\":\"please\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"A polite answer to \\\"Do you need ...?\\\" finishes with one little word.\"},{\"level\":3,\"q_zh\":\"\",\"q_en\":\"Spelling: This is a long white cloth. You put it on a cut arm. Write the whole word: ___\",\"answer\":\"bandage\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"It starts with b. Say the word slowly and write the sounds you hear.\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"Tom has a sore foot. He says, \\\"Come and find me in the garden.\\\" Anna runs to the garden. She puts an ice-pack on his foot.\\nQuestion: What does Anna put on Tom's foot?\",\"answer\":\"an ice-pack\",\"check\":{\"kind\":\"none\"},\"choices\":[\"an ice-pack\",\"a bandage\",\"a long ruler\"],\"hint_zh\":\"\",\"hint_en\":\"Read the last sentence again. What is in Anna's hand?\"},{\"level\":5,\"q_zh\":\"\",\"q_en\":\"Spelling: This is very cold. You put it on a sore knee. It has two parts and a line (-) in the middle. Write the whole word: ___\",\"answer\":\"ice-pack\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Listen for two parts: a cold part and a bag part. Write both parts with a line (-) between them.\"},{\"level\":6,\"q_zh\":\"\",\"q_en\":\"Dervis has a cut on his arm. He says, \\\"Come and find me in the garden.\\\" Lily runs to the garden. She has a long bandage and a short bandage. She puts the long bandage on his arm. Dervis says, \\\"Thank you!\\\"\\nQuestion: Which bandage does Lily put on Dervis's arm? Write one word: ___\",\"answer\":\"long\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Read the sentence that starts with \\\"She puts\\\". Which bandage is in her hand?\"}]}",
+        "usage": {
+          "inputTokens": 1833,
+          "cachedInputTokens": 128,
+          "outputTokens": 7241,
+          "reasoningTokens": 6586
+        },
+        "latencyMs": 30522
+      }
+    ]
+  },
+  {
+    "case": "english-types-across-2-topics-10",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "effort": "medium",
+    "repeat": 1,
+    "calls": [
+      {
+        "text": "{\n  \"tip\": {\n    \"zh\": \"Meals have a time: breakfast in the morning, lunch at noon, dinner in the evening.\",\n    \"examples\": [\n      \"I eat breakfast in the morning.\",\n      \"I eat dinner in the evening.\"\n    ],\n    \"mistake\": \"We say 'at noon' and 'in the morning', not 'in the noon'.\"\n  },\n  \"items\": [\n    {\n      \"level\": 1,\n      \"q_zh\": \"\",\n      \"q_en\": \"I eat breakfast in the ___.\",\n      \"answer\": \"morning\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [\"morning\", \"noon\", \"evening\"],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Is the sun up or down when you eat breakfast?\"\n    },\n    {\n      \"level\": 2,\n      \"q_zh\": \"\",\n      \"q_en\": \"A: When do you eat lunch?\\nB: I eat lunch at ___.\",\n      \"answer\": \"noon\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Think of the middle of the day, when the sun is high.\"\n    },\n    {\n      \"level\": 3,\n      \"q_zh\": \"\",\n      \"q_en\": \"Tom eats breakfast at 7 in the morning. He eats lunch at 12. He eats dinner at 7 in the evening.\\nWhat does Tom eat at noon?\",\n      \"answer\": \"lunch\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [\"breakfast\", \"lunch\", \"dinner\"],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Find the number 12 in the story and look at the meal next to it.\"\n    },\n    {\n      \"level\": 4,\n      \"q_zh\": \"\",\n      \"q_en\": \"Spell the word. Say it slowly. This is the time of day when we eat breakfast and the sun comes up. Write the missing letter: m __ rning\",\n      \"answer\": \"o\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"Say the word out loud and listen to the sound right after 'm'.\"\n    },\n    {\n      \"level\": 5,\n      \"q_zh\": \"\",\n      \"q_en\": \"A: Good evening! It is 7 o'clock. What do we eat now?\\nB: I eat ___.\",\n      \"answer\": \"dinner\",\n      \"check\": { \"kind\": \"none\" },\n      \"choices\": [],\n      \"hint_zh\": \"\",\n      \"hint_en\": \"The sun is going down, so this is the last meal of the day.\"\n    }\n  ]\n}",
+        "usage": {
+          "inputTokens": 1270,
+          "cachedInputTokens": 1024,
+          "outputTokens": 2438,
+          "reasoningTokens": 1813
+        },
+        "latencyMs": 10350
+      },
+      {
+        "text": "{\"tip\":{\"zh\":\"\",\"examples\":[\"Where do you live? — I live in China.\",\"Where do you live now? — I live in Canada.\"],\"mistake\":\"A common mistake is saying 'Where you live?' and forgetting the small word 'do'.\"},\"items\":[{\"level\":1,\"q_zh\":\"\",\"q_en\":\"A: Where ___ you live?\\nB: I live in China.\",\"answer\":\"do\",\"check\":{\"kind\":\"none\"},\"choices\":[\"do\",\"does\",\"is\"],\"hint_zh\":\"\",\"hint_en\":\"Look at the question word at the start. Which small helping word goes with 'you'?\"},{\"level\":2,\"q_zh\":\"\",\"q_en\":\"A: Where do you live, Tom?\\nB: I live in China. Where do you ___?\\nA: I live in Canada.\",\"answer\":\"live\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Read what Tom says first. Which verb does he use in his question?\"},{\"level\":3,\"q_zh\":\"\",\"q_en\":\"This word asks about a place. You use it to ask about a city or a country. Say it slowly: w-h-e-r-e.\\nWrite the missing letter: w h _ r e\",\"answer\":\"e\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Say 'where' slowly and listen to the middle sound. Which letter makes that sound?\"},{\"level\":4,\"q_zh\":\"\",\"q_en\":\"Lily is from the UK. Now she lives in China with her family. Ben wants to know the country Lily lives in now.\\nWhat does Ben ask Lily?\",\"answer\":\"Where do you live?\",\"check\":{\"kind\":\"none\"},\"choices\":[\"Where do you live?\",\"What time is it?\",\"What do you eat?\"],\"hint_zh\":\"\",\"hint_en\":\"Think about the question word we use for a place.\"},{\"level\":5,\"q_zh\":\"\",\"q_en\":\"Sam: Hi Anna! Where do you live now?\\nAnna: I live in Japan. My grandma lives in China.\\nWhich country does Anna live in now?\",\"answer\":\"Japan\",\"check\":{\"kind\":\"none\"},\"choices\":[],\"hint_zh\":\"\",\"hint_en\":\"Find the sentence where Anna says 'I live in ...' and read the country word in it.\"}]}",
+        "usage": {
+          "inputTokens": 1463,
+          "cachedInputTokens": 0,
+          "outputTokens": 1599,
+          "reasoningTokens": 1078
+        },
+        "latencyMs": 7453
+      }
+    ]
   }
 ]

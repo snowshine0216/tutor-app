@@ -133,7 +133,7 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
       const set = await makePractice(deps, req);
       previous.push(...set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en));
       if (options.subject === 'english') {
-        set.items.forEach((it) => englishTaskTypes(it).forEach((t) => coveredTypes.add(t)));
+        set.items.flatMap(englishTaskTypes).forEach((t) => coveredTypes.add(t));
       }
       openEndedCount += set.items.filter((it) => it.choices.length === 0).length;
       batches.push({ entry, set, req });
