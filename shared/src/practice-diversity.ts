@@ -51,10 +51,13 @@ export const parseRequirementSpec = (requirements?: string): RequirementSpec => 
 };
 
 const WORD_INTERNAL_BLANK = /[a-zA-Z](?:_+|□)[a-zA-Z]|\b(?![aAI]\b)[a-zA-Z]\s+(?:_+|□)\s+[a-zA-Z]+\b|\b[a-zA-Z]+\s+(?:_+|□)\s+(?![aAI]\b)[a-zA-Z]\b/;
+const BLANK_RE = /__+|□|\(\s*\)|（\s*）/;
+const SPEAKER_TURN_RE = /(?:^|\n)\s*[A-Za-z][A-Za-z0-9]{0,10}\s*:/gm;
+const QUESTION_RE = /[?？]|\bquestion\s*:/i;
 
 export const englishTaskType = (item: Pick<QuestionText, 'q_zh' | 'q_en'>): EnglishTaskType => {
   const text = (item.q_en || item.q_zh).trim();
-  const speakerTurns = text.match(/(?:^|\n)\s*[A-Za-z][A-Za-z0-9]{0,10}\s*:/gm)?.length ?? 0;
+  const speakerTurns = text.match(SPEAKER_TURN_RE)?.length ?? 0;
   if (speakerTurns >= 2 || /—\s*.+\s*—/.test(text) || /\b(?:asks?|says?|replies?)\s*[:,]\s*["“]/i.test(text)) {
     return 'dialogue';
   }
@@ -64,13 +67,23 @@ export const englishTaskType = (item: Pick<QuestionText, 'q_zh' | 'q_en'>): Engl
   }
   const sentenceEnds = text.match(/[.!]/g)?.length ?? 0;
   if (/\bread\b.*(?:\bstory\b|\bpassage\b|\btext\b|\band answer\b)/i.test(text)
-    || (sentenceEnds >= 2 && /[?？]|\bquestion\s*:/i.test(text))) {
+    || (sentenceEnds >= 2 && QUESTION_RE.test(text))) {
     return 'reading';
   }
   if (/__+|□|\(\s*\)|（\s*）|\bfill in\b|\bcomplete the sentence\b/i.test(text)) {
     return 'fill-blank';
   }
   return 'other';
+};
+
+export const englishTaskTypes = (item: Pick<QuestionText, 'q_zh' | 'q_en'>): EnglishTaskType[] => {
+  const primary = englishTaskType(item);
+  const text = (item.q_en || item.q_zh).trim();
+  const types: EnglishTaskType[] = [primary];
+  if ((primary === 'dialogue' || primary === 'reading') && BLANK_RE.test(text)) types.push('fill-blank');
+  const isNarrative = (text.match(SPEAKER_TURN_RE)?.length ?? 0) < 2 && (text.match(/[.!]/g)?.length ?? 0) >= 2;
+  if (primary === 'dialogue' && isNarrative && QUESTION_RE.test(text.replace(/"[^"]*"|“[^”]*”/g, ' '))) types.push('reading');
+  return types;
 };
 
 export const chineseContentIssues = (
@@ -111,10 +124,10 @@ export const requirementIssues = (
     findings.push('Every question must provide options');
   }
 
-  if (spec.requestedTypes.length > 0 && subject === 'english' && items.length >= spec.requestedTypes.length) {
-    const present = new Set(items.map(englishTaskType));
+  if (!opts.batch && spec.requestedTypes.length > 0 && subject === 'english' && items.length >= spec.requestedTypes.length) {
+    const present = new Set(items.flatMap(englishTaskTypes));
     const missing = spec.requestedTypes.filter((t) => !present.has(t));
-    if (missing.length && (!opts.batch || items.length >= spec.requestedTypes.length)) {
+    if (missing.length) {
       findings.push(`Missing requested question types: ${missing.join(', ')}`);
     }
   }
