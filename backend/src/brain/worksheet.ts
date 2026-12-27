@@ -1,5 +1,5 @@
 import {
-  englishTaskType, exampleTrue, givesAnswer, hasChinese, parseRequirementSpec, practiceDiversity, requirementIssues,
+  englishTaskTypes, exampleTrue, givesAnswer, hasChinese, parseRequirementSpec, practiceDiversity, requirementIssues,
   type Tip, type Entry, type PracticeItem, type Subject,
 } from '@tutor/shared';
 import { FriendlyError, type BrainDeps } from './call';
@@ -133,7 +133,7 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
       const set = await makePractice(deps, req);
       previous.push(...set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en));
       if (options.subject === 'english') {
-        set.items.forEach((it) => coveredTypes.add(englishTaskType(it)));
+        set.items.flatMap(englishTaskTypes).forEach((t) => coveredTypes.add(t));
       }
       openEndedCount += set.items.filter((it) => it.choices.length === 0).length;
       batches.push({ entry, set, req });

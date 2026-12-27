@@ -1,7 +1,7 @@
 // Pure: the deterministic checks of a generated worksheet against the options the parent chose (I3, T69). They read
 // what she would get after the app's own clean-up (makeWorksheet / makePractice). Report-only, like the practice eval.
 import {
-  chineseContentIssues, englishTaskType, forbidsChinese, givesAnswer, hasChinese, hintGivesAnswer,
+  chineseContentIssues, englishTaskTypes, forbidsChinese, givesAnswer, hasChinese, hintGivesAnswer,
   parseRequirementSpec, practiceDiversity, type PracticeItem, type Subject,
 } from '@tutor/shared';
 import type { FrontMatter } from '../../../backend/src/brain/worksheet';
@@ -92,7 +92,7 @@ const customRequirementFindings = (subject: Subject, requirements: string | unde
     findings.push({ check: 'requirement-options', detail: 'some questions are missing options' });
   }
   if (spec.requestedTypes.length > 0 && subject === 'english' && items.length >= spec.requestedTypes.length) {
-    const present = new Set(items.map(englishTaskType));
+    const present = new Set(items.flatMap(englishTaskTypes));
     const missing = spec.requestedTypes.filter((t) => !present.has(t));
     if (missing.length) {
       findings.push({ check: 'requirement-types', detail: `missing requested types: ${missing.join(', ')}` });

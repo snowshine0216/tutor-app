@@ -10,6 +10,8 @@ All notable changes to 喵老师 (family homework tutor). Dates are local (Asia/
 - VPS install files, systemd units and the parent SOP for Tutor and Phoenix. A merge to `main` now goes live, so only the parent merges.
 
 ### Fixed
+- Multi-topic English worksheets no longer reject individual batches for missing a requested task type, count blanks in dialogues/readings and narrative stories with quoted speech toward their full task types, and still enforce every requested type across the whole sheet (T144).
+- The worksheet replay in `npm run verify` now includes the two production runs that lost the sheet, `/api/practice` has a two-topic regression test, and the worksheet eval counts every form a question has (T144).
 - Study-notes-only worksheet pages (no questions) now work cleanly in 拍照读题, 聊一聊 and 检查 without retrying or failing, preserve full-page notes up to 1,500 / 500 characters, teach English notes in English first, and save no attempts (T143).
 - Worksheet photos keep readable questions through damaged matching rows and slow retries, and explain which questions need a closer photo. Rejected model replies appear as failed with their measured usage and cost (T141).
 - Photo reading and live voice no longer inject 20 saved notes up front; explaining a question (typed follow-up, non-math wrong `check_answer`, wrong practice `record_attempt`, or `get_method`) fetches only that question's notes (at most two, 4 s limit, deleted `teachingContext`).

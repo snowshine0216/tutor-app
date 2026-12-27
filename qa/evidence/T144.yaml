@@ -1,0 +1,30 @@
+task: T144
+acs:
+  - id: TYPES
+    text: 'A question counts for every English task form it has, in the app and in the worksheet eval.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/practice-diversity.test.ts :: R360: reports every English task form an item really has without conflating plain dialogue or spelling'
+      - 'test: qa/src/evals/worksheet-checks.test.ts :: T144: a dialogue with a blank counts as a fill-blank question, and a sheet without any blank is still flagged'
+  - id: SHEET
+    text: 'Requested types are checked on the whole sheet, not on each topic; a sheet still missing a type after one repair is rejected.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/practice-diversity.test.ts :: R360: skips requested type enforcement per batch and enforces it across the whole sheet'
+      - 'test: backend/src/brain/worksheet-types.test.ts :: R360: rejects a whole sheet that still lacks a requested type after repair'
+  - id: ROUTE
+    text: '/api/practice returns the whole multi-topic sheet when only one topic has a requested type, and names the missing type when none has it.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/worksheet-types.test.ts :: T144: 练一练 returns the whole two-topic sheet when only one topic has a fill-blank question'
+      - 'test: backend/src/routes/worksheet-types.test.ts :: T144: 练一练 repairs once, then says which type is missing when no topic has it'
+  - id: REPLAY
+    text: 'The recorded replies of the two failed production runs of 2026-12-27 make whole sheets with zero spend.'
+    kind: eval
+    evidence:
+      - 'eval: @run/worksheets.json'
+  - id: H1
+    text: 'The parent makes a multi-topic English worksheet in 练一练 on the live app and gets the whole sheet.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 told the agent in chat that the worksheet works now on the live app, and asked for this branch to be pushed'

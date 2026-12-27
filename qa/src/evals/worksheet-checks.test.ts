@@ -83,4 +83,12 @@ describe('callsOf (T69 budget estimate)', () => {
     const byId = Object.fromEntries(SHEET_CASES.map((c) => [c.id, callsOf(c)]));
     expect(byId).toMatchObject({ 'three-topics-progressive-12': 6, 'challenge-7': 4, 'english-basic-8': 4, 'english-custom-diverse-8': 4, 'dashboard-two-mistakes': 2 });
   });
+  it('T144: a dialogue with a blank counts as a fill-blank question, and a sheet without any blank is still flagged', { meta: { guards: ['R361.4'] } }, () => {
+    const sheet = SHEET_CASES.find((c) => c.id === 'english-types-across-2-topics-10')!;
+    const en = (q_en: string): PracticeItem => ({ level: 1, q_zh: '', q_en, answer: '', choices: [] });
+    const rest = [en('Tom eats lunch at noon. He eats dinner in the evening.\nWhat does Tom eat at noon?'), en('Write the missing letter: h _ m e'), en('A: Hi, Ben!\nB: Hi, Amy!')];
+    const types = (items: PracticeItem[]) => checkSheet(sheet, { items }).filter((f) => f.check === 'requirement-types').map((f) => f.detail);
+    expect(types([en('A: Where ___ you live?\nB: I live in China.'), ...rest])).toEqual([]);
+    expect(types([en('A: Where do you live?\nB: I live in China.'), ...rest])).toEqual(['missing requested types: fill-blank']);
+  });
 });
