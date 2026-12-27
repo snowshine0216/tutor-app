@@ -110,3 +110,8 @@ it('KEEP: 答案, 得数, 结果 or answer before a quoted number word still sta
   const stay = ['“十七”里，十在左边还是七在左边？先写哪个数字呢？', '先看“十七”的第一个字是什么？'];
   expect(kept(stay, '17', WRITE)).toEqual(stay);
 });
+
+it('KEEP: a quoted number word stays hidden only when the question asks to write or read it', { meta: { guards: ['R366.72'] } }, () => {
+  expect(givesAnswer('先看“十七”的第一个字是什么？', '17', WRITE)).toBe(false);
+  expect(givesAnswer('先看“十七”的第一个字是什么？', '17', '十七是多少？')).toBe(true);
+});

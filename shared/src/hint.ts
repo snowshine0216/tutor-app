@@ -7,6 +7,7 @@
 // A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
 import { numericText } from './hint-numbers';
 import { maskQuotedQuestionWords, stripMarks } from './hint-quote';
+import { qtyAt } from './hint-span';
 import { statedAnswer } from './hint-stated';
 import { finishes, isOperand, isStart } from './hint-step';
 import { completedSum } from './hint-sum';
@@ -18,7 +19,7 @@ const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
 
 // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
-const mentions = (text: string, a: string) => [...text.matchAll(/(?<!\d|\d\.|第\s*)\d+(?!\d|\.\d)|●+/g)]
+const mentions = (text: string, a: string) => qtyAt(text)
   .filter(([token]) => token === a || (token.startsWith('●') && token.length === Number(a)));
 
 const signGiven = (text: string, a: string, question: string) => {

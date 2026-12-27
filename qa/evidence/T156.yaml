@@ -76,6 +76,8 @@ acs:
       - 'test: shared/src/hint-stated.test.ts :: KEEP: a generated stated answer is removed for every lead, tail and question'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: probe12 guiding hints stay, and a later stated sentence still finishes the step'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: quotation marks on a generated hint do not change the leak decision'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: zero, 第 N, count-to, every/each/每 and an operand named as the answer give it away'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a quoted number word stays hidden only when the question asks to write or read it'
   - id: PIN
     text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
     kind: unit

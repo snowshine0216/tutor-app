@@ -7,8 +7,9 @@ const quantities = (s: string) => s.replace(/(?:用●)?一对一对/g, '成对'
 const ENGLISH_NUMBERS = 'one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty'.split(' ');
 const TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split(' ');
 const DIGITS = ENGLISH_NUMBERS.slice(0, 9).join('|');
-const ENGLISH_NUMBER = new RegExp(`\\b(?:(?:one|a)[\\s-]+hundred|(?:${TENS.join('|')})(?:[\\s-]+(?:${DIGITS}))?|${ENGLISH_NUMBERS.join('|')})\\b`, 'gi');
+const ENGLISH_NUMBER = new RegExp(`\\b(?:zero|(?:one|a)[\\s-]+hundred|(?:${TENS.join('|')})(?:[\\s-]+(?:${DIGITS}))?|${ENGLISH_NUMBERS.join('|')})\\b`, 'gi');
 const englishValue = (words: string): number => {
+  if (/^zero$/i.test(words)) return 0;
   if (/hundred$/i.test(words)) return 100;
   const [first = '', unit = ''] = words.toLowerCase().split(/[\s-]+/);
   const tens = (TENS.indexOf(first) + 2) * 10;

@@ -126,6 +126,9 @@ so a careful reader passes all three. One card asks one question, so this needs 
    A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
    because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.
+   Zero, 零 and 〇 name 0, and 第 N is a mention unless it numbers a step, question, row, column, rank, page or 个问题.
+   The end of count on to, count up to or 数到 is a result, not an operand.
+   Every, each or 每 before the number in the same clause, and an operand followed by 就是答案, 是答案, 就对了, is the answer or is right, give the answer away.
 
    A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split and does not
    show the answer. A short description can come between the number and the noun, as in “two equal-sized groups”, up to the

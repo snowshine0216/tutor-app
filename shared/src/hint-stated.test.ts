@@ -41,3 +41,29 @@ it('KEEP: quotation marks on a generated hint do not change the leak decision', 
   expect(rows.filter((row) => decision(row) !== decision([quoted(row[0]), row[1], row[2]]))).toEqual([]);
   expect(givesAnswer('去掉 “2” 个，还剩几个？', '2', '4 - 2 = □')).toBe(false);
 });
+
+const ZERO = '3 - 3 = □';
+const RANK = '小兔排第几？';
+const COUNT8 = '3 + □ = 8';
+const SHARE2 = '4 个苹果平均分给 2 个小朋友，每人几个？';
+const SHARE2_EN = '2 children share 4 apples. How many each?';
+const TAKE2 = '4 - 2 = □';
+const formLeaks: [string, string, string][] = [
+  ['3 minus 3 is zero.', '0', ZERO], ['3 减 3 是零。', '0', ZERO], ['3 减 3 是〇。', '0', ZERO],
+  ['答案是第 3。', '3', RANK], ['小兔排第 3。', '3', RANK], ['看第 3 个。', '3', RANK],
+  ['Start at 3 and count on to 8.', '8', COUNT8], ['Start at 3 and count up to 8.', '8', COUNT8], ['从 3 数到 8。', '8', COUNT8],
+  ['每个小朋友可以拿走 2 个。', '2', SHARE2], ['Every child can take 2.', '2', SHARE2_EN],
+  ['减 2 就是答案。', '2', TAKE2], ['减 2 是答案。', '2', TAKE2], ['减 2 就对了。', '2', TAKE2],
+  ['minus 2 is the answer.', '2', TAKE2], ['minus 2 is right.', '2', TAKE2],
+];
+const formStay: [string, string, string][] = [
+  ['第1步：先看个位。', '1', '18 - 9 = □'], ['第 1 步', '1', '13 - 5 = □'], ['第1题', '1', '13 - 5 = □'],
+  ['第 2 行', '2', TAKE2], ['第 2 列', '2', TAKE2], ['第 2 排', '2', TAKE2], ['第 2 页', '2', TAKE2], ['第 2 个问题', '2', TAKE2],
+  ['Start at 5 and count on to 10.', '5', '5 + □ = 10'], ['每人几个？先把 4 个分成 2 份。', '2', SHARE2],
+  ['去掉 2 个，还剩几个？', '2', TAKE2],
+];
+
+it('KEEP: zero, 第 N, count-to, every/each/每 and an operand named as the answer give it away', { meta: { guards: ['R366.71'] } }, () => {
+  expect(formLeaks.filter((row) => !decision(row))).toEqual([]);
+  expect(formStay.filter((row) => decision(row))).toEqual([]);
+});

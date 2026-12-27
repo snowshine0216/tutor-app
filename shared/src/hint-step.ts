@@ -1,7 +1,8 @@
-import { sentenceSpan, sentences } from './hint-span';
+import { qtyAt, sentenceSpan, sentences } from './hint-span';
 
 // The number is an operand only when a listed operation acts on it and a second operand follows.
-const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后回]数|除以|乘以|[+\-−×÷]|\b(?:take(?:\s+away)?|subtract|minus|add|plus|count\s+back|count\s+on(?:\s+to)?|divided\s+by|times|less\s+than))`;
+// "count on to N" ends at N, so N is the result, not an operand.
+const OP = String.raw`(?:去掉|拿走|减去?|加上?|往[前后回]数|除以|乘以|[+\-−×÷]|\b(?:take(?:\s+away)?|subtract|minus|add|plus|count\s+back|count\s+on(?!\s+to)|divided\s+by|times|less\s+than))`;
 const ACTED_ON = new RegExp(`${OP}\\s*(?:the\\s+)?$`, 'i');
 const SECOND = String.raw`\s*(?:[个颗只]\s*)?(?:\d+|●+|□|_+|几|多少|\bwhat\b|\bhow\s+many\b)`;
 const LEFT_OF = new RegExp(String.raw`^\s*(?:[个颗只]\s*)?(?:[+\-−×÷]|加上?|减去?|乘以|除以|\b(?:plus|minus|times|less\s+than|take\s+away)\b)${SECOND}`, 'i');
@@ -19,27 +20,31 @@ export const isOperand = (text: string, match: RegExpMatchArray) => {
 };
 
 const QTY = String.raw`(?:\d+|●+)`;
-const QTY_AT = /(?<!\d|\d\.|第\s*)\d+(?!\d|\.\d)|●+/g;
-const RESULT_FIRST = new RegExp(String.raw`^\s*${QTY}\s*(?:=|是|等于|就是|\b(?:is|equals)\b)`, 'i');
 // A spaced dash with a number after it is a minus, not a result mark.
 const RESULT_PUNCT = new RegExp(String.raw`(?<![\w-])${QTY}\s*(?:[:：]|[—–]|→|->)`);
 const STILL_ASKS = /几|多少|□|_|\bhow\s+many\b|\bwhat\b/i;
 const START_FROM = /(?:\bfrom|\bstart(?:ing)?\s+at|从)\s*$/i;
-const HAS_STEP = new RegExp(OP, 'i');
+const HAS_STEP = new RegExp(`${OP}|\\bcount\\s+on\\s+to\\b`, 'i');
+const STATED_TAIL = /就是答案|是答案|就对了|\bis the answer\b|\bis right\b/i;
 const shortStated = (sentence: string) =>
   sentence.length > 0 && sentence.length <= 40 && !STILL_ASKS.test(sentence) && !HAS_STEP.test(sentence)
-  && [...sentence.matchAll(QTY_AT)].length > 0;
+  && qtyAt(sentence).length > 0;
 
 export const isStart = (text: string, match: RegExpMatchArray) => START_FROM.test(text.slice(0, match.index ?? 0));
+// The end of "count on to N" is a result, so it does not finish an earlier start such as "Start at 5".
+const COUNT_END = /\bcount\s+on\s+to\s*$/i;
+const isCountEnd = (text: string, match: RegExpMatchArray) => COUNT_END.test(text.slice(0, match.index ?? 0));
 
 const laterOpen = (sentence: string, local: number) =>
-  [...sentence.matchAll(QTY_AT)].filter((n) => (n.index ?? 0) > local)
-    .some((n) => !isOperand(sentence, n) && !isStart(sentence, n) && !STILL_ASKS.test(sentence.slice(0, n.index)));
+  qtyAt(sentence).filter((n) => (n.index ?? 0) > local)
+    .some((n) => !isOperand(sentence, n) && !isStart(sentence, n) && !isCountEnd(sentence, n)
+      && !STILL_ASKS.test(sentence.slice(0, n.index)));
 
 export const finishes = (text: string, match: RegExpMatchArray) => {
   const at = match.index ?? 0;
   const { start, sentence, end } = sentenceSpan(text, at);
-  if (RESULT_FIRST.test(sentence) || RESULT_PUNCT.test(sentence.slice(0, at - start))) return true;
+  if (RESULT_PUNCT.test(sentence.slice(0, at - start))) return true;
+  if (STATED_TAIL.test(sentence.slice(at - start + match[0].length))) return true;
   if (laterOpen(sentence, at - start)) return true;
   return sentences(text.slice(end)).some(shortStated);
 };
