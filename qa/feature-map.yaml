@@ -1108,30 +1108,37 @@ journeys:
       - J20 explain taps at 1280px
       - J20 explain taps at 390px
     steps:
-      - 1 first-reading
-      - 2 repeated-explanation
-      - 3 count-one
-      - 4 read-again
-      - 5 count-two-same-accuracy
-      - 6 practice
-      - 7 delete
+      - 1 first-reading-1280
+      - 2 repeated-explanation-1280
+      - 3 count-one-1280
+      - 4 read-again-1280
+      - 5 count-two-same-accuracy-1280
+      - 6 practice-1280
+      - 7 delete-1280
+      - 1 first-reading-390
+      - 2 repeated-explanation-390
+      - 3 count-one-390
+      - 4 read-again-390
+      - 5 count-two-same-accuracy-390
+      - 6 practice-390
+      - 7 delete-390
     caseSteps:
       J20 explain taps at 1280px:
-        - 1 first-reading
-        - 2 repeated-explanation
-        - 3 count-one
-        - 4 read-again
-        - 5 count-two-same-accuracy
-        - 6 practice
-        - 7 delete
+        - 1 first-reading-1280
+        - 2 repeated-explanation-1280
+        - 3 count-one-1280
+        - 4 read-again-1280
+        - 5 count-two-same-accuracy-1280
+        - 6 practice-1280
+        - 7 delete-1280
       J20 explain taps at 390px:
-        - 1 first-reading
-        - 2 repeated-explanation
-        - 3 count-one
-        - 4 read-again
-        - 5 count-two-same-accuracy
-        - 6 practice
-        - 7 delete
+        - 1 first-reading-390
+        - 2 repeated-explanation-390
+        - 3 count-one-390
+        - 4 read-again-390
+        - 5 count-two-same-accuracy-390
+        - 6 practice-390
+        - 7 delete-390
     acIds:
       - T146.PAGE
 notDriven:

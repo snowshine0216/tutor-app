@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
 import { consoleErrors, pickPhoto, step } from './steps';
 
@@ -55,32 +55,47 @@ const remove = async (page: Page, url: string) => {
   await expect(panel(page).getByText('还没有听过讲解的题。')).toBeVisible();
 };
 
-const kpis = async (page: Page, url: string) => (await page.request.get(url + '/api/summary')).json();
+type Kpis = { accuracy: number };
+const kpis = async (page: Page, url: string): Promise<Kpis> => (await page.request.get(url + '/api/summary')).json();
 
-const run = async (page: Page, info: TestInfo, url: string) => {
-  const errors = consoleErrors(page);
-  const before = await kpis(page, url);
-  await step(page, info, 1, 'first-reading', () => read(page, url));
-  await step(page, info, 2, 'repeated-explanation', () => explain(page, 2));
-  await step(page, info, 3, 'count-one', () => showCount(page, url, 1));
-  await step(page, info, 4, 'read-again', async () => { await read(page, url); await explain(page, 1); });
-  await step(page, info, 5, 'count-two-same-accuracy', async () => {
-    await showCount(page, url, 2);
-    expect(await kpis(page, url)).toEqual(before);
-    await expect(page.locator('.kpi').filter({ hasText: '正确率' }).locator('b')).toHaveText(`${Math.round(before.accuracy * 100)}%`);
-  });
-  await step(page, info, 6, 'practice', () => openPractice(page));
-  await step(page, info, 7, 'delete', () => remove(page, url));
-  expect(errors).toEqual([]);
+const readAgain = async (page: Page, url: string) => {
+  await read(page, url);
+  await explain(page, 1);
 };
 
-const runAt = async (page: Page, info: TestInfo, width: number) => {
+const showCountAndAccuracy = async (page: Page, url: string, before: Kpis) => {
+  await showCount(page, url, 2);
+  expect(await kpis(page, url)).toEqual(before);
+  await expect(page.locator('.kpi').filter({ hasText: '正确率' }).locator('b')).toHaveText(`${Math.round(before.accuracy * 100)}%`);
+};
+
+const runAt = async (page: Page, width: number, run: (url: string, before: Kpis) => Promise<void>) => {
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 844 });
-    await run(page, info, world.url);
+    const errors = consoleErrors(page);
+    const before = await kpis(page, world.url);
+    await run(world.url, before);
+    expect(errors).toEqual([]);
   } finally { await world.close(); }
 };
 
-test('J20 explain taps at 1280px', ({ page }, info) => runAt(page, info, 1280));
-test('J20 explain taps at 390px', ({ page }, info) => runAt(page, info, 390));
+test('J20 explain taps at 1280px', ({ page }, info) => runAt(page, 1280, async (url, before) => {
+  await step(page, info, 1, 'first-reading-1280', () => read(page, url));
+  await step(page, info, 2, 'repeated-explanation-1280', () => explain(page, 2));
+  await step(page, info, 3, 'count-one-1280', () => showCount(page, url, 1));
+  await step(page, info, 4, 'read-again-1280', () => readAgain(page, url));
+  await step(page, info, 5, 'count-two-same-accuracy-1280', () => showCountAndAccuracy(page, url, before));
+  await step(page, info, 6, 'practice-1280', () => openPractice(page));
+  await step(page, info, 7, 'delete-1280', () => remove(page, url));
+}));
+
+test('J20 explain taps at 390px', ({ page }, info) => runAt(page, 390, async (url, before) => {
+  await step(page, info, 1, 'first-reading-390', () => read(page, url));
+  await step(page, info, 2, 'repeated-explanation-390', () => explain(page, 2));
+  await step(page, info, 3, 'count-one-390', () => showCount(page, url, 1));
+  await step(page, info, 4, 'read-again-390', () => readAgain(page, url));
+  await step(page, info, 5, 'count-two-same-accuracy-390', () => showCountAndAccuracy(page, url, before));
+  await step(page, info, 6, 'practice-390', () => openPractice(page));
+  await step(page, info, 7, 'delete-390', () => remove(page, url));
+}));

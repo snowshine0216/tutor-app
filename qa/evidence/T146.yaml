@@ -1,5 +1,5 @@
 task: T146
-since: 4feba8865b1f495e2223b6e283f34c7257ab5dea
+since: e6f6653b8359a9573d4a9c2116904a17d06511f1
 acs:
   - id: COUNT
     text: 'The two explanation controls count once per question and reading, including duplicate and late requests.'
@@ -60,11 +60,16 @@ acs:
     text: 'J20 passes at 1280 and 390 pixels.'
     kind: ui
     evidence:
-      - 'journey: J20 :: 2 repeated-explanation'
-      - 'journey: J20 :: 3 count-one'
-      - 'journey: J20 :: 5 count-two-same-accuracy'
-      - 'journey: J20 :: 6 practice'
-      - 'journey: J20 :: 7 delete'
+      - 'journey: J20 :: 2 repeated-explanation-1280'
+      - 'journey: J20 :: 3 count-one-1280'
+      - 'journey: J20 :: 5 count-two-same-accuracy-1280'
+      - 'journey: J20 :: 6 practice-1280'
+      - 'journey: J20 :: 7 delete-1280'
+      - 'journey: J20 :: 2 repeated-explanation-390'
+      - 'journey: J20 :: 3 count-one-390'
+      - 'journey: J20 :: 5 count-two-same-accuracy-390'
+      - 'journey: J20 :: 6 practice-390'
+      - 'journey: J20 :: 7 delete-390'
   - id: H1
     text: 'The parent agreed that explain taps are recorded and counted apart from mistakes.'
     kind: human

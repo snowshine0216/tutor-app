@@ -17,7 +17,10 @@ Opening 看整句意思 or playing 听讲解 in 拍照读题 counts the question
 
 ## Driving it with Playwright
 
-`QA_PORT=8797 npm run verify:e2e -- --grep J20` runs both the 1280 px and 390 px cases. Each uses a private fake instance with follow-up off, `sheet-7.png` and a scripted English worksheet. Check screenshots 3 and 5 for the two counts, 6 for practice and 7 for the empty text after deletion.
+`QA_PORT=8797 npm run verify:e2e -- --grep J20` runs both the 1280 px and 390 px cases. Each uses a private fake instance with follow-up off, `sheet-7.png` and a scripted English worksheet.
+
+- At 1280 px, check `3 count-one-1280` and `5 count-two-same-accuracy-1280` for the counts, `6 practice-1280` for practice and `7 delete-1280` for the empty text after deletion.
+- At 390 px, check `3 count-one-390` and `5 count-two-same-accuracy-390` for the counts, `6 practice-390` for practice and `7 delete-390` for the empty text after deletion.
 
 ## Gotchas
 
