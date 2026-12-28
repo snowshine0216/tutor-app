@@ -33,6 +33,7 @@ acs:
       - 'test: backend/src/routes/reading-no-judging.test.ts :: printed option help reads the requested row and question-shaped choices get the same receipt'
       - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed method question gets notes without saving a wrong answer'
       - 'test: backend/src/routes/reading-notes.test.ts :: ASK: maths, English and 语文 follow-ups fetch notes only when explaining'
+      - 'test: backend/src/brain/reading-followup.test.ts :: keeps explanation requests distinct from checking a guess'
   - id: PAGE
     text: 'With follow-up on, J11 exercises an answer, 这个答案对吗 and 下一题 in voice and typing at 1280 and 390 px.'
     kind: ui

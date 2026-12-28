@@ -4,7 +4,7 @@ import { notesPageFailures } from './notes-page';
 import passages from '../../fixtures/replies/read-passages.json';
 import portrait from '../../evals/grading/synthetic/s21-two-passages.truth.json';
 import { readFileSync } from 'node:fs';
-import { checkReadingRepairs, evidenceReading } from './reading-repair';
+import { evidenceReading } from './reading-repair';
 import { gradePhoto } from '../../../backend/src/brain/grade';
 import { readLesson, askLesson } from '../../../backend/src/brain/reading';
 import { fakeProvider } from '../../../backend/src/brain/fake';
@@ -79,6 +79,17 @@ const checkNeutralFills = (lesson: Parameters<typeof readingKit>[0], saved: Arra
   ];
 };
 
+const checkContextualReading = (lesson: Parameters<typeof readingKit>[0]) => {
+  const kit = readingKit(lesson);
+  const words = ['Yes, I do.', 'fish', 'fish and corn', 'wash her hands'];
+  const turns = words.map((said, i) => kit.resolveTurn(said, [1, 2, 2, 3][i]));
+  const move = kit.resolveTurn('fish，下一题', 2);
+  return { turns, move, failures: [
+    ...(turns.every(turn => turn.kind === 'reply' && turn.speak === WRITE) ? [] : ['contextual-acknowledgment']),
+    ...(move.kind === 'advance' && move.nextN === 3 ? [] : ['contextual-next']),
+  ] };
+};
+
 export const readingJobs = async (deps: BrainDeps) => {
   const image = photo('s16-family-story');
   const reading = await readLesson(deps, image, '第10题');
@@ -100,7 +111,7 @@ export const readingJobs = async (deps: BrainDeps) => {
   const fillAnswers: Array<[number, string]> = [];
   const fillFailures = checkNeutralFills(fillsLesson, fillAnswers);
   const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '');
-  const repairEvidence = checkReadingRepairs(repairLesson);
+  const repairEvidence = checkContextualReading(repairLesson);
   const pair = await readLesson(deps, photo('s21-two-passages'), '');
   const complete = pair.questions.length === portrait.items.length && portrait.items.every((item, index) =>
     pair.questions[index]?.label === String(item.n) &&
