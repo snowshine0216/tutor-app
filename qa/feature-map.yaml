@@ -1666,6 +1666,49 @@ journeys:
         - 8 pages-survive-reload-390
     acIds:
       - T146.PAGE
+  - id: J21
+    title: Add a question by hand
+    result: adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four
+      figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page, and
+      retries only the photo after an upload failure.
+    subFeatures:
+      - j21-add-wrong
+      - j21-saved-stats
+      - j21-calc-dirty
+      - j21-photo-retry
+    routes:
+      - /parent/dashboard
+      - /api/attempts/added
+      - /api/attempts
+      - /api/attempts/:id/photo
+      - /api/summary
+      - /api/knowledge
+    guide: .claude/skills/verify-tutor/features/j21-add-question.md
+    spec: qa/e2e/journeys/j21-add-question.spec.ts
+    cases:
+      - J21 add question by hand at 1280px
+      - J21 add question by hand at 390px
+    steps:
+      - 1 add-wrong-photo-topics-1280
+      - 2 add-saved-keeps-kpis-1280
+      - 3 calc-refuses-and-dirty-cancel-1280
+      - 4 photo-retry-only-photo-1280
+      - 1 add-wrong-photo-topics-390
+      - 2 add-saved-keeps-kpis-390
+      - 3 calc-refuses-and-dirty-cancel-390
+      - 4 photo-retry-only-photo-390
+    caseSteps:
+      J21 add question by hand at 1280px:
+        - 1 add-wrong-photo-topics-1280
+        - 2 add-saved-keeps-kpis-1280
+        - 3 calc-refuses-and-dirty-cancel-1280
+        - 4 photo-retry-only-photo-1280
+      J21 add question by hand at 390px:
+        - 1 add-wrong-photo-topics-390
+        - 2 add-saved-keeps-kpis-390
+        - 3 calc-refuses-and-dirty-cancel-390
+        - 4 photo-retry-only-photo-390
+    acIds: []
 notDriven:
   - routes:
       - /api/video/:taskId

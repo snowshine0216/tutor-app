@@ -1,0 +1,44 @@
+task: T157
+since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+acs:
+  - id: ADD
+    text: 'The three kinds are saved together with their topics or not at all, and a repeated save adds nothing twice.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: saves wrong, right and saved with topics in one transaction and supports re-migration after rollback'
+      - 'test: backend/src/routes/added-questions.test.ts :: refuses bad topic, unknown field, future day beyond tomorrow, and handles idempotent retry and 409'
+      - 'test: backend/src/routes/added-questions.test.ts :: PATCH accepts optional kind for own questions only, keeps saved without kind, and supports photos/delete'
+      - 'test: web/src/dashboard/add-question.test.ts :: saves question and topics once, then photo; photo failure retries only photo'
+      - 'test: web/src/dashboard/add-question.test.ts :: keeps questionSaved false on failed or lost POST so retry reuses the same id'
+  - id: STATS
+    text: '只是收藏 changes no figure anywhere.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: filters source=added separately from practice and keeps saved out of wrong/right and all figures'
+      - 'test: backend/src/routes/added-questions.test.ts :: POST /api/practice accepts chosen saved questions without calling them wrong and never auto-picks them'
+      - 'test: backend/src/memory/saved-isolation.test.ts :: saved questions never change any figure and own questions never hide or show homework rows'
+      - 'test: backend/src/memory/saved-query-guard.test.ts :: only allowlisted modules may read attempts including saved questions'
+      - 'test: backend/src/memory/saved-query-guard.test.ts :: only allowlisted modules may run raw FROM/JOIN queries on attempts'
+      - 'test: backend/src/brain/practice-saved-prompt.test.ts :: keeps requests without saved questions byte-for-byte identical'
+      - 'test: backend/src/brain/practice-saved-prompt.test.ts :: never tells the model she got saved questions wrong or left them empty'
+  - id: CALC
+    text: 'A maths answer or mark that disagrees with the calculator is refused.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: enforces calculator rules: wrong/right refuse wrong marks; saved allows empty answer but refuses wrong filled answer'
+  - id: KEEP
+    text: 'An added question never hides a homework row and is never hidden by one.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/memory/saved-isolation.test.ts :: saved questions never change any figure and own questions never hide or show homework rows'
+  - id: PAGE
+    text: 'Add, photo, topics and filter work at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'e2e: qa/e2e/journeys/j21-add-question.spec.ts :: J21 add question by hand at 1280px'
+      - 'e2e: qa/e2e/journeys/j21-add-question.spec.ts :: J21 add question by hand at 390px'
+      - 'test: web/src/dashboard/add-question.test.ts :: offers 自己添加 and 只看收藏 filters and detects when current filters hide a new row'
+      - 'test: web/src/dashboard/add-question.test.ts :: lets saved questions be selected with wrong ones for a worksheet and marks them saved'
+      - 'test: web/src/dashboard/add-question-view.test.tsx :: shows 自己添加 and 收藏 chips without ✓/✗ or 错 N 次 for saved rows'
+      - 'test: web/src/dashboard/add-question-view.test.tsx :: shows kind buttons instead of 对错状态 when editing own questions and hides 孩子的答案 for saved'
+      - 'test: web/src/dashboard/add-question-view.test.tsx :: renders 添加题目 form with kind buttons (错题 default), fields, and 保存/取消 buttons'

@@ -69,6 +69,7 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J27 Calendar views and first page](./j27-calendar.md) opens the root path on 今天, zooms between 日, 周 and 月 (including ＋ back to 日 with keyboard focus restored) with accurate totals up to today, retries failed weeks without counting zeros, keeps an open parent form, failed photo notice and unsaved diary text across view changes, and reloads month totals after adding a repeating task. Routes: `/today`, `/check`, `/api/tasks`, `/api/diary`, `/api/tasks/:id/days/:day/photos`.
 
 - [J20 Explain taps](./j20-explain-taps.md) counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload apart from 答题记录. Routes: `/read`, `/api/read`, `/api/read/explained`, `/api/speak`, `/parent/dashboard`, `/api/summary`, `/api/explained`, `/api/explained/:id`, `/practice`, `/api/practice`.
+- [J21 Add a question by hand](./j21-add-question.md) adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page, and retries only the photo after an upload failure. Routes: `/parent/dashboard`, `/api/attempts/added`, `/api/attempts`, `/api/attempts/:id/photo`, `/api/summary`, `/api/knowledge`.
 
 ## Not driven yet
 
