@@ -150,4 +150,13 @@ export const MIGRATIONS: readonly string[] = [
      PRIMARY KEY (series_id, day, file)
    );
    CREATE INDEX IF NOT EXISTS task_photos_file ON task_photos (file);`,
+  // 17: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
+  `CREATE TABLE IF NOT EXISTS diary (
+     day TEXT PRIMARY KEY,
+     text TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     writer TEXT NOT NULL,
+     seq INTEGER NOT NULL,
+     updated INTEGER NOT NULL
+   );`,
 ];
