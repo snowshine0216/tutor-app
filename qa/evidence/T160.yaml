@@ -85,6 +85,9 @@ acs:
       - 'test: backend/src/dictation/keep-numbers.test.ts :: preserves the grouping of number words and adjacent quantity symbols'
       - 'test: backend/src/dictation/keep-numbers.test.ts :: keeps non-arithmetic homophones and protects operators near a number'
       - 'test: backend/src/dictation/keep-numbers.test.ts :: refuses seeded punctuation changes between number words'
+      - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses repeat removal across sentence ends while keeping comma-separated stutters'
+      - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses a replacement that crosses a sentence end on either side'
+      - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses seeded additions and removals of a repeated short sentence'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

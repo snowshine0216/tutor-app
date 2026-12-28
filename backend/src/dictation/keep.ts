@@ -1,15 +1,21 @@
 import { correctionHunks, type Hunk } from './keep-align';
 import { removesRepeat } from './keep-repeat';
-import { isNegation, tokenizeCorrection } from './keep-tokens';
+import { crossesSentence, isNegation, tokenizeCorrection } from './keep-tokens';
 import { numberGroups, protectedToken } from './keep-numbers';
 
 const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
   tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
 
-const allowedHunk = (heard: readonly string[], corrected: readonly string[], h: Hunk): boolean => {
+type Tokenized = ReturnType<typeof tokenizeCorrection>;
+
+const allowedHunk = (original: Tokenized, next: Tokenized, h: Hunk): boolean => {
+  const { tokens: heard } = original;
+  const { tokens: corrected } = next;
   if (touchesNumber(heard, h.heardAt, h.deleted) || touchesNumber(corrected, h.correctedAt, h.inserted)) return false;
   if (!h.deleted) return false;
-  if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted);
+  if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted, original.sentenceEnds);
+  if (crossesSentence(original.sentenceEnds, h.heardAt, h.deleted)
+    || crossesSentence(next.sentenceEnds, h.correctedAt, h.inserted)) return false;
   if (heard.slice(h.heardAt, h.heardAt + h.deleted).some(isNegation)
     || corrected.slice(h.correctedAt, h.correctedAt + h.inserted).some(isNegation)) return false;
   return Math.max(h.deleted, h.inserted) <= 4 && Math.abs(h.deleted - h.inserted) <= 1;
@@ -24,7 +30,7 @@ const changesInRange = (hunks: readonly Hunk[], heardLength: number): boolean =>
   return positions.every((at, i) => i < 4 || at - positions[i - 4] >= 12);
 };
 
-const replacesClause = (heard: ReturnType<typeof tokenizeCorrection>, corrected: readonly string[], h: Hunk): boolean => {
+const replacesClause = (heard: Tokenized, corrected: readonly string[], h: Hunk): boolean => {
   if (!h.inserted || h.deleted < 2) return false;
   const end = h.heardAt + h.deleted;
   const deleted = heard.tokens.slice(h.heardAt, end);
@@ -38,11 +44,11 @@ const replacesClause = (heard: ReturnType<typeof tokenizeCorrection>, corrected:
 };
 
 export const keepCorrection = (heard: string, corrected: string): boolean => {
-  const { tokens: next, breaks } = tokenizeCorrection(corrected);
-  if (!next.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
+  const next = tokenizeCorrection(corrected);
+  if (!next.tokens.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
   const original = tokenizeCorrection(heard);
-  if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next, breaks))) return false;
-  const hunks = correctionHunks(original.tokens, next);
-  return hunks.every((h) => allowedHunk(original.tokens, next, h) && !replacesClause(original, next, h))
+  if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next.tokens, next.breaks))) return false;
+  const hunks = correctionHunks(original.tokens, next.tokens);
+  return hunks.every((h) => allowedHunk(original, next, h) && !replacesClause(original, next.tokens, h))
     && changesInRange(hunks, original.tokens.length);
 };
