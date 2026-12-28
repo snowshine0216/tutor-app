@@ -25,7 +25,7 @@ const publicTurn = (turn: Record, session: string): CheckTurn => {
   return {
     kind: 'turn', session, step: state.stepIndex, steps: state.plan.steps.length, question, ended,
     lines: turn.lines.map(({ text, language, reason }) => ({
-      language, text: !reveal && (reason === 'closing' || leaksFinalAnswer(text, state.item)) ? question : text,
+      language, text: !reveal && reason !== 'closing' && leaksFinalAnswer(text, state.item) ? question : text,
     })).filter(line => line.text),
     wait: turn.effects.some(e => e.kind === 'wait') || state.silenceCount > 0,
     ...(reveal ? { answer: state.item.correctAnswer, knowledgePoint: end.knowledgePoint } : {}),
@@ -79,7 +79,7 @@ const sendToSession = (active: Active) =>
     const current = active.get(checkId);
     if (!id && event.type === 'reveal_answer') return revealWithoutSession(check, item, () => { if (current?.item === item) active.drop(checkId, current); });
     if (!current || current.id !== id || current.item !== item) return EXPIRED;
-    if (immediateTalkAction(event)) {
+    if (immediateTalkAction(event, current.runner.state())) {
       active.remove(checkId);
       return current.runner.send(event).then(t => publicTurn(t, current.id));
     }

@@ -13,7 +13,7 @@ const grade = JSON.stringify({ subject: 'math', title: '减法', items: [
 ] });
 
 const count = (expr: string, expected: number) => ({ kind: 'calc', expr, expected });
-const accepted = (answer: string) => ({ kind: 'accepted', accepted: [answer] });
+const accepted = (...answers: string[]) => ({ kind: 'accepted', accepted: answers });
 const plan = JSON.stringify({ noteFits: false, noteId: null, steps: [
   { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: accepted('不够'),
     hint: '3 比 8 小吗？', hintCheck: accepted('小'), together: '不够减。' },
@@ -44,6 +44,12 @@ const assertHidden = (item: object) => {
   expect(Object.keys(item).filter(key => ['correct_answer', 'accepted_answers', 'explain_zh'].includes(key))).toEqual([]);
 };
 
+const assertHiddenRecap = (recap: { lines: unknown }) => {
+  expect(recap.lines).toEqual([{ language: 'zh', text: '对，答案是 “5”，是你自己算出来的！你是先从哪个数里减的？' }]);
+  expect(recap).not.toHaveProperty('answer');
+  expect(JSON.stringify(recap)).not.toContain('应该是');
+};
+
 it('keeps the key out of the child JSON through the recap and saves the full key for parents', { meta: { guards: ['R371.1'] } }, async () => {
   const w = await world();
   const reading = await w.open();
@@ -55,11 +61,10 @@ it('keeps the key out of the child JSON through the recap and saves the full key
   await w.post('/api/attempts', { checkId: reading.checkId, attempts: marked.attempts });
   expect((await w.app.inject('/api/attempts')).json().rows).toContainEqual(expect.objectContaining({ correct: '5', student: '6' }));
   await expect.poll(async () => (await w.start(reading.checkId)).kind).toBe('turn');
-  const opening = await w.start(reading.checkId);
-  const child = (text: string) => w.send(reading.checkId, opening.session, { type: 'child', text });
+  const { session } = await w.start(reading.checkId);
+  const child = (text: string) => w.send(reading.checkId, session, { type: 'child', text });
   expect(await child('不够')).toMatchObject({ step: 1 });
-  const recap = await child('5');
-  expect([JSON.stringify(recap).includes('= 5'), recap.answer]).toEqual([false, undefined]);
+  assertHiddenRecap(await child('5'));
   expect(await child('从 10 里减')).toMatchObject({ ended: true, answer: '5' });
   expect(await child('再说一遍')).toMatchObject({ kind: 'expired', message: expect.any(String) });
 });
@@ -119,4 +124,30 @@ it('typed answer requests get one hint and then reveal the answer', { meta: { gu
   expect(first.ended).toBe(false);
   expect(first.answer).toBeUndefined();
   expect(await w.send(checkId, session, request)).toMatchObject({ kind: 'turn', answer: '5', ended: true });
+});
+
+
+const trafficPlan = JSON.stringify({ noteFits: false, noteId: null, steps: [
+  { goal: 'Notice the light', clue: 'Look at the light.', question: 'What color is the light?', check: accepted('red', '红色'),
+    hint: 'Is the light red or green?', hintCheck: accepted('red', '红色'), together: 'The light is red.', questionZh: '灯是什么颜色？', hintZh: '灯是红色还是绿色？',
+    clueZh: '看看这盏灯。', togetherZh: '灯是红色的。' },
+  { goal: 'Choose the word', clue: 'Think about the light.', question: 'Do we go or stop?', check: { ...accepted('stop'), wrong: ['go'] },
+    hint: 'Which word fits: go or stop?', hintCheck: { ...accepted('stop'), wrong: ['go'] }, together: 'We stop.', questionZh: '选 go 还是 stop？', hintZh: '红灯时，选 go 还是 stop？',
+    clueZh: '想想灯的颜色。', togetherZh: '我们选 stop。' },
+], closingQuestion: 'Which color helped you choose?' });
+const trafficSheet = JSON.stringify({ subject: 'english', title: 'Traffic', items: [
+  { question: 'At a red light, we ___. (go / stop)', options: ['go', 'stop'], student_answer: 'go', correct_answer: 'stop',
+    is_correct: false, explain_zh: '红灯要停。' },
+] });
+
+it('the check route keeps a talk open when stop is a printed answer', { meta: { guards: ['R371.7'] } }, async () => {
+  const w = await world([trafficPlan], trafficSheet);
+  const { checkId } = await w.open();
+  await w.mark(checkId);
+  await expect.poll(async () => (await w.start(checkId)).kind).toBe('turn');
+  const { session } = await w.start(checkId);
+  const child = (text: string) => w.send(checkId, session, { type: 'child', text });
+  expect(await child('red')).toMatchObject({ step: 1, ended: false });
+  expect(await child('stop')).toMatchObject({ question: 'Which color helped you choose?', ended: false });
+  expect(await child('red')).toMatchObject({ answer: 'stop', ended: true });
 });
