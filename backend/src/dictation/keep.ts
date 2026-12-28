@@ -26,7 +26,8 @@ const changesInRange = (hunks: readonly Hunk[], heardLength: number): boolean =>
   const positions = hunks.filter((h) => h.inserted).flatMap((h) =>
     Array.from({ length: Math.max(h.deleted, h.inserted) }, (_, i) =>
       h.heardAt + Math.min(i, h.deleted - 1)));
-  if (positions.length > Math.max(2, heardLength / 3)) return false;
+  const maxChanges = heardLength <= 4 ? 1 : Math.ceil(heardLength / 3);
+  if (positions.length > maxChanges || (positions.length > 0 && positions.length >= heardLength)) return false;
   return positions.every((at, i) => i < 4 || at - positions[i - 4] >= 12);
 };
 

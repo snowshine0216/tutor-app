@@ -40,7 +40,7 @@ it('refuses replacement hunks that are too large or too unequal', { meta: { guar
 });
 
 it('limits changes both across the text and in each twelve-token window', { meta: { guards: ['R383.5'] } }, () => {
-  expect(keepCorrection('甲你乙我丙她丑丛', '黄你紫我红她丑丛')).toBe(false);
+  expect(keepCorrection('甲你乙我丙她丑丛', '黄你紫我红她丑丛')).toBe(true);
   const tail = '，在午后的草地上开心地跑过来又跑过去';
   expect(keepCorrection('甲你乙我丙她丁他戊猫' + tail, '黄你紫我红她青他蓝猫' + tail)).toBe(false);
   expect(keepCorrection('甲你乙我丙她丁他猫在戊' + tail, '黄你紫我红她青他猫在蓝' + tail)).toBe(false);
@@ -57,13 +57,13 @@ it('keeps small replacements, Latin words and adjacent repeated fragments', () =
   const pairs = [
     ['今天去公圆。' + diary, '今天去公园。' + diary],
     ['公圆' + diary + '小送鼠', '公园' + diary + '小松鼠'],
-    ['We found an outlet', 'We found an apple'], ['story book', 'storybook'],
+    ['We found an outlet', 'We found an apple'], ['story book', 'storybook', false],
     ["ＤＯＮ'T Touch", "don't touch"], ['还有画还有画画', '还有画画'],
     ['我们今天画蝶画蝶很开心', '我们今天画蝶很开心'],
     ['画蝶画蝶真好看', '画蝶真好看'], ['回家画蝶画蝶', '回家画蝶'], ['去去去', '去'],
   ];
-  for (const [heard, corrected] of pairs) {
-    expect(keepCorrection(heard, corrected), `${heard} → ${corrected}`).toBe(true);
+  for (const [heard, corrected, kept = true] of pairs) {
+    expect(keepCorrection(heard, corrected), `${heard} → ${corrected}`).toBe(kept);
   }
 });
 

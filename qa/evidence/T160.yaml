@@ -93,6 +93,8 @@ acs:
       - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses seeded additions and removals of a repeated short sentence'
       - 'test: backend/src/dictation/keep-extra-guards.test.ts :: protects unpunctuated English negations and Chinese 否 and 非'
       - 'test: backend/src/dictation/keep-extra-guards.test.ts :: refuses excess punctuation and keeps punctuation within the limit'
+      - 'test: backend/src/dictation/keep-short.test.ts :: keeps one anchored edit in a very short text and refuses a rewrite'
+      - 'test: backend/src/dictation/keep-short.test.ts :: rounds the one-third budget up and rejects edits above that budget'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
