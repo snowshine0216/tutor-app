@@ -52,7 +52,7 @@ const runParentSave = async (access: SaveAccess, request: FormRequest, deleting:
   access.setFeedback({ text: deleting ? '正在删除…' : '正在保存…' });
   try {
     const result = await persistForm(access.store.waitForTask, sendForm, request, id);
-    if (result === 'saved') access.store.refresh();
+    if (result === 'saved') refreshAfterForm(access.store, request, id);
     if (revision === access.revision.current) reportResult(access, result, deleting);
   } catch {
     if (revision === access.revision.current) {
@@ -63,6 +63,9 @@ const runParentSave = async (access: SaveAccess, request: FormRequest, deleting:
     access.setBusy(false);
   }
 };
+
+const refreshAfterForm = (store: Store, { payload }: FormRequest, id?: string) =>
+  store.refresh(id && 'day' in payload ? { id, day: payload.day, scope: payload.scope } : undefined);
 
 const reportResult = (access: SaveAccess, result: 'saved' | 'blocked', deleting: boolean) => {
   if (result === 'blocked') {

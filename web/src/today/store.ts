@@ -147,8 +147,21 @@ const waitForTask = async (
   return waitForTask(box, flushTask, id, new Set([...watched, ...sending.map((entry) => entry.day)]));
 };
 
-const refresh = (reader: Reader) => {
-  reader.publish({ epoch: reader.snapshot().epoch + 1, weeks: {} });
+type AffectedTask = { id: string; day: string; scope: 'day' | 'onward' };
+
+const withoutTask = (data: Week, affected: AffectedTask): Week => ({
+  days: data.days.map((row) => {
+    const changed = affected.scope === 'day' ? row.day === affected.day : row.day >= affected.day;
+    return changed ? { ...row, tasks: row.tasks.filter((task) => task.id !== affected.id) } : row;
+  }),
+});
+
+const refresh = (reader: Reader, affected?: AffectedTask) => {
+  const state = reader.snapshot();
+  const weeks = affected ? Object.fromEntries(Object.entries(state.weeks).map(([day, week]) =>
+    [day, week.data ? { ...week, data: withoutTask(week.data, affected) } : week],
+  )) : state.weeks;
+  reader.publish({ epoch: state.epoch + 1, weeks });
   reconcile(reader, wanted(reader.snapshot()));
 };
 
@@ -171,7 +184,7 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
   const writes = writerFor(reader, api.put);
   return {
-    ...writes, refresh: () => refresh(reader), subscribe: box.subscribe, snapshot: box.snapshot,
+    ...writes, refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },

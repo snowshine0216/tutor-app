@@ -38,6 +38,7 @@ acs:
       - 'test: web/src/today/parent-save.test.ts :: locks the old task across days until a parent mutation settles'
       - 'test: web/src/today/parent-save.test.ts :: drops cached tasks while reloading after a parent mutation'
       - 'test: web/src/today/parent-save.test.ts :: blocks the parent PATCH if a pending completion save returns 409'
+      - 'test: web/src/today/parent-save.test.ts :: keeps other cards and earlier occurrences mounted during a parent refresh'
       - 'journey: J20 :: 1 parent-waits-for-note-390'
       - 'journey: J20 :: 2 parent-note-after-rename-1280'
   - id: EDIT

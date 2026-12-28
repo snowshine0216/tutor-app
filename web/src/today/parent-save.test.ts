@@ -57,8 +57,8 @@ it('drops cached tasks while reloading after a parent mutation', { meta: { guard
   store.show(day);
   await Promise.resolve();
   expect(store.snapshot().weeks[day]?.data).toBeDefined();
-  store.refresh();
-  expect(store.snapshot().weeks[day]).toEqual({ load: 'loading' });
+  store.refresh({ id: task.id, day, scope: 'day' });
+  expect(store.snapshot().weeks[day]).toMatchObject({ load: 'loading', data: { days: [{ day, tasks: [] }] } });
   later.resolve({ days: [{ day, tasks: [{ ...task, id: 'new' }] }] });
   await Promise.resolve();
   expect(store.snapshot().weeks[day]?.data?.days[0]?.tasks[0]?.id).toBe('new');
@@ -73,4 +73,21 @@ it('blocks the parent PATCH if a pending completion save returns 409', { meta: {
   put.reject(new TaskRequestError(409));
   await expect(saving).resolves.toBe('blocked');
   expect(send).not.toHaveBeenCalled();
+});
+
+it('keeps other cards and earlier occurrences mounted during a parent refresh', { meta: { guards: ['R386.4'] } }, async () => {
+  const next = '2026-12-29';
+  const sibling = { ...task, id: 'another' };
+  const data = { days: [{ day, tasks: [task] }, { day: next, tasks: [task, sibling] }] };
+  const get = vi.fn().mockResolvedValueOnce(data).mockReturnValueOnce(deferred<Week>().promise);
+  const store = createTodayStore({ get, put: async () => task }, day);
+  store.show(day);
+  await Promise.resolve();
+  store.actions(next, sibling).compose('minutes');
+  store.actions(next, sibling).type('minutes', '2', true);
+  store.refresh({ id: task.id, day: next, scope: 'onward' });
+  expect(store.snapshot().weeks[day]?.data?.days).toEqual([
+    { day, tasks: [task] }, { day: next, tasks: [sibling] },
+  ]);
+  expect(Object.values(store.snapshot().entries)[0]?.rawMinutes).toBe('2');
 });

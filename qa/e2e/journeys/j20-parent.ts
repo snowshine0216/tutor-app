@@ -165,4 +165,3 @@ export const deleteRest = async (run: Run) => {
   await done(page);
   await checkMonday(run);
 };
-
