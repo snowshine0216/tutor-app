@@ -59,6 +59,11 @@ acs:
       - 'journey: J20 :: 2 gone-note-while-away-390'
       - 'journey: J20 :: 1 failed-other-day-banner-1280'
       - 'journey: J20 :: 1 failed-other-day-banner-390'
+      - 'test: web/src/today/store.wait.test.ts :: waits for 2 slow tasks without extra publishes and lets parent edits proceed'
+      - 'test: web/src/today/store.wait.test.ts :: handles 2 waits alongside a new entry on a third task'
+      - 'test: web/src/today/store.wait.test.ts :: handles 5 concurrent waits with slow answers, one failure, and a new entry on another task'
+      - 'test: web/src/today/store.wait.test.ts :: sends text still being typed before parent edit and never loops with another wait'
+      - 'test: web/src/today/store.wait.test.ts :: blocks concurrent parent edits when text cannot be sent or a save fails'
   - id: EDIT
     text: 'The parent adds, changes and deletes one-off and repeating tasks, and records of earlier days stay as they were.'
     kind: ui
@@ -83,3 +88,7 @@ acs:
       - 'test: qa/e2e/today-form.test.ts :: keeps records of 2, 3 and 4 March when deleting a daily task changed to one-off on 1 March'
       - 'journey: J20 :: 1 delete-changed-one-off-1280'
       - 'journey: J20 :: 1 delete-changed-one-off-390'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence: []

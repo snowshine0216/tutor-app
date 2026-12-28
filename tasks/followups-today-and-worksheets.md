@@ -12,7 +12,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.3 (SAVE) Done, time or difficulty can vanish without a word when the task was changed on another device and she moves to another day at once (404 or 409). Cause: the notice in `web/src/today/store.ts` is set only when that day is still shown, and is cleared on return. Notes are kept. (fixed in 54ba7730)
 - [x] F162.4 (SAVE, the reviewer was unsure) A failed save is shown only on the card of its own day. On another day nothing says that something is not saved, and closing the app then loses it. (fixed in 54ba7730)
 
-- [ ] F162.12 (SAVE) The page can freeze for good: two tasks each have a save on its way, a parent edit waits on the first, she opens another tab and comes back, a parent edit waits on the second. The two `waitForTask` calls in `web/src/today/store.ts` wake each other without end, because `flushTask` publishes even when nothing changed. Found by the T163 review, reproduced on 9f9dd1e4 without T163.
+- [x] F162.12 (SAVE) The page can freeze for good: two tasks each have a save on its way, a parent edit waits on the first, she opens another tab and comes back, a parent edit waits on the second. The two `waitForTask` calls in `web/src/today/store.ts` wake each other without end, because `flushTask` publishes even when nothing changed. Found by the T163 review, reproduced on 9f9dd1e4 without T163. (fixed in this branch)
 
 ### Can wait
 

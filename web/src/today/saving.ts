@@ -42,10 +42,13 @@ const release = (mode: Hold | undefined) =>
 
 export const flush = (entry: Entry, field?: TextField, retry = false): Entry => {
   if (terminal(entry)) return entry;
+  const status = retry && entry.status === 'failed' ? 'idle' : entry.status;
+  const changed = textFields.some((key) => (!field || key === field) && release(entry.held[key]) !== entry.held[key]);
+  if (!changed && status === entry.status) return entry;
   const held = textFields.reduce((next, key) => ({
     ...next, [key]: !field || key === field ? release(entry.held[key]) : entry.held[key],
   }), entry.held);
-  return { ...entry, held, status: retry && entry.status === 'failed' ? 'idle' : entry.status };
+  return { ...entry, held, status };
 };
 
 export const edit = (entry: Entry, patch: Patch, mode?: Hold): Entry => {
