@@ -120,4 +120,21 @@ describe('T161 review findings 1, 2, 3 and 6', () => {
     expect(res2.json()).toEqual({ code: 'bad_request' });
     expect(taskSnapshot(w)).toEqual(before);
   });
+
+  it('keeps a shortened dead task from regaining days on a title-only onward rename before startDay', { meta: { guards: ['R382.1'] } }, async () => {
+    w = await openPhotoWorld();
+    const t = await createTask(w.app, { title: 'A', startDay: '2026-12-01' });
+    for (const d of ['2026-12-02', '2026-12-03', '2026-12-06']) await putDay(w, t.id, d, { done: true });
+    expect((await patchTask(w, t.id, { day: '2026-12-01', scope: 'onward', startDay: '2026-12-10' })).statusCode).toBe(200);
+    expect((await patchTask(w, t.id, { day: '2026-12-06', scope: 'onward', title: 'B' })).statusCode).toBe(200);
+    const rename = await patchTask(w, t.id, { day: '2026-12-03', scope: 'onward', title: 'C' });
+    expect(rename.statusCode).toBe(200);
+    const days = await getRange(w, '2026-12-01', '2026-12-10');
+    expect(days.find((d) => d.day === '2026-12-02')?.tasks).toMatchObject([{ id: t.id, title: 'A', done: true }]);
+    expect(days.find((d) => d.day === '2026-12-03')?.tasks).toMatchObject([{ id: rename.json().id, title: 'C', done: true }]);
+    expect(days.find((d) => d.day === '2026-12-04')?.tasks).toEqual([]);
+    expect(days.find((d) => d.day === '2026-12-05')?.tasks).toEqual([]);
+    const c = w.db.prepare('SELECT start_day, end_day FROM task_series WHERE id = ?').get(rename.json().id);
+    expect(c).toEqual({ start_day: '2026-12-10', end_day: '2026-12-05' });
+  });
 });

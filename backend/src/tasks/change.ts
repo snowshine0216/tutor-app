@@ -79,7 +79,8 @@ const splitDays = (days: readonly TaskDayRecord[], oldId: string, newId: string,
 
 const editSplit = (series: readonly TaskSeries[], days: readonly TaskDayRecord[], target: TaskSeries, d: string, patch: TaskPatch, newId: string, facts: TaskFacts): ChangeResult => {
   if (patch.startDay !== undefined && patch.startDay !== d) return fail('bad_request');
-  const newStart = patch.startDay ?? (d < target.startDay && !isDeadRule(target) ? target.startDay : d);
+  const keepStart = d < target.startDay && (!hasSchedulePatch(patch) || !isDeadRule(target));
+  const newStart = patch.startDay ?? (keepStart ? target.startDay : d);
   const created: TaskSeries = { ...mergeFields(target, patch, newStart, splitFallbackEnd(target, newStart, patch)), id: newId, sort: target.sort };
   if (!ruleAllowed(created, target, patch)) return fail('bad_request');
   const skip = created.repeat === 'none' ? skipStatus(facts, newStart, d) : 'none';

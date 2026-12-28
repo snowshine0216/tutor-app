@@ -31,6 +31,7 @@ acs:
       - 'test: backend/src/routes/tasks.test.ts :: soft-deletes day and onward without deleting rows'
       - 'test: backend/src/routes/tasks-fixes.test.ts :: rolls back entire onward split when a DB failure occurs mid-transaction'
       - 'test: backend/src/routes/tasks-review-fixes.test.ts :: keeps an ended task ended after a title-only onward edit on a recorded day past endDay'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: keeps a shortened dead task from regaining days on a title-only onward rename before startDay'
       - 'test: backend/src/routes/tasks-review-fixes.test.ts :: shows a one-off turned from daily on startDay when that day had an empty skipped line'
       - 'test: backend/src/routes/tasks-review-fixes.test.ts :: leaves a skipped record with the old series when turning daily into a one-off on that day'
       - 'test: backend/src/routes/tasks-review-fixes.test.ts :: handles skipped line on target startDay when splitting daily with an earlier record into a one-off'

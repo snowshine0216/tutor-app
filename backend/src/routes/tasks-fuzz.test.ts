@@ -36,7 +36,7 @@ const buildPatch = (ctx: FuzzCtx, t: ShownTask, scope: 'day' | 'onward'): Record
   if (scope !== 'onward') return p;
   const m = ctx.r(6);
   const skipDay = pickSkippedDay(ctx.w, t.id, ctx.r);
-  if (m === 0) p.startDay = skipDay && ctx.r(2) === 0 ? skipDay : addDays(t.day, ctx.r(10));
+  if (m === 0) p.startDay = skipDay && ctx.r(2) === 0 ? skipDay : addDays(t.day, ctx.r(26));
   if (m === 1) { p.repeat = 'none'; if (skipDay && ctx.r(2) === 0) p.startDay = skipDay; }
   if (m === 2) p.repeat = ['daily', 'weekdays'][ctx.r(2)];
   if (m === 3 && t.repeat !== 'none') p.endDay = addDays(t.day, ctx.r(8));
@@ -62,8 +62,8 @@ const stepPatch = async (ctx: FuzzCtx, before: readonly ShownTask[], t: ShownTas
   }
 };
 
-const stepDelete = async (ctx: FuzzCtx, before: readonly ShownTask[], t: ShownTask) => {
-  const scope = ctx.r(3) === 0 ? 'onward' : 'day';
+const stepDelete = async (ctx: FuzzCtx, before: readonly ShownTask[], t: ShownTask, forcedScope?: 'day' | 'onward') => {
+  const scope = forcedScope ?? (ctx.r(3) === 0 ? 'onward' : 'day');
   const res = await callRoute(ctx, 'POST', `/api/tasks/${t.id}/delete`, { day: t.day, scope });
   must(res.statusCode === 200, ctx, `delete refused ${res.statusCode}`);
   const after = await viewTasks(ctx.w);
@@ -78,6 +78,11 @@ const stepCreate = async (ctx: FuzzCtx) => {
   await callRoute(ctx, 'POST', '/api/tasks', { title: `T${ctx.counter.k++}`, subject: 'math', repeat, weekdays, startDay: DAYS[ctx.r(DAYS.length)] });
 };
 
+const pickPutTarget = (ctx: FuzzCtx, near: readonly ShownTask[], fallback: ShownTask): ShownTask => {
+  const early = near.filter((x) => x.repeat !== 'none' && x.day >= x.startDay && x.day <= addDays(x.startDay, 10));
+  return early.length ? early[ctx.r(early.length)] : fallback;
+};
+
 const stepPut = async (ctx: FuzzCtx, t: ShownTask) => {
   if (ctx.r(3) === 0) {
     await callRoute(ctx, 'PUT', `/api/tasks/${t.id}/days/${t.day}`, { note: BLANK_NOTES[ctx.r(BLANK_NOTES.length)] });
@@ -87,13 +92,26 @@ const stepPut = async (ctx: FuzzCtx, t: ShownTask) => {
 };
 
 const stepPhoto = async (ctx: FuzzCtx, t: ShownTask, del: boolean) => {
-  if (del && t.photos.length) {
-    await callRoute(ctx, 'DELETE', `/api/tasks/${t.id}/days/${t.day}/photos/${t.photos[0].name}`);
+  if (del) {
+    if (t.photos.length) await callRoute(ctx, 'DELETE', `/api/tasks/${t.id}/days/${t.day}/photos/${t.photos[0].name}`);
     return;
   }
   const snap = dbAndDiskSnap(ctx.w);
   const res = await callRoute(ctx, 'POST', `/api/tasks/${t.id}/days/${t.day}/photos`, { image: img(16 + 8 * ctx.r(6)), mime: 'image/jpeg' });
   if (res.statusCode >= 400) must(dbAndDiskSnap(ctx.w) === snap, ctx, 'refused photo upload changed DB or disk');
+};
+
+const pickPatchTarget = (ctx: FuzzCtx, near: readonly ShownTask[], fallback: ShownTask): ShownTask => {
+  const pre = near.filter((x) => x.day < x.startDay);
+  if (pre.length && ctx.r(3) === 0) return pre[ctx.r(pre.length)];
+  const starts = near.filter((x) => x.repeat !== 'none' && x.day === x.startDay);
+  return starts.length && ctx.r(3) === 0 ? starts[ctx.r(starts.length)] : fallback;
+};
+
+const pickDeleteArg = (ctx: FuzzCtx, near: readonly ShownTask[], fallback: ShownTask): { target: ShownTask; scope?: 'onward' } => {
+  const preIds = new Set(near.filter((x) => x.day < x.startDay).map((x) => x.id));
+  const starts = near.filter((x) => preIds.has(x.id) && x.day === x.startDay);
+  return starts.length && ctx.r(2) === 0 ? { target: starts[ctx.r(starts.length)], scope: 'onward' } : { target: fallback };
 };
 
 const runStep = async (ctx: FuzzCtx) => {
@@ -102,11 +120,11 @@ const runStep = async (ctx: FuzzCtx) => {
   const op = near.length ? ctx.r(12) : 0;
   const t = near[ctx.r(near.length || 1)];
   if (op === 0) await stepCreate(ctx);
-  else if (op <= 2) await stepPut(ctx, t);
+  else if (op <= 2) await stepPut(ctx, pickPutTarget(ctx, near, t));
   else if (op <= 4) await stepPhoto(ctx, t, false);
   else if (op === 5) await stepPhoto(ctx, t, true);
-  else if (op <= 9) await stepPatch(ctx, before, t);
-  else await stepDelete(ctx, before, t);
+  else if (op <= 9) await stepPatch(ctx, before, pickPatchTarget(ctx, near, t));
+  else { const d = pickDeleteArg(ctx, near, t); await stepDelete(ctx, before, d.target, d.scope); }
   await checkGlobalInvariants(ctx, await viewTasks(ctx.w));
 };
 
