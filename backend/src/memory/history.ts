@@ -19,7 +19,9 @@ export const figureView = (a: Pick<Attempt, 'id' | 'figure'>): FigureView => {
 // figures: FIGURES_ENABLED. Off, a row is exactly what it was before the figure feature: no `figure` field.
 const historyRow = (a: Attempt, figures: boolean, explainedCount?: number) => ({
   id: a.id, ts: a.ts, day: a.day, source: a.source, subject: a.subject, skill: a.skill, question: a.question, student: a.student,
-  correct: a.correct, right: a.right, err: a.err, failCount: a.failCount, ...(figures ? { figure: figureView(a) } : {}),
+  correct: a.correct, right: a.right, err: a.err, failCount: a.failCount,
+  ...(a.added ? { added: a.added } : {}),
+  ...(figures ? { figure: figureView(a) } : {}),
   ...(explainedCount ? { explainedCount } : {}),
 });
 

@@ -57,7 +57,7 @@ Explain each one so she can understand and do it herself next time. When she wro
 ${subject === 'math' ? `${MATH_HINT_RULE}\n` : ''}Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
 };
 
-export type Mistake = { question: string; student?: string; correct?: string };
+export type Mistake = { question: string; student?: string; correct?: string; saved?: boolean };
 export type PracticeSource = {
   subject: Subject; skill: string; question?: string; student?: string; correct?: string; mistakes?: Mistake[]; focus?: string;
   avoidQuestions?: string[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
@@ -67,8 +67,20 @@ export type PracticeSource = {
 const mistakesOf = (src: PracticeSource): Mistake[] =>
   src.mistakes?.length ? src.mistakes : src.question ? [{ question: src.question, student: src.student, correct: src.correct }] : [];
 
-const mistakeLine = (ms: Mistake[]) => {
+const savedLine = (ms: Mistake[]): string => {
+  const list = ms.map((m) => `"${m.question}"${m.correct?.trim() ? ` (reference answer "${m.correct.trim()}")` : ''}`).join('; ');
+  return ms.length === 1
+    ? `The parent saved this question to practise: ${list}. Target the same idea.`
+    : `The parent saved these questions to practise: ${list}. Target the same ideas, mixing them across the levels.`;
+};
+
+const mistakeLine = (ms: Mistake[]): string => {
   if (!ms.length) return '';
+  if (ms.some((m) => m.saved)) {
+    const wrong = ms.filter((m) => !m.saved);
+    const saved = ms.filter((m) => m.saved);
+    return [mistakeLine(wrong), savedLine(saved)].filter(Boolean).join('\n');
+  }
   const wrote = (m: Mistake) => (m.student?.trim() ? `child wrote "${m.student}"` : 'child left it blank');
   const list = ms.map((m) => `"${m.question}" (${wrote(m)}, correct "${m.correct ?? ''}")`).join('; ');
   return ms.length === 1 ? `They just got this wrong: ${list}. Target the same idea.`

@@ -1,5 +1,6 @@
 // Every answered question (homework item after confirmation, practice question when finished).
 import type { Subject } from '@tutor/shared';
+import type { AddedKind } from './calculator';
 import type { FigureFeature } from '../figures/feature';
 import type { Db } from '../store/db';
 
@@ -10,7 +11,7 @@ export type AttemptInput = {
 // figure: set only for visual questions. key = "source-or-scope|n|part|hash" (identity, see question.ts sameItem);
 // available = a crop can be served; missing = known visual question saved without one.
 type AttemptFigure ={ key: string; available: boolean; missing: boolean; at?: { scope: string; occ: number } }; // at: the occurrence a crop is staged for (T107 review #3)
-export type Attempt = AttemptInput & { id: string; ts: number; day: string; manual?: boolean; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
+export type Attempt = AttemptInput & { id: string; ts: number; day: string; manual?: boolean; added?: AddedKind; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -37,6 +38,7 @@ const figureOf = (r: Raw): AttemptFigure | undefined => r.fig_scope == null ? un
 };
 const fromRow = (r: Raw): Attempt => ({
   ...(figureOf(r) ? { figure: figureOf(r) } : {}),
+  ...(r.added_kind == null ? {} : { added: String(r.added_kind) as AddedKind }),
   manual: r.manual === 1,
   originalQuestion: r.original_question == null ? undefined : String(r.original_question),
   originalSubject: r.original_subject == null ? undefined : r.original_subject as Subject,
@@ -47,8 +49,13 @@ const fromRow = (r: Raw): Attempt => ({
   level: r.level === null ? undefined : Number(r.level), worksheetId: r.worksheet_id === null ? undefined : String(r.worksheet_id),
 });
 
+// Default omits 只是收藏 so no statistic, tutor context or automatic practice picker can include them.
 export const listAttempts = (db: Db, feature: FigureFeature, limit = 5000): Attempt[] =>
   (db.prepare(feature.attemptQuery).all(limit) as Raw[]).map(fromRow);
+
+// Opt-in only: 答题记录, photo cleanup/access, and explicit worksheet choices.
+export const listAttemptsWithSaved = (db: Db, feature: FigureFeature, limit = 5000): Attempt[] =>
+  (db.prepare(feature.attemptQueryWithSaved).all(limit) as Raw[]).map(fromRow);
 
 export const markReview = (db: Db, id: string, at: number) => {
   db.prepare('INSERT OR IGNORE INTO attempt_reviews(attempt_id, at) VALUES (?, ?)').run(id, String(at));

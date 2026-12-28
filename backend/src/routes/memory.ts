@@ -1,14 +1,15 @@
-import { forTopic, topicLookup, setLink, withTopics } from '../memory/links';
+import { forTopicWithSaved, topicLookup, setLink, withTopics } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { newId } from '../brain/call';
-import { listAttempts, markReview, saveAttempts, toAttempt } from '../memory/attempts';
+import { listAttempts, listAttemptsWithSaved, markReview, saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { attemptHistory } from '../memory/history';
 import { sendError } from './grade';
 import { attemptManagementRoutes } from './attempt-management';
+import { addedQuestionRoutes } from './added-questions';
 import { bindingSchema, hasForeignFigureKey, linkAll } from '../figures/bind';
 import type { Resolved } from '../figures/store';
 import type { Db } from '../store/db';
@@ -27,7 +28,7 @@ const attempt = attemptBase.extend({ figure: bindingSchema.optional() });
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const summaryQuery = z.object({ from: day.optional(), to: day.optional(), subject: z.enum(SUBJECTS).optional() });
 const historyQuery = summaryQuery.extend({
-  source: z.enum(['homework', 'practice']).optional(), result: z.enum(['right', 'wrong']).optional(), skill: z.string().max(80).optional(),
+  source: z.enum(['homework', 'practice', 'added']).optional(), result: z.enum(['right', 'wrong', 'saved']).optional(), skill: z.string().max(80).optional(),
   knowledgeId: z.coerce.number().int().positive().optional(), variant: z.enum(TRANSFER_VARIANTS).optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -55,7 +56,7 @@ const commitAttempts = (db: Db, inputs: Inputs, list: ReturnType<typeof toAttemp
 // One page of 答题记录. Without FIGURES_ENABLED its rows carry no `figure` and nothing is healed or touched.
 const historyPage = (deps: ServerDeps, query: unknown) => {
   const { page, size, knowledgeId, ...filter } = historyQuery.parse(query);
-  const attempts = knowledgeId ? forTopic(deps.db, deps.figures, knowledgeId) : listAttempts(deps.db, deps.figures);
+  const attempts = knowledgeId ? forTopicWithSaved(deps.db, deps.figures, knowledgeId) : listAttemptsWithSaved(deps.db, deps.figures);
   const figures = deps.figures.enabled;
   const history = attemptHistory(attempts, filter, { page, size }, figures, explainedCounts(deps.db));
   return { ...history, rows: attachPhotos(deps.db, withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows))) };
@@ -63,6 +64,7 @@ const historyPage = (deps: ServerDeps, query: unknown) => {
 
 export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   attemptManagementRoutes(app, deps);
+  addedQuestionRoutes(app, deps);
   explainedListRoutes(app, deps.db, summaryQuery);
   creationRoute(app, deps);
   app.get('/api/summary', async (req, reply) => {

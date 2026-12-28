@@ -169,4 +169,9 @@ export const MIGRATIONS: readonly string[] = [
      seq INTEGER NOT NULL,
      updated INTEGER NOT NULL
    );`,
+  // 19: T157 own questions. Older versions still start on this database; there a saved row counts as a practice answer.
+  `CREATE TABLE IF NOT EXISTS added_questions (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     kind TEXT NOT NULL CHECK(kind IN ('wrong', 'right', 'saved')),
+     created INTEGER NOT NULL);`,
 ];

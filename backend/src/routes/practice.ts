@@ -5,7 +5,7 @@ import type { ServerDeps } from '../figures/feature';
 import { makePractice } from '../brain/practice';
 import { makeWorksheet } from '../brain/worksheet';
 import { listKnowledge } from '../memory/knowledge';
-import { listAttempts } from '../memory/attempts';
+import { listAttemptsWithSaved } from '../memory/attempts';
 import { linkedMistakes, topicLookup } from '../memory/links';
 import { brainDeps, unavailable } from './grade';
 import { sendWithKeepAlive } from './keep-alive';
@@ -14,8 +14,10 @@ const body = z.object({
   subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80),
   question: z.string().max(600).optional(), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
   focus: z.string().trim().min(1).max(20000).optional(),
-  mistakes: z.array(z.object({ question: z.string().max(600), student: z.string().max(200).optional(), correct: z.string().max(200).optional() }))
-    .max(50).optional(),
+  mistakes: z.array(z.object({
+    question: z.string().max(600), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
+    saved: z.boolean().optional(),
+  })).max(50).optional(),
   attemptIds: z.array(z.string().max(100)).max(50).optional(),
   knowledgeId: z.number().int().positive().optional(),
   knowledgeIds: z.array(z.number().int().positive()).min(1).max(50).optional(),
@@ -32,7 +34,7 @@ type PracticePlan = { bad: Record<string, unknown> } | { work: () => Promise<unk
 const mistakePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
   const ids = new Set(data.attemptIds);
   const lookup = topicLookup(deps.db);
-  const linked = listAttempts(deps.db, deps.figures).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
+  const linked = listAttemptsWithSaved(deps.db, deps.figures).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
   const entries = [...new Map(linked.map(k => [k.id, k])).values()];
   const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, deps.figures, entries)
     .filter(m => !data.mistakes?.some(s => s.question === m.question)).slice(0, 3) : [];
