@@ -1,3 +1,4 @@
+import { rmSync } from 'node:fs';
 import { Writable } from 'node:stream';
 import { openDb } from '../store/db';
 import { buildServer } from '../server';
@@ -41,7 +42,9 @@ export const makeDictationApp = async (opts: {
   speech?: () => SpeechProvider | { missing: string };
   brain?: BrainProvider | { missing: string };
   logChunks?: string[];
+  env?: Parameters<typeof testConfig>[0];
 }) => {
+  const config = testConfig(opts.env);
   const db = openDb(':memory:');
   const pickBrain = () => (opts.brain
     ? ('missing' in opts.brain ? opts.brain : { provider: opts.brain, effort: 'off' as const })
@@ -49,6 +52,11 @@ export const makeDictationApp = async (opts: {
   const logger = opts.logChunks
     ? { stream: new Writable({ write(chunk, _enc, cb) { opts.logChunks?.push(String(chunk)); cb(); } }) }
     : false;
-  const app = await buildServer({ config: testConfig({}), db, brainFor: pickBrain, pickBrain, speech: opts.speech }, { logger });
-  return { app, db, close: async () => { await app.close(); db.close(); } };
+  const app = await buildServer({ config, db, brainFor: pickBrain, pickBrain, speech: opts.speech }, { logger });
+  const close = async () => {
+    await app.close();
+    db.close();
+    rmSync(config.dataDir, { recursive: true });
+  };
+  return { app, db, dataDir: config.dataDir, close };
 };

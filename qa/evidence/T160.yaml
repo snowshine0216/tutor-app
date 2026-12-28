@@ -32,6 +32,13 @@ acs:
       - 'test: backend/src/routes/dictation.test.ts :: bills provider usage seconds instead of WAV length (11.8 s clip reported as 11 s)'
       - 'test: backend/src/routes/dictation.test.ts :: marks dictation row unpriced with cost 0 when provider omits seconds'
       - 'test: backend/src/routes/dictation.test.ts :: includes dictation cost in /api/usage/summary totals'
+      - 'test: backend/src/routes/dictation-review.test.ts :: sends a new WAV built only from the validated PCM samples'
+      - 'test: backend/src/routes/dictation-review.test.ts :: treats punctuation and symbols alone as silence before correction'
+      - 'test: backend/src/routes/dictation-review.test.ts :: bills unusable speech replies by provider seconds and marks missing seconds unpriced'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: makes one speech request and records a failed speech row without calling correction'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: returns heard text when the correction key is missing'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: names DASHSCOPE_API_KEY in the default speech configuration error'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: uses DASHSCOPE_BASE_URL for a default speech provider request'
   - id: FIX
     text: 'Rule V4 holds.'
     kind: unit
@@ -57,6 +64,17 @@ acs:
       - 'test: backend/src/dictation/keep.test.ts :: seeded random: any changed number is always refused'
       - 'test: backend/src/dictation/keep.test.ts :: seeded random: doubling a random 1 to 6 character fragment without digits is always kept when removed'
       - 'test: backend/src/dictation/keep.test.ts :: finishes well under a second on a 1000-character text of one repeated character'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: refuses edits to number literals, number words and arithmetic'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: refuses insertions including whole sentences and extra repeats'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: refuses deletions unless they remove an immediate repeat'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: refuses replacement hunks that are too large or too unequal'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: limits changes both across the text and in each twelve-token window'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: refuses empty or punctuation-only corrections even for punctuation-only input'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: keeps small replacements, Latin words and adjacent repeated fragments'
+      - 'test: backend/src/dictation/keep-rules.test.ts :: finishes a thousand-token alignment well under a second'
+      - 'test: backend/src/dictation/keep-properties.test.ts :: refuses adding or removing punctuation inside seeded number literals'
+      - 'test: backend/src/dictation/keep-properties.test.ts :: keeps seeded small non-number edits and removal of doubled fragments'
+      - 'test: backend/src/dictation/keep-properties.test.ts :: refuses seeded whole-sentence edits and changes to a number token'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
@@ -64,6 +82,11 @@ acs:
       - 'test: backend/src/routes/dictation-privacy.test.ts :: never leaks heard, corrected or provider-echoed text into usage, calls, trace, replay, Phoenix span or server log'
       - 'test: backend/src/routes/dictation-privacy.test.ts :: keeps normal practice calls storing their prompt and reply byte-for-byte'
       - 'test: backend/src/dictation/correct.test.ts :: forces privateText even if caller forgot it'
+      - 'test: backend/src/routes/dictation-review.test.ts :: stores only allowlisted finish reasons in private correction rows'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: keeps raw speech failures out of ledger rows and server logs'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: leaves the data folder byte-for-byte unchanged after success and failure'
+      - 'test: backend/src/routes/dictation-faults.test.ts :: blocks replay of a private brain row even when it has a prompt'
+      - 'test: backend/src/dictation/correct-private.test.ts :: disables the image and diagnostic callbacks at the correction call boundary'
   - id: HEAR
     text: 'Price, address and quality are measured on agreed sample recordings.'
     kind: eval
