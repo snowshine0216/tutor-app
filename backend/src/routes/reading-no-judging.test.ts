@@ -87,3 +87,30 @@ it('printed option help reads the requested row and question-shaped choices get 
     expect(h.provider.calls).toHaveLength(1);
   } finally { await done(h.app, h.db); }
 });
+
+it('the voice session keeps the typed turns, and hears a repeat or a refusal to skip', { meta: { guards: ['R373.9'] } }, async () => {
+  const h = await open();
+  await h.ask('可以用铅笔吗？');
+  const { socket, received } = await listen(h.app, '/ws/voice?reading=' + h.id + '&q=1&auto=1');
+  try {
+    await expect.poll(() => h.voice.opened.length).toBe(1);
+    expect(h.voice.opened[0].instructions).toContain('可以用铅笔吗');
+    for (const text of ['再说一遍', 'say it again']) {
+      const before = h.voice.said.length;
+      h.voice.emit().userText?.(text, true);
+      await expect.poll(() => h.voice.said.slice(before).join()).toContain('cu_');
+    }
+    h.voice.emit().userText?.('不要跳过', true);
+    h.voice.emit().userText?.('x', true);
+    await expect.poll(() => h.voice.said.at(-1)).toContain(WRITE);
+    expect(received.filter(m => m.type === 'show' && m.view === 'nextQuestion')).toEqual([]);
+    expect((await h.ask('不要跳过')).json().nextN).toBeUndefined();
+  } finally { socket.terminate(); await done(h.app, h.db); }
+});
+
+it('the photo prompt carries the question she asked to read', { meta: { guards: ['R373.11'] } }, async () => {
+  const h = await setup([JSON.stringify(page)]);
+  await h.post('/api/read', { image: 'synthetic', focus: '第1题' });
+  expect(h.provider.calls[0].prompt).toContain('第1题');
+  await done(h.app, h.db);
+});

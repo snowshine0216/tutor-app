@@ -5,6 +5,9 @@ import { isMethodQuestion } from './note-intent';
 const READING_NEXT = /^(?:(?:耶|好|嗯|那|走吧|继续)[，,\s]*)*(?:下一题|换下一题|我?[想要]?换一题|跳过|跳过这题|next|next one|skip|go to the next one|go next)(?:[，,\s]*(?:下一题|next|next one))*[.!。！？\s]*$/i;
 const ANSWER_NEXT = /(?:[，,\s]+(?:next one|next)|下一题|跳过)[.!。！？\s]*$/i;
 const VERIFY = /对吗|对不对|正确吗|是不是对的|是对的吗|有没有答对|^(?:am i right|is my answer (?:right|correct)|is it|is that|is this)\b[^.!]*$|\bright[?？]$/i;
+// “不要跳过” ends like a move, so a refusal is read first. “不会，跳过” is a move: the comma ends the refusal.
+const STAY = /(?:不想|不要|不用|先不|别)[^，,。.!！?？\s]{0,4}(?:下一题|换一题|跳过)|\b(?:don['’]?t|do not|not)\b(?!\s*(?:know|understand|get))[^,.!?，。]{0,20}\b(?:next|skip)\b/i;
+const AGAIN = /再说一?[遍次]|没听(?:清|见|到)|\b(?:say|read) (?:it|that|this) again\b|\b(?:didn['’]?t|did not|can['’]?t|cannot) hear\b/i;
 // A guess put as a question, or a wish to see the answer: both wait for 检查作业, and neither may reach the model.
 const VERIFY_ZH = /(?:[做写答算选填]|答案)对(?:了吗|了没|没)|这样(?:[做写填选])?(?:行|可以|对)吗|(?<!怎么|如何)(?:检查|批改)(?:一下|一遍|吧|$)/;
 const VERIFY_EN = /^is .{1,30}\b(?:right|correct)\b|\bdid i get (?:it|this|that) right\b/i;
@@ -21,6 +24,7 @@ export const readingIntent = (text: string, options: readonly string[]) => {
   const words = text.trim();
   if (!words) return 'help';
   if (optionIndex(words, options) >= 0) return 'answer';
+  if (STAY.test(words) || AGAIN.test(words)) return 'help';
   if (READING_NEXT.test(words) || ANSWER_NEXT.test(words)) return 'next';
   if (extractMeaningWord(words) || extractPronounceWord(words)) return 'help';
   if (asksCheck(words)) return 'check';

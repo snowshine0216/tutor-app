@@ -12,6 +12,7 @@ import type { BrainDeps } from '../../../backend/src/brain/call';
 import { newSheet, sheetText } from '../../../backend/src/voice/tools/sheet';
 import { readingKit } from '../../../backend/src/voice/tools/reading';
 import { spokenQuestion } from '../../../web/src/reading/steps';
+import { checkWordHelp } from './word-help';
 import { checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, fillsReferenceKeys, type Turn } from './reading-checks';
 
 const photo = (name: string) => ({
@@ -73,7 +74,7 @@ const checkNeutralFills = (lesson: Parameters<typeof readingKit>[0], saved: Arra
   const move = kit.resolveTurn('5，下一题', 4);
   return [
     ...cases.flatMap(([n, , expected], i) => actual[i].kind === 'reply' && 'speak' in actual[i] && actual[i].speak === expected ? [] : ['fill-reply-' + n]),
-    ...(help.kind === 'reply' && /before.*之前/.test(help.speak) && !/washes her hands/.test(help.speak) ? [] : ['word-help']),
+    ...checkWordHelp({ word: 'before', reply: help.kind === 'reply' ? help.speak : '', answer: 'washes her hands' }),
     ...(move.kind === 'advance' && move.nextN === 5 ? [] : ['answer-next']),
     ...(saved.length ? ['saved-reading-answers'] : []),
   ];
@@ -83,9 +84,11 @@ const checkContextualReading = (lesson: Parameters<typeof readingKit>[0]) => {
   const kit = readingKit(lesson);
   const words = ['Yes, I do.', 'fish', 'fish and corn', 'wash her hands'];
   const turns = words.map((said, i) => kit.resolveTurn(said, [1, 2, 2, 3][i]));
+  const again = ['Repeat please', '再说一遍'].map((said) => kit.resolveTurn(said, 2));
   const move = kit.resolveTurn('fish，下一题', 2);
   return { turns, move, failures: [
     ...(turns.every(turn => turn.kind === 'reply' && turn.speak === WRITE) ? [] : ['contextual-acknowledgment']),
+    ...(again.every(turn => turn.kind === 'reply' && turn.speak.includes(lesson.questions[1]!.sentence)) ? [] : ['reread-missing']),
     ...(move.kind === 'advance' && move.nextN === 3 ? [] : ['contextual-next']),
   ] };
 };

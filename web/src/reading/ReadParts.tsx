@@ -3,7 +3,6 @@ import type { Lesson, LessonQuestion } from '@tutor/shared';
 import type { ReadingFigure, ReadingMistake } from '../api';
 import { ReadButton } from './ReadButton';
 import { Remember, RememberReview } from './Remember';
-import { useTutor } from '../tutor';
 import type { Via } from './useNavIntent';
 import { labelOf, spokenQuestion, translated, type ReadStep } from './steps';
 
@@ -92,13 +91,9 @@ type StudyProps = {
   lesson: Lesson; current: LessonQuestion; figureRef?: ReadingFigure; figureWait: string; receipt?: ReadingMistake; onMistake: (m: ReadingMistake) => void;
 };
 export const StudyLater = ({ lesson, current, figureRef, figureWait, receipt, onMistake }: StudyProps) => {
-  const { followup } = useTutor();
-  const tip = followup
-    ? '答错或没听懂的题会自动记入「学习情况」。求助后第一次答对不算错。'
-    : '想复习的题可以记到「学习情况」。';
   return <div className="study-later">
     <strong>想再练一练吗？</strong>
-    <p className="note">{tip}生词保存在「知识库」。</p>
+    <p className="note">想复习的题可以记到「学习情况」。生词保存在「知识库」。</p>
     <RememberReview key={current.n} review={{ id: lesson.id, n: current.n, ...(figureRef ? { figure: figureRef } : {}) }} wait={figureWait} receipt={receipt} onMistake={onMistake} entry={{ subject: lesson.subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
   </div>;
 };

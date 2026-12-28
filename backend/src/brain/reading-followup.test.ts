@@ -20,3 +20,12 @@ it('defers every way of asking whether a guess is right, and requests for the an
   expect(answers.filter(text => readingIntent(text, []) !== 'answer')).toEqual([]);
   expect(readingIntent('我要换一题', [])).toBe('next');
 });
+
+it('asking to hear it again is help, and refusing to skip never moves on', { meta: { guards: ['R373.8'] } }, () => {
+  const again = ['再说一遍', '再说一次', '请再说一遍。', '再读一遍', 'say it again', 'Say that again please', '没听清', '我没听清楚', "I didn't hear"];
+  expect(again.filter(text => readingIntent(text, []) !== 'help')).toEqual([]);
+  const stay = ['不要跳过', '我不想跳过', '先不要下一题', '别跳过', '我还不想做下一题', "don't skip", 'Do not go next', 'not the next one'];
+  expect(stay.filter(text => readingIntent(text, []) !== 'help')).toEqual([]);
+  const move = ['下一题', '不会，跳过', '我不会做，下一题', '5，下一题', '跳过', 'skip', 'I want the next one', "I don't know, next one", "I don't know next one", '这题不会做下一题'];
+  expect(move.filter(text => readingIntent(text, []) !== 'next')).toEqual([]);
+});

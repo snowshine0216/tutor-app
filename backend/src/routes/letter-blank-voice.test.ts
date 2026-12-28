@@ -70,9 +70,71 @@ describe('T112: letter blank confirmation on the real /ws/voice route', () => {
     await s.close();
   });
 
+  it('re-asks instead of saving when the model says something else after check_answer', async () => {
+    const started = await start('It is a c _ t.', 'a', 'cat');
+    const spoken: string[] = [];
+    const relay = await openVoice(started, spoken);
+    started.voice.emit().toolCalls?.([{ callId: 't1', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
+    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t1'))).toBe(true);
+    started.voice.emit().botText?.('Shall we do the next one?', true);
+    const before = spoken.length;
+    started.voice.emit().userText?.('yes', true);
+    await expect.poll(() => spoken.length).toBeGreaterThan(before);
+    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
+    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
+    await relay.onClose();
+    started.db.close();
+  });
 
+  it('re-asks when the model mentions the letter in another question after check_answer', async () => {
+    const started = await start('It is a c _ t.', 'a', 'cat');
+    const spoken: string[] = [];
+    const relay = await openVoice(started, spoken);
+    started.voice.emit().toolCalls?.([{ callId: 't2', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
+    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t2'))).toBe(true);
+    started.voice.emit().botText?.('You said "B". Do you need help?', true);
+    const before = spoken.length;
+    started.voice.emit().userText?.('yes', true);
+    await expect.poll(() => spoken.length).toBeGreaterThan(before);
+    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
+    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
+    await relay.onClose();
+    started.db.close();
+  });
 
+  it('re-asks when an exact question is followed by a partial interrupted line', async () => {
+    const started = await start('It is a c _ t.', 'a', 'cat');
+    const spoken: string[] = [];
+    const relay = await openVoice(started, spoken);
+    started.voice.emit().toolCalls?.([{ callId: 't3', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
+    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t3'))).toBe(true);
+    started.voice.emit().botText?.('The blank is the letter "B". Right?', true);
+    started.voice.emit().botText?.('Wait, let me', false);
+    relay.onText(JSON.stringify({ type: 'interrupt' }));
+    const before = spoken.length;
+    started.voice.emit().userText?.('yes', true);
+    await expect.poll(() => spoken.length).toBeGreaterThan(before);
+    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
+    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
+    await relay.onClose();
+    started.db.close();
+  });
 
+  it('re-asks when Chinese follows the exact question after check_answer', async () => {
+    const started = await start('It is a c _ t.', 'a', 'cat');
+    const spoken: string[] = [];
+    const relay = await openVoice(started, spoken);
+    started.voice.emit().toolCalls?.([{ callId: 't4', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
+    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t4'))).toBe(true);
+    started.voice.emit().botText?.('The blank is the letter "B". Right? 你要跳过吗？', true);
+    const before = spoken.length;
+    started.voice.emit().userText?.('yes', true);
+    await expect.poll(() => spoken.length).toBeGreaterThan(before);
+    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
+    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
+    await relay.onClose();
+    started.db.close();
+  });
 
   it('asks about "dog" on "嗯, dog" for `It\'s a ____.` (key cat), saves on yes, saves nothing on no', { meta: { guards: ['R272.2'] } }, async () => {
     const yesRun = await talk(await start("It's a ____.", 'cat'));
