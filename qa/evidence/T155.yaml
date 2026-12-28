@@ -1,5 +1,5 @@
 task: T155
-since: fddc2fab7f97502a9542d9850577a2c925ddfd71
+since: e39b3cdd628fdd4b48b99adddc9b3533b46174c3
 acs:
   - id: HIDE
     text: 'Yes if the check page and its responses hide the answer display, answer field and character help until reveal or written fallback, and the closing line is heard and captioned after the last step.'
