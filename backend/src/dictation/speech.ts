@@ -3,7 +3,7 @@ import { QWEN_DEFAULT_BASE_URL } from '../brain/providers/qwen';
 
 export type SpeechResult = {
   text: string;
-  seconds: number;
+  seconds?: number;
   audioTokens: number;
   outputTokens: number;
   latencyMs: number;
@@ -19,6 +19,7 @@ type QwenSpeechOptions = {
   apiKey: string;
   baseURL?: string;
   fetch?: typeof fetch;
+  timeoutMs?: number;
 };
 
 const QWEN_SPEECH_MODEL = 'qwen3-asr-flash';
@@ -34,7 +35,10 @@ type AsrResponse = {
   };
 };
 
-const nonNegNumber = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+const optNonNegNumber = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
+
+const nonNegNumber = (v: unknown): number => optNonNegNumber(v) ?? 0;
 
 const speechBody = (wav: Buffer): string => JSON.stringify({
   model: QWEN_SPEECH_MODEL,
@@ -53,25 +57,42 @@ const parseReply = (raw: unknown, latencyMs: number): SpeechResult => {
   const u = data.usage;
   return {
     text: content,
-    seconds: nonNegNumber(u?.seconds),
+    seconds: optNonNegNumber(u?.seconds),
     audioTokens: nonNegNumber(u?.prompt_tokens_details?.audio_tokens ?? u?.prompt_tokens),
     outputTokens: nonNegNumber(u?.completion_tokens),
     latencyMs,
   };
 };
 
-const fetchWithTimeout = async (fetchFn: typeof fetch, url: string, apiKey: string, wav: Buffer): Promise<Response> => {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(new Error('speech_timeout')), SPEECH_TIMEOUT_MS);
+const requestSpeech = async (
+  fetchFn: typeof fetch, url: string, apiKey: string, wav: Buffer, signal: AbortSignal,
+): Promise<Response> => {
   try {
     return await fetchFn(url, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
       body: speechBody(wav),
-      signal: controller.signal,
+      signal,
     });
   } catch {
-    throw new Error(controller.signal.aborted ? 'speech_timeout' : 'speech_network');
+    throw new Error(signal.aborted ? 'speech_timeout' : 'speech_network');
+  }
+};
+
+const readReplyJson = async (res: Response, signal: AbortSignal): Promise<unknown> => {
+  try { return await res.json(); }
+  catch { throw new Error(signal.aborted ? 'speech_timeout' : 'speech_bad_reply'); }
+};
+
+const fetchSpeechJson = async (
+  fetchFn: typeof fetch, url: string, apiKey: string, wav: Buffer, timeoutMs: number,
+): Promise<unknown> => {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error('speech_timeout')), timeoutMs);
+  try {
+    const res = await requestSpeech(fetchFn, url, apiKey, wav, controller.signal);
+    if (!res.ok) throw new Error(`speech_http_${res.status}`);
+    return await readReplyJson(res, controller.signal);
   } finally {
     clearTimeout(timer);
   }
@@ -81,15 +102,13 @@ export const qwenSpeechProvider = (opts: QwenSpeechOptions): SpeechProvider => {
   const base = (opts.baseURL ?? QWEN_DEFAULT_BASE_URL).replace(/\/+$/, '');
   const url = `${base}/chat/completions`;
   const fetchFn = opts.fetch ?? globalThis.fetch;
+  const timeoutMs = opts.timeoutMs ?? SPEECH_TIMEOUT_MS;
   return {
     id: 'qwen',
     model: QWEN_SPEECH_MODEL,
     listen: async (wav: Buffer) => {
       const t0 = Date.now();
-      const res = await fetchWithTimeout(fetchFn, url, opts.apiKey, wav);
-      if (!res.ok) throw new Error(`speech_http_${res.status}`);
-      let json: unknown;
-      try { json = await res.json(); } catch { throw new Error('speech_bad_reply'); }
+      const json = await fetchSpeechJson(fetchFn, url, opts.apiKey, wav, timeoutMs);
       return parseReply(json, Date.now() - t0);
     },
   };

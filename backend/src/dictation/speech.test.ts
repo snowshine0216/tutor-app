@@ -1,7 +1,29 @@
+import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import type { Socket } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { qwenSpeechProvider } from './speech';
 
 afterEach(() => vi.useRealTimers());
+
+const withHalfBodyServer = async (endBody: boolean, run: (baseURL: string) => Promise<void>) => {
+  const sockets = new Set<Socket>();
+  const handler = (_req: IncomingMessage, res: ServerResponse) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.write('{"choices":[{"message":{"content":"你好');
+    if (endBody) res.end();
+  };
+  const server = createServer(handler);
+  server.on('connection', (sock) => { sockets.add(sock); sock.on('close', () => sockets.delete(sock)); });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  try {
+    await run(`http://127.0.0.1:${port}`);
+  } finally {
+    sockets.forEach((sock) => sock.destroy());
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
+};
 
 const okReply = () => new Response(JSON.stringify({
   choices: [{ message: { content: '今天去公园' } }],
@@ -54,5 +76,32 @@ describe('qwenSpeechProvider', () => {
     const pending = qwenSpeechProvider({ apiKey: 'k', fetch: fetchFn }).listen(Buffer.from('wav')).catch((e: Error) => e);
     await vi.advanceTimersByTimeAsync(30_000);
     expect([calls, ((await pending) as Error).message]).toEqual([1, 'speech_timeout']);
+  });
+
+  it('leaves seconds undefined when usage omits or invalidates it', async () => {
+    const fetchFn: typeof fetch = async () => new Response(JSON.stringify({
+      choices: [{ message: { content: '你好' } }],
+      usage: { prompt_tokens: 10, completion_tokens: 2 },
+    }), { status: 200, headers: { 'content-type': 'application/json' } });
+    const res = await qwenSpeechProvider({ apiKey: 'k', fetch: fetchFn }).listen(Buffer.from('wav'));
+    expect(res.seconds).toBeUndefined();
+  });
+
+  it('times out with speech_timeout when server sends headers and stalls mid-body', { timeout: 2000 }, async () => {
+    await withHalfBodyServer(false, async (baseURL) => {
+      const t0 = Date.now();
+      const provider = qwenSpeechProvider({ apiKey: 'k', baseURL, timeoutMs: 150 });
+      const err = await provider.listen(Buffer.from('wav')).catch((e: Error) => e);
+      expect((err as Error).message).toBe('speech_timeout');
+      expect(Date.now() - t0).toBeLessThan(1000);
+    });
+  });
+
+  it('throws speech_bad_reply when server closes mid-body with broken JSON', { timeout: 2000 }, async () => {
+    await withHalfBodyServer(true, async (baseURL) => {
+      const provider = qwenSpeechProvider({ apiKey: 'k', baseURL, timeoutMs: 500 });
+      const err = await provider.listen(Buffer.from('wav')).catch((e: Error) => e);
+      expect((err as Error).message).toBe('speech_bad_reply');
+    });
   });
 });
