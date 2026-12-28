@@ -1,0 +1,49 @@
+task: T163
+since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+acs:
+  - id: STORE
+    text: 'A photo is kept with the task of that day after a reload and nothing is spent.'
+    kind: ui
+    evidence:
+      - 'journey: J25 :: 1 add-two-and-zoom-1280'
+      - 'journey: J25 :: 2 reload-and-other-day-1280'
+      - 'journey: J25 :: 3 remove-with-confirm-1280'
+      - 'journey: J25 :: 1 add-two-and-zoom-390'
+      - 'journey: J25 :: 2 reload-and-other-day-390'
+      - 'journey: J25 :: 3 remove-with-confirm-390'
+      - 'journey: J25 :: 1 upload-refused-1280'
+      - 'journey: J25 :: 2 upload-retried-after-reload-1280'
+      - 'journey: J25 :: 1 upload-refused-390'
+      - 'journey: J25 :: 2 upload-retried-after-reload-390'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: renders 做完的练习单 after 备注 with thumbnails, 检查这张, remove, PhotoPick and zoom dialog'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: replaces PhotoPick with the limit notice at 6 photos'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: renders failure message and 再试一次 when retry photo is kept'
+  - id: CHECK
+    text: '检查这张 opens 检查作业 with that photo and checks nothing before her tap.'
+    kind: ui
+    evidence:
+      - 'journey: J25 :: 1 open-check-no-grade-1280'
+      - 'journey: J25 :: 2 grade-after-tap-1280'
+      - 'journey: J25 :: 1 open-check-no-grade-390'
+      - 'journey: J25 :: 2 grade-after-tap-390'
+      - 'test: web/src/check/photo-state.test.ts :: does not touch kept check state during reading or marking'
+      - 'test: web/src/check/photo-state.test.ts :: matches onFile reset exactly in every non-busy phase'
+      - 'test: web/src/check/photo-state.test.ts :: reports busy without fetching when check is reading or marking'
+      - 'test: web/src/check/photo-state.test.ts :: reports failure when the photo cannot be loaded and never navigates'
+      - 'test: web/src/check/photo-state.test.ts :: handles a double tap by opening the photo only once'
+  - id: SAFE
+    text: 'A failed, late or refused upload or removal is shown and never changes other entries, and no photo appears on another task or day.'
+    kind: unit
+    evidence:
+      - 'test: web/src/today/photos.test.ts :: classifies upload errors according to T163 wording and reload rules'
+      - 'test: web/src/today/photos.test.ts :: classifies delete failures with the retry prompt'
+      - 'test: web/src/today/photos.test.ts :: replaces only photos on the matching task and day'
+      - 'test: web/src/today/photos.test.ts :: detects busy photo operations per task and across days'
+      - 'test: web/src/today/photos.test.ts :: includes photo count in the task summary line'
+      - 'test: web/src/today/photo-store.test.ts :: shrinks then uploads, shows saving message, blocks duplicate pick, and works before done on past/future days'
+      - 'test: web/src/today/photo-store.test.ts :: keeps failure messages and chosen photo in the store across day and tab switches for retry'
+      - 'test: web/src/today/photo-store.test.ts :: handles unreadable file, missing task, too_many_photos and failed removal'
+      - 'test: web/src/today/photo-store.test.ts :: replaces only photos without touching pending text/done/time/difficulty, and keeps epoch ordering'
+      - 'test: web/src/today/photo-store.test.ts :: does not let a delayed PUT answer revert newer photos'
+      - 'test: web/src/today/photo-store.test.ts :: respects lockedIds for photos and makes waitForTask wait for a running upload'
+      - 'test: web/src/today/photos.property.test.ts :: converges photos and fields across 300 seeded histories with no cross-task or cross-day leak'

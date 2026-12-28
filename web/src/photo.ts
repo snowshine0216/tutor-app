@@ -41,6 +41,12 @@ const toDataUrl = (b: Blob) => new Promise<string>((ok, fail) => {
   r.readAsDataURL(b);
 });
 
+export const blobToPhoto = async (blob: Blob, fallbackMime = 'image/jpeg'): Promise<Photo> => {
+  const dataUrl = await toDataUrl(blob);
+  const mime = blob.type || fallbackMime;
+  return { dataUrl, mime, base64: dataUrl.slice(dataUrl.indexOf(',') + 1) };
+};
+
 export const shrinkPhoto = async (file: File): Promise<Photo> => {
   const dataUrl = await toDataUrl(await toBlob(file));
   return { dataUrl, mime: 'image/jpeg', base64: dataUrl.slice(dataUrl.indexOf(',') + 1) };

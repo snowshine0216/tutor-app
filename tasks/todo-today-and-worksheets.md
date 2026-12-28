@@ -23,6 +23,7 @@ Acceptance lines are in section G of the spec. Each task adds its entry to `task
 - [ ] **T162 今天 page: tab, day view, done and details, 家长 add and edit, journey, feature map**
   - Accept: DO Done, time, difficulty and note survive a reload (ui); EDIT The parent adds, changes and deletes one-off and repeating tasks, and records of earlier days stay as they were (ui); SAVE A slow, failed or late answer never loses or reverts what was entered, and the page says when something is not saved (unit); H1 The parent accepts it (human)
 - [ ] T163 Finished worksheet photos and 检查这张, journey, feature map
+  - Accept: STORE A photo is kept with the task of that day after a reload and nothing is spent (ui); CHECK 检查这张 opens 检查作业 with that photo and checks nothing before her tap (ui); SAFE A failed, late or refused upload or removal is shown and never changes other entries, and no photo appears on another task or day (unit); H1 The parent accepts it (human)
 - [ ] T164 Diary: saving, two devices, microphone and editable box (also for the task note), journey, feature map
   - Accept: DIARY Typed text survives a reload, and two devices never lose text (unit); VOICE Speak, edit, 放进日记 and 放进备注 (ui); ASK Nothing is recorded or sent before a tap, recording stops by itself after 2 minutes, a double tap sends once, and every failure leaves typing possible (unit); PRIVATE Diary text and recordings appear in no log, call record or trace (unit); H1 The parent accepts it (human)
 - [ ] T165 周 and 月, totals, first page, all journeys, feature map

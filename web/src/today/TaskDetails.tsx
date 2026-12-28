@@ -3,9 +3,10 @@ import { NoteVoice } from '../dictation/useDictation';
 import type { Task } from './api';
 import { minutesValue, type Entry, type TextField } from './saving';
 import { difficulties } from './view';
+import { TaskPhotos, type TaskPhotoControls } from './TaskPhotos';
 import type { WriteActions } from './writes';
 
-type DetailsProps = { task: Task; entry?: Entry; actions: WriteActions };
+type DetailsProps = { task: Task; entry?: Entry; actions: WriteActions; photo?: TaskPhotoControls };
 
 const useTyping = (field: TextField, actions: WriteActions) => {
   const composing = useRef(false);
@@ -71,5 +72,6 @@ export const TaskDetails = (props: DetailsProps) => (
     <Minutes {...props} />
     <Difficulty {...props} />
     <Note {...props} />
+    {props.photo && <TaskPhotos task={props.task} entry={props.entry} controls={props.photo} />}
   </div>
 );

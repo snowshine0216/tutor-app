@@ -9,12 +9,13 @@ import { ParentForm } from '../today/ParentForm';
 import { useParentTasks, type ParentTasks } from '../today/useParentTasks';
 import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
+import { usePhotoCheck } from '../today/usePhotoCheck';
 import type { TodaySnapshot } from '../today/store';
 import { useToday } from '../today/useToday';
 import { DiarySection } from '../diary/DiarySection';
 import { useDiary } from '../diary/useDiary';
 import { DiaryVoice, DictationProvider } from '../dictation/useDictation';
-import { activeTasks, dayTasks, todayLine } from '../today/view';
+import { activeTasks, dayTasks, missingPhotoNotice, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import '../today/today.css';
 
@@ -32,7 +33,7 @@ type View = ReturnType<typeof useToday>;
 type Expanded = Readonly<Record<string, boolean>>;
 type Expand = Dispatch<SetStateAction<Expanded>>;
 
-const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task, parent: ParentTasks) => {
+const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task, parent: ParentTasks, check: ReturnType<typeof usePhotoCheck>) => {
   const key = taskKey(state.day, task.id);
   if (parent.editor?.day === state.day && parent.editor.task?.id === task.id) {
     return <ParentForm key={key + '-edit'} day={state.day} task={parent.editor.task} parent={parent} />;
@@ -46,7 +47,8 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
     write.set(patch);
   };
   const edit = parent.enabled && entry?.status !== 'gone-note' ? editControl(state, task, parent) : undefined;
-  return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)}
+  const photo = { state: state.photos?.[key], checking: check.checking, actions: { ...store.photoActions(state.day, task), check: (p: { name: string; url: string }) => void check.open(state.day, task.id, p) } };
+  return <TaskCard key={key} task={task} entry={entry} open={open} photo={photo} actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)}
     edit={edit} />;
 };
 
@@ -82,7 +84,9 @@ const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
 
 const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const [expanded, expand] = useKept<Expanded>('today-details', {});
+  const check = usePhotoCheck(view.store);
   const { day, today, goneNotice, weeks } = view.state;
+  const missingPhoto = missingPhotoNotice(view.state, day);
   const tasks = dayTasks(view.state, day);
   const editing = parent.editor?.day === day ? parent.editor.task : undefined;
   const rows = editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks;
@@ -91,7 +95,8 @@ const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
     controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     <ParentTools day={day} parent={parent} />
-    {rows.map((task) => renderTask(view, expanded, expand, task, parent))}
+    {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
+    {rows.map((task) => renderTask(view, expanded, expand, task, parent, check))}
   </TaskSection>;
 };
 
