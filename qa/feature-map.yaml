@@ -1231,6 +1231,64 @@ journeys:
       - T162.DO
       - T162.SAVE
       - T162.EDIT
+  - id: J25
+    title: Worksheet photos
+    result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal, retries a refused
+      upload, and opens 检查作业 with 检查这张 without calling `/api/grade` until 开始检查 is tapped.
+    subFeatures:
+      - j25-add-zoom-remove
+      - j25-retry-upload
+      - j25-check-this
+    routes:
+      - /api/grade
+      - /today
+      - /check
+      - /api/tasks/:id/days/:day/photos
+      - /api/tasks/:id/days/:day/photos/:name
+      - /api/photos/:name
+      - /api/grade
+    guide: .claude/skills/verify-tutor/features/j25-worksheet-photos.md
+    spec: qa/e2e/journeys/j25-worksheet-photos.spec.ts
+    cases:
+      - J25 adds two worksheet photos, zooms one, keeps days separate and removes one
+      - J25 keeps a refused upload for retry and persists it after reload
+      - J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped
+    steps:
+      - 1 add-two-and-zoom-1280
+      - 1 add-two-and-zoom-390
+      - 2 reload-and-other-day-1280
+      - 2 reload-and-other-day-390
+      - 3 remove-with-confirm-1280
+      - 3 remove-with-confirm-390
+      - 1 upload-refused-1280
+      - 1 upload-refused-390
+      - 2 upload-retried-after-reload-1280
+      - 2 upload-retried-after-reload-390
+      - 1 open-check-no-grade-1280
+      - 1 open-check-no-grade-390
+      - 2 grade-after-tap-1280
+      - 2 grade-after-tap-390
+    caseSteps:
+      J25 adds two worksheet photos, zooms one, keeps days separate and removes one:
+        - 1 add-two-and-zoom-1280
+        - 1 add-two-and-zoom-390
+        - 2 reload-and-other-day-1280
+        - 2 reload-and-other-day-390
+        - 3 remove-with-confirm-1280
+        - 3 remove-with-confirm-390
+      J25 keeps a refused upload for retry and persists it after reload:
+        - 1 upload-refused-1280
+        - 1 upload-refused-390
+        - 2 upload-retried-after-reload-1280
+        - 2 upload-retried-after-reload-390
+      J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped:
+        - 1 open-check-no-grade-1280
+        - 1 open-check-no-grade-390
+        - 2 grade-after-tap-1280
+        - 2 grade-after-tap-390
+    acIds:
+      - T163.STORE
+      - T163.CHECK
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -1266,9 +1324,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/tasks/:id/days/:day/photos
-    reason: no page yet; T163 adds it.
-  - routes:
-      - /api/tasks/:id/days/:day/photos/:name
-    reason: no page yet; T163 adds it.
