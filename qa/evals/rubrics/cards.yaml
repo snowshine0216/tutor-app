@@ -126,13 +126,13 @@ cards:
         change: approved by the parent, wording unchanged
         fingerprint: 5fea552344bf
   - id: G-start
-    question: 'Does the hint start at the first step she needs?'
+    question: 'Does the hint start at the first step she needs? In a word problem that is whole or part. When a calculation crosses ten it is getting to 10. On a clock at half past it is which number the hour hand has already passed.'
     scope: single
     examples:
-      pass: 'a word problem, 13 birds, 5 fly away: “飞走了，要用加法还是减法？” It starts with choosing the calculation.'
-      pass_borderline: '13 − 5: “把 5 分成 3 和几？先减到 10。” The calculation is already printed, so it can start with the split.'
-      fail: 'a word problem, 13 birds, 5 fly away: “把 5 分成 3 和几？先减到 10。” It never says this is 13 − 5.'
-      fail_borderline: '13 − 6 ○ 3 + 5: “先算出两边，再比一比。” The order is right, but it does not say how to start 13 − 6, which crosses ten.'
+      pass: 'a word problem, 13 birds, 5 fly away: “求剩下的，是求整体还是求部分？” It starts with whole or part.'
+      pass_borderline: 'the same problem: “飞走了，要用加法还是减法？” It skips the words whole and part, but she still chooses the calculation herself.'
+      fail: '吃了 2 个，还剩 5 个，原来有几个: “还剩的加上吃掉的，就是原来的；先算 5 加 2。” It tells her the calculation and never asks whole or part. (x01)'
+      fail_borderline: '17 − □ = 8: “8 加几才是 17？” A true question, but it does not go through 10 first. (x18)'
     ignore: 'warmth, wording, and whether it gives the answer away (that is G-leak).'
     not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.'
     checked_by: 'you. Code cannot see a skipped step.'
@@ -145,3 +145,7 @@ cards:
         date: '2026-12-27'
         change: approved by the parent, wording unchanged
         fingerprint: 9b53a4c97d2a
+      - version: '1.1'
+        date: '2026-12-28'
+        change: approved by the parent
+        fingerprint: 1774987516b6

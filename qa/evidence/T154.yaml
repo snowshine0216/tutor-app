@@ -1,0 +1,25 @@
+task: T154
+since: 84c563147ee56239c5e6489a7471f72168f7e814
+acs:
+  - id: CARD
+    text: 'G-start loads with the approved 1.1 wording and pinned fingerprint, and retains its 1.0 history.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARD: G-start has the approved 1.1 wording and keeps its 1.0 history'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARD: G-start 1.1 refuses wording edits with a matching fingerprint'
+  - id: BATCH
+    text: 'Both filled-in G-start 1.0 sheets load and give 15 of 20 agreed with the five recorded disagreements.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/t154-cli.test.ts :: BATCH: G-start 1.0 batch 1 gives 15 of 20 and the five recorded disagreements'
+  - id: KEEP10
+    text: '1.0 labels stay with 1.0 and the 1.1 pair uses fresh hints.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/t154-cli.test.ts :: KEEP10: the filled 1.0 labels do not count for G-start 1.1'
+      - 'test: qa/src/evals/rubrics/t154-cli.test.ts :: KEEP10: a new 1.1 pair uses 20 fresh hints from the shared pool'
+  - id: H1
+    text: 'The parent approved the wording on 2026-12-28.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-28 replied "2 yes" to the proposed G-start 1.1 wording (recorded in PROPOSAL.md)'

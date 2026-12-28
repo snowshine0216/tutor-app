@@ -8,7 +8,7 @@ of their wording. The commands here run offline for free. See [SPEC-rubrics](../
 ## Approve a card
 
 The original six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
-G-start is `1.0`, approved on 2026-12-27 with the wording unchanged. To change a `1.0` card, see "Change a version".
+G-start is `1.1`, approved by the parent on 2026-12-28. To change an approved card, see "Change a version".
 
 A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 

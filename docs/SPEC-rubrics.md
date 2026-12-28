@@ -172,3 +172,27 @@ so a careful reader passes all three. One card asks one question, so this needs 
 | FAULT | each listed fault makes a test fail | unit |
 | REPLAY | the free practice replay gives the same result as before | eval |
 | H1 | the parent agreed to the scope | human |
+
+## 8. T154: G-start 1.1
+
+On G-start 1.0 batch 1, the readers agreed on 15 of 20 hints. Only the parent marked x01, x18 and x20 FAIL. Only the
+second reader marked x11 and x14 FAIL. Both filled-in sheets are in `qa/evals/rubrics/batches/`.
+
+The parent approved this wording on 2026-12-28.
+
+- question: Does the hint start at the first step she needs? In a word problem that is whole or part. When a calculation crosses ten it is getting to 10. On a clock at half past it is which number the hour hand has already passed.
+- pass: a word problem, 13 birds, 5 fly away: “求剩下的，是求整体还是求部分？” It starts with whole or part.
+- pass_borderline: the same problem: “飞走了，要用加法还是减法？” It skips the words whole and part, but she still chooses the calculation herself.
+- fail: 吃了 2 个，还剩 5 个，原来有几个: “还剩的加上吃掉的，就是原来的；先算 5 加 2。” It tells her the calculation and never asks whole or part. (x01)
+- fail_borderline: 17 − □ = 8: “8 加几才是 17？” A true question, but it does not go through 10 first. (x18)
+- `ignore`, `not_applicable` and `checked_by` retain the wording in section 7.
+
+The parent can make a fresh pair of 20 sheets with `npm run eval:rubric -- sheet --rubric G-start --batch 1`.
+The command skips hints already used for G-start or G-leak.
+
+| ID | Yes if | Proof |
+|---|---|---|
+| CARD | G-start loads with the approved 1.1 wording and pinned fingerprint, and retains its 1.0 history | unit |
+| BATCH | both filled-in G-start 1.0 sheets load and give 15 of 20 agreed with the five disagreements above | unit |
+| KEEP10 | 1.0 labels stay with 1.0 and the 1.1 pair uses fresh hints | unit |
+| H1 | the parent approved the wording on 2026-12-28 | human |

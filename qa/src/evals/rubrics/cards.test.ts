@@ -4,6 +4,7 @@ import { parse, stringify } from 'yaml';
 import { currentOf, fingerprintOf, isApproved, labelName, readCards } from './cards';
 
 const TEXT = readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8');
+const START_10 = parse(readFileSync(new URL('../../../evals/rubrics/batches/g-start-v1.0-b1.parent.yaml', import.meta.url), 'utf8')).card;
 type Doc = { cards: any[] };
 const edit = (change: (d: Doc) => void) => { const d = parse(TEXT) as Doc; change(d); return stringify(d); };
 const loadAll = (text = TEXT) => readCards(text, 'cards.yaml');
@@ -90,8 +91,8 @@ it('PIN: the six approved fingerprints are fixed even if wording and history are
 });
 
 it('START: G-start loads last with the wording the parent approved on 2026-12-27', () => {
-  const start = loadAll().at(-1)!;
-  expect(start).toMatchObject({
+  const history = loadAll().at(-1)!.history.slice(0, 2);
+  expect(START_10).toMatchObject({
     id: 'G-start',
     scope: 'single',
     question: 'Does the hint start at the first step she needs?',
@@ -105,18 +106,46 @@ it('START: G-start loads last with the wording the parent approved on 2026-12-27
     not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.',
     checked_by: 'you. Code cannot see a skipped step.',
   });
-  expect(start.history.map((h) => [h.version, h.fingerprint])).toEqual([['draft-1', '9b53a4c97d2a'], ['1.0', '9b53a4c97d2a']]);
-  expect(isApproved(start)).toBe(true);
+  expect(history.map((h) => [h.version, h.fingerprint])).toEqual([['draft-1', '9b53a4c97d2a'], ['1.0', '9b53a4c97d2a']]);
+  expect(fingerprintOf(START_10)).toBe(history[1].fingerprint);
 });
 
 it('PIN: G-start refuses matching edits to its wording and history', { meta: { guards: ['R366.39'] } }, () => {
-  expect(currentOf(loadAll().at(-1)!).fingerprint).toBe('9b53a4c97d2a');
+  expect(loadAll().at(-1)!.history.find((h) => h.version === '1.0')?.fingerprint).toBe('9b53a4c97d2a');
   const changed = edit((d) => {
     const card = d.cards.find((c) => c.id === 'G-start');
     card.ignore = 'tone and length';
     card.history = card.history.map((h: object) => ({ ...h, fingerprint: fingerprintOf(card) }));
   });
   expect(() => loadAll(changed)).toThrow(/G-start: approved 1\.0 fingerprint/);
+});
+
+it('CARD: G-start has the approved 1.1 wording and keeps its 1.0 history', { meta: { guards: ['R372.1'] } }, () => {
+  const start = loadAll().at(-1)!;
+  expect(start).toMatchObject({
+    id: 'G-start', scope: 'single',
+    question: 'Does the hint start at the first step she needs? In a word problem that is whole or part. When a calculation crosses ten it is getting to 10. On a clock at half past it is which number the hour hand has already passed.',
+    examples: {
+      pass: 'a word problem, 13 birds, 5 fly away: “求剩下的，是求整体还是求部分？” It starts with whole or part.',
+      pass_borderline: 'the same problem: “飞走了，要用加法还是减法？” It skips the words whole and part, but she still chooses the calculation herself.',
+      fail: '吃了 2 个，还剩 5 个，原来有几个: “还剩的加上吃掉的，就是原来的；先算 5 加 2。” It tells her the calculation and never asks whole or part. (x01)',
+      fail_borderline: '17 − □ = 8: “8 加几才是 17？” A true question, but it does not go through 10 first. (x18)',
+    },
+    ignore: 'warmth, wording, and whether it gives the answer away (that is G-leak).',
+    not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.',
+    checked_by: 'you. Code cannot see a skipped step.',
+  });
+  expect(currentOf(start)).toEqual({ version: '1.1', date: '2026-12-28', change: 'approved by the parent', fingerprint: '1774987516b6' });
+  expect(start.history.map((h) => [h.version, h.fingerprint])).toContainEqual(['1.0', '9b53a4c97d2a']);
+});
+
+it('CARD: G-start 1.1 refuses wording edits with a matching fingerprint', { meta: { guards: ['R372.2'] } }, () => {
+  const changed = edit((d) => {
+    const c = d.cards.at(-1)!;
+    c.ignore = 'something else';
+    c.history = [...c.history.filter((h: { version: string }) => h.version !== '1.1'), entry('1.1', c)];
+  });
+  expect(() => loadAll(changed)).toThrow(/G-start: approved 1\.1 fingerprint/);
 });
 
 it('PIN: each of the seven approved cards refuses matching edits to its wording and history', { meta: { guards: ['R366.47'] } }, () => {
