@@ -133,6 +133,8 @@ acs:
       - 'test: backend/src/routes/dictation-faults.test.ts :: blocks replay of a private brain row even when it has a prompt'
       - 'test: backend/src/dictation/correct-private.test.ts :: disables the image and diagnostic callbacks at the correction call boundary'
       - 'test: backend/src/routes/dictation-review-faults.test.ts :: keeps successful dictation text out of the console and server logs'
+      - 'test: backend/src/brain/providers/openai-compatible.test.ts :: accepts only finite nonnegative usage counters and falls back on missing values'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: keeps successful dictation text out of the console and server logs through qwenSpeechProvider'
   - id: HEAR
     text: 'Price, address and quality are measured on agreed sample recordings.'
     kind: eval
