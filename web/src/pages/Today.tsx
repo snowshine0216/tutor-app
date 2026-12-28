@@ -4,6 +4,8 @@ import { useKept } from '../keep';
 import { useTutor } from '../tutor';
 import { Calendar } from '../today/Calendar';
 import { mondayOf } from '../today/days';
+import { ParentForm } from '../today/ParentForm';
+import { useParentTasks, type ParentTasks } from '../today/useParentTasks';
 import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
 import { useToday } from '../today/useToday';
@@ -25,8 +27,11 @@ type View = ReturnType<typeof useToday>;
 type Expanded = Readonly<Record<string, boolean>>;
 type Expand = Dispatch<SetStateAction<Expanded>>;
 
-const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task) => {
+const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task, parent: ParentTasks) => {
   const key = taskKey(state.day, task.id);
+  if (parent.editor?.day === state.day && parent.editor.task?.id === task.id) {
+    return <ParentForm key={key + '-edit'} day={state.day} task={parent.editor.task} parent={parent} />;
+  }
   const entry = state.entries[key];
   const open = expanded[key] ?? entry?.status === 'gone-note';
   const write = store.actions(state.day, task);
@@ -35,26 +40,44 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
     if (patch.done) expand((prev) => ({ ...prev, [key]: true }));
     write.set(patch);
   };
-  return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }} />;
+  return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }}
+    edit={parent.enabled && entry?.status !== 'gone-note' ? () => parent.open(state.day, task) : undefined} />;
 };
 
-const Tasks = (view: View) => {
+const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
+  <>
+    {parent.enabled && <div className="today-parent-tools">
+      <button type="button" className="today-button today-primary" disabled={parent.busy}
+        onClick={() => parent.open(day)}>＋ 添加任务</button>
+    </div>}
+    {parent.editor?.day === day && !parent.editor.task && <ParentForm key={day} day={day} parent={parent} />}
+    {!parent.editor && <p className="today-parent-status" role="status">{parent.feedback?.text}</p>}
+  </>
+);
+
+const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const [expanded, expand] = useKept<Expanded>('today-details', {});
   const { day, today, goneNotice, weeks } = view.state;
   const tasks = dayTasks(view.state, day);
-  const gone = goneNotice === day;
-  return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={gone}
-    load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
-    {tasks.map((task) => renderTask(view, expanded, expand, task))}
+  const editing = parent.editor?.day === day ? parent.editor.task : undefined;
+  const rows = editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks;
+  const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
+    disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
+  return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
+    controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
+    <ParentTools day={day} parent={parent} />
+    {rows.map((task) => renderTask(view, expanded, expand, task, parent))}
   </TaskSection>;
 };
 
 export const Today = () => {
   const { state, store } = useToday();
   const { day, today, weeks } = state;
+  const parent = useParentTasks(store);
+  const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); };
   useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today)));
   return <div className="today-page">
-    <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={store.select} />
-    <Tasks state={state} store={store} />
+    <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={select} />
+    <Tasks view={{ state, store }} parent={parent} />
   </div>;
 };

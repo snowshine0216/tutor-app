@@ -123,6 +123,9 @@ export const createWrites = (access: Omit<Writer, 'timers' | 'flights'>) => {
     actions: (day: string, task: Task) => actionsFor(writer, day, task),
     flushAll: () => flushHeld(false),
     suspend: () => flushHeld(false, true),
+    flushTask: (id: string) => Object.entries(writer.entries())
+      .filter(([, entry]) => entry.base.id === id && entry.status !== 'gone')
+      .forEach(([key, entry]) => flushKey(writer, key, entry)),
     closeEditors: () => flushHeld(true),
   };
 };

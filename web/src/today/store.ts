@@ -128,6 +128,25 @@ const select = (reader: Reader, closeEditors: () => void, day: string) => {
   reconcile(reader, new Set(refresh));
 };
 
+const nextChange = (box: ReturnType<typeof stateBox>) => new Promise<void>((resolve) => {
+  const release = box.subscribe(() => { release(); resolve(); });
+});
+
+const waitForTask = async (box: ReturnType<typeof stateBox>, flushTask: () => void, id: string): Promise<boolean> => {
+  flushTask();
+  const entries = Object.values(box.snapshot().entries).filter((entry) => entry.base.id === id);
+  if (!entries.some((entry) => entry.sent)) {
+    return !entries.some((entry) => entry.status === 'failed' || hasPending(entry));
+  }
+  await nextChange(box);
+  return waitForTask(box, flushTask, id);
+};
+
+const refresh = (reader: Reader) => {
+  reader.publish({ epoch: reader.snapshot().epoch + 1 });
+  reconcile(reader, wanted(reader.snapshot()));
+};
+
 export const createTodayStore = (api = { get: getWeek, put: putDay }, first = localDay(new Date())) => {
   const box = stateBox(first);
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
@@ -137,10 +156,11 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
     settled: (key, entry, task) => settled(reader, key, entry, task),
   });
   return {
-    ...writes, subscribe: box.subscribe, snapshot: box.snapshot,
+    ...writes, refresh: () => refresh(reader), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
+    waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),
   };
 };

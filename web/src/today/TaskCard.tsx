@@ -5,7 +5,7 @@ import { repeatLabel, saveMessage, subjects, summary } from './view';
 import type { WriteActions } from './writes';
 
 type Actions = WriteActions & { toggle: () => void };
-type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean };
+type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: () => void; };
 
 const CardInfo = ({ task }: { task: Task }) => {
   const repeat = repeatLabel(task);
@@ -21,7 +21,7 @@ const CardInfo = ({ task }: { task: Task }) => {
   </div>;
 };
 
-export const TaskCard = ({ task, entry, actions, open }: Props) => (
+export const TaskCard = ({ task, entry, actions, open, edit }: Props) => (
   <article className={task.done ? 'today-task today-task-done' : 'today-task'}>
     <div className="today-task-head">
       <button type="button" className="today-tick" aria-label={`${task.done ? '取消完成' : '标记完成'}：${task.title}`}
@@ -29,8 +29,12 @@ export const TaskCard = ({ task, entry, actions, open }: Props) => (
         {task.done && '✓'}
       </button>
       <CardInfo task={task} />
-      <button type="button" className="today-button today-expand" aria-expanded={open}
-        onClick={actions.toggle}>{open ? '收起' : '记一记'}</button>
+      <div className="today-card-actions today-expand">
+        <button type="button" className="today-button" aria-expanded={open} onClick={actions.toggle}>
+          {open ? '收起' : '记一记'}
+        </button>
+        {edit && <button type="button" className="today-button" onClick={edit}>修改</button>}
+      </div>
     </div>
     {open && <TaskDetails task={task} entry={entry} actions={actions} />}
     <p className={saveMessage(entry) === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status'} role="status">{saveMessage(entry)}</p>

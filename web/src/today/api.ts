@@ -1,3 +1,5 @@
+import type { FormRequest } from './form';
+
 export type Difficulty = 'easy' | 'right' | 'hard';
 export type Fields = { done: boolean; minutes: number | null; difficulty: Difficulty | null; note: string };
 export type Patch = Partial<Fields>;
@@ -10,12 +12,13 @@ export type Task = Fields & {
   weekdays: number[];
   startDay: string;
   endDay: string | null;
+  photos?: readonly unknown[];
 };
 export type Week = { days: { day: string; tasks: Task[] }[] };
 
 const json = async <T>(response: Response): Promise<T> => {
   if (!response.ok) throw new TaskRequestError(response.status);
-  return response.json();
+  return response.json() as Promise<T>;
 };
 
 export class TaskRequestError extends Error {
@@ -31,4 +34,9 @@ export const putDay = async (id: string, day: string, fields: Patch) =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(fields),
     keepalive: true,
+  }));
+
+export const sendForm = async ({ method, url, payload }: FormRequest) =>
+  json<unknown>(await fetch(url, {
+    method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
   }));

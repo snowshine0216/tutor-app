@@ -113,3 +113,62 @@
   color: var(--red);
   font-size: inherit;
 }
+
+.today-heading, .today-parent-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.today-heading { justify-content: space-between; }
+.today-parent-tools { margin-top: 12px; }
+.today-card-actions { display: flex; gap: 8px; }
+.today-card-actions > button { flex: 1; }
+.today-parent-form {
+  margin-top: 12px;
+  padding: 14px;
+  border: 2px solid var(--blue);
+  border-radius: 18px;
+  background: var(--card);
+}
+.today-parent-form h3 { margin: 0 0 12px; font-size: 22px; }
+.today-parent-controls {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.today-form-columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 12px;
+}
+.today-parent-field label { display: block; margin-bottom: 4px; font-weight: 700; }
+.today-parent-field input, .today-parent-field select {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 8px 11px;
+  font: inherit;
+}
+.today-parent-field input[aria-invalid="true"] { border-color: var(--red); }
+.today-parent-status, .today-parent-error { margin: 6px 0 0; }
+.today-parent-status:empty { margin: 0; }
+.today-parent-error { color: var(--red); }
+.today-delete {
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  padding: 10px;
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.today-delete p { margin: 4px 0; }

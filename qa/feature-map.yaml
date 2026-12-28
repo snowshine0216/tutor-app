@@ -1087,18 +1087,24 @@ journeys:
       - T145.OFF
   - id: J20
     title: Today
-    result: opens 今天, navigates the week across New Year, saves and undoes a task, keeps a note on failure and
-      retries it, and flushes a note when switching tabs.
+    result: opens 今天, saves task records and retries failed saves, and lets parents add, edit and delete one-off
+      and repeating tasks while preserving earlier records.
     subFeatures:
       - j20-day-view
       - j20-record-task
       - j20-retry-note
       - j20-switch-tabs
+      - j20-parent-add
+      - j20-parent-edit
+      - j20-parent-delete
+      - j20-parent-retry
     routes:
       - /today
       - /check
       - /api/tasks
       - /api/tasks/:id/days/:day
+      - /api/tasks/:id
+      - /api/tasks/:id/delete
     guide: .claude/skills/verify-tutor/features/j20-today.md
     spec: qa/e2e/journeys/j20-today.spec.ts
     cases:
@@ -1106,6 +1112,11 @@ journeys:
       - J20 visits last week and next week with separate daily records
       - J20 keeps a failed note and saves it on retry
       - J20 flushes a note on app tab change and keeps it through reload
+      - J20 adds a one-off and a bounded weekly task
+      - J20 edits one occurrence then edits onward without changing earlier work
+      - J20 cancels and confirms day, onward and one-off deletion
+      - J20 keeps a refused form and saves on retry
+      - J20 saves a pending note before renaming onward
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1119,6 +1130,26 @@ journeys:
       - 1 switch-away-and-back-390
       - 2 note-after-reload-390
       - 3 save-when-hidden-390
+      - 1 parent-add-tasks-1280
+      - 1 parent-add-tasks-390
+      - 2 parent-added-tasks-after-reload-1280
+      - 2 parent-added-tasks-after-reload-390
+      - 1 parent-edit-one-day-1280
+      - 1 parent-edit-one-day-390
+      - 2 parent-edit-onward-1280
+      - 2 parent-edit-onward-390
+      - 1 parent-delete-one-day-1280
+      - 1 parent-delete-one-day-390
+      - 2 parent-delete-onward-and-one-off-1280
+      - 2 parent-delete-onward-and-one-off-390
+      - 1 parent-save-refused-1280
+      - 1 parent-save-refused-390
+      - 2 parent-form-retry-1280
+      - 2 parent-form-retry-390
+      - 1 parent-waits-for-note-1280
+      - 1 parent-waits-for-note-390
+      - 2 parent-note-after-rename-1280
+      - 2 parent-note-after-rename-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1136,9 +1167,35 @@ journeys:
         - 1 switch-away-and-back-390
         - 2 note-after-reload-390
         - 3 save-when-hidden-390
+      J20 adds a one-off and a bounded weekly task:
+        - 1 parent-add-tasks-1280
+        - 1 parent-add-tasks-390
+        - 2 parent-added-tasks-after-reload-1280
+        - 2 parent-added-tasks-after-reload-390
+      J20 edits one occurrence then edits onward without changing earlier work:
+        - 1 parent-edit-one-day-1280
+        - 1 parent-edit-one-day-390
+        - 2 parent-edit-onward-1280
+        - 2 parent-edit-onward-390
+      J20 cancels and confirms day, onward and one-off deletion:
+        - 1 parent-delete-one-day-1280
+        - 1 parent-delete-one-day-390
+        - 2 parent-delete-onward-and-one-off-1280
+        - 2 parent-delete-onward-and-one-off-390
+      J20 keeps a refused form and saves on retry:
+        - 1 parent-save-refused-1280
+        - 1 parent-save-refused-390
+        - 2 parent-form-retry-1280
+        - 2 parent-form-retry-390
+      J20 saves a pending note before renaming onward:
+        - 1 parent-waits-for-note-1280
+        - 1 parent-waits-for-note-390
+        - 2 parent-note-after-rename-1280
+        - 2 parent-note-after-rename-390
     acIds:
       - T162.DO
       - T162.SAVE
+      - T162.EDIT
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -1174,12 +1231,6 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/tasks/:id
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id/delete
-    reason: no page yet; T162 adds the page.
   - routes:
       - /api/tasks/:id/days/:day/photos
     reason: no page yet; T163 adds it.

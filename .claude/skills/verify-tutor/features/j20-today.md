@@ -1,6 +1,6 @@
 # J20 Today
 
-The child can open 今天, pick a day and record which tasks she finished, how long they took, how hard they felt and what she wants to remember.
+The child can open 今天, pick a day and record which tasks she finished, how long they took, how hard they felt and what she wants to remember. 家长：添加和修改 opens the task editor.
 
 ## Sub-features
 
@@ -9,16 +9,23 @@ The child can open 今天, pick a day and record which tasks she finished, how l
 - `j20-retry-note` aborts one save, sees 没保存。 with the note still in the box, then retries and verifies the note after reload.
 - `j20-switch-tabs` types a note and switches to 检查作业 immediately. The note is still there when she returns to 今天 and reloads.
 
+- `j20-parent-add` adds a one-off and a weekly task on Monday and Wednesday with a last day. The same days show after a reload.
+- `j20-parent-edit` edits just one day or this day onward and keeps earlier records. A note in flight is saved before the rename is sent.
+- `j20-parent-delete` cancels a deletion, then deletes one occurrence, a repeating task onward and a one-off. Earlier records stay.
+- `j20-parent-retry` keeps each field after a refused save and saves the same form on retry.
+
 ## How to get to it (user POV)
 
 1. Tap 今天. Tap a day in the strip or use 前一天 and 后一天.
 2. Tap the round button to mark a task done and open its details. Tap 记一记 to open the details before marking it done.
 3. Choose a time and difficulty, then type in 备注. Tap the round button again to undo completion.
 
+4. Tap 家长：添加和修改. Choose ＋ 添加任务 or 修改. For a repeating task, choose 只改这一天 or 这天和以后. 删除 asks for confirmation in the task editor.
+
 ## Driving it with Playwright
 
-Run `npm run verify:e2e -- --grep J20`. The fake-mode server stores synthetic one-off and daily tasks created through the real API. The device clock is fixed to Monday 28 December 2026 in Singapore. Steps capture the iPad view and the 390 px view.
+Run `npm run verify:e2e -- --grep J20`. The fake-mode server stores synthetic one-off and daily tasks created through the real API. The device clock is fixed to Monday 28 December 2026 in Singapore. The child steps capture 820 and 390 px. Parent steps run at both 1280 and 390 px in separate weeks.
 
 ## Gotchas
 
-Journeys share the fake-mode database. Each case uses its own task titles. The retry case deliberately aborts one PUT and checks for that browser error.
+Journeys share the fake-mode database. Each case uses its own task titles. The child retry aborts one PUT. The parent retry returns one HTTP 500 per viewport. The journeys check those expected browser errors.

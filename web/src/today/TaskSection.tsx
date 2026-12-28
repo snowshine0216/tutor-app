@@ -4,14 +4,14 @@ import type { Load } from './store';
 import { doneCount, goneMessage } from './view';
 
 type Props = {
-  isToday: boolean; load: Load; tasks: Task[]; retry: () => void; gone?: boolean; children?: ReactNode;
+  isToday: boolean; load: Load; tasks: Task[]; retry: () => void; gone?: boolean; controls?: ReactNode; children?: ReactNode;
 };
 
-export const TaskSection = ({ isToday, load, tasks, retry, gone, children }: Props) => (
+export const TaskSection = ({ isToday, load, tasks, retry, gone, controls, children }: Props) => (
   <section className="today-panel" aria-label="任务">
-    <h2>{isToday ? '今天的任务' : '这天的任务'}{' '}
+    <div className="today-heading"><h2>{isToday ? '今天的任务' : '这天的任务'}{' '}
       {(load === 'ready' || tasks.length > 0) && <span className="today-count">{doneCount(tasks)}/{tasks.length}</span>}
-    </h2>
+    </h2>{controls}</div>
     {gone && <p className="today-save-status" role="status">{goneMessage}</p>}
     {load === 'loading' && <p role="status">正在加载…</p>}
     {load === 'failed' && <div className="today-row">
