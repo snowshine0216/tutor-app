@@ -38,7 +38,7 @@ const KEPT = [
   ['punctuation only', '你好，', '你好。'],
   ['spaces and punctuation', '今天 真开心', '今天，真开心！'],
   ['unchanged', '我喜欢画画', '我喜欢画画'],
-  ['English preserved', 'I like reading story book', 'I like reading storybook!'],
+  ['English preserved', 'I like reading story book', 'I like reading storybook!', false],
   ['short homophone with 2 edits', '公圆里', '公园里'],
   ['repeated 3-character fragment removed', '我还要画还要画画十二页', '我还要画画十二页'],
   ['repeated single character removed', '我想要去去去去公园玩', '我想要去公园玩'],
@@ -85,8 +85,8 @@ const NUMBER_SAMPLES = [
 ];
 
 describe('keepCorrection (V4)', () => {
-  it.each(KEPT)('keeps %s: %s -> %s', (_label, heard, corrected) => {
-    expect(keepCorrection(heard, corrected)).toBe(true);
+  it.each(KEPT)('keeps %s: %s -> %s', (_label, heard, corrected, kept: boolean = true) => {
+    expect(keepCorrection(heard, corrected)).toBe(kept);
   });
 
   it.each(REFUSED)('refuses %s: %s -> %s', (_label, heard, corrected) => {

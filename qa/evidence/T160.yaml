@@ -99,6 +99,7 @@ acs:
       - 'test: backend/src/dictation/keep-extra-guards.test.ts :: refuses excess punctuation and keeps punctuation within the limit'
       - 'test: backend/src/dictation/keep-short.test.ts :: keeps one anchored edit in a very short text and refuses a rewrite'
       - 'test: backend/src/dictation/keep-short.test.ts :: rounds the one-third budget up and rejects edits above that budget'
+      - 'test: backend/src/dictation/keep-short.test.ts :: accepts edits at the rounded-down budget and refuses one more'
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: rejects a number on the corrected side of a replacement hunk'
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: caps each side of an individual replacement at four tokens'
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: protects seventeen and 几 as number tokens'

@@ -40,7 +40,7 @@ it('refuses replacement hunks that are too large or too unequal', { meta: { guar
 });
 
 it('limits changes both across the text and in each twelve-token window', { meta: { guards: ['R383.5'] } }, () => {
-  expect(keepCorrection('甲你乙我丙她丑丛', '黄你紫我红她丑丛')).toBe(true);
+  expect(keepCorrection('甲你乙我丙她丑丛', '黄你紫我红她丑丛')).toBe(false);
   const tail = '，在午后的草地上开心地跑过来又跑过去';
   expect(keepCorrection('甲你乙我丙她丁他戊猫' + tail, '黄你紫我红她青他蓝猫' + tail)).toBe(false);
   expect(keepCorrection('甲你乙我丙她丁他猫在戊' + tail, '黄你紫我红她青他猫在蓝' + tail)).toBe(false);

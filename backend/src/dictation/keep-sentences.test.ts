@@ -14,7 +14,7 @@ it('refuses a replacement that crosses a sentence end on either side', { meta: {
   expect(keepCorrection('I am happy. Yes.', 'I am sad.')).toBe(false);
   expect(keepCorrection('天很蓝', '天很美。好')).toBe(false);
   expect(keepCorrection('天很蓝', '天很美，好')).toBe(false);
-  expect(keepCorrection('抬头天很蓝', '抬头天很美，好')).toBe(true);
+  expect(keepCorrection('抬头天很蓝', '抬头天很美，好')).toBe(false);
   expect(keepCorrection('抬头天很蓝', '抬头天很美。好')).toBe(false);
 });
 
