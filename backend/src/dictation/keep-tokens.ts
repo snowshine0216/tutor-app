@@ -9,13 +9,15 @@ const NEGATIONS = new Set((
 
 export const isNegation = (token: string): boolean => NEGATIONS.has(token) || token.endsWith("n't");
 
+const correctionPieces = (text: string) =>
+  Array.from(text.normalize('NFKC').replace(/[‘’]/g, "'").matchAll(TOKENS));
+
 export const tokenizeCorrection = (text: string) => {
   const tokens: string[] = [];
   const clauseEnds = new Set<number>();
   const sentenceEnds = new Set<number>();
   const breaks = new Set<number>();
-  const normalized = text.normalize('NFKC').replace(/[‘’]/g, "'");
-  const pieces = Array.from(normalized.matchAll(TOKENS));
+  const pieces = correctionPieces(text);
   pieces.forEach(({ 0: raw, groups }, i) => {
     if (groups?.connector) return;
     const boundary = groups?.sentence || groups?.clause;

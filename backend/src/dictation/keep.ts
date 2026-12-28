@@ -8,7 +8,7 @@ const touchesNumber = (tokens: readonly string[], at: number, count: number): bo
 
 type Tokenized = ReturnType<typeof tokenizeCorrection>;
 
-const allowedHunk = (original: Tokenized, next: Tokenized, h: Hunk): boolean => {
+export const allowedHunk = (original: Tokenized, next: Tokenized, h: Hunk): boolean => {
   const { tokens: heard } = original;
   const { tokens: corrected } = next;
   if (touchesNumber(heard, h.heardAt, h.deleted) || touchesNumber(corrected, h.correctedAt, h.inserted)) return false;

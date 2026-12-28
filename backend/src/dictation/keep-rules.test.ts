@@ -61,7 +61,7 @@ it('keeps small replacements, Latin words and adjacent repeated fragments', () =
     ["ＤＯＮ'T Touch", "don't touch"], ['还有画还有画画', '还有画画'],
     ['我们今天画蝶画蝶很开心', '我们今天画蝶很开心'],
     ['画蝶画蝶真好看', '画蝶真好看'], ['回家画蝶画蝶', '回家画蝶'], ['去去去', '去'],
-  ];
+  ] as const;
   for (const [heard, corrected, kept = true] of pairs) {
     expect(keepCorrection(heard, corrected), `${heard} → ${corrected}`).toBe(kept);
   }

@@ -5,6 +5,7 @@ import { buildServer } from '../server';
 import { testConfig } from '../test-config';
 import { wavFromPcm } from '../voice/wav';
 import type { SpeechProvider } from '../dictation/speech';
+import type { AppDeps } from '../deps';
 import type { BrainProvider } from '../brain/types';
 
 export const wavBase64 = (seconds: number, opts: { sampleRate?: number; channels?: number; bits?: number } = {}) => {
@@ -41,18 +42,19 @@ export const speechStub = (text: string, onCall?: () => void): SpeechProvider =>
 export const makeDictationApp = async (opts: {
   speech?: () => SpeechProvider | { missing: string };
   brain?: BrainProvider | { missing: string };
+  pickBrain?: AppDeps['pickBrain'];
   logChunks?: string[];
   env?: Parameters<typeof testConfig>[0];
 }) => {
   const config = testConfig(opts.env);
   const db = openDb(':memory:');
-  const pickBrain = () => (opts.brain
+  const brainFor = () => (opts.brain
     ? ('missing' in opts.brain ? opts.brain : { provider: opts.brain, effort: 'off' as const })
     : { provider: okBrain('{"text":"今天去公园"}'), effort: 'off' as const });
   const logger = opts.logChunks
     ? { stream: new Writable({ write(chunk, _enc, cb) { opts.logChunks?.push(String(chunk)); cb(); } }) }
     : false;
-  const app = await buildServer({ config, db, brainFor: pickBrain, pickBrain, speech: opts.speech }, { logger });
+  const app = await buildServer({ config, db, brainFor, pickBrain: opts.pickBrain ?? brainFor, speech: opts.speech }, { logger });
   const close = async () => {
     await app.close();
     db.close();

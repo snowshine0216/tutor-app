@@ -43,6 +43,10 @@ acs:
       - 'test: backend/src/routes/dictation-review-slice4.test.ts :: returns corrected text and logs one safe warning when usage writes fail'
       - 'test: backend/src/routes/dictation-review-slice4.test.ts :: marks non-JSON successful speech replies and in-flight speech timeouts unpriced'
       - 'test: backend/src/routes/dictation-review-slice4.test.ts :: accepts integer PCM and rejects non-PCM WAV codecs before speech'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: discards negative seconds before speech billing'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: chooses Qwen with effort off for correction'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: rejects base64 junk that a permissive decoder would ignore'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: accepts 121 seconds of PCM and refuses one sample more'
   - id: FIX
     text: 'Rule V4 holds.'
     kind: unit
@@ -95,6 +99,15 @@ acs:
       - 'test: backend/src/dictation/keep-extra-guards.test.ts :: refuses excess punctuation and keeps punctuation within the limit'
       - 'test: backend/src/dictation/keep-short.test.ts :: keeps one anchored edit in a very short text and refuses a rewrite'
       - 'test: backend/src/dictation/keep-short.test.ts :: rounds the one-third budget up and rejects edits above that budget'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: rejects a number on the corrected side of a replacement hunk'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: caps each side of an individual replacement at four tokens'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: protects seventeen and 几 as number tokens'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: counts five changes exactly eleven tokens apart in a twelve-token window'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: permits edits to one-token clauses inside a larger hunk'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: refuses to collapse repeats of a seven-token fragment'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: keeps joined decimals as one token with their punctuation'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: rejects a number in the repeat-removal check itself'
+      - 'test: backend/src/dictation/keep-review-faults.test.ts :: keeps a repeat when only its right-hand fragment is eligible'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
@@ -107,6 +120,7 @@ acs:
       - 'test: backend/src/routes/dictation-faults.test.ts :: leaves the data folder byte-for-byte unchanged after success and failure'
       - 'test: backend/src/routes/dictation-faults.test.ts :: blocks replay of a private brain row even when it has a prompt'
       - 'test: backend/src/dictation/correct-private.test.ts :: disables the image and diagnostic callbacks at the correction call boundary'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: keeps successful dictation text out of the console and server logs'
   - id: HEAR
     text: 'Price, address and quality are measured on agreed sample recordings.'
     kind: eval
