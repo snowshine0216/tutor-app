@@ -112,6 +112,12 @@ const streamFromHub = (hub: SpeakHub, deps: ServerDeps, req: FastifyRequest, rep
   return pipeSpeak(sub, req, reply);
 };
 
+// Read when the conversation starts: hot.
+const learnerNow = (deps: ServerDeps) => {
+  const s = loadSettings(deps.db, deps.gradePacks);
+  return { s, sessionProfile: resolveProfile(s, deps.gradePacks) };
+};
+
 export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   const speakHub = createSpeakHub();
   app.addHook('preClose', async () => speakHub.shutdown());
@@ -129,8 +135,7 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
       return socket.close();
     }
-    const s = loadSettings(deps.db, deps.gradePacks); // read when the conversation starts: hot
-    const sessionProfile = resolveProfile(s, deps.gradePacks);
+    const { s, sessionProfile } = learnerNow(deps);
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
     const { cache, notes } = chatNotes(deps, page, sessionProfile);
