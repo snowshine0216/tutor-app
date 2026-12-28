@@ -78,3 +78,9 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; `DELETE /api/trace` is clicked in J9's Phoenix sync test.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
+- `/api/tasks`: no page yet; T162 adds the page.
+- `/api/tasks/:id`: no page yet; T162 adds the page.
+- `/api/tasks/:id/delete`: no page yet; T162 adds the page.
+- `/api/tasks/:id/days/:day`: no page yet; T162 adds the page.
+- `/api/tasks/:id/days/:day/photos`: no page yet; T163 adds it.
+- `/api/tasks/:id/days/:day/photos/:name`: no page yet; T163 adds it.

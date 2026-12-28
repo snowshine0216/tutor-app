@@ -1,0 +1,33 @@
+# 今天 tab, own questions, snapshots and question list
+
+Spec: [SPEC-today-and-worksheets](../docs/SPEC-today-and-worksheets.md). Plan: [plan-today-and-worksheets](plan-today-and-worksheets.md).
+Acceptance lines are in section G of the spec. Each task adds its entry to `tasks/acceptance.yaml` when it starts.
+
+## Before any code
+
+- [x] The parent approves the spec and plan (2026-12-28)
+- [x] The parent approves the 今天 prototype (2026-12-28)
+- [x] The parent agrees to at most ¥1 for T160 and at most ¥1 for T159 (2026-12-28)
+- [ ] The parent gives a few short recordings for the T160 speech test
+
+## Features
+
+- [ ] T157 Add a question: record kind and statistics, route, form with topics and photo, journey, feature map
+- [ ] T158 Snapshots: photo choice and upload in the panel, route and photo access, prompt and model choice, journey, feature map
+- [ ] T159 Question list: list and return, unreadable questions, then the limit of 30 with replay and live check, journey, feature map
+- [ ] T160 Voice to text: speech test, provider and price, recording, correction and its check, editable box, privacy
+- [ ] **T161 Tasks of the 今天 tab: data and rules**
+  - Accept: REPEAT Every repeat rule gives exactly the right days, across months, years and leap days (unit); SPLIT Changing or deleting one day, or that day and later, never touches the record of an earlier day, and a recorded day stays visible unless it is deleted (unit); RECORD Done, minutes, difficulty and note are saved separately, can be undone and survive a restart and a rollback to the older version (unit); ROUTE Each route refuses bad input, an unknown task and a day the task is not on, and then changes nothing (unit); PHOTO Deleting a question never removes a photo a task uses, and the reverse, and only a photo in use is served (unit); H1 The parent accepts it (human)
+- [ ] T162 今天 page: tab, day view, done and details, 家长 add and edit, journey, feature map
+- [ ] T163 Finished worksheet photos and 检查这张, journey, feature map
+- [ ] T164 Diary: saving, two devices, voice, journey, feature map
+- [ ] T165 周 and 月, totals, first page, all journeys, feature map
+
+## Verification
+
+- [ ] T166 Regression journeys
+- [ ] T167 Property and fuzz tests
+- [ ] T168 Model-based tests
+- [ ] T169 Mutation tests, nightly
+- [ ] T170 Evals
+- [ ] T171 Gaps and clean-up

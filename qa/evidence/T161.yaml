@@ -1,0 +1,88 @@
+task: T161
+since: 800399c881779aa25bc1e9d97dee163c451d837a
+acs:
+  - id: REPEAT
+    text: 'Every repeat rule gives exactly the right days, across months, years and leap days.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/tasks/days.test.ts :: accepts real dates including leap day 2028-02-29'
+      - 'test: backend/src/tasks/days.test.ts :: rejects impossible and malformed dates'
+      - 'test: backend/src/tasks/days.test.ts :: steps across month ends, year ends and leap day in UTC'
+      - 'test: backend/src/tasks/days.test.ts :: maps weekdays 1=Monday to 7=Sunday and round-trips masks'
+      - 'test: backend/src/tasks/days.test.ts :: matches none only on startDay'
+      - 'test: backend/src/tasks/days.test.ts :: matches daily inclusively on first and last day'
+      - 'test: backend/src/tasks/days.test.ts :: matches weekdays Monday through Friday across year boundary'
+      - 'test: backend/src/tasks/days.test.ts :: matches weekly selected days including leap day'
+      - 'test: backend/src/tasks/days.test.ts :: returns empty for a range before startDay unless a record exists'
+      - 'test: backend/src/tasks/days.test.ts :: treats skipped as hidden and non-empty record as visible'
+      - 'test: backend/src/tasks/days.test.ts :: validates rule invariants'
+  - id: SPLIT
+    text: 'Changing or deleting one day, or that day and later, never touches the record of an earlier day, and a recorded day stays visible unless it is deleted.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/tasks/change.property.test.ts :: matches the naive model over 500 seeded random histories'
+      - 'test: backend/src/routes/tasks.test.ts :: edits one day of a repeating task without touching other days and inherits sort'
+      - 'test: backend/src/routes/tasks.test.ts :: splits onward keeping earlier records untouched and moving lines >= d'
+      - 'test: backend/src/routes/tasks.test.ts :: moves a one-off and its record even when target had a stale line'
+      - 'test: backend/src/routes/tasks.test.ts :: keeps both records when editing another day of a one-off turned from daily'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: keeps target record when moving a one-off onto a skipped line with a record'
+      - 'test: backend/src/routes/tasks.test.ts :: splits onward when an earlier line exists even if day <= startDay'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: stores whitespace-only note as typed without making the day a record'
+      - 'test: backend/src/routes/tasks.test.ts :: soft-deletes day and onward without deleting rows'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: rolls back entire onward split when a DB failure occurs mid-transaction'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: keeps an ended task ended after a title-only onward edit on a recorded day past endDay'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: keeps a shortened dead task from regaining days on a title-only onward rename before startDay'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: shows a one-off turned from daily on startDay when that day had an empty skipped line'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: leaves a skipped record with the old series when turning daily into a one-off on that day'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: handles skipped line on target startDay when splitting daily with an earlier record into a one-off'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: handles skipped line with empty newline when splitting daily with earlier record into a one-off'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: moves a one-off and its photo onto a skipped line whose note is only newline or full-width space'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: splits onward when an earlier day has only a photo (fault h1)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: copies a one-off instead of moving in place when another day has only a photo (fault h2)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: allows editing a photo-only day outside the shifted schedule (fault h3)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: keeps a skipped destination line with only a photo on the old series when turning daily into a one-off (fault h4)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: copies a one-off when editing its startDay while another day has a record (fault j)'
+      - 'test: backend/src/routes/tasks-fuzz.test.ts :: preserves task, record and shared photo invariants over seeded HTTP/SQLite runs'
+  - id: RECORD
+    text: 'Done, minutes, difficulty and note are saved separately, can be undone and survive a restart and a rollback to the older version.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: saves and updates record fields independently and allows undo'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: persists across close/reopen and survives schema_version rollback to 15'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: preserves done on a partial save that omits done (fault k)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: allows saving a record on a photo-only day outside the shifted schedule (fault l)'
+  - id: ROUTE
+    text: 'Each route refuses bad input, an unknown task and a day the task is not on, and then changes nothing.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/tasks.test.ts :: creates tasks, lists empty and populated days ordered by sort then id'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses invalid POST payloads without modifying tables or leaking titles'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses invalid GET ranges (>62 days, from>to, invalid day)'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: refuses empty body, bad input, unknown id and non-member day without leaks'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses schedule changes with scope day and invalid merged rules'
+      - 'test: backend/src/routes/tasks-review-fixes.test.ts :: refuses a PATCH with only day and scope without creating a copy'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: refuses deleting on a day the task is not on without changing state (fault m)'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: refuses unknown fields on PUT and PATCH without changing state (fault n)'
+  - id: PHOTO
+    text: 'Task photos share content-addressed storage with question photos; deleting either side never deletes a file still referenced by the other, and photos follow the day record on copy, split, move and delete.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps file when deleting question first, then deletes when removing task photo'
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps file when removing task photo first, then deletes when deleting question'
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps shared task photo across question replace (换一张) and remove (移除图片)'
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps a hidden older check line and its file when deleting a task photo'
+      - 'test: backend/src/routes/task-photos.test.ts :: re-writes a missing file when re-uploading an existing task photo even at the limit of 6'
+      - 'test: backend/src/routes/tasks-fault-guards.test.ts :: keeps an existing shared file when a duplicate-photo DB insert fails (fault f)'
+      - 'test: backend/src/routes/task-photos.test.ts :: shares the same file across two tasks and across two days of one task'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: moves photos oldest-first on copy, split, move and drops them on day/onward delete'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: keeps a photo-only day visible when startDay shifts past it'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: enforces limit 6, dedupes duplicates, and rejects bad inputs without writing DB or disk'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: removes uploaded file on failed DB write and stays 200 without leaks when post-COMMIT unlink fails'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: keeps task_photos rows across schema_version rollback to 15 and re-migration'
+      - 'test: backend/src/tasks/change.property.test.ts :: matches the naive model over 500 seeded random histories'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-28 replied "accept T161, yes delete the photos too" in session after reading a summary of the repeats, the edits that keep earlier records, the record fields, the photo rules, deleting and the rollback limit'
+      - 'parent: 2026-12-28 replied "keep my sign-off for T161" in session after reading a summary of the five defects the independent review found and what the fixes do'
