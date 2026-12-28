@@ -1,19 +1,15 @@
 import { getWeek, putDay, type Patch, type Task, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { hasPending, weekDisposition, type Entry } from './saving';
+import { createNoticeActions, goneRecordFor, upsertGoneRecord, type GoneRecord, type ParentNotice } from './unsaved';
 import { createWrites, taskKey, type Entries } from './writes';
 
 export type Load = 'loading' | 'ready' | 'failed';
 type WeekState = { load: Load; data?: Week; overlapsSave?: boolean };
 export type TodaySnapshot = {
-  day: string;
-  today: string;
-  entries: Entries;
-  weeks: Readonly<Record<string, WeekState>>;
-  epoch: number;
-  visible: boolean;
-  goneNotice?: string;
-  lockedIds?: ReadonlySet<string>;
+  day: string; today: string; entries: Entries; weeks: Readonly<Record<string, WeekState>>;
+  epoch: number; visible: boolean; goneNotice?: string; lockedIds?: ReadonlySet<string>;
+  goneRecords?: readonly GoneRecord[]; parentNotices?: readonly ParentNotice[];
 };
 type Request = { epoch: number };
 
@@ -105,7 +101,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
     ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
   const goneNotice = entry.status === 'gone' && state.visible && state.day === entry.day ? state.day : state.goneNotice;
-  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, epoch: state.epoch + 1 });
+  const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible, state.day));
+  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, goneRecords, epoch: state.epoch + 1 });
   if (!wanted(state).has(week)) return;
   if (entry.status === 'gone' || (view?.overlapsSave && !reader.requests.has(week))) load(reader, week);
 };
@@ -184,7 +181,7 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
   const writes = writerFor(reader, api.put);
   return {
-    ...writes, refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
+    ...writes, ...createNoticeActions(box), refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },

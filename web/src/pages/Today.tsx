@@ -9,6 +9,8 @@ import { ParentForm } from '../today/ParentForm';
 import { useParentTasks, type ParentTasks } from '../today/useParentTasks';
 import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
+import { UnsavedNotice } from '../today/UnsavedNotice';
+import { unsavedItems } from '../today/unsaved';
 import type { TodaySnapshot } from '../today/store';
 import { useToday } from '../today/useToday';
 import { activeTasks, dayTasks, todayLine } from '../today/view';
@@ -32,7 +34,7 @@ type Expand = Dispatch<SetStateAction<Expanded>>;
 const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task, parent: ParentTasks) => {
   const key = taskKey(state.day, task.id);
   if (parent.editor?.day === state.day && parent.editor.task?.id === task.id) {
-    return <ParentForm key={key + '-edit'} day={state.day} task={parent.editor.task} parent={parent} />;
+    return <ParentForm key={parent.editor.openId} day={state.day} task={parent.editor.task} parent={parent} />;
   }
   const entry = state.entries[key];
   const open = expanded[key] ?? entry?.status === 'gone-note';
@@ -72,10 +74,24 @@ const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
       <button type="button" className="today-button today-primary" id={addTaskButtonId} disabled={parent.busy}
         onClick={() => parent.open(day)}>＋ 添加任务</button>
     </div>}
-    {parent.editor?.day === day && !parent.editor.task && <ParentForm key={day} day={day} parent={parent} />}
+    {parent.editor?.day === day && !parent.editor.task && <ParentForm key={parent.editor.openId} day={day} parent={parent} />}
     {!parent.editor && <p className="today-parent-status" role="status">{parent.feedback?.text}</p>}
   </>
 );
+
+const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Expand) => ({
+  openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => { store.select(notice.day); parent.openNotice(notice); },
+  dismissParent: store.dismissParentNotice,
+  dismissGone: store.dismissGoneRecord,
+  retryEntry: (entry: { day: string; base: Task }) => store.actions(entry.day, entry.base).retry(),
+  viewEntry: (entry: { day: string; base: Task }) => {
+    if (entry.day !== state.day) parent.reset();
+    store.select(entry.day);
+    expand((prev) => ({ ...prev, [taskKey(entry.day, entry.base.id)]: true }));
+  },
+  openDisabled: parent.dirty || parent.busy,
+  lockedIds: state.lockedIds,
+});
 
 const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const [expanded, expand] = useKept<Expanded>('today-details', {});
@@ -85,8 +101,9 @@ const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const rows = editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks;
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
+  const banner = <UnsavedNotice items={unsavedItems(view.state)} handlers={unsavedHandlers(view, parent, expand)} />;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
-    controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
+    banner={banner} controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     <ParentTools day={day} parent={parent} />
     {rows.map((task) => renderTask(view, expanded, expand, task, parent))}
   </TaskSection>;

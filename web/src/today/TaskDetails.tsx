@@ -6,18 +6,20 @@ import type { WriteActions } from './writes';
 
 type DetailsProps = { task: Task; entry?: Entry; actions: WriteActions };
 
+export const typingEvents = (field: TextField, actions: WriteActions, composing: { current: boolean }) => ({
+  onCompositionStart: () => { composing.current = true; actions.compose(field); },
+  onCompositionEnd: (event: React.CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    composing.current = false;
+    actions.type(field, event.currentTarget.value);
+  },
+  onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+    actions.type(field, event.currentTarget.value, composing.current),
+  onBlur: () => actions.flush(field),
+});
+
 const useTyping = (field: TextField, actions: WriteActions) => {
   const composing = useRef(false);
-  return {
-    onCompositionStart: () => { composing.current = true; actions.compose(field); },
-    onCompositionEnd: (event: React.CompositionEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      composing.current = false;
-      actions.type(field, event.currentTarget.value);
-    },
-    onChange: (event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
-      actions.type(field, event.currentTarget.value, composing.current),
-    onBlur: () => actions.flush(field),
-  };
+  return typingEvents(field, actions, composing);
 };
 
 const Minutes = ({ task, entry, actions }: DetailsProps) => {
