@@ -15,6 +15,10 @@ export type SpeechProvider = {
   listen: (wav: Buffer) => Promise<SpeechResult>;
 };
 
+export class BadSpeechReply extends Error {
+  constructor(readonly seconds: number | undefined) { super('speech_bad_reply'); }
+}
+
 type QwenSpeechOptions = {
   apiKey: string;
   baseURL?: string;
@@ -53,11 +57,12 @@ const speechBody = (wav: Buffer): string => JSON.stringify({
 const parseReply = (raw: unknown, latencyMs: number): SpeechResult => {
   const data = raw as AsrResponse;
   const content = data?.choices?.[0]?.message?.content;
-  if (typeof content !== 'string') throw new Error('speech_bad_reply');
-  const u = data.usage;
+  const u = data?.usage;
+  const seconds = optNonNegNumber(u?.seconds);
+  if (typeof content !== 'string') throw new BadSpeechReply(seconds);
   return {
     text: content,
-    seconds: optNonNegNumber(u?.seconds),
+    seconds,
     audioTokens: nonNegNumber(u?.prompt_tokens_details?.audio_tokens ?? u?.prompt_tokens),
     outputTokens: nonNegNumber(u?.completion_tokens),
     latencyMs,

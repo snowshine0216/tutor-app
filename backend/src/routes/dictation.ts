@@ -5,15 +5,15 @@ import { newId } from '../brain/call';
 import { KEY_VARS, type Config } from '../config';
 import type { AppDeps } from '../deps';
 import { correctHeard } from '../dictation/correct';
-import { qwenSpeechProvider, type SpeechProvider, type SpeechResult } from '../dictation/speech';
+import { BadSpeechReply, qwenSpeechProvider, type SpeechProvider, type SpeechResult } from '../dictation/speech';
 import { speechCost } from '../usage/cost';
 import { recordUsage } from '../usage/ledger';
-import { SPEECH_PRICES } from '../usage/prices';
-import { pcmFromWav } from '../voice/wav';
+import { pcmFromWav, wavFromPcm } from '../voice/wav';
 
 const bodySchema = z.object({ audio: z.string().min(1) });
 const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
-const BYTES_PER_SEC = 16_000 * 1 * 2;
+const SAMPLE_RATE = 16_000;
+const BYTES_PER_SEC = SAMPLE_RATE * 2;
 const MIN_BYTES = Math.round(0.3 * BYTES_PER_SEC);
 const MAX_BYTES = Math.round(121 * BYTES_PER_SEC);
 const SAFE_CODE_RE = /^speech_[a-z0-9_]+$/;
@@ -30,9 +30,9 @@ const decodeWav = (raw: string): Buffer | null => {
   const buf = Buffer.from(raw, 'base64');
   try {
     const info = pcmFromWav(buf);
-    const validFmt = info.sampleRate === 16_000 && info.channels === 1 && info.bitsPerSample === 16;
+    const validFmt = info.sampleRate === SAMPLE_RATE && info.channels === 1 && info.bitsPerSample === 16;
     const validLen = info.pcm.length >= MIN_BYTES && info.pcm.length <= MAX_BYTES;
-    return validFmt && validLen ? buf : null;
+    return validFmt && validLen ? wavFromPcm(info.pcm, SAMPLE_RATE) : null;
   } catch {
     return null;
   }
@@ -43,25 +43,28 @@ const safeSpeechError = (err: unknown): string => {
   return SAFE_CODE_RE.test(msg) ? msg : 'speech_failed';
 };
 
+const speechBilling = (model: string, seconds: number | undefined) => {
+  const { cost, currency, unpriced } = speechCost(model, seconds);
+  return { cost, currency, meta: {
+    private: true,
+    ...(seconds === undefined ? {} : { seconds }),
+    ...(unpriced ? { unpriced: true } : {}),
+  } };
+};
+
 const recordSpeechOk = (deps: AppDeps, p: SpeechProvider, ref: string, r: SpeechResult) => {
-  const priced = speechCost(p.model, r.seconds);
   recordUsage(deps.db, {
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: true,
-    cost: priced.cost, currency: priced.currency, latencyMs: r.latencyMs,
+    ...speechBilling(p.model, r.seconds), latencyMs: r.latencyMs,
     inputAudioTokens: r.audioTokens, outputTokens: r.outputTokens,
-    meta: {
-      private: true,
-      ...(r.seconds === undefined ? {} : { seconds: r.seconds }),
-      ...(priced.unpriced ? { unpriced: true } : {}),
-    },
   });
 };
 
-const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, error: string, latencyMs: number) => {
+const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, err: unknown, latencyMs: number) => {
+  const seconds = err instanceof BadSpeechReply ? err.seconds : undefined;
   recordUsage(deps.db, {
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: false,
-    cost: 0, currency: SPEECH_PRICES[p.model]?.currency ?? 'CNY', latencyMs, error,
-    meta: { private: true },
+    ...speechBilling(p.model, seconds), latencyMs, error: safeSpeechError(err),
   });
 };
 
@@ -72,7 +75,7 @@ const runSpeech = async (deps: AppDeps, p: SpeechProvider, wav: Buffer, ref: str
     recordSpeechOk(deps, p, ref, res);
     return res;
   } catch (err) {
-    recordSpeechFail(deps, p, ref, safeSpeechError(err), Date.now() - t0);
+    recordSpeechFail(deps, p, ref, err, Date.now() - t0);
     return null;
   }
 };
@@ -98,7 +101,7 @@ const handleDictation = async (deps: AppDeps, body: unknown, reply: FastifyReply
   const result = await runSpeech(deps, speech, wav, ref);
   if (!result) return reply.code(502).send({ code: 'speech_failed', message: 'Speech recognition failed' });
   const heard = result.text.trim();
-  if (!heard) return reply.code(422).send({ code: 'nothing_heard', message: 'No speech detected' });
+  if (!/[\p{L}\p{Nd}\p{Script=Han}]/u.test(heard)) return reply.code(422).send({ code: 'nothing_heard', message: 'No speech detected' });
   const outcome = await fixText(deps, heard, ref);
   return { heard, text: outcome.text, corrected: outcome.corrected };
 };

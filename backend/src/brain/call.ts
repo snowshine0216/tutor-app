@@ -69,6 +69,12 @@ const providerReply = async (d: BrainDeps, req: Request, meta: CallMeta, trace: 
   }
 };
 
+const PRIVATE_FINISH_REASONS = new Set(['stop', 'length', 'content_filter', 'tool_calls']);
+const finishReasonFor = (d: BrainDeps, reason: CompleteResult['finishReason']): string | undefined => {
+  if (!d.privateText) return reason || undefined;
+  return reason && PRIVATE_FINISH_REASONS.has(reason) ? reason : 'other';
+};
+
 export const callCompletion = async <T>(
   d: BrainDeps, req: Request, meta: CallMeta, inspect: (result: CompleteResult) => Inspection<T>, end?: Promise<never>,
 ): Promise<T> => {
@@ -78,7 +84,8 @@ export const callCompletion = async <T>(
   const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
   // Keep local trace/replay data and billing even when the application cannot use the reply.
   const baseTrace = d.privateText ? trace : { ...trace, reply: r.text.slice(0, MAX_TEXT) };
-  const replyTrace = withAttemptInfo({ ...baseTrace, ...(r.finishReason ? { finishReason: r.finishReason } : {}) }, info);
+  const finishReason = finishReasonFor(d, r.finishReason);
+  const replyTrace = withAttemptInfo({ ...baseTrace, ...(finishReason ? { finishReason } : {}) }, info);
   d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: replyTrace,
     ...(rejection ? { ok: false, error: rejection } : {}) }));
   return value;
