@@ -10,7 +10,6 @@ import { DEFAULT_SETTINGS } from '../settings/schema';
 import { saveSettings } from '../settings/repo';
 import { voiceTools } from '../routes/voice';
 import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, readReply, writeTrace, type World } from './test-helpers';
-import { MIGRATIONS } from '../store/migrations';
 
 const traceCalls = vi.hoisted(() => ({ count: 0 }));
 vi.mock('node:fs', async (importOriginal) => {

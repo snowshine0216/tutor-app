@@ -12,7 +12,6 @@ import { DEFAULT_SETTINGS } from '../settings/schema';
 import { linkPhotos } from './link';
 import { isPhotoServed } from './read';
 import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, readReply, writeTrace, type World } from './test-helpers';
-import { MIGRATIONS } from '../store/migrations';
 
 let w: World | undefined;
 afterEach(async () => { await w?.close(); w = undefined; });

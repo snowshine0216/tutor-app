@@ -150,7 +150,7 @@ export const MIGRATIONS: readonly string[] = [
      PRIMARY KEY (series_id, day, file)
    );
    CREATE INDEX IF NOT EXISTS task_photos_file ON task_photos (file);`,
-  // 16: explanation counts are independent of attempts. Keep counted occurrences after a parent deletes the text.
+  // 17: explanation counts are independent of attempts. Keep counted occurrences after a parent deletes the text.
   `CREATE TABLE IF NOT EXISTS explained_questions (
      id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, question TEXT NOT NULL, figure_key TEXT,
      first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, count INTEGER NOT NULL);
