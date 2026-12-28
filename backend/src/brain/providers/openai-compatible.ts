@@ -39,11 +39,14 @@ type RawUsage = {
   completion_tokens_details?: { reasoning_tokens?: number } | null;
 } | undefined | null;
 
+const nonNegFinite = (v: unknown): number | undefined =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : undefined;
+
 export const extractUsage = (u: RawUsage): BrainUsage => ({
-  inputTokens: u?.prompt_tokens ?? 0,
-  cachedInputTokens: u?.prompt_tokens_details?.cached_tokens ?? u?.prompt_cache_hit_tokens ?? 0,
-  outputTokens: u?.completion_tokens ?? 0,
-  reasoningTokens: u?.completion_tokens_details?.reasoning_tokens ?? 0,
+  inputTokens: nonNegFinite(u?.prompt_tokens) ?? 0,
+  cachedInputTokens: nonNegFinite(u?.prompt_tokens_details?.cached_tokens) ?? nonNegFinite(u?.prompt_cache_hit_tokens) ?? 0,
+  outputTokens: nonNegFinite(u?.completion_tokens) ?? 0,
+  reasoningTokens: nonNegFinite(u?.completion_tokens_details?.reasoning_tokens) ?? 0,
 });
 
 type CompatOptions = { fetch?: typeof fetch };

@@ -15,14 +15,16 @@ Acceptance lines are in section G of the spec. Each task adds its entry to `task
 - [ ] T157 Add a question: record kind and statistics, route, form with topics and photo, journey, feature map
 - [ ] T158 Snapshots: photo choice and upload in the panel, route and photo access, prompt and model choice, journey, feature map
 - [ ] T159 Question list: list and return, unreadable questions, then the limit of 30 with replay and live check, journey, feature map
-- [ ] T160 Voice to text: speech test, provider and price, recording, correction and its check, editable box, privacy
+- [ ] **T160 Voice to text on the server**: speech test, provider and price, correction and its check, privacy
+  - Accept: FAIL Each failure still gives her the heard text, or a named failure so she can type (unit); FIX A correction that changes a number, adds or drops a sentence or rewrites too much is refused and the heard text is used (unit); SECRET No text or recording is in the call records, the server log or Phoenix (unit); HEAR Price, address and quality are measured on agreed sample recordings (eval); H1 The parent accepts it (human)
 - [x] **T161 Tasks of the 今天 tab: data and rules**
   - Accept: REPEAT Every repeat rule gives exactly the right days, across months, years and leap days (unit); SPLIT Changing or deleting one day, or that day and later, never touches the record of an earlier day, and a recorded day stays visible unless it is deleted (unit); RECORD Done, minutes, difficulty and note are saved separately, can be undone and survive a restart and a rollback to the older version (unit); ROUTE Each route refuses bad input, an unknown task and a day the task is not on, and then changes nothing (unit); PHOTO Deleting a question never removes a photo a task uses, and the reverse, and only a photo in use is served (unit); H1 The parent accepts it (human)
   - A day record PUT also accepts an existing unskipped row, even if the day no longer appears. Reading, PATCH and delete still follow the visibility rule.
 - [ ] **T162 今天 page: tab, day view, done and details, 家长 add and edit, journey, feature map**
   - Accept: DO Done, time, difficulty and note survive a reload (ui); EDIT The parent adds, changes and deletes one-off and repeating tasks, and records of earlier days stay as they were (ui); SAVE A slow, failed or late answer never loses or reverts what was entered, and the page says when something is not saved (unit); H1 The parent accepts it (human)
 - [ ] T163 Finished worksheet photos and 检查这张, journey, feature map
-- [ ] T164 Diary: saving, two devices, voice, journey, feature map
+- [ ] T164 Diary: saving, two devices, microphone and editable box (also for the task note), journey, feature map
+  - Accept: DIARY Typed text survives a reload, and two devices never lose text (unit); VOICE Speak, edit, 放进日记 and 放进备注 (ui); ASK Nothing is recorded or sent before a tap, recording stops by itself after 2 minutes, a double tap sends once, and every failure leaves typing possible (unit); PRIVATE Diary text and recordings appear in no log, call record or trace (unit); H1 The parent accepts it (human)
 - [ ] T165 周 and 月, totals, first page, all journeys, feature map
 
 ## Verification
