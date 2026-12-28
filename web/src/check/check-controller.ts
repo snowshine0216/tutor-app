@@ -13,7 +13,7 @@ const PREPARING = '喵老师正在备课…';
 const NETWORK_ERROR = '刚才没连上。再试一次吧。';
 export const initialTalkView: TalkView = { message: PREPARING, busy: true, retry: false };
 
-type State = { session?: string; pending?: AbortController; busy: boolean; voice: VoiceState };
+type State = { session?: string; pending?: AbortController; busy: boolean; turn?: CheckTurn; reading?: CheckTurn; voice: VoiceState };
 type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; queued: string[] };
 type Runtime = Pick<Tutor, 'say' | 'stopSpeech'> & TalkCallbacks & {
   update: (patch: Partial<TalkView>) => void;
@@ -35,14 +35,20 @@ const stopMic = (voice: VoiceState) => {
 };
 
 const renderTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) => {
+  state.turn = result;
   run.update({ turn: result });
   if (result.answer !== undefined) run.answer(result.answer);
   const line = result.lines.at(-1);
   if (!line || state.voice.hearing || state.voice.queued.length) return;
   state.voice.line = line.text;
+  state.reading = result;
   run.say(line.text, {
     speak: true, lang: line.language,
-    onSettled: () => { if (!result.ended && !result.wait && !state.voice.hearing) clock.arm(!document.hidden); },
+    onSettled: () => {
+      if (state.reading !== result) return;
+      state.reading = undefined;
+      if (!result.ended && !result.wait && !state.voice.hearing) clock.arm(!document.hidden);
+    },
   });
 };
 
@@ -97,18 +103,18 @@ const sendEvent = (state: State, run: Runtime, target: TalkTarget, send: ReturnT
     void send(signal => sendCheckEvent(target, event, session, signal), 20_000);
   };
 
-const micEvents = (voice: VoiceState, run: Runtime, interrupt: () => void, flush: () => void) => (event: MicEvent) => {
+const micEvents = (voice: VoiceState, run: Runtime, interrupt: () => void, flush: () => void, rearm: () => void) => (event: MicEvent) => {
   if (event.type === 'speechStarted') { voice.hearing = true; interrupt(); return; }
   voice.hearing = false;
   if (event.type === 'transcript') {
-    if (isReadEcho(event.text, voice.line)) return;
+    if (isReadEcho(event.text, voice.line)) return rearm();
     voice.queued.push(event.text);
     run.update({ micMessage: '正在听你说…' });
     flush();
     return;
   }
   if (event.type === 'unheard') {
-    interrupt();
+    rearm();
     return run.update({ micMessage: '刚才没听清，请再说一次。' });
   }
   if (event.type === 'ready') return run.update({ micMessage: '正在听你说…' });
@@ -124,6 +130,7 @@ const bindMic = (voice: VoiceState, target: TalkTarget, onEvent: (event: MicEven
 
 const lifecycle = (state: State, run: Runtime, target: TalkTarget, call: ReturnType<typeof request>, interrupt: () => void) => ({
   start: (mic?: CheckMic) => {
+    state.turn = undefined;
     if (state.voice.bound) mic?.close();
     else {
       stopMic(state.voice);
@@ -140,16 +147,23 @@ const lifecycle = (state: State, run: Runtime, target: TalkTarget, call: ReturnT
   },
 });
 
+const rearmSilence = (state: State, clock: Clock) => () => {
+  const { session, turn, busy, reading, voice } = state;
+  if (session && turn && !turn.ended && !turn.wait && !busy && !reading && !voice.queued.length) {
+    clock.arm(!document.hidden);
+  }
+};
+
 export const createCheckController = (target: TalkTarget, run: Runtime) => {
   const state: State = { busy: true, voice: { line: '', hearing: false, queued: [] } };
   const clock = silenceClock(() => send({ type: 'silence', elapsedMs: SILENCE_PROMPT_MS }));
-  const interrupt = () => { clock.cancel(); run.stopSpeech(); };
+  const interrupt = () => { clock.cancel(); state.reading = undefined; run.stopSpeech(); };
   const flush = () => {
     if (state.busy || !state.session) return;
     const text = state.voice.queued.shift();
     if (text) send({ type: 'child', text });
   };
-  const bind = bindMic(state.voice, target, micEvents(state.voice, run, interrupt, flush));
+  const bind = bindMic(state.voice, target, micEvents(state.voice, run, interrupt, flush, rearmSilence(state, clock)));
   const call = request(state, run, interrupt, receive(state, run, clock, bind), flush);
   const send = sendEvent(state, run, target, call, interrupt);
   const talk = lifecycle(state, run, target, call, interrupt);
