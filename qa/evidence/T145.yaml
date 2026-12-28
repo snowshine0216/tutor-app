@@ -27,6 +27,9 @@ acs:
       - 'test: web/src/followup-switch.test.tsx :: ignores saved auto mode before settings without overwriting the choice'
       - 'test: web/src/followup-switch.test.tsx :: counts failed settings and an older server without the switch as off'
       - 'test: web/src/followup-switch.test.tsx :: shows the exact manual review tip with follow-up off'
+      - 'test: web/src/followup-switch.test.tsx :: ignores older enabled settings and keeps saved auto mode off'
+      - 'test: web/src/followup-switch.test.tsx :: keeps Talk open after an older settings request fails'
+      - 'test: web/src/followup-switch.test.tsx :: treats a non-boolean follow-up value as off on the page'
   - id: ON
     text: 'With follow-up on, the earlier typed and voice tests and journeys retain their behavior.'
     kind: unit

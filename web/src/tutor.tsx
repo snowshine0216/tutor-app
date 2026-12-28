@@ -26,7 +26,12 @@ export const loadFollowup = (applySettings: Tutor['applySettings']): Promise<boo
 
 const useFollowup = (applySettings: Tutor['applySettings']) => {
   const [followup, setFollowup] = useState<boolean>();
-  useEffect(() => { void loadFollowup(applySettings).then(setFollowup); }, [applySettings]);
+  useEffect(() => {
+    let active = true;
+    void loadFollowup((settings) => { if (active) applySettings(settings); })
+      .then((enabled) => { if (active) setFollowup(enabled); });
+    return () => { active = false; };
+  }, [applySettings]);
   return followup;
 };
 
