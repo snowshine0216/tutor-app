@@ -1,6 +1,7 @@
 export type Tab = { path: string; zh: string; en: string };
 
 export const CHILD_TABS: readonly Tab[] = [
+  { path: '/today', zh: '今天', en: 'Today' },
   { path: '/check', zh: '检查作业', en: 'Check homework' },
   { path: '/read', zh: '拍照读题', en: 'Read a question' },
   { path: '/practice', zh: '练一练', en: 'Practice' },

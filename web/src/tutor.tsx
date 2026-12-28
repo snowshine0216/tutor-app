@@ -10,6 +10,7 @@ import type { Speech } from './components/ListenButton';
 type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => void }; // key: which listen button asked (D33)
 export type Tutor = {
   lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood; speech: Speech;
+  clearBubble: (expected: string) => void;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
   followup: boolean | undefined; // undefined while the initial settings request is pending
   applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
@@ -35,6 +36,11 @@ const useFollowup = (applySettings: Tutor['applySettings']) => {
   return followup;
 };
 
+const greeting = ({ lang, childName, tutorName }: Pick<Tutor, 'lang' | 'childName' | 'tutorName'>) => {
+  const name = childName ? (lang === 'en' ? `${childName}! ` : `${childName}，`) : '';
+  return name + t(lang, 'hello', { t: tutorName });
+};
+
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud });
   const [bubble, setBubble] = useState('');
@@ -45,10 +51,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
   const followup = useFollowup(applySettings);
 
-  const hello = useMemo(() => {
-    const name = prefs.childName ? (prefs.lang === 'en' ? `${prefs.childName}! ` : `${prefs.childName}，`) : '';
-    return name + t(prefs.lang, 'hello', { t: prefs.tutorName });
-  }, [prefs]);
+  const hello = greeting(prefs);
 
   const stopSpeech = useCallback(() => {
     preparing.current = false;
@@ -72,10 +75,11 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
       () => setBubble(t(prefs.lang, 'noSound')),
     );
   }, [prefs.lang, prefs.readAloud]);
+  const clearBubble = useCallback((expected: string) => setBubble((text) => text === expected ? '' : text), []);
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
   const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);
 
-  const value = useMemo<Tutor>(() => ({ ...prefs, followup, bubble: bubble || hello, mood, speech, say, stopSpeech, think, talk, applySettings }), [prefs, followup, bubble, hello, mood, speech, say, stopSpeech, think, talk, applySettings]);
+  const value = useMemo<Tutor>(() => ({ ...prefs, followup, bubble: bubble || hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings }), [prefs, followup, bubble, hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings]);
   return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
 };
 

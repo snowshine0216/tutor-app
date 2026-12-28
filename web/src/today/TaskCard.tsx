@@ -1,0 +1,39 @@
+import type { Task } from './api';
+import type { Entry } from './saving';
+import { TaskDetails } from './TaskDetails';
+import { repeatLabel, saveMessage, subjects, summary } from './view';
+import type { WriteActions } from './writes';
+
+type Actions = WriteActions & { toggle: () => void };
+type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean };
+
+const CardInfo = ({ task }: { task: Task }) => {
+  const repeat = repeatLabel(task);
+  const filled = summary(task);
+  return <div className="today-task-info">
+    <h3>{task.title}</h3>
+    <div className="today-chips">
+      <span className="today-chip">{subjects[task.subject]}</span>
+      {repeat && <span className="today-chip"><span aria-hidden="true">🔁 </span>{repeat}</span>}
+    </div>
+    {task.detail && <p className="today-detail-copy">说明 · {task.detail}</p>}
+    {filled && <p className="today-summary">{filled}</p>}
+  </div>;
+};
+
+export const TaskCard = ({ task, entry, actions, open }: Props) => (
+  <article className={task.done ? 'today-task today-task-done' : 'today-task'}>
+    <div className="today-task-head">
+      <button type="button" className="today-tick" aria-label={`${task.done ? '取消完成' : '标记完成'}：${task.title}`}
+        aria-pressed={task.done} disabled={entry?.status === 'gone-note'} onClick={() => actions.set({ done: !task.done })}>
+        {task.done && '✓'}
+      </button>
+      <CardInfo task={task} />
+      <button type="button" className="today-button today-expand" aria-expanded={open}
+        onClick={actions.toggle}>{open ? '收起' : '记一记'}</button>
+    </div>
+    {open && <TaskDetails task={task} entry={entry} actions={actions} />}
+    <p className="today-save-status" role="status">{saveMessage(entry)}</p>
+    {entry?.status === 'failed' && <button type="button" className="today-button" onClick={actions.retry}>再试一次</button>}
+  </article>
+);

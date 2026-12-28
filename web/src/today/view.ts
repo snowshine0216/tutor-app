@@ -1,0 +1,54 @@
+import type { Difficulty, Task } from './api';
+import { mondayOf, weekdayNames } from './days';
+import { hasPending, overlay, type Entry } from './saving';
+import type { TodaySnapshot } from './store';
+import { taskKey } from './writes';
+
+export const subjects = { chinese: '语文', math: '数学', english: '英语', other: '其他' };
+export const difficulties: Record<Difficulty, string> = { easy: '简单', right: '刚好', hard: '有点难' };
+
+export const repeatLabel = (task: Task) => {
+  if (task.repeat === 'daily') return '每天';
+  if (task.repeat === 'weekdays') return '周一到周五';
+  if (task.repeat === 'weekly') return '每周' + task.weekdays.map((n) => weekdayNames[n - 1]).join('、');
+  return '';
+};
+
+export const summary = (task: Task) => [
+  task.minutes !== null && `${task.minutes} 分钟`,
+  task.difficulty && difficulties[task.difficulty],
+  task.note && '有备注',
+].filter(Boolean).join(' · ');
+
+export const dayTasks = (state: TodaySnapshot, day: string): Task[] => {
+  const server = state.weeks[mondayOf(day)]?.data?.days.find((row) => row.day === day)?.tasks ?? [];
+  const ids = new Set(server.map(({ id }) => id));
+  const remote = server.flatMap((task) => {
+    const entry = state.entries[taskKey(day, task.id)];
+    if (entry?.status === 'gone') return [];
+    return [entry ? overlay(entry, task) : task];
+  });
+  const retained = Object.values(state.entries)
+    .filter((entry) => entry.day === day && !ids.has(entry.base.id) && hasPending(entry))
+    .map((entry) => overlay(entry));
+  return [...remote, ...retained];
+};
+
+export const doneCount = (tasks: readonly Task[]) => tasks.filter((task) => task.done).length;
+
+export const todayLine = (tasks: readonly Task[]) => {
+  const done = doneCount(tasks);
+  if (!tasks.length) return '今天没有任务。';
+  if (done === tasks.length) return '今天的任务都做完啦！';
+  return `今天有 ${tasks.length} 件事，已经做完 ${done} 件。`;
+};
+
+export const goneMessage = '这个任务这天已经没有了。';
+
+export const saveMessage = (entry?: Entry) => {
+  if (entry?.status === 'gone-note') return '这个任务这天已经没有了，你写的字还在这里。';
+  if (entry?.status === 'failed') return '没保存。';
+  if (entry && (entry.sent || hasPending(entry))) return '正在保存…';
+  if (entry?.status === 'saved') return '已保存';
+  return '';
+};

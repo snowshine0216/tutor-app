@@ -1,0 +1,110 @@
+.today-page { display: grid; gap: 18px; }
+.today-page :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.today-panel {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 22px;
+  padding: 18px;
+  min-width: 0;
+}
+.today-panel h2 { margin: 0; font-size: 28px; line-height: 1.2; }
+.today-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.today-day-controls { margin-top: 10px; }
+.today-button, .today-pick {
+  min-height: 44px;
+  padding: 5px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--card);
+  cursor: pointer;
+}
+.today-button { font-weight: 700; }
+.today-primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: light-dark(#fff, #14122a);
+}
+.today-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 14px; }
+.today-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 68px;
+  padding: 5px 1px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  cursor: pointer;
+}
+.today-day small { color: var(--soft); font-size: 12px; white-space: nowrap; }
+.today-day b { font-size: 19px; line-height: 1.2; }
+.today-day[aria-current="date"] { border-color: var(--blue); }
+.today-day[aria-pressed="true"] { background: var(--warn); border-color: var(--ink); }
+.today-day[aria-current="date"][aria-pressed="true"] { box-shadow: inset 0 -2px var(--blue); }
+.today-day .today-full { color: light-dark(#0b7f5e, #45d3a4); font-weight: 700; }
+.today-count { font: 700 20px/1.2 "Noto Sans SC", sans-serif; }
+.today-task {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  background: var(--card);
+}
+.today-task-done { border-color: var(--green); }
+.today-task-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.today-tick {
+  width: 48px;
+  height: 48px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--bg);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.today-tick[aria-pressed="true"] {
+  color: light-dark(#fff, #14122a);
+  background: var(--green);
+  border-color: var(--green);
+}
+.today-task-info { overflow-wrap: anywhere; }
+.today-task-info h3 {
+  margin: 0 0 3px;
+  font: 700 20px/1.35 "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+}
+.today-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.today-chip { font-size: 13px; padding: 0 9px; border: 1px solid var(--line); border-radius: 999px; }
+.today-summary, .today-detail-copy, .today-save-status { color: var(--soft); font-size: 14px; margin: 5px 0 0; }
+.today-detail-copy { white-space: pre-wrap; }
+.today-details { display: grid; gap: 14px; margin-top: 12px; padding-top: 12px; border-top: 2px dashed var(--line); }
+.today-field { min-width: 0; padding: 0; margin: 0; border: 0; }
+.today-field legend, .today-field-label { display: block; padding: 0; margin-bottom: 6px; font-weight: 700; }
+.today-pick { border-color: var(--line); }
+.today-pick[aria-pressed="true"] { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+.today-minutes, .today-note-input {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 11px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.today-minutes { width: 110px; }
+.today-note-input { width: 100%; resize: vertical; font: inherit; color: inherit; }
+.today-error { color: light-dark(#a62340, #ff98ac); margin: 5px 0 0; font-size: 14px; }
+.today-save-status:empty { margin: 0; }
+.today-save-status + .today-button { margin-top: 6px; }
+.today-page button:disabled { opacity: .55; cursor: default; }
+
+@media (max-width: 600px) {
+  .today-page { gap: 12px; }
+  .today-panel { padding: 12px; }
+  .today-panel h2 { font-size: 25px; }
+  .today-strip { gap: 3px; }
+  .today-day { border-radius: 10px; }
+  .today-row { gap: 6px; }
+  .today-day-controls .today-button { padding-inline: 10px; }
+  .today-task-head { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
+  .today-expand { grid-column: 1 / -1; }
+}

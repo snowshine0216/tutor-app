@@ -1085,6 +1085,58 @@ journeys:
         - 4 settings-fail
     acIds:
       - T145.OFF
+  - id: J20
+    title: Today
+    result: opens 今天, navigates the week across New Year, saves and undoes a task, keeps a note on failure and
+      retries it, and flushes a note when switching tabs.
+    subFeatures:
+      - j20-day-view
+      - j20-record-task
+      - j20-retry-note
+      - j20-switch-tabs
+    routes:
+      - /today
+      - /check
+      - /api/tasks
+      - /api/tasks/:id/days/:day
+    guide: .claude/skills/verify-tutor/features/j20-today.md
+    spec: qa/e2e/journeys/j20-today.spec.ts
+    cases:
+      - J20 saves done, time, difficulty and note through reload and undo
+      - J20 visits last week and next week with separate daily records
+      - J20 keeps a failed note and saves it on retry
+      - J20 flushes a note on app tab change and keeps it through reload
+    steps:
+      - 1 open-today-820
+      - 2 record-task-820
+      - 3 record-after-reload-390
+      - 4 undo-and-reload
+      - 1 start-daily-record
+      - 2 last-week
+      - 3 next-week-and-back
+      - 1 note-failed
+      - 2 retry-and-reload
+      - 1 switch-away-and-back-390
+      - 2 note-after-reload-390
+    caseSteps:
+      J20 saves done, time, difficulty and note through reload and undo:
+        - 1 open-today-820
+        - 2 record-task-820
+        - 3 record-after-reload-390
+        - 4 undo-and-reload
+      J20 visits last week and next week with separate daily records:
+        - 1 start-daily-record
+        - 2 last-week
+        - 3 next-week-and-back
+      J20 keeps a failed note and saves it on retry:
+        - 1 note-failed
+        - 2 retry-and-reload
+      J20 flushes a note on app tab change and keeps it through reload:
+        - 1 switch-away-and-back-390
+        - 2 note-after-reload-390
+    acIds:
+      - T162.DO
+      - T162.SAVE
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -1121,16 +1173,10 @@ notDriven:
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
   - routes:
-      - /api/tasks
-    reason: no page yet; T162 adds the page.
-  - routes:
       - /api/tasks/:id
     reason: no page yet; T162 adds the page.
   - routes:
       - /api/tasks/:id/delete
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id/days/:day
     reason: no page yet; T162 adds the page.
   - routes:
       - /api/tasks/:id/days/:day/photos
