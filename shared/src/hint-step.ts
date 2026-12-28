@@ -36,13 +36,13 @@ const shortStated = (sentence: string) =>
   && qtyAt(sentence).length > 0;
 
 export const isStart = (text: string, match: RegExpMatchArray) => START_FROM.test(text.slice(0, match.index ?? 0));
-// The end of "count on to N" is a result, so it does not finish an earlier start such as "Start at 5".
-const COUNT_END = /\bcount\s+on\s+to\s*$/i;
+// The end of "count on to N" or “数到 N” does not finish an earlier start such as "Start at 5". After "Add 5" it does: 5 is what she must find.
+const COUNT_END = /(?:\bcount\s+on\s+to|数到)\s*$/i;
 const isCountEnd = (text: string, match: RegExpMatchArray) => COUNT_END.test(text.slice(0, match.index ?? 0));
 
-const laterOpen = (sentence: string, local: number) =>
+const laterOpen = (sentence: string, local: number, started: boolean) =>
   qtyAt(sentence).filter((n) => (n.index ?? 0) > local)
-    .some((n) => !isOperand(sentence, n) && !isStart(sentence, n) && !isCountEnd(sentence, n)
+    .some((n) => !isOperand(sentence, n) && !isStart(sentence, n) && !(started && isCountEnd(sentence, n))
       && !STILL_ASKS.test(sentence.slice(0, n.index)));
 
 export const finishes = (text: string, match: RegExpMatchArray) => {
@@ -50,6 +50,6 @@ export const finishes = (text: string, match: RegExpMatchArray) => {
   const { start, sentence, end } = sentenceSpan(text, at);
   if (RESULT_PUNCT.test(sentence.slice(0, at - start))) return true;
   if (STATED_TAIL.test(sentence.slice(at - start + match[0].length))) return true;
-  if (laterOpen(sentence, at - start)) return true;
+  if (laterOpen(sentence, at - start, isStart(text, match))) return true;
   return sentences(text.slice(end)).some(shortStated);
 };
