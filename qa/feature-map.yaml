@@ -1768,10 +1768,12 @@ journeys:
   - id: J21
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
-      hidden answers, and restarting after reload at 1280 and 390 px.
+      hidden answers, and restarting after reload at 1280 and 390 px. The microphone opens on the tap,
+      interrupts a maths line, and closes after the spoken recap.
     subFeatures:
       - j21-hide
       - j21-talk
+      - j21-voice
       - j21-restart
     routes:
       - /check
@@ -1780,6 +1782,7 @@ journeys:
       - /api/check/talk/start
       - /api/check/talk/event
       - /api/speak
+      - /ws/check-talk
     guide: .claude/skills/verify-tutor/features/j21-check-talk.md
     spec: qa/e2e/journeys/j21-check-talk.spec.ts
     cases:
@@ -1792,6 +1795,8 @@ journeys:
       - 4 english-math-keywords
       - 5 english-then-chinese
       - 6 reload-and-tap-reveal
+      - 7 voice-interrupts-reading
+      - 8 voice-finishes-and-disconnects
     caseSteps:
       J21 teaching talk with follow-up off at 1280px:
         - 2 preparing-and-read-aloud
@@ -1800,6 +1805,8 @@ journeys:
         - 4 english-math-keywords
         - 5 english-then-chinese
         - 6 reload-and-tap-reveal
+        - 7 voice-interrupts-reading
+        - 8 voice-finishes-and-disconnects
       J21 teaching talk with follow-up off at 390px:
         - 2 preparing-and-read-aloud
         - 1 hidden-before-talk
@@ -1807,6 +1814,8 @@ journeys:
         - 4 english-math-keywords
         - 5 english-then-chinese
         - 6 reload-and-tap-reveal
+        - 7 voice-interrupts-reading
+        - 8 voice-finishes-and-disconnects
     acIds:
       - T155.HIDE
       - T155.TALK

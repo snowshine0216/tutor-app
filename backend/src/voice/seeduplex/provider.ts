@@ -20,7 +20,11 @@ const dispatch = (ev: ServerEvent, on: Partial<VoiceEvents>) => {
   switch (ev.kind) {
     case 'audioStarted': return on.audioStarted?.();
     case 'audio': return on.audio?.(ev.pcm);
-    case 'userText': return on.userText?.(ev.text, ev.final);
+    case 'userText': {
+      const id = ev.raw.item_id ?? ev.raw.event_id;
+      if (ev.final && typeof id === 'string' && id) on.transcript?.(ev.text, id);
+      return on.userText?.(ev.text, ev.final);
+    }
     case 'asrFailed': return on.asrFailed?.();
     case 'userSpeechStarted': return on.speechStarted?.();
     case 'botText': return on.botText?.(ev.text, false);
@@ -117,7 +121,7 @@ export const seeduplexProvider = (cfg: { apiKey: string; url?: string; openTimeo
         on.log?.('voice server error', { code });
         return void reconnect();
       }
-      if (REPLYING.has(ev.kind)) awaitingUsage = true;
+      if (REPLYING.has(ev.kind) || (on.transcript && ev.kind === 'userText' && ev.final)) awaitingUsage = true;
       if (ev.kind === 'responseDone') { awaitingUsage = false; usageArrived(); }
       dispatch(ev, on);
     };

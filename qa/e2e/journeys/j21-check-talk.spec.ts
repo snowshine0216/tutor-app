@@ -1,5 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
+import { checkVoiceJourney } from './check-voice-journey';
+import { MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -99,6 +101,8 @@ const reopen = async (page: Page, info: TestInfo, url: string) => {
   });
 };
 
+test.use(MIC_LAUNCH);
+
 const runAt = async (page: Page, info: TestInfo, width: number) => {
   const world = await startFollowupOff();
   try {
@@ -111,6 +115,9 @@ const runAt = async (page: Page, info: TestInfo, width: number) => {
     await reopen(page, info, world.url);
     expect(errors).toEqual([]);
   } finally { await world.close(); }
+  const voice = await startFollowupOff('check-talk-voice');
+  try { await checkVoiceJourney(page, info, () => childCheck(page, voice.url, 'talk-math.png')); }
+  finally { await voice.close(); }
 };
 
 test('J21 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt(page, info, 1280));

@@ -13,7 +13,7 @@ export const EXPIRED = { kind: 'expired', message: '这次讲题结束啦。再�
 const NO_TALK = { kind: 'unavailable', message: '这题请和大人一起看看。' } as const;
 type Runner = ReturnType<typeof createTalkSession>;
 type Record = Awaited<Runner['opening']>;
-type Session = { id: string; item: number; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
+type Session = { id: string; item: number; closeMic?: () => void; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
 
 const publicTurn = (turn: Record, session: string): CheckTurn => {
   const { state } = turn;
@@ -39,9 +39,16 @@ const sessionFor = (deps: ServerDeps, item: number, prepared: Extract<Prepared, 
   return { id, item, touched: Date.now(), runner, latest: runner.opening.then(t => publicTurn(t, id)) };
 };
 
+const removeSession = (active: Map<string, Session>) => (id: string) => {
+  const session = active.get(id);
+  clearTimeout(session?.timer);
+  active.delete(id);
+  session?.closeMic?.();
+};
+
 const reapSessions = () => {
   const active = new Map<string, Session>();
-  const remove = (id: string) => { clearTimeout(active.get(id)?.timer); active.delete(id); };
+  const remove = removeSession(active);
   const drop = (id: string, s: Session) => { remove(id); void s.runner.send({ type: 'stop' }); };
   const keep = (id: string, session: Session) => {
     clearTimeout(session.timer);
@@ -91,9 +98,16 @@ const sendToSession = (active: Active) =>
     return result;
   };
 
+const claimMic = (active: Active) => (checkId: string, item: number, id: string, close: () => void) => {
+  const session = active.get(checkId);
+  if (!session || session.id !== id || session.item !== item || session.closeMic) return false;
+  session.closeMic = close;
+  return true;
+};
+
 export const checkSessions = (deps: ServerDeps) => {
   const active = reapSessions();
-  return { start: openSession(deps, active), send: sendToSession(active), close: active.close };
+  return { start: openSession(deps, active), send: sendToSession(active), claimMic: claimMic(active), close: active.close };
 };
 
 const revealWithoutSession = (check: MarkedCheck, item: number, stop: () => void): CheckTalkReply => {

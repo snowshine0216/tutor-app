@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { CheckTalkEvent, CheckTurn } from '@tutor/shared';
 import { useCheckTalk } from './useCheckTalk';
+import type { CheckMic } from './check-mic';
 import type { TalkView } from './check-controller';
 
 const Dots = ({ turn }: { turn: CheckTurn }) => (
@@ -38,8 +39,8 @@ const TalkActions = ({ turn, busy, retry, send, start }: TalkView & { send: (eve
 
 type Props = Parameters<typeof useCheckTalk>;
 
-export const TalkPanel = ({ target, callbacks }: { target: Props[0]; callbacks: Props[1] }) => {
-  const talk = useCheckTalk(target, callbacks);
+export const TalkPanel = ({ target, callbacks, mic }: { target: Props[0]; callbacks: Props[1]; mic?: CheckMic }) => {
+  const talk = useCheckTalk(target, callbacks, mic);
   const { turn, busy, message, controller } = talk;
   const send = (event: CheckTalkEvent) => controller.current?.send(event);
   return <section className="check-talk" aria-label="和喵老师讲题">
@@ -47,9 +48,10 @@ export const TalkPanel = ({ target, callbacks }: { target: Props[0]; callbacks: 
     <div className="ex" role="status">
       {message || (busy ? '喵老师在想…' : turn?.lines.map(line => line.text).join(' ') || turn?.question)}
     </div>
+    {talk.micMessage && <p className="note" aria-live="polite">{talk.micMessage}</p>}
     {turn?.question && !busy && !turn.lines.some(line => line.text.includes(turn.question)) && <p className="q">{turn.question}</p>}
     {turn?.knowledgePoint && <p className="note">知识点 · {turn.knowledgePoint}</p>}
     {turn && !turn.ended && <AnswerBox busy={busy} send={send} interrupt={() => controller.current?.interrupt()} />}
-    <TalkActions {...talk} send={send} start={() => controller.current?.start()} />
+    <TalkActions {...talk} send={send} start={() => controller.current?.restart()} />
   </section>;
 };

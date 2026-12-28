@@ -34,7 +34,7 @@ const audioSession = {
   enter: () => {
     try {
       const s = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
-      if (!s || typeof s !== 'object') return;
+      if (!s || typeof s !== 'object' || s.type === 'play-and-record') return;
       if (savedSession === null) savedSession = s.type ?? 'auto';
       s.type = 'playback';
     } catch { /* unsupported browser */ }

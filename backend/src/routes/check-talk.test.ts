@@ -1,44 +1,8 @@
-import { rmSync } from 'node:fs';
 import { expect, it, onTestFinished, vi } from 'vitest';
-import { fakeProvider } from '../brain/fake';
-import { buildServer } from '../server';
-import { openDb } from '../store/db';
-import { testConfig } from '../test-config';
+import { fakeVoice, FAKE_USAGE } from '../voice/fake-provider';
 import { recentUsage } from '../usage/ledger';
 
-const question = '13 - 8 = □';
-const grade = JSON.stringify({ subject: 'math', title: '减法', items: [
-  { question, student_answer: '6', correct_answer: '5', accepted_answers: ['五'], is_correct: false,
-    check: { kind: 'arith', expr: '13-8' }, explain_zh: '答案是 5。' },
-] });
-
-const count = (expr: string, expected: number) => ({ kind: 'calc', expr, expected });
-const accepted = (...answers: string[]) => ({ kind: 'accepted', accepted: answers });
-const plan = JSON.stringify({ noteFits: false, noteId: null, steps: [
-  { goal: '看个位', question: '13 的个位是 3，3 够减 8 吗？', check: accepted('不够'),
-    hint: '3 比 8 小吗？', hintCheck: accepted('小'), together: '不够减。' },
-  { goal: '算出来', question: '13 减 8 等于几？', check: count('13-8', 5),
-    hint: '10 减去 8 剩下的 2，再加上 3，一共有几个？', hintCheck: count('2+3', 5), together: '13 − 8 = 5。' },
-], closingQuestion: '你是先从哪个数里减的？' });
-
-const world = async (replies = [plan], sheet = grade) => {
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: undefined });
-  const db = openDb(':memory:');
-  const provider = fakeProvider([sheet, ...replies]);
-  const brainFor = () => ({ provider, effort: 'off' as const });
-  const app = await buildServer({ config, db, brainFor, pickBrain: brainFor });
-  onTestFinished(async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); });
-  const post = async (url: string, payload: object) => {
-    const reply = await app.inject({ method: 'POST', url, payload });
-    expect(reply.statusCode).toBe(200);
-    return reply.json();
-  };
-  const open = () => post('/api/grade', { image: 'test-photo', forCheck: true });
-  const mark = (checkId: string) => post('/api/check/confirm', { checkId, edits: {} });
-  const start = (checkId: string) => post('/api/check/talk/start', { checkId, item: 0 });
-  const send = (checkId: string, session: string, event: object) => post('/api/check/talk/event', { checkId, item: 0, session, event });
-  return { app, db, provider, post, open, mark, start, send };
-};
+import { accepted, grade, plan, world } from './check-talk-fixture';
 
 const assertHidden = (item: object) => {
   expect(Object.keys(item).filter(key => ['correct_answer', 'accepted_answers', 'explain_zh'].includes(key))).toEqual([]);
@@ -150,4 +114,53 @@ it('the check route keeps a talk open when stop is a printed answer', { meta: { 
   expect(await child('red')).toMatchObject({ step: 1, ended: false });
   expect(await child('stop')).toMatchObject({ question: 'Which color helped you choose?', ended: false });
   expect(await child('red')).toMatchObject({ answer: 'stop', ended: true });
+});
+
+const recognizer = async () => {
+  const voice = fakeVoice();
+  const w = await world([plan], grade, voice);
+  const { checkId } = await w.open();
+  await w.mark(checkId);
+  await expect.poll(async () => (await w.start(checkId)).kind).toBe('turn');
+  const { session } = await w.start(checkId);
+  const connect = async (item = 0, id = session) => {
+    const frames: unknown[] = [];
+    const socket = await w.app.injectWS(`/ws/check-talk?checkId=${checkId}&item=${item}&session=${id}`, {
+      headers: { host: 'localhost' },
+    }, { onInit: ws => ws.on('message', (data, binary) => frames.push(binary ? data : JSON.parse(data.toString()))) });
+    onTestFinished(() => socket.terminate());
+    return { socket, frames };
+  };
+  return { ...w, voice, connect, checkId, session };
+};
+
+const emitRecognition = (on: ReturnType<ReturnType<typeof fakeVoice>['emit']>) => {
+  on.speechStarted?.();
+  on.userText?.('不', false);
+  on.transcript?.('不够', 'utterance-1');
+  on.transcript?.('不够', 'utterance-1');
+  on.transcript?.(' ', 'utterance-2');
+  on.asrFailed?.();
+  on.botText?.('provider answer', true);
+  on.audioStarted?.();
+  on.audio?.(Buffer.alloc(640));
+  on.usage?.(FAKE_USAGE);
+};
+
+it('check recognition forwards only unique completed transcripts and records vendor usage', { meta: { guards: ['R371.8'] } }, async () => {
+  const w = await recognizer();
+  expect(w.voice.opened).toHaveLength(0);
+  expect((await w.connect(1)).frames).toEqual([{ type: 'closed' }]);
+  const { frames } = await w.connect();
+  await vi.waitFor(() => expect(frames).toEqual([{ type: 'ready' }]));
+  expect((await w.connect()).frames).toEqual([{ type: 'closed' }]);
+  emitRecognition(w.voice.emit());
+  expect(w.voice.raw).toContainEqual({ type: 'response.cancel' });
+  await vi.waitFor(() => expect(frames).toEqual([
+    { type: 'ready' }, { type: 'speechStarted' }, { type: 'transcript', text: '不够' },
+    { type: 'unheard' }, { type: 'unheard' },
+  ]));
+  expect(recentUsage(w.db, 20)).toContainEqual(expect.objectContaining({ purpose: 'teach-asr', outputAudioTokens: 50 }));
+  await w.send(w.checkId, w.session, { type: 'stop' });
+  await vi.waitFor(() => expect(w.voice.closed()).toBe(1));
 });

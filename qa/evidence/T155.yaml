@@ -7,16 +7,18 @@ acs:
     evidence:
       - 'journey: J21 :: 1 hidden-before-talk'
       - 'journey: J21 :: 6 reload-and-tap-reveal'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects'
       - 'journey: J6 :: 3 how-to-write'
   - id: TALK
     text: 'Yes if a maths talk by voice, a maths-in-English talk and an English talk run to the end with an interruption, with follow-up off at 1280 and 390 pixels.'
     kind: ui
-    # Slice 1 exercises typed replies and read-aloud. Add the microphone journey in slice 2.
     evidence:
       - 'journey: J21 :: 2 preparing-and-read-aloud'
       - 'journey: J21 :: 3 interrupt-and-finish'
       - 'journey: J21 :: 4 english-math-keywords'
       - 'journey: J21 :: 5 english-then-chinese'
+      - 'journey: J21 :: 7 voice-interrupts-reading'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects'
   - id: CARDS
     text: 'Yes if the parent approved the three cards and the labels are reported.'
     kind: human

@@ -9,6 +9,7 @@ import { checkSessions, EXPIRED } from '../teach/check-session';
 import { publicCheck } from '../teach/check-view';
 import { brainDeps, unavailable } from './grade';
 import { sendWithKeepAlive } from './keep-alive';
+import { checkRecognitionRoute } from './check-recognition';
 
 const id = z.string().uuid();
 const CHECK_GONE = { kind: 'unavailable', message: '这次批改已过期，请重新检查照片。' } as const;
@@ -72,5 +73,6 @@ export const checkTalkRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.addHook('onClose', async () => sessions.close());
   confirmRoute(app, deps, store, checkQueue());
   sessionRoutes(app, store, sessions);
+  checkRecognitionRoute(app, deps, sessions);
   return store;
 };

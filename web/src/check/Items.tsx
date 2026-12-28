@@ -6,6 +6,7 @@ import { type Speech } from '../components/ListenButton';
 import { ChineseHelp } from './ChineseHelp';
 import { VideoHelp } from '../reading/VideoHelp';
 import { TalkPanel } from './TalkPanel';
+import { beginCheckMic, type CheckMic } from './check-mic';
 import { WrittenHelp } from './WrittenHelp';
 import type { CheckResult } from './check-api';
 
@@ -40,7 +41,7 @@ type ResultProps = {
   onSay: (text: string, key: string) => void;
 };
 type Written = Extract<CheckTalkReply, { kind: 'written' }>;
-type Selection = { index: number; written?: Written; key: number };
+type Selection = { index: number; written?: Written; key: number; mic?: CheckMic };
 
 const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
   i: number; selection?: Selection; open: () => void; fallback: (reply: Written) => void;
@@ -68,7 +69,7 @@ const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
       {selected && (written
         ? <WrittenHelp it={{ ...it, ...written.explanation }} subject={p.subject} lang={p.lang} index={i} />
         : <>
-          <TalkPanel key={selection.key} target={{ checkId: p.checkId, item: i }} callbacks={{
+          <TalkPanel key={selection.key} mic={selection.mic} target={{ checkId: p.checkId, item: i }} callbacks={{
             answer: answer => p.onAnswer(i, answer), written: fallback,
           }} />
           <VideoHelp topic={it.question} />
@@ -80,6 +81,10 @@ const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
 export const ResultList = (p: ResultProps) => {
   const [selection, select] = useState<Selection>();
   return <div className="items">{p.items.map((_, i) => <ResultItem key={i} i={i} {...p} selection={selection}
-    open={() => select(old => ({ index: i, key: (old?.key ?? 0) + 1 }))}
+    open={() => {
+      selection?.mic?.close();
+      const mic = beginCheckMic();
+      select(old => ({ index: i, key: (old?.key ?? 0) + 1, mic }));
+    }}
     fallback={written => { p.onAnswer(i, written.answer); select(old => old?.index === i ? { ...old, written } : old); }} />)}</div>;
 };
