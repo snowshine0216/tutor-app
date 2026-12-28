@@ -140,8 +140,9 @@ so a careful reader passes all three. One card asks one question, so this needs 
    Both exceptions need a question. 一半, 哪一步 and 一共 can guide the learner without giving a number.
    When in doubt, remove the hint. A lost hint costs less than giving the answer away.
 
-   **What the filter promises** (the parent's decision, 2026-12-28). It removes what the filter before this task (`85aaaee6`) removed because it
-   states the answer, and the forms listed above. No list of words covers every sentence a model can write, so a wording outside
+   **What the filter promises** (the parent's decision, 2026-12-28). It keeps every rejection from the filter before this task (`85aaaee6`)
+   for answers other than plain numbers, including its whitespace handling. For plain numbers it keeps the earlier explicit
+   answer rule and applies the operand and mention rules above. No list of words covers every sentence a model can write, so a wording outside
    the list is not a fault of the filter: the prompt rule and the parent's G-leak labels cover it, and a wording seen in a real hint is added to the list.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.

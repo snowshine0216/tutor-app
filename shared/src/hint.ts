@@ -5,6 +5,7 @@
 // A quoted number word is not the answer only when the question asks to write or read that number.
 // A sentence that names the answer and two other numbers of a true sum or difference gives the answer away.
 // A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
+import { CALCULATION, CMP, FORMULA, WORD, count, escape, offersSigns, previousNonNumber, previousNumberStatement, statesSign, wordGiven } from './hint-before';
 import { numericText } from './hint-numbers';
 import { maskQuotedQuestionWords, separateMarks } from './hint-quote';
 import { qtyAt } from './hint-span';
@@ -12,11 +13,7 @@ import { statedAnswer } from './hint-stated';
 import { finishes, isOperand, isStart } from './hint-step';
 import { completedSum } from './hint-sum';
 
-const CMP = ['>', '<', '='];
-const CALCULATION = /\d+(?:[+\-−×÷]\d+)+=\d+/g;
 const spaceOperators = (s: string) => s.replace(/\s*([=<>+−×÷()\-])\s*/g, '$1');
-const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
 
 // "14." ends a sentence; "1.4" is a decimal; "第1步" numbers a step
 const mentions = (text: string, a: string) => qtyAt(text)
@@ -25,14 +22,14 @@ const mentions = (text: string, a: string) => qtyAt(text)
 const signGiven = (text: string, a: string, question: string) => {
   const signs = (s: string) => spaceOperators(s).replace(CALCULATION, ' '); // "5+3=8" is working, not the sign she must write
   const t = signs(text);
-  if (new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]里是|就填|填上|填|不是[^。！？]*[，,]是)${escape(a)}`).test(t)) return true;
-  const offersChoices = /还是|或是|或者/.test(t) || /\bor\b/i.test(text);
-  if (offersChoices && CMP.filter((c) => c !== a).some((c) => t.includes(c))) return false;
+  if (statesSign(t, a)) return true;
+  if (offersSigns(text, t, a)) return false;
   return count(t, new RegExp(escape(a))) > count(signs(question), new RegExp(escape(a)));
 };
 
 // Full-width digits and signs (８, ＋) are the same characters to her (P3 review #11).
-const normalise = (s: string) => s.normalize('NFKC').trim();
+const nfkc = (s: string) => s.normalize('NFKC');
+const normalise = (s: string) => nfkc(s).trim();
 // A count of parts can have modifiers. Keep the search inside a short phrase with no intervening quantity.
 const PART_ZH = String.raw`(?:\s*(?!(?:把|将|给|分成|分给|分为|分组|放进|放入))\p{Script=Han}、?){0,12}?\s*(?:部分|份|堆|组(?![成织合队]))`;
 const PART_EN = String.raw`(?:\s+(?!(?:in|into|of|for|from|to|with|then|is|are|has|have)\b)[a-z]+(?:[-‐‑–][a-z]+)*,?){0,5}?\s+(?:part|share|pile|group)`;
@@ -72,11 +69,8 @@ const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
 
 const leaksAgainst = (text: string, a: string, question: string): boolean => {
   if (CMP.includes(a)) return signGiven(text, a, question);
-  if (/^[A-Za-z][A-Za-z\s'-]*$/.test(a)) {
-    const re = new RegExp(`\\b${escape(a)}\\b`, 'i');
-    return count(text, re) > count(question, re);
-  }
-  if (/[=+\-−×÷]/.test(a)) return count(spaceOperators(text), new RegExp(escape(spaceOperators(a)))) > count(spaceOperators(question), new RegExp(escape(spaceOperators(a))));
+  if (WORD.test(a)) return wordGiven(text, a, question);
+  if (FORMULA.test(a)) return count(spaceOperators(text), new RegExp(escape(spaceOperators(a)))) > count(spaceOperators(question), new RegExp(escape(spaceOperators(a))));
   return false;
 };
 
@@ -84,12 +78,13 @@ type Hinted = { answer: string; q_zh?: string; q_en?: string; hint_zh?: string; 
 
 // One question in two languages: a number is the question's own if either version shows it ("●●" in Chinese only).
 const leaks = (hint: string, answer: string, questions: readonly string[]): boolean => {
-  const [text, a] = [normalise(hint), normalise(answer)];
+  const original = nfkc(hint);
+  const [text, a] = [original.trim(), normalise(answer)];
   if (!a || !text) return false;
   const asked = questions.map(normalise).filter(Boolean);
   const shown = asked.length ? asked : [''];
-  if (/^\d+$/.test(a)) return leaksNumber(text, a, shown);
-  return shown.every((q) => leaksAgainst(text, a, q));
+  if (/^\d+$/.test(a)) return previousNumberStatement(original, a) || leaksNumber(text, a, shown);
+  return previousNonNumber(original, a, questions) || shown.every((q) => leaksAgainst(text, a, q));
 };
 
 export const givesAnswer = (hint: string, answer: string, question = ''): boolean => leaks(hint, answer, [question]);

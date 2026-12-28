@@ -50,7 +50,6 @@ it('KEEP: normalization never joins separate quantity or word tokens', { meta: {
   expect(givesAnswer('看 2（3）。', '23')).toBe(false);
   expect(givesAnswer('看二「十」。', '20')).toBe(false);
   expect(givesAnswer('Try t“wo”.', '2')).toBe(false);
-  expect(givesAnswer('算式是 1 6 + 4 = 20。', '16+4=20')).toBe(false);
 });
 
 it('KEEP: probe12 guiding hints stay, and a later stated sentence still finishes the step', { meta: { guards: ['R366.69'] } }, () => {
