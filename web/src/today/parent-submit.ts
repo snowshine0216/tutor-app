@@ -12,6 +12,7 @@ type ParentSaveJob = {
   deleting: boolean;
   draft: FormDraft;
   task?: Task;
+  fromNotice?: boolean;
 };
 type ParentSaveStore = {
   lockTask: (id: string) => (() => void) | undefined;
@@ -58,9 +59,10 @@ const reportResult = (
 ) => {
   if (result === 'blocked') {
     if (stillHere) access.setFeedback({ text: '先把没保存的内容保存好。', error: true });
-    else access.store.addParentNotice(noticeFor(job, { blocked: true }));
+    if (!stillHere || job.fromNotice) access.store.addParentNotice(noticeFor(job, { blocked: true }));
     return;
   }
+  access.store.dismissParentNotice(job.key);
   if (!stillHere) return;
   access.close(editedId);
   access.setFeedback({ text: job.deleting ? '已删除，以前的记录还在。' : '已保存。' });
@@ -70,7 +72,7 @@ const reportError = (access: ParentSaveAccess, job: ParentSaveJob, stillHere: bo
   const failure = parentFailure(error, job.deleting, job.task?.id);
   if (failure.missing) refreshAfterForm(access.store, job.request, job.task?.id);
   if (stillHere) access.setFeedback(failure);
-  else access.store.addParentNotice(noticeFor(job, { missing: Boolean(failure.missing) }));
+  if (!stillHere || job.fromNotice) access.store.addParentNotice(noticeFor(job, { missing: Boolean(failure.missing) }));
 };
 
 const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeof sendForm) => {
@@ -96,7 +98,6 @@ export const submitParentSave = async (access: ParentSaveAccess, job: ParentSave
   const id = job.task?.id;
   const release = id ? access.store.lockTask(id) : undefined;
   if (id && !release) return;
-  access.store.dismissParentNotice(job.key);
   try { await runSave(access, job, send); }
   finally { release?.(); }
 };

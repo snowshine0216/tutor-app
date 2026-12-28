@@ -4,6 +4,7 @@ import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOn
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20-parent-save';
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j20-unsaved';
+import { imeChosenSaved, reopenEditNotice } from './j20-review2';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -179,4 +180,16 @@ test('J20 shows a failed save of another day with retry and view', async ({ page
       'console: Failed to load resource: net::ERR_FAILED',
     ]);
   }
+});
+
+test('J20 saves chosen Chinese text while the next syllable stays open', async ({ page }, info) => {
+  await atParentWidths(page, 39, async (run) => {
+    await viewportStep(page, info, 1, 'ime-chosen-saved', () => imeChosenSaved(run));
+  });
+});
+
+test('J20 reopens a kept edit draft on fresh 修改 without replacing the notice', async ({ page }, info) => {
+  await atParentWidths(page, 42, async (run) => {
+    await viewportStep(page, info, 1, 'reopen-edit-notice', () => reopenEditNotice(run));
+  }, true);
 });

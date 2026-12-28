@@ -1,7 +1,7 @@
 import type { Patch, Task } from './api';
 import { shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
-import type { Entry } from './saving';
+import { isUnsaved, type Entry } from './saving';
 import type { TodaySnapshot } from './store';
 import { difficulties } from './view';
 import { taskKey } from './writes';
@@ -92,9 +92,9 @@ const entryItem = (entry: Entry): UnsavedItem[] => {
   const key = taskKey(entry.day, entry.base.id);
   const when = shortDayLabel(entry.day);
   if (entry.status === 'gone-note') {
-    return [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }];
+    return entry.pending.note ? [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }] : [];
   }
-  if (entry.status === 'failed') {
+  if (isUnsaved(entry)) {
     return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
   }
   return [];
@@ -124,4 +124,10 @@ export const createNoticeActions = ({ snapshot, publish }: NoticeBox) => ({
     publish({ parentNotices: removeByKey(snapshot().parentNotices ?? [], key) }),
   dismissGoneRecord: (key: string) =>
     publish({ goneRecords: removeByKey(snapshot().goneRecords ?? [], key) }),
+  dismissGoneNote: (key: string) => {
+    const entries = snapshot().entries;
+    const entry = entries[key];
+    if (!entry || entry.status !== 'gone-note') return;
+    publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
+  },
 });

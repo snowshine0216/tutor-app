@@ -6,14 +6,14 @@ import { canEditTask, type FocusReturn } from './parent-review';
 import { submitParentSave, type ParentFeedback } from './parent-submit';
 import type { createTodayStore } from './store';
 import type { ParentNotice } from './unsaved';
-import { taskKey } from './writes';
 
-type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; openId: number };
+type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number };
 type Store = ReturnType<typeof createTodayStore>;
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
 
 const openIds = { current: 0 };
 const nextId = () => { openIds.current += 1; return openIds.current; };
+const keptFeedback: ParentFeedback = { text: '上次没保存好的内容还在这里。' };
 
 const useParentPosition = () => {
   const [{ editor, focusReturn }, setPosition] = useState<Position>({});
@@ -24,7 +24,9 @@ const useParentPosition = () => {
     mounted.current = true;
     return () => { mounted.current = false; revision.current += 1; };
   }, []);
-  const reset = (position: Position = {}) => { revision.current += 1; setPosition(position); setFeedback(undefined); };
+  const reset = (position: Position = {}, nextFeedback?: ParentFeedback) => {
+    revision.current += 1; setPosition(position); setFeedback(nextFeedback);
+  };
   const close = (taskId = editor?.task?.id) => {
     if (editor) reset({ focusReturn: { day: editor.day, taskId } });
   };
@@ -35,8 +37,10 @@ const makeSubmit = (store: Store, view: ReturnType<typeof useParentPosition>, ru
   (request: FormRequest, deleting: boolean, draft: FormDraft) => {
     const editor = view.editor;
     if (!editor) return Promise.resolve();
-    const key = editor.noticeKey ?? (editor.task ? taskKey(editor.day, editor.task.id) : `add/${editor.day}/${editor.openId}`);
-    return submitParentSave({ ...view, running, setBusy, store }, { key, day: editor.day, request, deleting, draft, task: editor.task });
+    const key = editor.noticeKey ?? (editor.task ? `edit/${editor.day}/${editor.task.id}/${editor.openId}` : `add/${editor.day}/${editor.openId}`);
+    return submitParentSave({ ...view, running, setBusy, store }, {
+      key, day: editor.day, request, deleting, draft, task: editor.task, fromNotice: editor.fromNotice,
+    });
   };
 
 const openNoticeEditor = (
@@ -44,7 +48,18 @@ const openNoticeEditor = (
 ) => (notice: ParentNotice) => {
   if (running.current || dirty) return;
   enable(true);
-  view.reset({ editor: { day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key, openId: view.nextId() } });
+  view.reset({ editor: { day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key, fromNotice: true, openId: view.nextId() } });
+};
+
+const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>, day: string, task?: Task) => {
+  if (!task) { view.reset({ editor: { day, openId: view.nextId() } }); return; }
+  store.actions(day, task).close();
+  const kept = store.snapshot().parentNotices?.findLast((n) => n.day === day && n.task?.id === task.id);
+  if (kept) {
+    view.reset({ editor: { day, task: kept.task ?? task, draft: kept.draft, noticeKey: kept.key, fromNotice: true, openId: view.nextId() } }, keptFeedback);
+    return;
+  }
+  view.reset({ editor: { day, task, openId: view.nextId() } });
 };
 
 export const useParentTasks = (store: Store) => {
@@ -55,8 +70,7 @@ export const useParentTasks = (store: Store) => {
   const view = useParentPosition();
   const open = (day: string, task?: Task) => {
     if (running.current || (task && !canEditTask(store.snapshot().weeks[mondayOf(day)]?.load))) return;
-    if (task) store.actions(day, task).close();
-    view.reset({ editor: { day, task, noticeKey: task ? taskKey(day, task.id) : undefined, openId: view.nextId() } });
+    openTaskEditor(store, view, day, task);
   };
   const toggle = () => { if (!running.current) { view.reset(); enable((previous) => !previous); } };
   return {

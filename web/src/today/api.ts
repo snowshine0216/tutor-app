@@ -17,12 +17,15 @@ export type Task = Fields & {
 export type Week = { days: { day: string; tasks: Task[] }[] };
 
 const json = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) throw new TaskRequestError(response.status);
+  if (!response.ok) {
+    const body = await response.json().catch(() => undefined) as { code?: string } | undefined;
+    throw new TaskRequestError(response.status, body?.code);
+  }
   return response.json() as Promise<T>;
 };
 
 export class TaskRequestError extends Error {
-  constructor(readonly status: number) { super('Task request failed'); }
+  constructor(readonly status: number, readonly code?: string) { super('Task request failed'); }
 }
 
 export const getWeek = async (from: string, to: string) =>

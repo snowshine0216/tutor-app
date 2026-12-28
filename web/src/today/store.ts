@@ -185,6 +185,7 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
+    suspend: () => { if (box.snapshot().visible) box.publish({ visible: false }); writes.suspend(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
     lockTask: (id: string) => lockTask(reader, id),
     waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),

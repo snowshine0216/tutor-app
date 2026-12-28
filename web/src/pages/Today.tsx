@@ -83,6 +83,7 @@ const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Ex
   openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => { store.select(notice.day); parent.openNotice(notice); },
   dismissParent: store.dismissParentNotice,
   dismissGone: store.dismissGoneRecord,
+  dismissGoneNote: store.dismissGoneNote,
   retryEntry: (entry: { day: string; base: Task }) => store.actions(entry.day, entry.base).retry(),
   viewEntry: (entry: { day: string; base: Task }) => {
     if (entry.day !== state.day) parent.reset();

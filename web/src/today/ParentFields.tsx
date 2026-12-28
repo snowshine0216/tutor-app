@@ -22,17 +22,18 @@ const errorProps = (id: string, error?: string) => ({
   'aria-describedby': error ? id + '-error' : undefined,
 });
 
-const StartDate = ({ draft, task, update, errors }: FieldProps) => (
-  <Field name={draft.repeat === 'none' ? '哪一天' : '从哪天起'} error={errors.startDay}>{(id) =>
+const StartDate = ({ day, draft, task, update, errors }: FieldProps & { day?: string }) => {
+  const shownDay = task && task.repeat !== 'none' && draft.repeat === 'none' && day ? day : draft.startDay;
+  return <Field name={draft.repeat === 'none' ? '哪一天' : '从哪天起'} error={errors.startDay}>{(id) =>
     <input id={id} {...errorProps(id, errors.startDay)} type="date" disabled={Boolean(task)}
-      value={draft.startDay} onChange={(e) => {
+      value={shownDay} onChange={(e) => {
         const startDay = e.target.value;
         update({ startDay, ...(startDay && draft.repeat !== 'weekly' ? { weekdays: [weekdayIndex(startDay) + 1] } : {}) });
       }} />}
-  </Field>
-);
+  </Field>;
+};
 
-export const MainFields = ({ draft, errors, update, task, focus }: FieldProps & { focus: Ref<HTMLInputElement> }) => (
+export const MainFields = ({ day, draft, errors, update, task, focus }: FieldProps & { day?: string; focus: Ref<HTMLInputElement> }) => (
   <>
     <Field name="任务" error={errors.title}>{(id) =>
       <input id={id} {...errorProps(id, errors.title)} ref={focus} required maxLength={60}
@@ -47,7 +48,7 @@ export const MainFields = ({ draft, errors, update, task, focus }: FieldProps & 
         onChange={(e) => update({ subject: e.target.value as Task['subject'] })}>
         {Object.entries(subjects).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
       </select>}</Field>
-      <StartDate draft={draft} task={task} update={update} errors={errors} />
+      <StartDate day={day} draft={draft} task={task} update={update} errors={errors} />
     </div>
   </>
 );

@@ -15,7 +15,12 @@ export const returnFocusId = (target: FocusReturn, day: string, load: Load | und
   return addTaskButtonId;
 };
 
+const noDaysMessage = '这样改以后没有一天有这个任务，请换一下日子。';
+
 export const parentFailure = (error: unknown, deleting: boolean, id?: string) => {
+  if (error instanceof TaskRequestError && error.status === 400 && error.code === 'no_days') {
+    return { text: noDaysMessage, error: true };
+  }
   if (id && error instanceof TaskRequestError && (error.status === 404 || error.status === 409)) {
     return { text: goneMessage, error: true, missing: true };
   }

@@ -81,7 +81,7 @@ export const ParentForm = (props: Props) => {
     onSubmit={(event) => { event.preventDefault(); if (!deleting) save(); }}>
     <h3>{title}</h3>
     <fieldset className="today-parent-controls" disabled={parent.busy}>
-      <MainFields {...fields} task={task} focus={focus} />
+      <MainFields {...fields} day={day} task={task} focus={focus} />
       {(!scoped || fields.draft.scope === 'onward') && <ScheduleFields {...fields} />}
       {scoped && <ScopeFields {...fields} />}
       <Actions {...props} deleting={deleting} prompt={prompt} draft={fields.draft} />

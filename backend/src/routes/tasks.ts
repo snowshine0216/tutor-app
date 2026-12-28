@@ -94,10 +94,10 @@ const registerReadCreate = (app: FastifyInstance, deps: ServerDeps) => {
     const parsed = createSchema.safeParse(req.body);
     if (!parsed.success) return badRequest(reply);
     const b = parsed.data;
-    return createTaskSeries(deps.db, {
+    return sendOutcome(reply, createTaskSeries(deps.db, {
       title: b.title, subject: b.subject, detail: b.detail,
       repeat: b.repeat, weekdays: weekdaysToMask(b.weekdays), startDay: b.startDay, endDay: b.endDay ?? null,
-    });
+    }));
   });
 };
 
