@@ -24,7 +24,7 @@ export const useParentTasks = (store: Store) => {
   };
   const toggle = () => { if (!running.current) { reset(); enable((previous) => !previous); } };
   const submit = (request: FormRequest, deleting: boolean) =>
-    runParentSave({ running, revision, setBusy, setFeedback, setEditor, store }, request, deleting, editor?.task?.id);
+    submitParentSave({ running, revision, setBusy, setFeedback, setEditor, store }, request, deleting, editor?.task?.id);
   return { enabled, editor, feedback, busy, open, toggle, reset, submit };
 };
 
@@ -37,8 +37,15 @@ type SaveAccess = {
   store: Store;
 };
 
-const runParentSave = async (access: SaveAccess, request: FormRequest, deleting: boolean, id?: string) => {
+const submitParentSave = async (access: SaveAccess, request: FormRequest, deleting: boolean, id?: string) => {
   if (access.running.current) return;
+  const release = id ? access.store.lockTask(id) : undefined;
+  if (id && !release) return;
+  try { await runParentSave(access, request, deleting, id); }
+  finally { release?.(); }
+};
+
+const runParentSave = async (access: SaveAccess, request: FormRequest, deleting: boolean, id?: string) => {
   const revision = access.revision.current;
   access.running.current = true;
   access.setBusy(true);

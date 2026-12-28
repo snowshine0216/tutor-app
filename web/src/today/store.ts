@@ -13,6 +13,7 @@ export type TodaySnapshot = {
   epoch: number;
   visible: boolean;
   goneNotice?: string;
+  lockedIds?: ReadonlySet<string>;
 };
 type Request = { epoch: number };
 
@@ -132,35 +133,50 @@ const nextChange = (box: ReturnType<typeof stateBox>) => new Promise<void>((reso
   const release = box.subscribe(() => { release(); resolve(); });
 });
 
-const waitForTask = async (box: ReturnType<typeof stateBox>, flushTask: () => void, id: string): Promise<boolean> => {
+const cannotEdit = (entry: Entry, watched: ReadonlySet<string>) =>
+  entry.status === 'failed' || hasPending(entry) || (entry.status === 'gone' && watched.has(entry.day));
+
+const waitForTask = async (
+  box: ReturnType<typeof stateBox>, flushTask: () => void, id: string, watched = new Set([box.snapshot().day]),
+): Promise<boolean> => {
   flushTask();
   const entries = Object.values(box.snapshot().entries).filter((entry) => entry.base.id === id);
-  if (!entries.some((entry) => entry.sent)) {
-    return !entries.some((entry) => entry.status === 'failed' || hasPending(entry));
-  }
+  const sending = entries.filter((entry) => entry.sent);
+  if (!sending.length) return !entries.some((entry) => cannotEdit(entry, watched));
   await nextChange(box);
-  return waitForTask(box, flushTask, id);
+  return waitForTask(box, flushTask, id, new Set([...watched, ...sending.map((entry) => entry.day)]));
 };
 
 const refresh = (reader: Reader) => {
-  reader.publish({ epoch: reader.snapshot().epoch + 1 });
+  reader.publish({ epoch: reader.snapshot().epoch + 1, weeks: {} });
   reconcile(reader, wanted(reader.snapshot()));
 };
+
+const lockTask = (reader: Reader, id: string) => {
+  const locked = reader.snapshot().lockedIds;
+  if (locked?.has(id)) return undefined;
+  reader.publish({ lockedIds: new Set([...(locked ?? []), id]) });
+  return () => reader.publish({ lockedIds: new Set([...(reader.snapshot().lockedIds ?? [])].filter((key) => key !== id)) });
+};
+
+const writerFor = (reader: Reader, put: typeof putDay) => createWrites({
+  put, entries: () => reader.snapshot().entries,
+  blocked: (id) => reader.snapshot().lockedIds?.has(id) === true,
+  change: (key, entry, started) => change(reader, key, entry, started),
+  settled: (key, entry, task) => settled(reader, key, entry, task),
+});
 
 export const createTodayStore = (api = { get: getWeek, put: putDay }, first = localDay(new Date())) => {
   const box = stateBox(first);
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
-  const writes = createWrites({
-    put: api.put, entries: () => box.snapshot().entries,
-    change: (key, entry, started) => change(reader, key, entry, started),
-    settled: (key, entry, task) => settled(reader, key, entry, task),
-  });
+  const writes = writerFor(reader, api.put);
   return {
     ...writes, refresh: () => refresh(reader), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
+    lockTask: (id: string) => lockTask(reader, id),
     waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),
   };
 };

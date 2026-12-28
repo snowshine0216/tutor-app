@@ -35,6 +35,9 @@ acs:
       - 'test: web/src/today/parent-save.test.ts :: waits for the pending note before sending its PATCH'
       - 'test: web/src/today/parent-save.test.ts :: does not send a PATCH if saving the note fails'
       - 'test: qa/e2e/today-form.test.ts :: accepts 200 seeded parent forms at the real task routes and preserves earlier records'
+      - 'test: web/src/today/parent-save.test.ts :: locks the old task across days until a parent mutation settles'
+      - 'test: web/src/today/parent-save.test.ts :: drops cached tasks while reloading after a parent mutation'
+      - 'test: web/src/today/parent-save.test.ts :: blocks the parent PATCH if a pending completion save returns 409'
       - 'journey: J20 :: 1 parent-waits-for-note-390'
       - 'journey: J20 :: 2 parent-note-after-rename-1280'
   - id: EDIT
@@ -46,6 +49,7 @@ acs:
       - 'journey: J20 :: 1 parent-edit-one-day-1280'
       - 'journey: J20 :: 2 parent-edit-onward-390'
       - 'journey: J20 :: 1 parent-delete-one-day-1280'
-      - 'journey: J20 :: 2 parent-delete-onward-and-one-off-390'
+      - 'journey: J20 :: 2 parent-confirm-onward-delete-1280'
+      - 'journey: J20 :: 3 parent-delete-onward-and-one-off-390'
       - 'journey: J20 :: 1 parent-save-refused-1280'
       - 'journey: J20 :: 2 parent-form-retry-390'

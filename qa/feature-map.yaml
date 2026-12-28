@@ -1140,8 +1140,10 @@ journeys:
       - 2 parent-edit-onward-390
       - 1 parent-delete-one-day-1280
       - 1 parent-delete-one-day-390
-      - 2 parent-delete-onward-and-one-off-1280
-      - 2 parent-delete-onward-and-one-off-390
+      - 2 parent-confirm-onward-delete-1280
+      - 2 parent-confirm-onward-delete-390
+      - 3 parent-delete-onward-and-one-off-1280
+      - 3 parent-delete-onward-and-one-off-390
       - 1 parent-save-refused-1280
       - 1 parent-save-refused-390
       - 2 parent-form-retry-1280
@@ -1180,8 +1182,10 @@ journeys:
       J20 cancels and confirms day, onward and one-off deletion:
         - 1 parent-delete-one-day-1280
         - 1 parent-delete-one-day-390
-        - 2 parent-delete-onward-and-one-off-1280
-        - 2 parent-delete-onward-and-one-off-390
+        - 2 parent-confirm-onward-delete-1280
+        - 2 parent-confirm-onward-delete-390
+        - 3 parent-delete-onward-and-one-off-1280
+        - 3 parent-delete-onward-and-one-off-390
       J20 keeps a refused form and saves on retry:
         - 1 parent-save-refused-1280
         - 1 parent-save-refused-390

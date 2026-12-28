@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { consoleErrors, step, viewportStep } from './steps';
-import { addBoth, atParentWidths, deleteOne, deleteRest, editOne, editOnward, verifyAdded } from './j20-parent';
+import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOne, editOnward, verifyAdded } from './j20-parent';
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20-parent-save';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
@@ -94,7 +94,8 @@ test('J20 edits one occurrence then edits onward without changing earlier work',
 test('J20 cancels and confirms day, onward and one-off deletion', async ({ page }, info) => {
   await atParentWidths(page, 10, async (run) => {
     await viewportStep(page, info, 1, 'parent-delete-one-day', () => deleteOne(run));
-    await viewportStep(page, info, 2, 'parent-delete-onward-and-one-off', () => deleteRest(run));
+    await viewportStep(page, info, 2, 'parent-confirm-onward-delete', () => askDeleteOnward(run));
+    await viewportStep(page, info, 3, 'parent-delete-onward-and-one-off', () => deleteRest(run));
   });
 });
 

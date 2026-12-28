@@ -5,7 +5,7 @@ import { repeatLabel, saveMessage, subjects, summary } from './view';
 import type { WriteActions } from './writes';
 
 type Actions = WriteActions & { toggle: () => void };
-type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: () => void; };
+type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: () => void; locked?: boolean };
 
 const CardInfo = ({ task }: { task: Task }) => {
   const repeat = repeatLabel(task);
@@ -21,8 +21,8 @@ const CardInfo = ({ task }: { task: Task }) => {
   </div>;
 };
 
-export const TaskCard = ({ task, entry, actions, open, edit }: Props) => (
-  <article className={task.done ? 'today-task today-task-done' : 'today-task'}>
+const TaskControls = ({ task, entry, actions, open, edit, locked }: Props) => (
+  <fieldset className="today-card-controls" disabled={locked}>
     <div className="today-task-head">
       <button type="button" className="today-tick" aria-label={`${task.done ? '取消完成' : '标记完成'}：${task.title}`}
         aria-pressed={task.done} disabled={entry?.status === 'gone-note'} onClick={() => actions.set({ done: !task.done })}>
@@ -37,7 +37,16 @@ export const TaskCard = ({ task, entry, actions, open, edit }: Props) => (
       </div>
     </div>
     {open && <TaskDetails task={task} entry={entry} actions={actions} />}
-    <p className={saveMessage(entry) === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status'} role="status">{saveMessage(entry)}</p>
-    {entry?.status === 'failed' && <button type="button" className="today-button" onClick={actions.retry}>再试一次</button>}
-  </article>
+  </fieldset>
 );
+
+export const TaskCard = (props: Props) => {
+  const message = saveMessage(props.entry);
+  const statusClass = message === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status';
+  return <article className={props.task.done ? 'today-task today-task-done' : 'today-task'}>
+    <TaskControls {...props} />
+    <p className={statusClass} role="status">{message}</p>
+    {props.entry?.status === 'failed' && <button type="button" className="today-button" disabled={props.locked}
+      onClick={props.actions.retry}>再试一次</button>}
+  </article>;
+};

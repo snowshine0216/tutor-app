@@ -40,7 +40,7 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
     if (patch.done) expand((prev) => ({ ...prev, [key]: true }));
     write.set(patch);
   };
-  return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }}
+  return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)}
     edit={parent.enabled && entry?.status !== 'gone-note' ? () => parent.open(state.day, task) : undefined} />;
 };
 

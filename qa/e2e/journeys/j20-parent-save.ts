@@ -45,15 +45,15 @@ export const retryForm = async ({ page }: Run) => {
   await expect(form(page)).toHaveCount(0);
 };
 
-const heldNote = async (run: Run, id: string, selected: string) => {
-  const { page } = run;
-  const gate: { release?: () => void } = {};
+const holdRequest = async (page: Run['page'], path: string) => {
+  const gate: { release?: () => void; arrived: boolean } = { arrived: false };
   const pending = new Promise<void>((resolve) => { gate.release = resolve; });
-  await page.route(`**/api/tasks/${id}/days/${selected}`, async (route) => {
+  await page.route('**' + path, async (route) => {
+    gate.arrived = true;
     await pending;
     await route.continue();
   }, { times: 1 });
-  return () => gate.release?.();
+  return { release: () => gate.release?.(), arrived: () => gate.arrived };
 };
 
 const startRename = async (run: Run) => {
@@ -65,25 +65,45 @@ const startRename = async (run: Run) => {
   await select(run, 2);
   await open(page, run.title);
   await parent(page);
-  return { id, release: await heldNote(run, id, at(run, 2)) };
+  const child = await holdRequest(page, `/api/tasks/${id}/days/${at(run, 2)}`);
+  const edit = await holdRequest(page, `/api/tasks/${id}`);
+  return { id, child, edit };
 };
 
-export const renameWithNote = async (run: Run) => {
+const submitRename = async (run: Run) => {
   const { page } = run;
-  const { id, release } = await startRename(run);
   await noteBox(page, run.title).fill(note);
   await openEdit(page, run.title);
   await choose(page, '这天和以后');
   await field(page, '任务').fill(run.second);
   await choose(page, '保存');
-  try { await expect(form(page).getByRole('status')).toHaveText('正在保存…'); }
-  finally { release(); }
-  await confirmSave(page);
-  const res = await page.request.get(`/api/tasks?from=${at(run, 2)}&to=${at(run, 2)}`);
+  await expect(form(page).getByRole('status')).toHaveText('正在保存…');
+};
+
+const assertNewId = async (run: Run, id: string) => {
+  const res = await run.page.request.get(`/api/tasks?from=${at(run, 2)}&to=${at(run, 2)}`);
   const data = await res.json() as { days: { tasks: { id: string; title: string }[] }[] };
   const edited = data.days[0]?.tasks.find((task) => task.title === run.second);
   expect(edited?.id).toBeDefined();
   expect(edited?.id).not.toBe(id);
+};
+
+export const renameWithNote = async (run: Run) => {
+  const { page } = run;
+  const { id, child, edit } = await startRename(run);
+  try {
+    await submitRename(run);
+    expect(edit.arrived()).toBe(false);
+    child.release();
+    await expect.poll(edit.arrived).toBe(true);
+    await select(run, 3);
+    await expect(mark(page, run.title)).toBeDisabled();
+  } finally {
+    child.release();
+    edit.release();
+  }
+  await expect(mark(page, run.second)).toBeEnabled();
+  await assertNewId(run, id);
 };
 
 export const verifyRenamedNote = async (run: Run) => {

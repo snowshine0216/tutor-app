@@ -5,6 +5,7 @@ import { acknowledge, begin, edit, entryFor, failed, flush, hold, parkCompositio
 export type Entries = Readonly<Record<string, Entry>>;
 type Writer = {
   entries: () => Entries;
+  blocked: (id: string) => boolean;
   change: (key: string, entry: Entry, started?: boolean) => void;
   settled: (key: string, entry: Entry, task?: Task) => void;
   put: typeof putDay;
@@ -98,16 +99,23 @@ const set = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
   send(writer, key, { ...edit(entry, patch, mode), rawMinutes: undefined });
 };
 
+const startComposition = (writer: Writer, key: string, entry: Entry, field: TextField, blocked: boolean) => {
+  if (blocked) return;
+  cancel(writer, key, field);
+  writer.change(key, hold(entry, field, 'composition'));
+};
+
 const actionsFor = (writer: Writer, day: string, task: Task) => {
   const key = taskKey(day, task.id);
   const current = () => writer.entries()[key] ?? entryFor(day, task);
+  const blocked = () => writer.blocked(task.id);
+  const compose = (field: TextField) => startComposition(writer, key, current(), field, blocked());
   return {
-    set: (patch: Patch) => set(writer, key, current(), patch),
-    type: (field: TextField, value: string, composing = false) => type(writer, key, current(), field, value, composing),
-    compose: (field: TextField) => {
-      cancel(writer, key, field);
-      writer.change(key, hold(current(), field, 'composition'));
+    set: (patch: Patch) => { if (!blocked()) set(writer, key, current(), patch); },
+    type: (field: TextField, value: string, composing = false) => {
+      if (!blocked()) type(writer, key, current(), field, value, composing);
     },
+    compose,
     flush: (field?: TextField) => flushKey(writer, key, current(), field),
     close: () => flushKey(writer, key, parkComposition(current())),
     retry: () => flushKey(writer, key, current(), undefined, true),

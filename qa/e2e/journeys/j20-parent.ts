@@ -142,12 +142,16 @@ export const deleteOne = async (run: Run) => {
   await expect(page.getByText('这天没有任务。')).toBeVisible();
 };
 
-export const deleteRest = async (run: Run) => {
+export const askDeleteOnward = async (run: Run) => {
   const { page } = run;
   await select(run, 3);
   await openEdit(page, run.title);
   await choose(page, '删除');
   await expect(page.getByText('这天和以后的照片也会删掉。')).toBeVisible();
+};
+
+export const deleteRest = async (run: Run) => {
+  const { page } = run;
   await choose(page, '这天和以后都删');
   await confirmDelete(page);
   await select(run, 5);

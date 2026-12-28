@@ -123,7 +123,8 @@
 .today-heading { justify-content: space-between; }
 .today-parent-tools { margin-top: 12px; }
 .today-card-actions { display: flex; gap: 8px; }
-.today-card-actions > button { flex: 1; }
+.today-card-actions > button { flex: 1 0 auto; white-space: nowrap; }
+.today-card-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 .today-parent-form {
   margin-top: 12px;
   padding: 14px;
