@@ -13,11 +13,13 @@ it('classifies upload errors according to T163 wording and reload rules', () => 
   expect(classifyUploadError(409, 'too_many_photos')).toEqual({ message: PHOTO_MSG.tooMany, reload: true, missing: false });
 });
 
-it('classifies delete failures with the retry prompt', () => {
-  expect(classifyDeleteError(500)).toEqual({ message: PHOTO_MSG.removeFailed, reload: false, missing: false });
-  expect(classifyDeleteError(0)).toEqual({ message: PHOTO_MSG.removeFailed, reload: false, missing: false });
-  expect(classifyDeleteError(404, 'not_found')).toEqual({ message: PHOTO_MSG.removeFailed, reload: false, missing: false });
-  expect(classifyDeleteError(409, 'not_on_day')).toEqual({ message: PHOTO_MSG.missing, reload: true, missing: true });
+it('classifies delete failures with already-deleted photo as deleted and missing task as missing', () => {
+  expect(classifyDeleteError(500)).toEqual({ deleted: false, message: PHOTO_MSG.removeFailed, reload: false, missing: false });
+  expect(classifyDeleteError(0)).toEqual({ deleted: false, message: PHOTO_MSG.removeFailed, reload: false, missing: false });
+  expect(classifyDeleteError(404, 'photo_not_found')).toEqual({ deleted: true, message: undefined, reload: true, missing: false });
+  expect(classifyDeleteError(404, 'not_found')).toEqual({ deleted: false, message: PHOTO_MSG.missing, reload: true, missing: true });
+  expect(classifyDeleteError(404, 'not_on_day')).toEqual({ deleted: false, message: PHOTO_MSG.missing, reload: true, missing: true });
+  expect(classifyDeleteError(409, 'not_on_day')).toEqual({ deleted: false, message: PHOTO_MSG.missing, reload: true, missing: true });
 });
 
 it('replaces only photos on the matching task and day', () => {

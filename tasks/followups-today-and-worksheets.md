@@ -43,11 +43,11 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 
 ### Must fix before merging
 
-- [ ] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`.
-- [ ] F163.2 (SAFE) An upload that fails while a parent edit of that task waits is lost without a word: the page says 已保存。 and the photo stays under the old task number. `waitForTask` ignores the failed upload.
-- [ ] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`.
-- [ ] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour.
-- [ ] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads.
+- [x] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`. (fixed in this branch)
+- [x] F163.2 (SAFE) An upload that fails while a parent edit of that task waits is lost without a word: the page says 已保存。 and the photo stays under the old task number. `waitForTask` ignores the failed upload. (fixed in this branch)
+- [x] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`. (fixed in this branch)
+- [x] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour. (fixed in this branch)
+- [x] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads. (fixed in this branch)
 
 ### Can wait
 
@@ -56,7 +56,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F163.8 检查作业正在看另一张 stays on the card after that check has finished.
 - [ ] F163.9 删除 and 不删了 lose keyboard focus; the photo buttons have the same screen-reader name for every photo.
 - [ ] F163.10 The notice for a missing task stays on that day until the app loads again.
-- [ ] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving.
+- [x] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving. (fixed in this branch)
 
 ## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)
 

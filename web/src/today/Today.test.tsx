@@ -93,7 +93,8 @@ const checkNoticesAndLabels = (chosen: string) => {
     day: chosen, today: chosen, entries: { [taskKey(day, task.id)]: goneWithNote }, weeks: {}, epoch: 0, visible: true, parentNotices: [missingParent],
   });
   const noticeHtml = renderToStaticMarkup(<UnsavedNotice items={items} handlers={{
-    openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop, retryEntry: noop, viewEntry: noop, openDisabled: false,
+    openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop,
+    retryEntry: noop, viewEntry: noop, retryPhoto: noop, dismissPhoto: noop, openDisabled: false,
   }} />);
   expect(noticeHtml.match(/>知道了</g)?.length).toBe(2);
   const namedHtml = renderToStaticMarkup(<TaskCard task={task} actions={actions} open={false} edit={{ id: 'e1', disabled: false, open: noop }} />);

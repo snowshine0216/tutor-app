@@ -5,15 +5,15 @@ import { consoleErrors, sheet } from './steps';
 
 export type PhotoRun = { page: Page; day: string; title: string; id: string; width: number };
 
-const library = (page: Page, title: string) =>
+export const library = (page: Page, title: string) =>
   card(page, title).locator('input[type=file]:not([capture])');
 
-const thumb = (page: Page, title: string, count: number) =>
+export const thumb = (page: Page, title: string, count: number) =>
   card(page, title).getByRole('button', { name: `放大做完的练习单 ${count}`, exact: true }).getByAltText(`做完的练习单 ${count}`, { exact: true });
 
-const photoUrl = (id: string, day: string) => `**/api/tasks/${id}/days/${day}/photos`;
+export const photoUrl = (id: string, day: string) => `**/api/tasks/${id}/days/${day}/photos`;
 
-const uploadOne = async (run: PhotoRun, file: string, count: number) => {
+export const uploadOne = async (run: PhotoRun, file: string, count: number) => {
   const saved = run.page.waitForResponse((r) => r.url().includes(`/api/tasks/${run.id}/days/${run.day}/photos`) && r.request().method() === 'POST' && r.ok());
   await library(run.page, run.title).setInputFiles(sheet(file));
   await saved;

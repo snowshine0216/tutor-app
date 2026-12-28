@@ -18,6 +18,8 @@ export type TaskPhotoState = {
   error?: boolean;
   retry?: Photo;
   missing?: boolean;
+  lost?: boolean;
+  title?: string;
 };
 export type PhotoStates = Readonly<Record<string, TaskPhotoState>>;
 
@@ -26,6 +28,9 @@ export const isPhotoBusy = (state?: TaskPhotoState) =>
 
 export const isTaskPhotoBusy = (states: PhotoStates | undefined, id: string) =>
   Object.entries(states ?? {}).some(([key, state]) => key.endsWith(`/${id}`) && isPhotoBusy(state));
+
+export const isTaskPhotoHeld = (states: PhotoStates | undefined, id: string) =>
+  Object.entries(states ?? {}).some(([key, state]) => key.endsWith(`/${id}`) && Boolean(state.retry));
 
 export const classifyUploadError = (status: number, code?: string) => {
   if (status === 404 || (status === 409 && code === 'not_on_day')) {
@@ -38,16 +43,28 @@ export const classifyUploadError = (status: number, code?: string) => {
 };
 
 export const classifyDeleteError = (status: number, code?: string) => {
-  if (status === 409 && code === 'not_on_day') {
-    return { message: PHOTO_MSG.missing, reload: true, missing: true };
+  if (status === 404 && code === 'photo_not_found') {
+    return { deleted: true, message: undefined, reload: true, missing: false };
   }
-  return { message: PHOTO_MSG.removeFailed, reload: false, missing: false };
+  if (status === 404 || (status === 409 && code === 'not_on_day')) {
+    return { deleted: false, message: PHOTO_MSG.missing, reload: true, missing: true };
+  }
+  return { deleted: false, message: PHOTO_MSG.removeFailed, reload: false, missing: false };
 };
 
 export const withTaskPhotos = (data: Week, day: string, id: string, photos: readonly TaskPhoto[]): Week => ({
   days: data.days.map((row) => row.day !== day ? row : {
     ...row,
     tasks: row.tasks.map((old) => old.id === id ? { ...old, photos } : old),
+  }),
+});
+
+export const withoutTaskPhoto = (data: Week, day: string, id: string, name: string): Week => ({
+  days: data.days.map((row) => row.day !== day ? row : {
+    ...row,
+    tasks: row.tasks.map((old) => old.id === id
+      ? { ...old, photos: (old.photos ?? []).filter((photo) => photo.name !== name) }
+      : old),
   }),
 });
 

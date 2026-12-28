@@ -163,3 +163,34 @@ it('blocks concurrent parent edits when text cannot be sent or a save fails', as
     expect(tracker.count()).toBeLessThan(10);
   });
 });
+
+const makeUploadContext = async (ids: readonly string[]) => {
+  const items = ids.map(makeTask);
+  const uploads = new Map(items.map((item) => [item.id, deferred<{ photos: { name: string; url: string }[] }>()]));
+  const store = createTodayStore({
+    get: async () => ({ days: [{ day, tasks: items }] }),
+    put: async (_id, _day, patch) => ({ ...items[0], ...patch }),
+    postPhoto: (id) => uploads.get(id)!.promise,
+    shrink: async () => ({ base64: 'AAA=', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,AAA=' }),
+  }, day);
+  store.show(day);
+  await Promise.resolve();
+  return { items, uploads, store, tracker: trackPublishes(store, new Map(), items) };
+};
+
+it('ends multiple waits with uploads in flight without looping', { meta: { guards: ['R391.15'] } }, async () => {
+  const { items, uploads, store, tracker } = await makeUploadContext(['u1', 'u2', 'u3']);
+  try {
+    const picks = items.map((item) => store.photoActions(day, item).pick(new File(['x'], `${item.id}.png`)));
+    await tracker.wait();
+    const { sends, jobs } = startWaits(store, items, tracker);
+    await tracker.wait();
+    uploads.get('u1')!.resolve({ photos: [{ name: 'u1.jpg', url: '/api/photos/u1.jpg' }] });
+    uploads.get('u2')!.reject(new TaskRequestError(500));
+    uploads.get('u3')!.resolve({ photos: [{ name: 'u3.jpg', url: '/api/photos/u3.jpg' }] });
+    await tracker.race(Promise.all(picks));
+    await expect(tracker.race(Promise.all(jobs))).resolves.toEqual(['saved', 'blocked', 'saved']);
+    expect([sends[0].mock.calls.length, sends[1].mock.calls.length, sends[2].mock.calls.length]).toEqual([1, 0, 1]);
+    expect(tracker.count()).toBeLessThan(20);
+  } finally { tracker.cleanup(); }
+});

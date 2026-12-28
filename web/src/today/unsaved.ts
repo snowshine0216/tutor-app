@@ -1,5 +1,5 @@
 import type { Patch, Task } from './api';
-import { shortDayLabel } from './days';
+import { mondayOf, shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
 import { isUnsaved, type Entry } from './saving';
 import type { TodaySnapshot } from './store';
@@ -28,7 +28,8 @@ export type UnsavedItem =
   | { kind: 'parent'; key: string; notice: ParentNotice; text: string }
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
-  | { kind: 'failed'; key: string; entry: Entry; text: string };
+  | { kind: 'failed'; key: string; entry: Entry; text: string }
+  | { kind: 'photo'; key: string; day: string; id: string; title: string; canRetry: boolean; text: string };
 
 const doneLabel = (done: boolean) => done ? '做完了' : '没做完';
 const minutesLabel = (minutes: number | null) => minutes === null ? '清空了用时' : `${minutes} 分钟`;
@@ -100,6 +101,37 @@ const entryItem = (entry: Entry): UnsavedItem[] => {
   return [];
 };
 
+const isPhotoTaskGone = (state: TodaySnapshot, key: string, day: string, id: string, missing?: boolean): boolean => {
+  const status = state.entries[key]?.status;
+  if (missing || status === 'gone' || status === 'gone-note') return true;
+  const week = state.weeks[mondayOf(day)];
+  if (!week?.data) return false;
+  return !week.data.days.find((row) => row.day === day)?.tasks.some((item) => item.id === id);
+};
+
+const isPhotoTaskShown = (state: TodaySnapshot, key: string, day: string, id: string): boolean => {
+  if (day !== state.day) return false;
+  const status = state.entries[key]?.status;
+  if (status === 'gone' || status === 'gone-note') return false;
+  const week = state.weeks[mondayOf(day)];
+  return Boolean(week?.data?.days.find((row) => row.day === day)?.tasks.some((item) => item.id === id));
+};
+
+const photoItem = (state: TodaySnapshot, key: string, photoState: NonNullable<TodaySnapshot['photos']>[string]): UnsavedItem[] => {
+  if (!photoState.retry && !photoState.lost) return [];
+  const slash = key.indexOf('/');
+  const day = key.slice(0, slash);
+  const id = key.slice(slash + 1);
+  const gone = isPhotoTaskGone(state, key, day, id, photoState.missing);
+  if (!gone && isPhotoTaskShown(state, key, day, id)) return [];
+  const title = photoState.title ?? '';
+  return [{
+    kind: 'photo', key, day, id, title,
+    canRetry: Boolean(photoState.retry && !gone),
+    text: `「${title}」${shortDayLabel(day)}的照片还没保存。`,
+  }];
+};
+
 export const unsavedItems = (state: TodaySnapshot): UnsavedItem[] => [
   ...(state.parentNotices ?? []).map((notice): UnsavedItem => ({
     kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
@@ -108,6 +140,7 @@ export const unsavedItems = (state: TodaySnapshot): UnsavedItem[] => [
   ...Object.values(state.entries)
     .filter((entry) => entry.day !== state.day)
     .flatMap(entryItem),
+  ...Object.entries(state.photos ?? {}).flatMap(([key, st]) => photoItem(state, key, st)),
 ];
 
 export const visibleUnsaved = (items: readonly UnsavedItem[], limit = 3) => ({

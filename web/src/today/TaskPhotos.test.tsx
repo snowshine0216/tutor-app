@@ -3,7 +3,11 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { TaskCard } from './TaskCard';
 import { day, task } from './fixtures.test-helper';
 import { PHOTO_MSG } from './photo-state';
-import { TaskPhotos } from './TaskPhotos';
+import { TaskPhotos, TaskPhotosList } from './TaskPhotos';
+import { UnsavedNotice } from './UnsavedNotice';
+import { unsavedItems } from './unsaved';
+import { entryFor, begin, edit, failed } from './saving';
+import { taskKey } from './writes';
 
 const noop = () => undefined;
 const baseActions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
@@ -41,4 +45,59 @@ it('renders failure message and 再试一次 when retry photo is kept', () => {
   expect(html).toContain(PHOTO_MSG.saveFailed);
   expect(html).toContain('再试一次');
   expect(day).toBe('2026-12-28');
+});
+
+const renderOpenAndClosed = () => {
+  const retry = { base64: 'A', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,A' };
+  const photos = photosOf(3);
+  const openHtml = renderToStaticMarkup(<TaskPhotos task={{ ...task, photos }} controls={{
+    state: { message: PHOTO_MSG.saveFailed, error: true, retry },
+    checkMessage: '照片没有打开。请再试一次。',
+    confirmCheck: { photo: photos[1]!, onConfirm: noop, onCancel: noop }, actions: photoActions,
+  }} />);
+  const closedHtml = renderToStaticMarkup(<TaskCard task={{ ...task, photos }} actions={baseActions} open={false} photo={{
+    state: { message: PHOTO_MSG.saveFailed, error: true, retry },
+    checkMessage: '检查作业正在看另一张，等一下再来。', actions: photoActions,
+  }} />);
+  return { openHtml, closedHtml };
+};
+
+const renderMissingStates = () => {
+  const gone = failed(begin(edit(entryFor(day, task), { note: '留着' })), 409);
+  const missingHtml = renderToStaticMarkup(<TaskPhotos task={{ ...task, photos: [] }} entry={gone}
+    controls={{ state: { missing: true, error: true, message: PHOTO_MSG.missing }, actions: photoActions }} />);
+  const items = unsavedItems({
+    day, today: day, entries: {}, weeks: { [day]: { load: 'ready', data: { days: [{ day, tasks: [] }] } } },
+    epoch: 0, visible: true, photos: { [taskKey(day, task.id)]: { missing: true, lost: true, error: true, message: PHOTO_MSG.missing, title: task.title } },
+  });
+  const noticeHtml = renderToStaticMarkup(<UnsavedNotice items={items} handlers={{
+    openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop,
+    retryEntry: noop, viewEntry: noop, retryPhoto: noop, dismissPhoto: noop, openDisabled: false,
+  }} />);
+  return { missingHtml, noticeHtml };
+};
+
+it('shows 检查这张 confirmation and error beside photo retry, closed-card failure, missing notice, and disabled pick for missing task', () => {
+  const { openHtml, closedHtml } = renderOpenAndClosed();
+  for (const text of [PHOTO_MSG.saveFailed, '再试一次', '照片没有打开。请再试一次。', '检查作业里还有一张没看完，换成这张吗？', '换成这张', '不换']) {
+    expect(openHtml).toContain(text);
+  }
+  expect(closedHtml).toContain(PHOTO_MSG.saveFailed);
+  expect(closedHtml).toContain('检查作业正在看另一张，等一下再来。');
+  expect(closedHtml).toContain('today-save-failed');
+  const { missingHtml, noticeHtml } = renderMissingStates();
+  expect(missingHtml).toContain('disabled=""');
+  expect(noticeHtml).toContain(`「${task.title}」12月28日的照片还没保存。`);
+  expect(noticeHtml).toContain('知道了');
+});
+
+it('calls check with the exact tapped photo out of three', { meta: { guards: ['R391.17'] } }, () => {
+  const photos = photosOf(3);
+  const checked: string[] = [];
+  const tree = TaskPhotosList({
+    photos, busy: false, disabled: false, onAsk: noop, onCancel: noop, onRemove: noop,
+    onCheck: (p) => checked.push(p.name),
+  });
+  for (const item of tree.props.children) item.props.onCheck();
+  expect(checked).toEqual(['p1.jpg', 'p2.jpg', 'p3.jpg']);
 });

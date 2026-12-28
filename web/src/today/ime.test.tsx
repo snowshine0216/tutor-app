@@ -13,7 +13,8 @@ const next = '2026-12-29';
 const noop = () => undefined;
 const cardActions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
 const noticeHandlers = {
-  openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop, retryEntry: noop, viewEntry: noop, openDisabled: false,
+  openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop,
+  retryEntry: noop, viewEntry: noop, retryPhoto: noop, dismissPhoto: noop, openDisabled: false,
 };
 const week = (item: Task = task): Week => ({ days: [{ day, tasks: [item] }] });
 

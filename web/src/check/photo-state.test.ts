@@ -103,3 +103,39 @@ it('handles a double tap by opening the photo only once', { meta: { guards: ['R3
   expect(counts).toEqual({ fetches: 1, applies: 1, navs: 1 });
   expect(inFlight.current).toBe(false);
 });
+
+it('drops a slow 检查这张 result when the user is no longer where she tapped', { meta: { guards: ['R391.9'] } }, async () => {
+  const state: { here: boolean; finish: (p: Photo) => void } = { here: true, finish: () => undefined };
+  const calls = { apply: 0, nav: 0, err: 0, clear: 0 };
+  const deps = {
+    photo: { name: 'a.jpg', url: '/api/photos/a.jpg' },
+    isBusy: () => false, stillHere: () => state.here,
+    fetchPhoto: () => new Promise<Photo>((resolve) => { state.finish = resolve; }),
+    applyPhoto: () => { calls.apply += 1; return true; },
+    navigate: () => { calls.nav += 1; }, onError: () => { calls.err += 1; },
+    onClear: () => { calls.clear += 1; }, inFlight: { current: false },
+  };
+  const promise = openWorksheetInCheck(deps);
+  state.here = false;
+  state.finish(photoB);
+  expect(await promise).toBe('stale');
+  expect(calls).toEqual({ apply: 0, nav: 0, err: 0, clear: 0 });
+});
+
+it('asks before replacing an unconfirmed reading and never replaces newer check state', { meta: { guards: ['R391.10'] } }, () => {
+  const confirmState = baseStore('confirm');
+  const asked = applyCheckPhoto(confirmState, photoB, { allowConfirm: false });
+  expect(asked.all).toBe(confirmState);
+  expect(asked.status).toBe('confirm');
+  const replaced = applyCheckPhoto(confirmState, photoB, { allowConfirm: true });
+  expect(replaced.status).toBe('ok');
+  expect(replaced.all['check.photo']).toBe(photoB);
+
+  const before = baseStore('pick');
+  const changedPhoto = { ...before, 'check.photo': { ...photoA } };
+  expect(applyCheckPhoto(changedPhoto, photoB, { expected: { photo: photoA, phase: 'pick', res: before['check.res'], edits: before['check.edits'] } }).status).toBe('stale');
+  const startedReading = { ...before, 'check.phase': 'reading' };
+  expect(applyCheckPhoto(startedReading, photoB, { expected: { photo: photoA, phase: 'pick', res: before['check.res'], edits: before['check.edits'] } }).status).toBe('stale');
+  const editedAnswers = { ...confirmState, 'check.edits': { 0: '99' } };
+  expect(applyCheckPhoto(editedAnswers, photoB, { allowConfirm: true, expected: { photo: photoA, phase: 'confirm', res: confirmState['check.res'], edits: confirmState['check.edits'] } }).status).toBe('stale');
+});

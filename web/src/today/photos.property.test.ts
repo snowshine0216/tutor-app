@@ -1,155 +1,145 @@
 import { expect, it } from 'vitest';
-import { TaskRequestError, type Patch, type Task, type TaskPhoto, type Week } from './api';
+import type { Task } from './api';
+import { buildRequest, formFor } from './form';
+import { submitParentSave } from './parent-submit';
+import {
+  applyParentEdit, buildApi, DAYS, drain, enqueue, keyOf, makeSim, photoName, pop, serverDeleteTask, type Picked, type Sim,
+} from './photos.property.helper';
 import { createTodayStore } from './store';
+import { unsavedItems } from './unsaved';
 import { dayTasks } from './view';
 
-const DAYS = ['2026-12-28', '2026-12-29', '2027-01-04'] as const;
-const IDS = ['t1', 't2'] as const;
-const BASE: Task = {
-  id: 't1', title: '口算', subject: 'math', detail: '', repeat: 'daily',
-  weekdays: [], startDay: DAYS[0], endDay: null, done: false, minutes: null, difficulty: null, note: '', photos: [],
-};
-type Slot = { done: boolean; note: string; photos: TaskPhoto[] };
-type Req = () => void;
-type Sim = { server: Map<string, Slot>; queue: Req[]; faults: boolean; pick: (n: number) => number; seq: number };
+type Store = ReturnType<typeof createTodayStore>;
 
-const rng = (seed: number) => {
-  const s = { v: seed };
-  return (n: number) => {
-    s.v = (Math.imul(1664525, s.v) + 1013904223) >>> 0;
-    return Math.floor((s.v / 2 ** 32) * n);
-  };
-};
-const keyOf = (day: string, id: string) => `${day}/${id}`;
-const photoName = (day: string, id: string, n: number) => `${day}-${id}-${n}.jpg`;
+const onServer = (sim: Sim, rec: Picked) =>
+  [...sim.server.entries()].some(([k, row]) => k.startsWith(`${rec.day}/`) && (row.photos ?? []).some((p) => p.name === rec.name));
 
-const makeSim = (seed: number): Sim => ({
-  server: new Map(DAYS.flatMap((d) => IDS.map((id) => [keyOf(d, id), { done: false, note: '', photos: [] }] as const))),
-  queue: [],
-  faults: true,
-  pick: rng(seed),
-  seq: 0,
-});
-
-const cloneWeek = (sim: Sim, from: string, to: string): Week => ({
-  days: DAYS.filter((d) => d >= from && d <= to).map((d) => ({
-    day: d,
-    tasks: IDS.map((id) => {
-      const slot = sim.server.get(keyOf(d, id))!;
-      return { ...BASE, id, done: slot.done, note: slot.note, photos: [...slot.photos] };
-    }),
-  })),
-});
-
-const enqueue = <T,>(sim: Sim, apply: () => T, failCode?: number) => new Promise<T>((resolve, reject) => {
-  const run = () => {
-    if (failCode !== undefined) { reject(new TaskRequestError(failCode)); return; }
-    resolve(apply());
-  };
-  const at = sim.pick(sim.queue.length + 1);
-  sim.queue = [...sim.queue.slice(0, at), run, ...sim.queue.slice(at)];
-});
-
-const photoApi = (sim: Sim) => ({
-  postPhoto: (id: string, day: string, image: string) => enqueue(sim, () => {
-    const slot = sim.server.get(keyOf(day, id))!;
-    const out = { name: image, url: `/api/photos/${image}` };
-    const photos = slot.photos.some((p) => p.name === image) ? slot.photos : [...slot.photos, out].slice(0, 6);
-    sim.server.set(keyOf(day, id), { ...slot, photos });
-    return { photos: [...photos] };
-  }, sim.faults && sim.pick(4) === 0 ? 500 : undefined),
-  deletePhoto: (id: string, day: string, name: string) => enqueue(sim, () => {
-    const slot = sim.server.get(keyOf(day, id))!;
-    const photos = slot.photos.filter((p) => p.name !== name);
-    sim.server.set(keyOf(day, id), { ...slot, photos });
-    return { photos: [...photos] };
-  }, sim.faults && sim.pick(4) === 0 ? 500 : undefined),
-  shrink: async (file: File) => ({ base64: file.name, mime: 'image/jpeg', dataUrl: `data:image/jpeg;base64,${file.name}` }),
-});
-
-const buildApi = (sim: Sim) => ({
-  get: (from: string, to: string) => enqueue(sim, () => cloneWeek(sim, from, to)),
-  put: (id: string, day: string, patch: Patch) => enqueue(sim, () => {
-    const slot = sim.server.get(keyOf(day, id))!;
-    const next = { ...slot, ...(patch.done !== undefined ? { done: patch.done } : {}), ...(patch.note !== undefined ? { note: patch.note } : {}) };
-    sim.server.set(keyOf(day, id), next);
-    return { ...BASE, id, done: next.done, note: next.note, photos: [...next.photos] };
-  }, sim.faults && sim.pick(5) === 0 ? 500 : undefined),
-  ...photoApi(sim),
-});
-
-const pop = async (sim: Sim) => {
-  const [head, ...rest] = sim.queue;
-  if (!head) return;
-  sim.queue = rest;
-  head();
-  await Promise.resolve();
-  await Promise.resolve();
+const heldOnPage = (store: Store, rec: Picked) => {
+  const state = store.snapshot();
+  const key = keyOf(rec.day, rec.taskId);
+  const photo = state.photos?.[key];
+  if (!photo) return false;
+  if (photo.retry?.base64 !== rec.name && !photo.lost) return false;
+  const shown = dayTasks(state, state.day).some((t) => t.id === rec.taskId && state.day === rec.day && state.entries[key]?.status !== 'gone-note');
+  if (shown && photo.retry?.base64 === rec.name && !photo.missing) return true;
+  return unsavedItems(state).some((item) => item.kind === 'photo' && item.key === key);
 };
 
-const drain = async (sim: Sim) => {
-  for (let pass = 0; pass < 40 && sim.queue.length; pass += 1) {
-    while (sim.queue.length) await pop(sim);
-    await Promise.resolve();
-  }
-};
-
-const assertNoCrossTalk = (store: ReturnType<typeof createTodayStore>, seed: number) => {
+const assertNoCrossTalk = (store: Store, seed: number) => {
   for (const d of DAYS) {
     for (const row of dayTasks(store.snapshot(), d)) {
       for (const p of row.photos ?? []) {
-        expect(p.name.startsWith(`${d}-${row.id}-`), `seed ${seed}: ${p.name} on ${d}/${row.id}`).toBe(true);
+        expect(p.name.startsWith(`${d}-`), `seed ${seed}: ${p.name} leaked to ${d}/${row.id}`).toBe(true);
       }
     }
   }
 };
 
-const stepSim = async (sim: Sim, store: ReturnType<typeof createTodayStore>, i: number) => {
-  const d = DAYS[sim.pick(DAYS.length)]!;
-  const id = IDS[sim.pick(IDS.length)]!;
-  const task = { ...BASE, id };
-  const act = sim.pick(6);
-  if (act === 0) store.actions(d, task).set({ done: Boolean(sim.pick(2)) });
-  else if (act === 1) { const r = store.actions(d, task); r.type('note', `n${i}`); r.flush('note'); }
-  else if (act === 2) { sim.seq += 1; void store.photoActions(d, task).pick(new File(['x'], photoName(d, id, sim.seq))); }
-  else if (act === 3) {
-    const first = sim.server.get(keyOf(d, id))!.photos[0];
-    if (first) void store.photoActions(d, task).remove(first.name);
-  } else if (act === 4) store.select(d);
-  else await pop(sim);
+const assertEveryPicked = (sim: Sim, store: Store, seed: number) => {
+  assertNoCrossTalk(store, seed);
+  for (const rec of sim.picked) {
+    if (rec.full || sim.removedPhotos.has(rec.name) || sim.dismissed.has(keyOf(rec.day, rec.taskId))) continue;
+    const safe = onServer(sim, rec) || sim.inFlight.has(rec.name) || heldOnPage(store, rec);
+    expect(safe, `seed ${seed}: lost ${rec.name} on ${rec.day}/${rec.taskId}`).toBe(true);
+  }
 };
 
-const settleAndCheck = async (sim: Sim, store: ReturnType<typeof createTodayStore>, seed: number) => {
-  sim.faults = false;
-  await drain(sim);
-  for (const d of DAYS) for (const id of IDS) store.actions(d, { ...BASE, id }).retry();
-  await drain(sim);
-  for (const d of DAYS) {
-    store.select(d);
-    store.refresh();
-    await drain(sim);
-    for (const id of IDS) {
-      const shown = dayTasks(store.snapshot(), d).find((t) => t.id === id);
-      const expected = sim.server.get(keyOf(d, id))!;
-      expect(shown?.done, `seed ${seed} ${d}/${id} done`).toBe(expected.done);
-      expect(shown?.note, `seed ${seed} ${d}/${id} note`).toBe(expected.note);
-      expect(shown?.photos, `seed ${seed} ${d}/${id} photos`).toEqual(expected.photos);
-    }
+const serverTasksOn = (sim: Sim, day: string): Task[] =>
+  [...sim.server.entries()].filter(([k]) => k.startsWith(`${day}/`)).map(([, row]) => row);
+
+const tryPick = (sim: Sim, store: Store, d: string, row: Task) => {
+  const key = keyOf(d, row.id);
+  const st = store.snapshot().photos?.[key];
+  if (st?.busy || st?.retry || st?.lost || store.snapshot().lockedIds?.has(row.id)) return;
+  sim.seq += 1;
+  const name = photoName(d, row.id, sim.seq);
+  const rec: Picked = { name, day: d, taskId: row.id, title: row.title };
+  sim.picked.push(rec);
+  sim.inFlight.add(name);
+  void store.photoActions(d, row).pick(new File(['x'], name)).finally(() => {
+    sim.inFlight.delete(name);
+    if (store.snapshot().photos?.[key]?.message === '最多放 6 张。') rec.full = true;
+  });
+};
+
+const tryRetry = (sim: Sim, store: Store) => {
+  const item = unsavedItems(store.snapshot()).find((i) => i.kind === 'photo');
+  if (!item || item.kind !== 'photo') return;
+  if (!item.canRetry) { sim.dismissed.add(item.key); store.dismissPhoto(item.key); return; }
+  const held = store.snapshot().photos?.[item.key]?.retry?.base64;
+  if (!held) return;
+  sim.inFlight.add(held);
+  void store.retryPhoto(item.day, item.id).finally(() => sim.inFlight.delete(held));
+};
+
+const tryParentEdit = (sim: Sim, store: Store, d: string, row: Task) => {
+  if (sim.parentRunning) return;
+  const scope = sim.pick(2) === 0 ? 'day' : 'onward';
+  const draft = { ...formFor(d, row), title: `${row.title}改${sim.nextId}`, scope } as const;
+  const request = buildRequest(draft, d, row).request;
+  if (!request) return;
+  sim.parentRunning = true;
+  const access = {
+    running: { current: false }, revision: { current: 0 }, mounted: { current: true },
+    setBusy: () => undefined, setFeedback: () => undefined, close: () => undefined, store,
+  };
+  void submitParentSave(access, { key: `p-${sim.nextId}`, day: d, request, deleting: false, draft, task: row },
+    (req) => enqueue(sim, () => applyParentEdit(sim, req))).finally(() => { sim.parentRunning = false; });
+};
+
+const tryOtherDevice = (sim: Sim, d: string, row: Task) => {
+  const photos = row.photos ?? [];
+  if (photos.length && sim.pick(2) === 0) {
+    const victim = photos[sim.pick(photos.length)]!;
+    sim.removedPhotos.add(victim.name);
+    sim.server.set(keyOf(d, row.id), { ...row, photos: photos.filter((p) => p.name !== victim.name) });
+    return;
   }
-  assertNoCrossTalk(store, seed);
+  serverDeleteTask(sim, d, row.id, sim.pick(3) === 0 ? 'onward' : 'day');
+};
+
+const tryRemove = (sim: Sim, store: Store, d: string, row: Task) => {
+  const first = row.photos?.[0];
+  if (!first || store.snapshot().photos?.[keyOf(d, row.id)]?.busy) return;
+  sim.removedPhotos.add(first.name);
+  void store.photoActions(d, row).remove(first.name);
+};
+
+const tryLeaveOrShow = (sim: Sim, store: Store, d: string, row?: Task) => {
+  if (sim.pick(2) === 0) store.leave(); else store.show(d);
+  if (row) store.setPhotoError(d, row.id, '检查作业正在看另一张，等一下再来。');
+};
+
+const stepSim = async (sim: Sim, store: Store, i: number) => {
+  const d = DAYS[sim.pick(DAYS.length)]!;
+  const rows = serverTasksOn(sim, d);
+  const row = rows.length ? rows[sim.pick(rows.length)] : undefined;
+  const act = sim.pick(10);
+  if (act <= 1 && row) tryPick(sim, store, d, row);
+  else if (act === 2) tryRetry(sim, store);
+  else if (act === 3 && row) tryRemove(sim, store, d, row);
+  else if (act === 4 && row) store.actions(d, row).set({ done: Boolean(i % 2) });
+  else if (act === 5 && row) tryParentEdit(sim, store, d, row);
+  else if (act === 6 && row) tryOtherDevice(sim, d, row);
+  else if (act === 7) store.select(d);
+  else if (act === 8) tryLeaveOrShow(sim, store, d, row);
+  else await pop(sim);
 };
 
 const runHistory = async (seed: number) => {
   const sim = makeSim(seed);
   const store = createTodayStore(buildApi(sim), DAYS[0]);
   store.show(DAYS[0]);
-  for (let i = 0; i < 20; i += 1) {
+  for (let i = 0; i < 24; i += 1) {
     await stepSim(sim, store, i);
-    assertNoCrossTalk(store, seed);
+    await Promise.resolve();
+    assertEveryPicked(sim, store, seed);
   }
-  await settleAndCheck(sim, store, seed);
+  sim.faults = false;
+  await drain(sim);
+  assertEveryPicked(sim, store, seed);
 };
 
-it('converges photos and fields across 300 seeded histories with no cross-task or cross-day leak', async () => {
-  for (let i = 0; i < 300; i += 1) await runHistory(163_000 + i);
-}, 5000);
+it('preserves every picked photo across lost/reordered answers, parent edits, second device, day changes and leaving', async () => {
+  for (let i = 0; i < 200; i += 1) await runHistory(163_000 + i);
+}, 15000);

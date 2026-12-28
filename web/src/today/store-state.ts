@@ -1,7 +1,10 @@
 import type { Patch, Task, Week } from './api';
+import { mondayOf } from './days';
 import type { PhotoStates } from './photo-state';
 import type { GoneRecord, ParentNotice } from './unsaved';
 import type { Entries } from './writes';
+
+export type AffectedTask = { id: string; day: string; scope: 'day' | 'onward' };
 
 export type Load = 'loading' | 'ready' | 'failed';
 export type WeekState = { load: Load; data?: Week; overlapsSave?: boolean };
@@ -15,6 +18,7 @@ export type TodaySnapshot = {
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   photos?: PhotoStates;
+  checkMessages?: Readonly<Record<string, string>>;
   goneRecords?: readonly GoneRecord[];
   parentNotices?: readonly ParentNotice[];
 };
@@ -42,3 +46,16 @@ export const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): W
     tasks: row.tasks.map((old) => old.id === task.id ? mergeTask(old, task, sent) : old),
   }),
 });
+
+export const withoutTask = (data: Week, affected: AffectedTask): Week => ({
+  days: data.days.map((row) => {
+    const changed = affected.scope === 'day' ? row.day === affected.day : row.day >= affected.day;
+    return changed ? { ...row, tasks: row.tasks.filter((task) => task.id !== affected.id) } : row;
+  }),
+});
+
+export const withPhotoWeek = (state: TodaySnapshot, day: string, map: (data: Week) => Week) => {
+  const week = mondayOf(day);
+  const view = state.weeks[week];
+  return view?.data ? { ...state.weeks, [week]: { ...view, data: map(view.data) } } : state.weeks;
+};

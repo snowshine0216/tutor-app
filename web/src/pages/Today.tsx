@@ -32,6 +32,19 @@ type View = ReturnType<typeof useToday>;
 type Expanded = Readonly<Record<string, boolean>>;
 type Expand = Dispatch<SetStateAction<Expanded>>;
 
+const photoControls = (state: TodaySnapshot, store: View['store'], check: ReturnType<typeof usePhotoCheck>, task: Task, key: string) => {
+  const confirm = check.confirmTarget?.day === state.day && check.confirmTarget.id === task.id
+    ? { photo: check.confirmTarget.photo, onConfirm: () => void check.open(state.day, task.id, check.confirmTarget!.photo, true), onCancel: check.cancelConfirm }
+    : undefined;
+  return {
+    state: state.photos?.[key],
+    checkMessage: state.checkMessages?.[key],
+    confirmCheck: confirm,
+    checking: check.checkingDay === state.day,
+    actions: { ...store.photoActions(state.day, task), check: (p: { name: string; url: string }) => void check.open(state.day, task.id, p) },
+  };
+};
+
 const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, task: Task, parent: ParentTasks, check: ReturnType<typeof usePhotoCheck>) => {
   const key = taskKey(state.day, task.id);
   if (parent.editor?.day === state.day && parent.editor.task?.id === task.id) {
@@ -41,14 +54,10 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
   const open = expanded[key] ?? entry?.status === 'gone-note';
   const write = store.actions(state.day, task);
   const toggle = () => { if (open) write.close(); expand((prev) => ({ ...prev, [key]: !open })); };
-  const set: typeof write.set = (patch) => {
-    if (patch.done) expand((prev) => ({ ...prev, [key]: true }));
-    write.set(patch);
-  };
+  const set: typeof write.set = (patch) => { if (patch.done) expand((prev) => ({ ...prev, [key]: true })); write.set(patch); };
   const edit = parent.enabled && entry?.status !== 'gone-note' ? editControl(state, task, parent) : undefined;
-  const photo = { state: state.photos?.[key], checking: check.checking, actions: { ...store.photoActions(state.day, task), check: (p: { name: string; url: string }) => void check.open(state.day, task.id, p) } };
-  return <TaskCard key={key} task={task} entry={entry} open={open} photo={photo} actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)}
-    edit={edit} />;
+  return <TaskCard key={key} task={task} entry={entry} open={open} photo={photoControls(state, store, check, task, key)}
+    actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)} edit={edit} />;
 };
 
 const editControl = (state: TodaySnapshot, task: Task, parent: ParentTasks) => ({
@@ -92,23 +101,30 @@ const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Ex
     store.select(entry.day);
     expand((prev) => ({ ...prev, [taskKey(entry.day, entry.base.id)]: true }));
   },
+  retryPhoto: store.retryPhoto,
+  dismissPhoto: store.dismissPhoto,
   openDisabled: parent.dirty || parent.busy,
   lockedIds: state.lockedIds,
 });
+
+const taskRows = (state: TodaySnapshot, parent: ParentTasks, day: string) => {
+  const tasks = dayTasks(state, day);
+  const editing = parent.editor?.day === day ? parent.editor.task : undefined;
+  return { tasks, rows: editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks };
+};
 
 const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const [expanded, expand] = useKept<Expanded>('today-details', {});
   const check = usePhotoCheck(view.store);
   const { day, today, goneNotice, weeks } = view.state;
-  const missingPhoto = missingPhotoNotice(view.state, day);
-  const tasks = dayTasks(view.state, day);
-  const editing = parent.editor?.day === day ? parent.editor.task : undefined;
-  const rows = editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks;
+  const items = unsavedItems(view.state);
+  const missingPhoto = items.some((i) => i.kind === 'photo' && i.day === day && !i.canRetry) ? undefined : missingPhotoNotice(view.state, day);
+  const { tasks, rows } = taskRows(view.state, parent, day);
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
-  const banner = <UnsavedNotice items={unsavedItems(view.state)} handlers={unsavedHandlers(view, parent, expand)} />;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
-    banner={banner} controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
+    banner={<UnsavedNotice items={items} handlers={unsavedHandlers(view, parent, expand)} />} controls={toggle}
+    load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     <ParentTools day={day} parent={parent} />
     {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
     {rows.map((task) => renderTask(view, expanded, expand, task, parent, check))}

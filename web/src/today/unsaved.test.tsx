@@ -23,7 +23,8 @@ const draftFor = (overrides: Partial<FormDraft> = {}): FormDraft => ({
   ...formFor(day), title: '口算练习', repeat: 'weekly', weekdays: [1, 3], endDay: '2027-01-10', ...overrides,
 });
 const handlers = (openDisabled = false) => ({
-  openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop, retryEntry: noop, viewEntry: noop, openDisabled,
+  openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop,
+  retryEntry: noop, viewEntry: noop, retryPhoto: noop, dismissPhoto: noop, openDisabled,
 });
 const leaveAndSettle = async (
   access: ParentSaveAccess, job: Parameters<typeof submitParentSave>[1], settle: () => void, send: () => Promise<{ id?: string }>,

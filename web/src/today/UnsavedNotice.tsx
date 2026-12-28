@@ -9,6 +9,8 @@ type UnsavedHandlers = {
   dismissGoneNote: (key: string) => void;
   retryEntry: (entry: Entry) => void;
   viewEntry: (entry: Entry) => void;
+  retryPhoto: (day: string, id: string) => void;
+  dismissPhoto: (key: string) => void;
   openDisabled: boolean;
   lockedIds?: ReadonlySet<string>;
 };
@@ -42,9 +44,20 @@ const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone
   </div>
 </>;
 
+const PhotoRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'photo' }>; handlers: UnsavedHandlers }) => <>
+  <p className="today-unsaved-text">{item.text}</p>
+  <div className="today-unsaved-actions">
+    {item.canRetry
+      ? <button type="button" className="today-button" disabled={handlers.lockedIds?.has(item.id)}
+        onClick={() => handlers.retryPhoto(item.day, item.id)}>再试一次</button>
+      : <button type="button" className="today-button" onClick={() => handlers.dismissPhoto(item.key)}>知道了</button>}
+  </div>
+</>;
+
 const ItemRow = ({ item, handlers }: { item: UnsavedItem; handlers: UnsavedHandlers }) => {
   if (item.kind === 'parent') return <ParentRow item={item} handlers={handlers} />;
   if (item.kind === 'gone-record') return <GoneRow item={item} handlers={handlers} />;
+  if (item.kind === 'photo') return <PhotoRow item={item} handlers={handlers} />;
   return <EntryRow item={item} handlers={handlers} />;
 };
 

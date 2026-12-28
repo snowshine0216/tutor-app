@@ -1,12 +1,14 @@
 # J25 Worksheet photos
 
-The child can attach photos of a finished worksheet to a task on a given day, zoom any thumbnail, remove a photo after confirming, retry a failed upload, and send a saved photo straight to 检查作业 without grading it before she taps 开始检查.
+The child can attach photos of a finished worksheet to a task on a given day, zoom any thumbnail, remove a photo after confirming, retry a failed upload, and send a saved photo straight to 检查作业 without grading it before she taps 开始检查. A slow 检查这张 load does nothing once she leaves the page, and a failing upload blocks a waiting parent edit while keeping the held photo visible across days.
 
 ## Sub-features
 
 - `j25-add-zoom-remove` adds two synthetic worksheet photos before marking the task done, zooms one in a modal dialog closed with Escape, confirms both survive a reload and stay absent on another day of the same repeating task, cancels one removal and confirms another.
 - `j25-retry-upload` returns one HTTP 500 on upload, keeps 照片没保存。 and the chosen photo for 再试一次, and confirms the photo survives a reload after retry.
 - `j25-check-this` taps 检查这张 to open 检查作业 with that photo loaded, makes no `/api/grade` request until she taps 开始检查, and then grades the sheet normally.
+- `j25-slow-check-leave` delays the photo load for 检查这张, switches to 家长 before it answers, and verifies she stays on 家长 and 检查作业 does not receive the stale photo.
+- `j25-upload-blocks-edit` holds a failing upload while a parent edit waits, verifies the edit is not sent and shows 先把没保存的内容保存好。, keeps the held photo with 再试一次 on its card, lists it in the unsaved banner on another day, and saves it on retry.
 
 ## How to get to it (user POV)
 
@@ -22,4 +24,4 @@ Run `npm run verify:e2e -- --grep J25`. Each test runs at 1280 and 390 px on its
 
 ## Gotchas
 
-The retry test returns one HTTP 500 per viewport on `POST /api/tasks/:id/days/:day/photos`, and checks that only those expected browser errors occurred.
+The retry and blocked-edit tests return one HTTP 500 per viewport on `POST /api/tasks/:id/days/:day/photos`, and check that only those expected browser errors occurred.
