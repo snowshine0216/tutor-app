@@ -1118,6 +1118,7 @@ journeys:
       - 2 retry-and-reload
       - 1 switch-away-and-back-390
       - 2 note-after-reload-390
+      - 3 save-when-hidden-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1134,6 +1135,7 @@ journeys:
       J20 flushes a note on app tab change and keeps it through reload:
         - 1 switch-away-and-back-390
         - 2 note-after-reload-390
+        - 3 save-when-hidden-390
     acIds:
       - T162.DO
       - T162.SAVE

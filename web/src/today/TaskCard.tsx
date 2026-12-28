@@ -33,7 +33,7 @@ export const TaskCard = ({ task, entry, actions, open }: Props) => (
         onClick={actions.toggle}>{open ? '收起' : '记一记'}</button>
     </div>
     {open && <TaskDetails task={task} entry={entry} actions={actions} />}
-    <p className="today-save-status" role="status">{saveMessage(entry)}</p>
+    <p className={saveMessage(entry) === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status'} role="status">{saveMessage(entry)}</p>
     {entry?.status === 'failed' && <button type="button" className="today-button" onClick={actions.retry}>再试一次</button>}
   </article>
 );

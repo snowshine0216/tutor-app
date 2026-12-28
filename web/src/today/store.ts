@@ -12,6 +12,7 @@ export type TodaySnapshot = {
   weeks: Readonly<Record<string, WeekState>>;
   epoch: number;
   visible: boolean;
+  goneNotice?: string;
 };
 type Request = { epoch: number };
 
@@ -102,7 +103,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
   const weeks = task && view?.data
     ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
-  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, epoch: state.epoch + 1 });
+  const goneNotice = entry.status === 'gone' && state.visible && state.day === entry.day ? state.day : state.goneNotice;
+  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, epoch: state.epoch + 1 });
   if (!wanted(state).has(week)) return;
   if (entry.status === 'gone' || (view?.overlapsSave && !reader.requests.has(week))) load(reader, week);
 };
@@ -110,7 +112,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
 const show = (reader: Reader, today: string) => {
   const state = reader.snapshot();
   const followsToday = state.day === state.today && !Object.values(state.entries).some(hasPending);
-  reader.publish({ visible: true, today, day: followsToday ? today : state.day });
+  const day = followsToday ? today : state.day;
+  reader.publish({ visible: true, today, day, goneNotice: day === state.day ? state.goneNotice : undefined });
   reconcile(reader, wanted(reader.snapshot()));
 };
 
@@ -118,7 +121,7 @@ const select = (reader: Reader, closeEditors: () => void, day: string) => {
   const previous = reader.snapshot().day;
   if (day === previous) return;
   closeEditors();
-  reader.publish({ day });
+  reader.publish({ day, goneNotice: undefined });
   const before = mondayOf(previous);
   const after = mondayOf(day);
   const refresh = before === after ? [] : [after, ...(reader.requests.has(before) ? [before] : [])];
@@ -137,7 +140,7 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
     ...writes, subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
-    leave: () => { box.publish({ visible: false }); reader.requests.clear(); writes.closeEditors(); },
+    leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
   };
 };

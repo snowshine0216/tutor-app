@@ -64,3 +64,10 @@ const deletedNote = () => {
   };
   return { state, draft: { ...task, note: '写到一半' } };
 };
+
+it('gives a failed save the prominent error styling', { meta: { guards: ['R385.3'] } }, () => {
+  const entry = failed(begin(edit(entryFor(day, task), { done: true })), 500);
+  const html = renderToStaticMarkup(<TaskCard task={task} entry={entry} actions={actions} open={false} />);
+  expect(html).toContain('today-save-failed');
+  expect(html).toContain('没保存。');
+});

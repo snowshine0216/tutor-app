@@ -40,9 +40,9 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
 
 const Tasks = (view: View) => {
   const [expanded, expand] = useKept<Expanded>('today-details', {});
-  const { day, today, entries, weeks } = view.state;
+  const { day, today, goneNotice, weeks } = view.state;
   const tasks = dayTasks(view.state, day);
-  const gone = Object.values(entries).some((entry) => entry.day === day && entry.status === 'gone');
+  const gone = goneNotice === day;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={gone}
     load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     {tasks.map((task) => renderTask(view, expanded, expand, task))}

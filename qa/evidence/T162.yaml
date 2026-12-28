@@ -27,3 +27,8 @@ acs:
       - 'journey: J20 :: 2 retry-and-reload'
       - 'journey: J20 :: 1 switch-away-and-back-390'
       - 'journey: J20 :: 2 note-after-reload-390'
+      - 'test: web/src/today/store.test.ts :: sends waiting fields on suspension while a save runs'
+      - 'test: web/src/today/store.races.test.ts :: keeps newer text across reversed suspension answers and reconciles overlapping fields'
+      - 'test: web/src/today/store.races.test.ts :: clears a missing-task notice on day change and when leaving'
+      - 'test: web/src/today/Today.test.tsx :: gives a failed save the prominent error styling'
+      - 'journey: J20 :: 3 save-when-hidden-390'

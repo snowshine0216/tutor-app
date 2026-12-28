@@ -13,7 +13,6 @@ test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-28T10:00:00+08:00'));
 });
-
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const mark = (page: Page, title: string, done = false) => button(page, `${done ? '取消完成' : '标记完成'}：${title}`);
 const card = (page: Page, title: string) => page.getByRole('article').filter({ has: page.getByRole('heading', { name: title, exact: true }) });
@@ -45,7 +44,6 @@ const expectRecord = async (page: Page, title: string, done: boolean) => {
   await expect(card(page, title).getByRole('button', { name: '🤔 有点难' })).toHaveAttribute('aria-pressed', 'true');
   await expect(noteBox(page, title)).toHaveValue(note);
 };
-
 const noHorizontalScroll = async (page: Page) => {
   expect(await page.locator('html').evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(390);
 };
@@ -154,7 +152,6 @@ test('J20 keeps a failed note and saves it on retry', async ({ page }, info) => 
     'console: Failed to load resource: net::ERR_FAILED',
   ]);
 });
-
 const retryNote = async (page: Page) => {
   await card(page, retryTitle).getByRole('button', { name: '再试一次' }).click();
   await saved(page, retryTitle);
@@ -175,9 +172,9 @@ test('J20 flushes a note on app tab change and keeps it through reload', async (
     await expect(noteBox(page, tabTitle)).toHaveValue(note);
     await noHorizontalScroll(page);
   });
+  await step(page, info, 3, 'save-when-hidden-390', () => hideWithNote(page, id));
   expect(errors).toEqual([]);
 });
-
 const switchAway = async (page: Page, id: string) => {
   await open(page, tabTitle);
   const response = page.waitForResponse((res) => res.url().endsWith(`/${id}/days/${monday}`) && res.ok());
@@ -188,4 +185,14 @@ const switchAway = async (page: Page, id: string) => {
   await page.getByRole('tab', { name: '今天', exact: true }).click();
   await expect(page).toHaveURL(/\/today$/);
   await expect(noteBox(page, tabTitle)).toHaveValue(note);
+};
+const hideWithNote = async (page: Page, id: string) => {
+  const sent = page.waitForResponse((res) => res.url().endsWith(`/${id}/days/${monday}`) && res.ok(), { timeout: 350 });
+  await noteBox(page, tabTitle).fill('页面藏起来时也要保存。');
+  await page.evaluate(`Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));`);
+  await sent;
+  await page.reload();
+  await open(page, tabTitle);
+  await expect(noteBox(page, tabTitle)).toHaveValue('页面藏起来时也要保存。');
 };

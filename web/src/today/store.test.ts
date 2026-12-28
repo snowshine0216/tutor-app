@@ -175,3 +175,20 @@ it('keeps interrupted IME text unsent without blocking other saves after returni
   row.flush('note');
   expect(put).toHaveBeenLastCalledWith(task.id, day, { note: '你' });
 });
+
+it('sends waiting fields on suspension while a save runs', { meta: { guards: ['R385.1'] } }, async () => {
+  const { store, put } = setup();
+  const old = deferred<Task>();
+  const newer = deferred<Task>();
+  put.mockReturnValueOnce(old.promise).mockReturnValueOnce(newer.promise);
+  const row = store.actions(day, task);
+  row.set({ done: true });
+  row.type('note', '新的');
+  store.suspend();
+  store.suspend();
+  expect(put.mock.calls.map(([, , patch]) => patch)).toEqual([{ done: true }, { note: '新的' }]);
+  newer.resolve({ ...task, done: true, note: '新的' });
+  old.resolve({ ...task, done: true });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(Object.values(store.snapshot().entries)[0]).toMatchObject({ base: { note: '新的' }, pending: {}, status: 'saved' });
+});

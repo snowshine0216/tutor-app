@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest';
 import { createTodayStore } from './store';
 import { task, day, deferred } from './fixtures.test-helper';
-import type { Task, Week } from './api';
+import { TaskRequestError, type Task, type Week } from './api';
 
 const week = (tasks: Task[]): Week => ({ days: [{ day, tasks }] });
 
@@ -62,4 +62,42 @@ it('uses the chosen minutes preset when the superseded composition ends', { meta
   row.type('minutes', '2', true);
   row.type('minutes', '2');
   expect(put).toHaveBeenCalledWith(task.id, day, { minutes: 20 });
+});
+
+it('clears a missing-task notice on day change and when leaving', { meta: { guards: ['R385.2'] } }, async () => {
+  const get = vi.fn().mockResolvedValue(week([]));
+  const put = vi.fn().mockRejectedValue(new TaskRequestError(409));
+  const store = createTodayStore({ get, put }, day);
+  store.show(day);
+  const reject = async () => {
+    store.actions(day, { ...task, id: String(put.mock.calls.length) }).set({ done: true });
+    await Promise.resolve();
+    expect(store.snapshot().goneNotice).toBe(day);
+  };
+  await reject();
+  store.select('2026-12-29');
+  expect(store.snapshot().goneNotice).toBeUndefined();
+  store.select(day);
+  await reject();
+  store.leave();
+  expect(store.snapshot().goneNotice).toBeUndefined();
+});
+
+it('keeps newer text across reversed suspension answers and reconciles overlapping fields', { meta: { guards: ['R385.4'] } }, async () => {
+  const old = deferred<Task>();
+  const recent = deferred<Task>();
+  const put = vi.fn().mockReturnValueOnce(old.promise).mockReturnValueOnce(recent.promise)
+    .mockResolvedValue({ ...task, note: '新的' });
+  const store = createTodayStore({ get: async () => week([task]), put }, day);
+  const row = store.actions(day, task);
+  row.type('note', '旧的');
+  row.flush('note');
+  row.type('note', '新的');
+  store.suspend();
+  recent.resolve({ ...task, note: '新的' });
+  await Promise.resolve();
+  old.resolve({ ...task, note: '旧的' });
+  await Promise.resolve();
+  expect(Object.values(store.snapshot().entries)[0]?.pending.note).toBe('新的');
+  expect(put.mock.calls.map(([, , patch]) => patch)).toEqual([{ note: '旧的' }, { note: '新的' }, { note: '新的' }]);
 });

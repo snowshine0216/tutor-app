@@ -7,15 +7,16 @@ type Store = ReturnType<typeof createTodayStore>;
 
 const attach = (store: Store) => {
   const show = () => { if (document.visibilityState === 'visible') store.show(localDay(new Date())); };
+  const visibility = () => { if (document.visibilityState === 'hidden') store.suspend(); else show(); };
   show();
-  document.addEventListener('visibilitychange', show);
+  document.addEventListener('visibilitychange', visibility);
   window.addEventListener('pageshow', show);
-  window.addEventListener('pagehide', store.flushAll);
+  window.addEventListener('pagehide', store.suspend);
   return () => {
     store.leave();
-    document.removeEventListener('visibilitychange', show);
+    document.removeEventListener('visibilitychange', visibility);
     window.removeEventListener('pageshow', show);
-    window.removeEventListener('pagehide', store.flushAll);
+    window.removeEventListener('pagehide', store.suspend);
   };
 };
 

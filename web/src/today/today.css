@@ -108,3 +108,8 @@
   .today-task-head { grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
   .today-expand { grid-column: 1 / -1; }
 }
+
+.today-save-status.today-save-failed {
+  color: var(--red);
+  font-size: inherit;
+}
