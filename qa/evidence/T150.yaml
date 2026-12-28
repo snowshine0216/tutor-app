@@ -64,3 +64,4 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-28 replied "agree" to docs/SPEC-reading-no-judging.md, including the reply wording and no sign of a wrong answer (relayed by the coordinating agent). The guards are listed in section 7 of the spec: none removed, moved or renamed.'
+      - 'parent: 2026-12-29 replied "Agree" to the list of 237 guarded tests in section 7, and to deferring further fixes for T150 (relayed by the coordinating agent)'

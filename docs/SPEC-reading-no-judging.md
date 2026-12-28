@@ -65,6 +65,12 @@ The new way to read a question (T151), deleting the old checker, and any live mo
 1. The wording in section 2 is right.
 2. After her answer the tutor sends her on with no sign that it is wrong. That is what “never” means here.
 
+Decided on 2026-12-29:
+
+3. The list of correction guards in section 7 is agreed.
+4. **Last round.** T150 merges without further fixes. The table in section 2 and the committed tests decide the criteria. Any other problem a review finds does not
+   fail a criterion of T150: the review reports it with exact steps, and it becomes a follow-up in `tasks/todo-reading-no-judging.md`, fixed after the finish-first tasks are done.
+
 ## 7. Correction guards this task touches
 
 No guard is removed, renumbered or renamed, and `qa/src/guards/changes.ts` is unchanged. 237 guarded tests reach the old checker by the explicit `judgeAnswers` option, because the app no longer does.
