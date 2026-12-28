@@ -127,7 +127,8 @@ so a careful reader passes all three. One card asks one question, so this needs 
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
    because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.
    Zero, 零 and 〇 name 0, and 第 N is a mention unless it numbers a step, question, row, column, rank, page or 个问题.
-   The end of count on to, count up to or 数到 is a result, not an operand.
+   The end of count on to, count up to or 数到 is a result, not an operand. After a start (“Start at 5 and count on to 10”, “从5数到10，数了几下？”) the hint stays;
+   after an added number (“Add 5 and count on to 10”) it goes, because 5 is what she must find.
    Every, each or 每 before the number in the same clause, and an operand followed by 就是答案, 是答案, 就对了, is the answer or is right, give the answer away.
 
    A number that counts parts, shares, piles or groups (部分, 份, 堆, 组) in the question describes the split and does not
@@ -144,6 +145,10 @@ so a careful reader passes all three. One card asks one question, so this needs 
    for answers other than plain numbers, including its whitespace handling. For plain numbers it keeps the earlier explicit
    answer rule and applies the operand and mention rules above. No list of words covers every sentence a model can write, so a wording outside
    the list is not a fault of the filter: the prompt rule and the parent's G-leak labels cover it, and a wording seen in a real hint is added to the list.
+
+   **Last round** (the parent's decision, 2026-12-29). T156 merges without further fixes. The forms listed above and the committed tests decide KEEP.
+   Any other problem a review finds, including a wording the earlier filter removed, does not fail a criterion of T156: the review reports it with exact steps,
+   and it becomes a follow-up in `tasks/todo-hint-first-step.md`, fixed after the finish-first tasks are done.
 5. **T129 gaps.** Each fault below must first be shown to pass the old tests.
    - The "used source" test also asks for one more than is allowed and expects the refusal.
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.

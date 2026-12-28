@@ -24,11 +24,12 @@ acs:
       - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: explain and practice prompts for 语文 and English are byte-for-byte unchanged'
       - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
   - id: KEEP
-    text: 'The leak filter removes every hint the filter before this task removed because it states the answer, and every form listed in point 4, and keeps the good hints listed there. Other wordings are covered by the prompt and the G-leak labels.'
+    text: 'The leak filter removes every hint the filter before this task removed because it states the answer, and every form listed in point 4, and keeps the good hints listed there. Other wordings are covered by the prompt and the G-leak labels. By the parent''s decision of 2026-12-29 any other wording a review finds is a follow-up and does not fail this criterion.'
     kind: unit
     evidence:
       - 'test: shared/src/hint-step.test.ts :: KEEP: a number put on or taken away with 把 is an operand, also when it follows or equals the answer'
       - 'test: shared/src/hint-step.test.ts :: KEEP: 把 with a number never excuses a stated answer'
+      - 'test: shared/src/hint-step.test.ts :: KEEP: an added number followed by its count endpoint is the missing addend, not a starting step'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a sign across whitespace'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a formula across whitespace'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead with whitespace still gives away a stated number'
