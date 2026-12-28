@@ -3,6 +3,7 @@ import { consoleErrors, step, viewportStep } from './steps';
 import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOne, editOnward, verifyAdded } from './j20-parent';
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20-parent-save';
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
+import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j20-unsaved';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -141,4 +142,41 @@ test('J20 waits for fresh task data before allowing another edit', async ({ page
     } finally { held.release?.(); }
     await viewportStep(page, info, 2, 'parent-edit-from-fresh-data', () => inspectFreshEdit(run));
   });
+});
+
+test('J20 keeps later records when deleting a daily task changed to one-off', async ({ page }, info) => {
+  await atParentWidths(page, 28, async (run) => {
+    await viewportStep(page, info, 1, 'delete-changed-one-off', () => deleteOneOffKeepsLater(run));
+  });
+});
+
+test('J20 reports a refused parent save after leaving and reopens the draft', async ({ page }, info) => {
+  await atParentWidths(page, 31, async (run) => {
+    await viewportStep(page, info, 1, 'left-parent-save-failed', () => leftParentSaveFailed(run));
+    await viewportStep(page, info, 2, 'reopen-left-parent-form', () => reopenLeftParentForm(run));
+  }, true);
+});
+
+test('J20 keeps lost record details and notes after leaving a removed task', async ({ page }, info) => {
+  await atParentWidths(page, 34, async (run) => {
+    await viewportStep(page, info, 1, 'gone-record-while-away', () => goneRecordWhileAway(run));
+    await viewportStep(page, info, 2, 'gone-note-while-away', () => goneNoteWhileAway(run));
+  }, [409, 409]);
+});
+
+test('J20 shows a failed save of another day with retry and view', async ({ page }, info) => {
+  for (const width of [1280, 390]) {
+    const errors = consoleErrors(page);
+    const from = errors.length;
+    const day = width === 1280 ? '2027-09-13' : '2027-09-20';
+    await page.clock.setFixedTime(new Date(day + 'T10:00:00+08:00'));
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await viewportStep(page, info, 1, 'failed-other-day-banner', () =>
+      failedOtherDayBanner({ page, day, title: `J20 37 失败 ${width}`, second: `J20 37 备注 ${width}` }));
+    if (width === 390) await noHorizontalScroll(page);
+    expect(errors.slice(from)).toEqual([
+      expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/),
+      'console: Failed to load resource: net::ERR_FAILED',
+    ]);
+  }
 });

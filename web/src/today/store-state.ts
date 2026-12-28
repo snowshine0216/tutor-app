@@ -1,5 +1,6 @@
 import type { Week } from './api';
 import type { PhotoStates } from './photo-state';
+import type { GoneRecord, ParentNotice } from './unsaved';
 import type { Entries } from './writes';
 
 export type Load = 'loading' | 'ready' | 'failed';
@@ -14,6 +15,8 @@ export type TodaySnapshot = {
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   photos?: PhotoStates;
+  goneRecords?: readonly GoneRecord[];
+  parentNotices?: readonly ParentNotice[];
 };
 
 export const stateBox = (day: string) => {

@@ -104,3 +104,6 @@ T162: [DO:ui, EDIT:ui, SAVE:unit, H1:human]
 T163: [STORE:ui, CHECK:ui, SAFE:unit, H1:human]
 # T164 Diary and voice input. DIARY and VOICE from docs/SPEC-today-and-worksheets.md; ASK and PRIVATE drafted by the agent, the parent reviews them.
 T164: [DIARY:unit, VOICE:ui, ASK:unit, PRIVATE:unit, H1:human]
+
+# T165 周, 月 and first page. ZOOM and OPEN from docs/SPEC-today-and-worksheets.md; NOW drafted by the agent, the parent reviews it.
+T165: [ZOOM:unit, OPEN:ui, NOW:unit, H1:human]

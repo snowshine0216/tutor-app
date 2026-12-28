@@ -5,7 +5,7 @@ import { TaskRequestError, type Task, type Week } from './api';
 
 const week = (tasks: Task[]): Week => ({ days: [{ day, tasks }] });
 
-it('does not resurrect a deleted task from a delayed PUT after a newer GET', { meta: { guards: ['R383.4'] } }, async () => {
+it('does not resurrect a deleted task from a delayed PUT after a newer GET', { meta: { guards: ['R393.4'] } }, async () => {
   const { promise, resolve } = deferred<Task>();
   const get = vi.fn().mockResolvedValueOnce(week([task])).mockResolvedValue(week([]));
   const store = createTodayStore({ get, put: () => promise }, day);
@@ -23,7 +23,7 @@ it('does not resurrect a deleted task from a delayed PUT after a newer GET', { m
   expect(get).toHaveBeenCalledTimes(3);
 });
 
-it('preserves newer task metadata and untouched fields when an overlapping PUT answers', { meta: { guards: ['R383.5'] } }, async () => {
+it('preserves newer task metadata and untouched fields when an overlapping PUT answers', { meta: { guards: ['R393.5'] } }, async () => {
   const { promise, resolve } = deferred<Task>();
   const newer = { ...task, title: '读课文', minutes: 30 };
   const get = vi.fn().mockResolvedValueOnce(week([task])).mockResolvedValue(week([newer]));

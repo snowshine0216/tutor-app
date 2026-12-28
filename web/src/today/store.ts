@@ -4,6 +4,7 @@ import { createPhotoActions, nextPhotoStates, type PhotoApi } from './photo-acti
 import { isTaskPhotoBusy, withTaskPhotos, type TaskPhotoState } from './photo-state';
 import { stateBox, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
+import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
 import { createWrites, taskKey, type Entries } from './writes';
 
 export type { Load, TodaySnapshot };
@@ -86,7 +87,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
     ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
   const goneNotice = entry.status === 'gone' && state.visible && state.day === entry.day ? state.day : state.goneNotice;
-  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, epoch: state.epoch + 1 });
+  const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible, state.day));
+  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, goneRecords, epoch: state.epoch + 1 });
   if (!wanted(state).has(week)) return;
   if (entry.status === 'gone' || (view?.overlapsSave && !reader.requests.has(week))) load(reader, week);
 };
@@ -185,7 +187,7 @@ export const createTodayStore = (api: TodayApi = { get: getWeek, put: putDay }, 
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
   const writes = writerFor(reader, api.put);
   return {
-    ...writes, ...photosFor(reader, api),
+    ...writes, ...createNoticeActions(box), ...photosFor(reader, api),
     refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
