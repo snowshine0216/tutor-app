@@ -82,7 +82,7 @@ Login, reminders, moving unfinished tasks by itself, a year view, pinch zoom, di
 | T158 | NONE without photos the model request is unchanged (unit); SEND ticked photos reach only the right group (unit); LIMIT more than 6, a foreign or a deleted photo is refused (unit); PAGE select and upload work (ui); LIVE the worksheet fits the photo (human) |
 | T159 | ALL every question on the page is listed, unreadable ones too (unit); MANY a page of more than 15 is read whole (eval); PICK a tap explains that question and returns to the list (ui) |
 | T160 | HEAR price, address and quality are measured on agreed sample recordings (eval); FAIL each failure still gives her text or typing (unit); FIX rule V4 holds (unit); SECRET no text or recording in the call records or Phoenix (unit) |
-| T161 | REPEAT the right days for every rule (unit); SPLIT a change never touches earlier records (unit); PHOTO deleting a question keeps a task's photo, and the reverse (unit) |
+| T161 | REPEAT the right days for every rule (unit); SPLIT a change never touches earlier records (unit); RECORD done, time, difficulty and note survive a restart and a rollback (unit); ROUTE bad input changes nothing (unit); PHOTO deleting a question keeps a task's photo, and the reverse (unit) |
 | T162 | DO done, time, difficulty and note survive a reload (ui); EDIT the parent adds, changes and deletes one-off and repeating tasks (ui) |
 | T163 | STORE a photo is kept and nothing is spent (ui); CHECK 检查这张 opens 检查作业 with that photo (ui) |
 | T164 | DIARY typed text survives a reload, and two devices never lose text (unit); VOICE speak, edit, 放进日记 (ui) |
