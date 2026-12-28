@@ -6,6 +6,7 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading acknowledges both guesses, defers checking and moves without saving'
+      - 'test: backend/src/brain/reading-followup.test.ts :: defers every way of asking whether a guess is right, and requests for the answer'
   - id: VOICE
     text: 'Spoken answers and missing letters get neutral replies, an answer plus 下一题 advances, and unsolicited checking returns no verdict.'
     kind: unit
@@ -34,6 +35,7 @@ acs:
       - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed method question gets notes without saving a wrong answer'
       - 'test: backend/src/routes/reading-notes.test.ts :: ASK: maths, English and 语文 follow-ups fetch notes only when explaining'
       - 'test: backend/src/brain/reading-followup.test.ts :: keeps explanation requests distinct from checking a guess'
+      - 'test: backend/src/brain/reading-followup.test.ts :: defers every way of asking whether a guess is right, and requests for the answer'
   - id: PAGE
     text: 'With follow-up on, J11 exercises an answer, 这个答案对吗 and 下一题 in voice and typing at 1280 and 390 px.'
     kind: ui

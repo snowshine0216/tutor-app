@@ -21,6 +21,7 @@ Each verdict is also saved, so a guess while reading changes her accuracy.
 |---|---|
 | says or types an answer (“Yes, I am”, “5”, “p”) | “好，把它写在纸上吧。整页写完，去检查作业看看。” English page: “Okay, write it down! We'll check when the page is done.” |
 | asks “这个答案对吗” or “is it grandfather?” | “先把这页写完，再去检查作业一起看，好吗？” The same in English on an English page |
+| asks for the answer (“告诉我答案”, “答案是什么”) | the same reply as for “这个答案对吗” |
 | asks what a word means, how to read it, what the question asks | as today |
 | asks “怎么做” | as today with the switch on: one small hint that does not give the answer |
 | says 下一题, or “5，下一题” | goes to the next question, with no praise and no verdict |
