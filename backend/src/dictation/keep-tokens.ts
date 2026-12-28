@@ -2,7 +2,10 @@ import { isNumeral } from './keep-numbers';
 
 // Literals are matched before punctuation, including periods, commas and hyphens inside a literal.
 const TOKENS = /\p{Script=Latin}*\d+(?:[.,:/-]\d+)*(?:\p{Script=Latin}+\d*)*|\p{Script=Latin}+(?:'\p{Script=Latin}+)*|(?<connector>(?<=\p{Script=Latin}\s*)-(?=\s*\p{Script=Latin}))|°[cC]|[+×÷=\-%‰]|(?<sentence>[。.!?;\n\r\u2028\u2029])|(?<clause>[,、])|(?<punctuation>\p{P})|[^\s]/gu;
-const NEGATIONS = new Set('不 没 别 未 无 莫 勿 not no never none nobody nothing without cannot'.split(' '));
+const NEGATIONS = new Set((
+  '不 没 别 未 无 莫 勿 否 非 not no never none nobody nothing without cannot ' +
+  'cant dont wont didnt doesnt isnt arent wasnt werent couldnt wouldnt shouldnt havent hasnt hadnt'
+).split(' '));
 
 export const isNegation = (token: string): boolean => NEGATIONS.has(token) || token.endsWith("n't");
 
@@ -23,7 +26,8 @@ export const tokenizeCorrection = (text: string) => {
     else tokens[tokens.length] = raw.toLowerCase();
   });
   if (tokens.length) clauseEnds.add(tokens.length);
-  return { tokens, clauseEnds: [...clauseEnds], sentenceEnds, breaks };
+  const lineBreaks = pieces.filter(([raw]) => /^[\r\n\u2028\u2029]$/u.test(raw)).length;
+  return { tokens, clauseEnds: [...clauseEnds], sentenceEnds, breaks, punctuationCount: pieces.length - tokens.length - lineBreaks };
 };
 
 export const crossesSentence = (ends: ReadonlySet<number>, start: number, count: number): boolean => {

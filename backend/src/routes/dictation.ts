@@ -1,5 +1,5 @@
 // Voice-to-text route (T160): POST /api/dictation. Audio is never written to disk; text is never stored or logged.
-import type { FastifyInstance, FastifyReply } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { newId } from '../brain/call';
 import { KEY_VARS, type Config } from '../config';
@@ -7,7 +7,7 @@ import type { AppDeps } from '../deps';
 import { correctHeard } from '../dictation/correct';
 import { BadSpeechReply, qwenSpeechProvider, type SpeechProvider, type SpeechResult } from '../dictation/speech';
 import { speechCost } from '../usage/cost';
-import { recordUsage } from '../usage/ledger';
+import { recordUsage, type UsageRow } from '../usage/ledger';
 import { pcmFromWav, wavFromPcm } from '../voice/wav';
 
 const bodySchema = z.object({ audio: z.string().min(1) });
@@ -53,40 +53,54 @@ const speechBilling = (model: string, reply: { seconds?: number } | null) => {
   } };
 };
 
-const recordSpeechOk = (deps: AppDeps, p: SpeechProvider, ref: string, r: SpeechResult) => {
-  recordUsage(deps.db, {
+type RecordSpeechUsage = (row: UsageRow) => void;
+
+const requestUsageRecorder = (db: AppDeps['db'], log: FastifyBaseLogger): RecordSpeechUsage => {
+  let warned = false;
+  return (row) => {
+    try { recordUsage(db, row); }
+    catch {
+      if (warned) return;
+      warned = true;
+      log.warn('dictation_usage_write_failed');
+    }
+  };
+};
+
+const recordSpeechOk = (record: RecordSpeechUsage, p: SpeechProvider, ref: string, r: SpeechResult) => {
+  record({
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: true,
     ...speechBilling(p.model, r), latencyMs: r.latencyMs,
     inputAudioTokens: r.audioTokens, outputTokens: r.outputTokens,
   });
 };
 
-const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, err: unknown, latencyMs: number) => {
+const recordSpeechFail = (record: RecordSpeechUsage, p: SpeechProvider, ref: string, err: unknown, latencyMs: number) => {
   const reply = err instanceof BadSpeechReply ? err : null;
-  recordUsage(deps.db, {
+  record({
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: false,
     ...speechBilling(p.model, reply), latencyMs, error: safeSpeechError(err),
   });
 };
 
-const runSpeech = async (deps: AppDeps, p: SpeechProvider, wav: Buffer, ref: string): Promise<SpeechResult | null> => {
+const runSpeech = async (record: RecordSpeechUsage, p: SpeechProvider, wav: Buffer, ref: string): Promise<SpeechResult | null> => {
   const t0 = Date.now();
   try {
     const res = await p.listen(wav);
-    recordSpeechOk(deps, p, ref, res);
+    recordSpeechOk(record, p, ref, res);
     return res;
   } catch (err) {
-    recordSpeechFail(deps, p, ref, err, Date.now() - t0);
+    recordSpeechFail(record, p, ref, err, Date.now() - t0);
     return null;
   }
 };
 
-const fixText = async (deps: AppDeps, heard: string, ref: string) => {
+const fixText = async (deps: AppDeps, heard: string, ref: string, record: RecordSpeechUsage) => {
   const pick = deps.pickBrain({ provider: 'qwen', effort: 'off' });
   if ('missing' in pick) return { text: heard, corrected: false };
   const brainDeps = {
     provider: pick.provider, effort: pick.effort,
-    record: (r: Parameters<typeof recordUsage>[1]) => recordUsage(deps.db, r),
+    record,
     now: () => new Date(), privateText: true,
   };
   return correctHeard(brainDeps, heard, ref);
@@ -99,11 +113,12 @@ const handleDictation = async (deps: AppDeps, body: unknown, reply: FastifyReply
   const speech = speechOf(deps);
   if ('missing' in speech) return reply.code(503).send({ code: 'provider_unavailable', missing: speech.missing });
   const ref = newId();
-  const result = await runSpeech(deps, speech, wav, ref);
+  const record = requestUsageRecorder(deps.db, reply.log);
+  const result = await runSpeech(record, speech, wav, ref);
   if (!result) return reply.code(502).send({ code: 'speech_failed', message: 'Speech recognition failed' });
   const heard = result.text.trim();
   if (!/[\p{L}\p{Nd}\p{Script=Han}]/u.test(heard)) return reply.code(422).send({ code: 'nothing_heard', message: 'No speech detected' });
-  const outcome = await fixText(deps, heard, ref);
+  const outcome = await fixText(deps, heard, ref, record);
   return { heard, text: outcome.text, corrected: outcome.corrected };
 };
 

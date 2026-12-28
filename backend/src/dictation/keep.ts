@@ -46,6 +46,7 @@ const replacesClause = (heard: Tokenized, corrected: readonly string[], h: Hunk)
 export const keepCorrection = (heard: string, corrected: string): boolean => {
   const next = tokenizeCorrection(corrected);
   if (!next.tokens.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
+  if (next.punctuationCount > next.tokens.length + 3) return false;
   const original = tokenizeCorrection(heard);
   if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next.tokens, next.breaks))) return false;
   const hunks = correctionHunks(original.tokens, next.tokens);

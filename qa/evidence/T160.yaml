@@ -40,6 +40,9 @@ acs:
       - 'test: backend/src/routes/dictation-faults.test.ts :: names DASHSCOPE_API_KEY in the default speech configuration error'
       - 'test: backend/src/routes/dictation-faults.test.ts :: uses DASHSCOPE_BASE_URL for a default speech provider request'
       - 'test: backend/src/routes/dictation-billing.test.ts :: records refused speech keys and network failures at zero cost without an unpriced mark'
+      - 'test: backend/src/routes/dictation-review-slice4.test.ts :: returns corrected text and logs one safe warning when usage writes fail'
+      - 'test: backend/src/routes/dictation-review-slice4.test.ts :: marks non-JSON successful speech replies and in-flight speech timeouts unpriced'
+      - 'test: backend/src/routes/dictation-review-slice4.test.ts :: accepts integer PCM and rejects non-PCM WAV codecs before speech'
   - id: FIX
     text: 'Rule V4 holds.'
     kind: unit
@@ -88,6 +91,8 @@ acs:
       - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses repeat removal across sentence ends while keeping comma-separated stutters'
       - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses a replacement that crosses a sentence end on either side'
       - 'test: backend/src/dictation/keep-sentences.test.ts :: refuses seeded additions and removals of a repeated short sentence'
+      - 'test: backend/src/dictation/keep-extra-guards.test.ts :: protects unpunctuated English negations and Chinese 否 and 非'
+      - 'test: backend/src/dictation/keep-extra-guards.test.ts :: refuses excess punctuation and keeps punctuation within the limit'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

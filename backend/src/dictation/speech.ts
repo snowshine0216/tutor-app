@@ -16,7 +16,7 @@ export type SpeechProvider = {
 };
 
 export class BadSpeechReply extends Error {
-  constructor(readonly seconds: number | undefined) { super('speech_bad_reply'); }
+  constructor(readonly seconds: number | undefined, code: 'speech_bad_reply' | 'speech_timeout' = 'speech_bad_reply') { super(code); }
 }
 
 type QwenSpeechOptions = {
@@ -80,13 +80,14 @@ const requestSpeech = async (
       signal,
     });
   } catch {
-    throw new Error(signal.aborted ? 'speech_timeout' : 'speech_network');
+    if (signal.aborted) throw new BadSpeechReply(undefined, 'speech_timeout');
+    throw new Error('speech_network');
   }
 };
 
 const readReplyJson = async (res: Response, signal: AbortSignal): Promise<unknown> => {
   try { return await res.json(); }
-  catch { throw new Error(signal.aborted ? 'speech_timeout' : 'speech_bad_reply'); }
+  catch { throw new BadSpeechReply(undefined, signal.aborted ? 'speech_timeout' : 'speech_bad_reply'); }
 };
 
 const fetchSpeechJson = async (
