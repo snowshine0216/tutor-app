@@ -6,7 +6,7 @@
 // A sentence that names the answer and two other numbers of a true sum or difference gives the answer away.
 // A run of ● dots is its number ("●●" is 2). Check Chinese numerals and English cardinal words used in Grade 1.
 import { numericText } from './hint-numbers';
-import { maskQuotedQuestionWords, stripMarks } from './hint-quote';
+import { maskQuotedQuestionWords, separateMarks } from './hint-quote';
 import { qtyAt } from './hint-span';
 import { statedAnswer } from './hint-stated';
 import { finishes, isOperand, isStart } from './hint-step';
@@ -14,7 +14,7 @@ import { completedSum } from './hint-sum';
 
 const CMP = ['>', '<', '='];
 const CALCULATION = /\d+(?:[+\-−×÷]\d+)+=\d+/g;
-const squeeze = (s: string) => s.replace(/\s/g, '').replace(/＝/g, '=').replace(/＞/g, '>').replace(/＜/g, '<');
+const spaceOperators = (s: string) => s.replace(/\s*([=<>+−×÷()\-])\s*/g, '$1');
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const count = (text: string, re: RegExp) => (text.match(new RegExp(re.source, `${re.flags.replace('g', '')}g`)) ?? []).length;
 
@@ -23,7 +23,7 @@ const mentions = (text: string, a: string) => qtyAt(text)
   .filter(([token]) => token === a || (token.startsWith('●') && token.length === Number(a)));
 
 const signGiven = (text: string, a: string, question: string) => {
-  const signs = (s: string) => squeeze(s).replace(CALCULATION, ''); // "5+3=8" is working, not the sign she must write
+  const signs = (s: string) => spaceOperators(s).replace(CALCULATION, ' '); // "5+3=8" is working, not the sign she must write
   const t = signs(text);
   if (new RegExp(`(?:答案是|答案为|得数是|结果是|所以是|一共是|[□_]里是|就填|填上|填|不是[^。！？]*[，,]是)${escape(a)}`).test(t)) return true;
   const offersChoices = /还是|或是|或者/.test(t) || /\bor\b/i.test(text);
@@ -61,7 +61,7 @@ const plainWords = (text: string, parts: boolean, steps: boolean) => {
 
 const leaksNumber = (text: string, a: string, asked: readonly string[]) => {
   const steps = Boolean(asked[0]) && /先算/.test(text) && !asked.some((q) => COUNTS_STEPS.test(q));
-  const visible = stripMarks(maskQuotedQuestionWords(text, asked, a));
+  const visible = separateMarks(maskQuotedQuestionWords(text, asked, a));
   const quantities = numericText(plainWords(visible, partsGuide(visible, asked), steps), true);
   if (statedAnswer(quantities, a) || completedSum(quantities, a)) return true;
   const named = mentions(quantities, a);
@@ -76,7 +76,7 @@ const leaksAgainst = (text: string, a: string, question: string): boolean => {
     const re = new RegExp(`\\b${escape(a)}\\b`, 'i');
     return count(text, re) > count(question, re);
   }
-  if (/[=+\-−×÷]/.test(a)) return count(squeeze(text), new RegExp(escape(squeeze(a)))) > count(squeeze(question), new RegExp(escape(squeeze(a))));
+  if (/[=+\-−×÷]/.test(a)) return count(spaceOperators(text), new RegExp(escape(spaceOperators(a)))) > count(spaceOperators(question), new RegExp(escape(spaceOperators(a))));
   return false;
 };
 

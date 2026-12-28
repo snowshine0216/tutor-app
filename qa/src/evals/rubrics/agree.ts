@@ -21,10 +21,16 @@ const shownOf = (s: Sheet) => JSON.stringify(s.rows.map((r) => [r.id, r.from, r.
 const checkRows = (s: Sheet) => s.rows.filter((r) => !r.label && !r.why)
   .forEach((r) => refuse(s.file, `${r.id}: an empty label needs a why; write the reason or a label`));
 
+const checkCount = (s: Sheet) => {
+  const expected = s.count ?? 20;
+  if (s.rows.length !== expected) refuse(s.file, `expected ${expected} examples, found ${s.rows.length}; restore the original rows`);
+};
+
 const check = (card: Card, parent: Sheet, second: Sheet) => {
   [parent, second].forEach((s) => checkVersion(card, s));
   if (parent.batch !== second.batch) refuse(second.file, `batch ${second.batch} is not batch ${parent.batch}; use the pair made together`);
   if (shownOf(parent) !== shownOf(second)) refuse(second.file, 'not the same examples in the same order as the parent sheet; copy the labels into a fresh copy of it');
+  [parent, second].forEach(checkCount);
   if (!Object.hasOwn(READERS, second.reader)) refuse(second.file, 'reader: write person or agent');
   [parent, second].forEach(checkRows);
 };

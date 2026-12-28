@@ -25,7 +25,7 @@ npm run eval:rubric -- sheet --rubric E-method --batch 1
 
 This writes `e-method-v1.0-b1.parent.yaml` and `e-method-v1.0-b1.second.yaml` in `qa/evals/rubrics/batches/`: 20 made-up
 examples, the same for both, none labelled before. Each new sheet records the original `count`. Older sheets without
-`count` still load. `--count` changes the number. `--from <file>` (repeatable) uses only that recording in
+`count` still load and count in `status`. `agree` requires 20 rows in those sheets. `--count` changes the number. `--from <file>` (repeatable) uses only that recording in
 `qa/evals/practice/`. A sheet is never overwritten.
 Make sheets one at a time because the command checks the sheets already saved.
 

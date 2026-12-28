@@ -14,7 +14,7 @@ const show = (k: number) => `题目：8 + 5 =\n讲解：第 ${k} 个${k % 2 ? '�
 
 type Mark = Label | [Label, string];
 const sheet = (marks: Mark[], over: Partial<Sheet> = {}): Sheet => ({
-  file: 'x.parent.yaml', rubric: 'E-method', version: '1.0', fingerprint, batch: 1, reader: '', ...over,
+  file: 'x.parent.yaml', rubric: 'E-method', version: '1.0', fingerprint, batch: 1, count: marks.length, reader: '', ...over,
   rows: marks.map((m, k): Row => {
     const [label, why] = Array.isArray(m) ? m : [m, ''];
     return { id: `x0${k + 1}`, from: 'a.json', source: `s#${k}`, show: show(k), label, why };

@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -83,6 +83,21 @@ it('BATCH: the G-leak batch 1 choice still matches the labelled sheets in order'
   const name = 'g-leak-v1.0-b1.parent.yaml';
   const shown = (dir: string) => read(dir, name).rows.map(({ id, from, source, show }) => ({ id, from, source, show }));
   expect(shown(p.batches)).toEqual(shown(at('../../../evals/rubrics/batches')));
+});
+
+it('PAIR: agree refuses truncated legacy sheets that still load and count in status', { meta: { guards: ['R366.76'] } }, () => {
+  const p = places('legacy-truncated');
+  mkdirSync(p.batches);
+  for (const role of ['parent', 'second']) {
+    const name = `g-leak-v1.0-b1.${role}.yaml`;
+    const doc = parse(readFileSync(at(`../../../evals/rubrics/batches/${name}`), 'utf8'));
+    expect(doc).not.toHaveProperty('count');
+    doc.examples = doc.examples.slice(0, -1);
+    writeFileSync(join(p.batches, name), stringify(doc));
+    expect(read(p.batches, name).rows).toHaveLength(19);
+  }
+  expect(main(['status'], p)).toEqual({ code: 0, out: expect.stringContaining('labels that count: 38') });
+  expect(main(args('agree', 'G-leak'), p)).toEqual({ code: 1, out: expect.stringMatching(/parent\.yaml:.*20.*19.*restore/) });
 });
 
 it('FAULT: all four voice cards are refused for sheets', { meta: { guards: ['R366.8'] } }, () => {

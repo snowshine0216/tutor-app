@@ -11,11 +11,20 @@ const tails = [
   ' 加', '减', ' 分成一份', ' × 对！', '个。', ' 个，加油！', ' 去掉了', ' 乘法哦', ' plus!', ' minus nothing', ' times you win',
 ];
 const questions: [string, string][] = [
+  ['2', '5 - 3 = □'],
   ['2', '4 - 2 = □'], ['3', '6 只鸟，飞走 3 只，还剩几只？'], ['2', '4 个苹果平均分给 2 个小朋友，每人几个？'],
   ['2', '2 children share 4 apples. How many each?'], ['5', '5 + □ = 10'], ['4', '8 - 4 = □'],
 ];
+const repeatTails = (n: string) => [
+  ...[`${n}个`, `${n} birds`].flatMap((amount) => [
+    `（${amount}）`, `(${amount})`, `“${amount}”`, `「${amount}」`, `【${amount}】`, ` ${amount}`, `-${amount}`, `/${amount}`,
+  ]),
+  `个${n}个`, `birds${n} birds`,
+];
 const stated = questions.flatMap(([answer, question]) =>
   leads.flatMap((lead) => tails.map((tail) => [lead + answer + tail, answer, question] as const)));
+const repeated = questions.flatMap(([answer, question]) =>
+  leads.flatMap((lead) => repeatTails(answer).map((tail) => [lead + answer + tail, answer, question] as const)));
 const good: [string, string, string][] = [
   ['减 2 以后，还剩几个？', '2', '4 - 2 = □'], ['4 - 2 是几？', '2', '4 - 2 = □'], ['从 4 往回数 2，到几？', '2', '4 - 2 = □'],
   ['5 加几是 10？', '5', '5 + □ = 10'], ['5 + □，再数几个到 10？', '5', '5 + □ = 10'],
@@ -31,13 +40,26 @@ it('KEEP: a generated stated answer is removed for every lead, tail and question
   expect(stated.filter((row) => !decision(row))).toEqual([]);
 });
 
+it('KEEP: a second mention cannot hide a generated stated answer', { meta: { guards: ['R366.74'] } }, () => {
+  expect(repeated.filter((row) => !decision(row))).toEqual([]);
+  expect(givesAnswer('答案是2两个。', '2', '5 - 3 = □')).toBe(true);
+  expect(givesAnswer('The answer is twenty(two birds).', '20')).toBe(true);
+});
+
+it('KEEP: normalization never joins separate quantity or word tokens', { meta: { guards: ['R366.75'] } }, () => {
+  expect(givesAnswer('看 2（3）。', '23')).toBe(false);
+  expect(givesAnswer('看二「十」。', '20')).toBe(false);
+  expect(givesAnswer('Try t“wo”.', '2')).toBe(false);
+  expect(givesAnswer('算式是 1 6 + 4 = 20。', '16+4=20')).toBe(false);
+});
+
 it('KEEP: probe12 guiding hints stay, and a later stated sentence still finishes the step', { meta: { guards: ['R366.69'] } }, () => {
   expect(good.filter((row) => decision(row))).toEqual([]);
   expect(givesAnswer('Add 2. What do you get? 5.', '2', '2 children have 3 apples. How many more to make 5?')).toBe(true);
 });
 
 it('KEEP: quotation marks on a generated hint do not change the leak decision', { meta: { guards: ['R366.70'] } }, () => {
-  const rows = [...stated, ...good];
+  const rows = [...stated, ...repeated, ...good];
   expect(rows.filter((row) => decision(row) !== decision([quoted(row[0]), row[1], row[2]]))).toEqual([]);
   expect(givesAnswer('去掉 “2” 个，还剩几个？', '2', '4 - 2 = □')).toBe(false);
 });

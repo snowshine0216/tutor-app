@@ -74,6 +74,8 @@ acs:
       - 'test: shared/src/hint-complete.test.ts :: KEEP: a doubtful "one" in the question does not count as 1'
       - 'test: shared/src/hint-complete.test.ts :: KEEP: 答案, 得数, 结果 or answer before a quoted number word still states the result'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: a generated stated answer is removed for every lead, tail and question'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: a second mention cannot hide a generated stated answer'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: normalization never joins separate quantity or word tokens'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: probe12 guiding hints stay, and a later stated sentence still finishes the step'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: quotation marks on a generated hint do not change the leak decision'
       - 'test: shared/src/hint-stated.test.ts :: KEEP: zero, 第 N, count-to, every/each/每 and an operand named as the answer give it away'
@@ -91,6 +93,7 @@ acs:
     evidence:
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: newly generated sheets declare their original example count'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: deleting the same row in both sheets is refused'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: PAIR: agree refuses truncated legacy sheets that still load and count in status'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: repeating the same row in both sheets is refused even at the original count'
       - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: an edited card copy is refused even when both sheets match'
       - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: BATCH: both legacy G-leak sheets count and reproduce 17 of 20 and 0 of 3'

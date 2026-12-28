@@ -1,4 +1,4 @@
-import { numericText } from './hint-numbers';
+import { MARK_BOUNDARY, numericText } from './hint-numbers';
 import { qtyAt, sentenceSpan } from './hint-span';
 
 const QUOTED = /[“"「『《']([^“"”「」『』《》']+)[”"」』》']/g;
@@ -8,10 +8,11 @@ const STATES_RESULT = /(?:就是|等于|写作|是|=|\bis\b|\bequals\b|(?:答案
 const mentions = (text: string, a: string) => qtyAt(text)
   .filter(([token]) => token === a || (token.startsWith('●') && token.length === Number(a)));
 
-const numberWord = (inner: string) => !/\d|●/.test(inner) && /^\d+$/.test(numericText(inner, true).replace(/\s+/g, ''));
+const numberWord = (inner: string) => !/\d|●/.test(inner) && /^\d+$/.test(numericText(inner, true).trim());
 const writeRead = (asked: readonly string[]) => asked.some((question) => WRITE_READ.test(question));
 
-export const stripMarks = (text: string) => text.replace(MARKS, '');
+// Figure space is whitespace for leads and steps, but separates English number words across marks.
+export const separateMarks = (text: string) => text.replace(MARKS, MARK_BOUNDARY);
 
 export const maskQuotedQuestionWords = (hint: string, asked: readonly string[], answer: string) =>
   hint.replace(QUOTED, (full, inner: string, at: number) => {

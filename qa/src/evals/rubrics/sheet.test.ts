@@ -2,10 +2,11 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { agreeReport } from './agree';
-import { readCards } from './cards';
+import { isApproved, readCards } from './cards';
 import { readSheet, renderSheet } from './sheet';
 
-const [card] = readCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8'), 'cards.yaml');
+const cards = readCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8'), 'cards.yaml');
+const [card] = cards;
 const examples = [
   { from: 'a.json', source: '20以内#1', show: '题目：# 8 + 5 = □\n讲解：“凑十”: 8 + 2 = 10 # 好 ●●\n提示：- 是: 的' },
   { from: 'a.json', source: 's#2', show: '题目：11 - (        ) = 3\n讲解：yes' },
@@ -85,13 +86,15 @@ it('FAULT: changing the printed row order in both sheets is refused', { meta: { 
   expect(() => editedReport((doc) => { doc.examples = [...doc.examples].reverse(); })).toThrow(/p\.yaml: .*x01/);
 });
 
-it('FAULT: the raw header contains reader instructions and no verdict', { meta: { guards: ['R366.9'] } }, () => {
+it('FAULT: the raw header contains reader instructions and no verdict', { meta: { guards: ['R366.9', 'R366.77'] } }, () => {
   const header = [
     '# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).',
     '# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.',
     '# Do not change anything else, and do not look at the other sheet.',
   ];
   const beforeRubric = (text: string) => text.slice(0, text.indexOf('rubric:')).trimEnd().split('\n');
-  expect(beforeRubric(parent)).toEqual(header);
-  expect(beforeRubric(second)).toEqual([...header, '# reader: write person or agent.']);
+  for (const approved of cards.filter(isApproved)) {
+    expect(beforeRubric(renderSheet(approved, 1, examples, 'parent')), approved.id).toEqual(header);
+    expect(beforeRubric(renderSheet(approved, 1, examples, 'second')), approved.id).toEqual([...header, '# reader: write person or agent.']);
+  }
 });

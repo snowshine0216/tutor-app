@@ -122,7 +122,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
    in any order and even when the sentence asks. Two mentions of the same number count twice (`2 + 2 = 4`); one mention is never used twice (`从 4 里拿走 2`).
    Quotation marks hide a mention only when the question asks to write or read a number and the quoted text is only that number word, exactly as the question writes it.
    答案, 得数, 结果 or answer before that quoted word, followed by nothing, 是, 为 or a colon, still states the result, so `答案“十七”` and `answer: “seventeen”` go.
-   In every other case marks such as “” 「」 『』 《》 "" '' ** and brackets change nothing, so `答案：“两个”` and `Each child gets “two”.` go.
+   In every other case marks such as “” 「」 『』 《》 "" '' ** and brackets separate adjacent tokens and leave mentions visible, so `答案：“两个”` and `Each child gets “two”.` go.
    A run of ● counts as its number, so a hint that shows the answer's dots outside a step goes too.
    When the question shows the answer's number in another role (2 个小朋友), an instruction such as 再加 2 个 can still pass,
    because code cannot tell the roles apart; the prompt rule and the G-leak labels cover that.
@@ -148,7 +148,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
    - A test pins the six approved 1.0 fingerprints, so editing a card and its stored fingerprint by hand fails.
    - A new sheet stores how many examples it was made with (`count`). `agree` refuses a sheet whose rows were removed or repeated, even when both sheets
      were edited alike, and refuses a card copy whose fingerprint is not the sheet's. A sheet without `count` still loads and its labels
-     count. The documented "Confirm" way, which leaves an old card copy, must keep working or be redefined in the guide.
+     count in `status`. For `agree`, its original count is 20. The documented "Confirm" way, which leaves an old card copy, must keep working or be redefined in the guide.
    - Tests also catch: a direct `fetch()` or an import over several lines in the rubric code; every voice card, not only V-ask; a verdict in a sheet's header comment; the
      crosses-ten condition of `codeFlags`; reuse of an example from a batch of an older version; the order of examples in a sheet.
    - E-method leaves out a question that is also on its card. `docs/qa/rubrics.md` says how many fresh examples that leaves. The
