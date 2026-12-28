@@ -12,6 +12,7 @@ import { PhotoPick } from '../components/PhotoPick';
 import { listenKey, ResultList } from '../check/Items';
 import { ConfirmPanel, saveWithFigures, useCheckFigures } from '../check/ConfirmPanel';
 import { NotesResult, nothingToCheck } from '../check/NotesResult';
+import { useCheckPhoto } from '../check/photo-state';
 
 const SUBJ_KEY = { auto: 'subjAuto', math: 'subjMath', chinese: 'subjChi', english: 'subjEng' } as const;
 
@@ -72,11 +73,8 @@ export const Check = () => {
     } finally { setExPending(without); }
   };
 
-  const onFile = async (f?: File) => {
-    if (!f) return;
-    setPhoto(await shrinkPhoto(f));
-    setRes(null); setPhase('pick'); setStatus('');
-  };
+  const checkPhoto = useCheckPhoto();
+  const onFile = async (f?: File) => { if (f) checkPhoto.apply(await shrinkPhoto(f)); };
 
   const go = async () => {
     if (!photo) return;
