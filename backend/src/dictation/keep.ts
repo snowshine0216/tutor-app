@@ -1,6 +1,7 @@
 import { correctionHunks, type Hunk } from './keep-align';
 import { removesRepeat } from './keep-repeat';
-import { isNegation, tokenizeCorrection, protectedToken } from './keep-tokens';
+import { isNegation, tokenizeCorrection } from './keep-tokens';
+import { numberGroups, protectedToken } from './keep-numbers';
 
 const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
   tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
@@ -37,9 +38,10 @@ const replacesClause = (heard: ReturnType<typeof tokenizeCorrection>, corrected:
 };
 
 export const keepCorrection = (heard: string, corrected: string): boolean => {
-  const { tokens: next } = tokenizeCorrection(corrected);
+  const { tokens: next, breaks } = tokenizeCorrection(corrected);
   if (!next.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
   const original = tokenizeCorrection(heard);
+  if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next, breaks))) return false;
   const hunks = correctionHunks(original.tokens, next);
   return hunks.every((h) => allowedHunk(original.tokens, next, h) && !replacesClause(original, next, h))
     && changesInRange(hunks, original.tokens.length);

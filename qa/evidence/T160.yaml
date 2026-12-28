@@ -81,6 +81,10 @@ acs:
       - 'test: backend/src/dictation/keep-clauses.test.ts :: keeps a single-token clause, part of a clause, or a word-spacing correction'
       - 'test: backend/src/dictation/keep-negation.test.ts :: refuses correction edits that touch negation tokens on either side'
       - 'test: backend/src/dictation/keep-negation.test.ts :: normalizes curly apostrophes and allows removal of immediate negation repeats'
+      - 'test: backend/src/dictation/keep-numbers.test.ts :: protects English numbers, ordinals, plurals, and numbers joined to letters'
+      - 'test: backend/src/dictation/keep-numbers.test.ts :: preserves the grouping of number words and adjacent quantity symbols'
+      - 'test: backend/src/dictation/keep-numbers.test.ts :: keeps non-arithmetic homophones and protects operators near a number'
+      - 'test: backend/src/dictation/keep-numbers.test.ts :: refuses seeded punctuation changes between number words'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

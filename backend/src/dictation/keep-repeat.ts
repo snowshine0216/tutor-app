@@ -1,4 +1,4 @@
-import { protectedToken } from './keep-tokens';
+import { protectedToken } from './keep-numbers';
 
 const copiesOf = (heard: readonly string[], at: number, length: number, size: number): boolean =>
   Array.from({ length: length - size }, (_, i) => at + i + size)

@@ -15,10 +15,11 @@ const PUNCT = [' ', '　', '，', '。', '！', '？', '、', '；', '：', ',',
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '零', '一', '二', '两', '三', '四', '五', '六', '七', '八', '九', '十', '百', '千'];
 
 const sprinklePunctuation = (text: string, rng: () => number): string =>
-  (text.match(/\d+|[a-z]+|[^\s]/gi) ?? []).map((token) => {
+  (text.match(/\d+|[a-z]+|[^\s]/gi) ?? []).map((token, i, tokens) => {
+    const withinNumber = DIGITS.includes(token) && DIGITS.includes(tokens[i + 1]);
     const punctuation = rng() < 0.7 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
     // Whitespace keeps neighboring words and numeric punctuation from joining a token.
-    return `${token} ${punctuation}`;
+    return `${token} ${withinNumber ? '' : punctuation}`;
   }).join('');
 
 const replaceOneNumber = (text: string, rng: () => number): string => {
