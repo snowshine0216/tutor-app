@@ -125,6 +125,14 @@ acs:
       - 'test: backend/src/dictation/keep-conditions.test.ts :: refuses partial-sentence repeats across a sentence end and whole-sentence repeats at text edges'
       - 'test: backend/src/dictation/keep-conditions.test.ts :: protects standalone arithmetic symbols and Chinese operators two tokens before a numeral'
       - "test: backend/src/dictation/keep-conditions.test.ts :: protects n't negation contractions even when character budget allows the edit"
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: protects 幺 as a numeral in both directions and keeps 要 editable'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: protects traditional numerals plus 两 and 亿 in both directions'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: treats ○ next to or between numerals as zero and keeps 〇 covered'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: protects uppercase multi-letter Roman numerals and keeps single I and lowercase editable'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: protects English number words written together or with possessive s'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: refuses adding or removing a leading decimal dot before a digit'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: refuses spaces inserted or removed between Chinese numerals'
+      - 'test: backend/src/dictation/keep-numeral-forms.test.ts :: refuses changing digits to or from superscripts and other NFKC digit forms'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
