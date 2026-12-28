@@ -1120,3 +1120,15 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
+  - routes:
+      - /api/tasks
+    reason: no page yet; T162 adds the page.
+  - routes:
+      - /api/tasks/:id
+    reason: no page yet; T162 adds the page.
+  - routes:
+      - /api/tasks/:id/delete
+    reason: no page yet; T162 adds the page.
+  - routes:
+      - /api/tasks/:id/days/:day
+    reason: no page yet; T162 adds the page.

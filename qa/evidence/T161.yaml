@@ -1,0 +1,43 @@
+task: T161
+since: 800399c881779aa25bc1e9d97dee163c451d837a
+acs:
+  - id: REPEAT
+    text: 'Every repeat rule gives exactly the right days, across months, years and leap days.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/tasks/days.test.ts :: accepts real dates including leap day 2028-02-29'
+      - 'test: backend/src/tasks/days.test.ts :: rejects impossible and malformed dates'
+      - 'test: backend/src/tasks/days.test.ts :: steps across month ends, year ends and leap day in UTC'
+      - 'test: backend/src/tasks/days.test.ts :: maps weekdays 1=Monday to 7=Sunday and round-trips masks'
+      - 'test: backend/src/tasks/days.test.ts :: matches none only on startDay'
+      - 'test: backend/src/tasks/days.test.ts :: matches daily inclusively on first and last day'
+      - 'test: backend/src/tasks/days.test.ts :: matches weekdays Monday through Friday across year boundary'
+      - 'test: backend/src/tasks/days.test.ts :: matches weekly selected days including leap day'
+      - 'test: backend/src/tasks/days.test.ts :: returns empty for a range before startDay unless a record exists'
+      - 'test: backend/src/tasks/days.test.ts :: treats skipped as hidden and non-empty record as visible'
+      - 'test: backend/src/tasks/days.test.ts :: validates rule invariants'
+  - id: SPLIT
+    text: 'Changing or deleting one day, or that day and later, never touches the record of an earlier day, and a recorded day stays visible unless it is deleted.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/tasks/change.property.test.ts :: matches the naive model over 500 seeded random histories'
+      - 'test: backend/src/routes/tasks.test.ts :: edits one day of a repeating task without touching other days and inherits sort'
+      - 'test: backend/src/routes/tasks.test.ts :: splits onward keeping earlier records untouched and moving lines >= d'
+      - 'test: backend/src/routes/tasks.test.ts :: moves a one-off and its record even when target had a stale line'
+      - 'test: backend/src/routes/tasks.test.ts :: soft-deletes day and onward without deleting rows'
+      - 'test: backend/src/routes/tasks.test.ts :: rolls back entire onward split when a DB failure occurs mid-transaction'
+  - id: RECORD
+    text: 'Done, minutes, difficulty and note are saved separately, can be undone and survive a restart and a rollback to the older version.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/tasks.test.ts :: saves and updates record fields independently and allows undo'
+      - 'test: backend/src/routes/tasks.test.ts :: persists across close/reopen and survives schema_version rollback to 15'
+  - id: ROUTE
+    text: 'Each route refuses bad input, an unknown task and a day the task is not on, and then changes nothing.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/tasks.test.ts :: creates tasks, lists empty and populated days ordered by sort then id'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses invalid POST payloads without modifying tables or leaking titles'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses invalid GET ranges (>62 days, from>to, invalid day)'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses empty body, bad input, unknown id and non-member day without leaks'
+      - 'test: backend/src/routes/tasks.test.ts :: refuses schedule changes with scope day and invalid merged rules'
