@@ -84,7 +84,8 @@ export const explainItems = (b: { worksheetId: string; subject: GradeResult['sub
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
 export const makePractice = (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
-  mistakes?: Array<{ question: string; student?: string; correct?: string }>;
+  attemptIds?: string[];
+  mistakes?: Array<{ question: string; student?: string; correct?: string; saved?: boolean }>;
   knowledgeId?: number; knowledgeIds?: number[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
   includeSummary?: boolean; includeHints?: boolean; includeExamples?: boolean; usePitfalls?: boolean; useMistakes?: boolean; useMethods?: boolean;
 }) => post<PracticeSet>('/api/practice', b);
@@ -111,9 +112,10 @@ export const getSummary = (q: Readonly<Record<string, string>> = {}) => call<Lea
 
 // D34: paged lists
 export type Page<T> = { rows: T[]; total: number; page: number; size: number };
+export type AddedKind = 'wrong' | 'right' | 'saved';
 export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
-  id: string; ts: number; day: string; source: 'homework' | 'practice'; subject: SheetSubject; skill: string;
+  id: string; ts: number; day: string; source: 'homework' | 'practice'; added?: AddedKind; subject: SheetSubject; skill: string;
   question: string; student: string; correct: string; right: boolean; err: string; failCount?: number; explainedCount?: number;
   figure?: FigureView; // T107 C: the original diagram of a visual question (attempt-scoped image URL)
   photo?: { url: string }; // T127: the worksheet page photo (always shown, independent of FIGURES_ENABLED)
@@ -131,6 +133,10 @@ export const putAttemptPhoto = (id: string, image: string) =>
   call<{ photo: { url: string } }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, mime: 'image/jpeg' }) });
 export const deleteAttemptPhoto = (id: string) =>
   call<{ removed: true }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'DELETE' });
+export const postAddedQuestion = (b: {
+  id: string; kind: AddedKind; subject: SheetSubject; day: string;
+  question: string; student: string; correct: string; err: string; topics: number[];
+}) => post<{ id: string; saved: 1; skill: string }>('/api/attempts/added', b);
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { SUBJECTS, SUBJECT_LABELS, ERROR_LABELS } from '@tutor/shared';
-import { call, deleteAttemptPhoto, post, putAttemptPhoto, type AttemptRow } from '../api';
+import { call, deleteAttemptPhoto, post, putAttemptPhoto, type AddedKind, type AttemptRow } from '../api';
 import { cancelAction, initialPhotoDraft, isTextChanged, nextLastSaved, nextTextSaved, reducePhotoDraft, saveAttemptWithPhoto, type PhotoDraft } from './attempt-photo';
+import { DayField, ErrorTypeField, KindButtons, RightSelectField, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import './management.css';
 
@@ -14,22 +14,27 @@ const submitAttempt = (initial: AttemptRow, value: AttemptRow, draft: PhotoDraft
     deletePhoto: deleteAttemptPhoto,
   }, initial);
 
-const TextField = ({ name, label, max, initial, value, onChange }: {
-  name: 'skill' | 'question' | 'student' | 'correct' | 'day'; label: string; max: number; initial: AttemptRow; value: AttemptRow; onChange: (v: AttemptRow) => void;
-}) => <label>{label}{name === 'day'
-  ? <input type="date" required value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value })} />
-  : <textarea required={(name === 'skill' || name === 'question') && initial[name].trim() !== ''} rows={name === 'question' ? 3 : 2} maxLength={max} value={value[name]} onChange={(e) => onChange({ ...value, [name]: e.target.value })} />}</label>;
+const changeKind = (value: AttemptRow, kind: AddedKind): AttemptRow => ({
+  ...value,
+  added: kind,
+  right: kind === 'right',
+  err: kind === 'wrong' ? value.err : '',
+});
 
-const EditorFields = ({ initial, value, onChange }: { initial: AttemptRow; value: AttemptRow; onChange: (v: AttemptRow) => void }) => <>
-  <label>科目<select value={value.subject} onChange={(e) => onChange({ ...value, subject: e.target.value as AttemptRow['subject'] })}>{SUBJECTS.map((s) => <option key={s} value={s}>{SUBJECT_LABELS[s][0]}</option>)}</select></label>
-  <TextField name="day" label="答题日期" max={10} initial={initial} value={value} onChange={onChange} />
-  <TextField name="skill" label="知识点" max={80} initial={initial} value={value} onChange={onChange} />
-  <TextField name="question" label="题目" max={600} initial={initial} value={value} onChange={onChange} />
-  <TextField name="student" label="孩子的答案" max={200} initial={initial} value={value} onChange={onChange} />
-  <TextField name="correct" label="正确答案" max={200} initial={initial} value={value} onChange={onChange} />
-  <label>对错状态<select value={String(value.right)} onChange={(e) => onChange({ ...value, right: e.target.value === 'true' })}><option value="true">正确</option><option value="false">错误</option></select></label>
-  <label>错误类型<input maxLength={20} list="error-types" value={value.err} onChange={(e) => onChange({ ...value, err: e.target.value })} /><datalist id="error-types">{Object.entries(ERROR_LABELS).map(([k, v]) => <option key={k} value={k}>{v[0]}</option>)}</datalist></label>
-</>;
+const EditorFields = ({ initial, value, onChange }: { initial: AttemptRow; value: AttemptRow; onChange: (v: AttemptRow) => void }) => {
+  const isOwn = value.added !== undefined;
+  return <>
+    {isOwn && value.added && <KindButtons value={value.added} onChange={(kind) => onChange(changeKind(value, kind))} />}
+    <SubjectField value={value.subject} onChange={(subject) => onChange({ ...value, subject })} />
+    <DayField label="答题日期" value={value.day} onChange={(day) => onChange({ ...value, day })} />
+    <TextAreaField label="知识点" max={80} required={initial.skill.trim() !== ''} value={value.skill} onChange={(skill) => onChange({ ...value, skill })} />
+    <TextAreaField label="题目" max={600} rows={3} required={initial.question.trim() !== ''} value={value.question} onChange={(question) => onChange({ ...value, question })} />
+    {value.added !== 'saved' && <TextAreaField label="孩子的答案" max={200} value={value.student} onChange={(student) => onChange({ ...value, student })} />}
+    <TextAreaField label="正确答案" max={200} value={value.correct} onChange={(correct) => onChange({ ...value, correct })} />
+    {!isOwn && <RightSelectField value={value.right} onChange={(right) => onChange({ ...value, right })} />}
+    {(!isOwn || value.added === 'wrong') && <ErrorTypeField value={value.err} onChange={(err) => onChange({ ...value, err })} />}
+  </>;
+};
 
 const useAttemptEditor = (row: AttemptRow, close: () => void, saved: () => void, refresh?: () => void) => {
   const [value, setValue] = useState(row), [lastSaved, setLastSaved] = useState(row);

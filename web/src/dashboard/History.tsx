@@ -16,32 +16,49 @@ type Props = { refresh: () => void; rows: readonly AttemptRow[]; selected?: read
 type RowProps = Omit<Props, 'rows' | 'selected'> & { m: Row; checked: boolean };
 
 const Question = ({ m, checked, toggle }: { m: Row; checked: boolean; toggle?: (row: Row) => void }) => toggle ? <label className="mist-choice">
-  <input type="checkbox" aria-label={`选择${m.right ? '记录' : '错题'} ${m.question}`} checked={checked} onChange={() => toggle(m)} />
+  <input type="checkbox" aria-label={`选择${m.added === 'saved' ? '收藏' : m.right ? '记录' : '错题'} ${m.question}`} checked={checked} onChange={() => toggle(m)} />
   <span><b>{m.question}</b></span>
 </label> : <b>{m.question}</b>;
 
-const Answer = ({ m }: { m: Row }) => (
-  <div className="mist-ans">
-    {m.right
-      ? <span className="should">✓ {m.student}</span>
-      : <><span className="was">✗ 她写的 {m.student || '空着'}</span><span className="should">✓ 应该是 {m.correct}</span></>}
-  </div>
-);
+const Answer = ({ m }: { m: Row }) => {
+  if (m.added === 'saved') {
+    return m.correct.trim() ? <div className="mist-ans"><span className="saved-ans">正确答案 {m.correct}</span></div> : null;
+  }
+  return (
+    <div className="mist-ans">
+      {m.right
+        ? <span className="should">✓ {m.student}</span>
+        : <><span className="was">✗ 她写的 {m.student || '空着'}</span><span className="should">✓ 应该是 {m.correct}</span></>}
+    </div>
+  );
+};
 
-const HistoryRow = ({ m, checked, toggle, edit, remove, refresh }: RowProps) => (
-  <div className={m.right ? 'mist ok' : 'mist'}>
-    <Question m={m} checked={checked} toggle={toggle} />
+const RowBadges = ({ m }: { m: Row }) => {
+  const isSaved = m.added === 'saved';
+  return <>
+    {m.added && <span className="chip added">自己添加</span>}
+    {isSaved && <span className="chip saved">收藏</span>}
     {questionVariant(m.skill, m.question) && <span className="variant">{questionVariant(m.skill, m.question)}</span>}
-    {!m.right && (m.failCount ?? 1) > 1 && <span className="fail-count">错 {m.failCount} 次</span>}
+    {!isSaved && !m.right && (m.failCount ?? 1) > 1 && <span className="fail-count">错 {m.failCount} 次</span>}
     {m.explainedCount && <ExplainCount count={m.explainedCount} />}
-    <Answer m={m} />
-    <div className="note">{m.day} · {SUBJECT_LABELS[m.subject]?.[0] ?? m.subject} · {SOURCE_ZH[m.source]} · {m.skill}</div>
-    <PhotoCell row={m} />
-    <FigureCell row={m} refresh={refresh} />
-    <KnowledgeLinks row={m} refresh={refresh} />
-    <div className="row">{edit && <button className="btn sm" onClick={() => edit(m)}>编辑</button>}{remove && <button className="btn sm" onClick={() => remove(m)}>删除</button>}</div>
-  </div>
-);
+  </>;
+};
+
+const HistoryRow = ({ m, checked, toggle, edit, remove, refresh }: RowProps) => {
+  const isSaved = m.added === 'saved';
+  return (
+    <div className={isSaved ? 'mist saved' : m.right ? 'mist ok' : 'mist'}>
+      <Question m={m} checked={checked} toggle={toggle} />
+      <RowBadges m={m} />
+      <Answer m={m} />
+      <div className="note">{m.day} · {SUBJECT_LABELS[m.subject]?.[0] ?? m.subject} · {m.added ? '自己添加' : SOURCE_ZH[m.source]} · {m.skill}</div>
+      <PhotoCell row={m} />
+      <FigureCell row={m} refresh={refresh} />
+      <KnowledgeLinks row={m} refresh={refresh} />
+      <div className="row">{edit && <button className="btn sm" onClick={() => edit(m)}>编辑</button>}{remove && <button className="btn sm" onClick={() => remove(m)}>删除</button>}</div>
+    </div>
+  );
+};
 
 export const History = ({ rows: all, selected = [], toggle, edit, remove, refresh }: Props) => {
   const rows = figureRows(useFiguresEnabled(), all); // FIGURES_ENABLED off: no figure cell, gap or retention note

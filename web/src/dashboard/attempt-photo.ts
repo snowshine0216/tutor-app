@@ -29,14 +29,14 @@ export const photoDraftView = (existingUrl: string | undefined, draft: PhotoDraf
     : { previewUrl: null, pickLabel: '添加图片', canRemove: false, canUndo: false, pendingNote: '' };
 };
 
-const TEXT_FIELDS = ['subject', 'day', 'skill', 'question', 'student', 'correct', 'right', 'err'] as const;
+const TEXT_FIELDS = ['subject', 'day', 'skill', 'question', 'student', 'correct', 'right', 'err', 'added'] as const;
 
 export const isTextChanged = (initial: AttemptRow, current: AttemptRow): boolean =>
   TEXT_FIELDS.some((key) => initial[key] !== current[key]);
 
-export const attemptPatchBody = (row: AttemptRow): Omit<AttemptRow, 'photo'> => {
-  const { photo: _photo, ...body } = row;
-  return body;
+export const attemptPatchBody = (row: AttemptRow): Omit<AttemptRow, 'photo'> & { kind?: AttemptRow['added'] } => {
+  const { photo: _photo, added, ...body } = row;
+  return added ? { ...body, kind: added } : body;
 };
 
 export const pickPhotoFile = async (

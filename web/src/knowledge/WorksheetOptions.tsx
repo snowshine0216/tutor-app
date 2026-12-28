@@ -66,7 +66,7 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
   const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>
-    {mistakes ? <p>已选择 {mistakes.length} 道错题。取消参考以前的错题仍会保留本次选择。</p>
+    {mistakes ? <p>已选择 {mistakes.length} 道{mistakes.some((m) => m.added === 'saved') ? '题目' : '错题'}。取消参考以前的错题仍会保留本次选择。</p>
       : <p>已选择 {entries.length} 个知识点。每个知识点至少安排一道题。</p>}
     <ul>{labelsList.map(k => <li key={k.id}>{k.topic.length > 80 ? k.topic.slice(0, 80) + '…' : k.topic}</li>)}</ul>
     <form onSubmit={e => {

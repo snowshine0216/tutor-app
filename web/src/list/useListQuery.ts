@@ -19,5 +19,6 @@ export const useListQuery = (keys: readonly string[], pageFilters: Readonly<Reco
     change: (key: string, value: string) => update(q => setFilter(q, key, value, pages.filter(page => pageFilters[page].includes(key)))),
     page: (p: number, key = 'page') => update(q => setPage(q, p, key)),
     clear: () => update(() => ({})),
+    replace: (next: Query) => update(() => next),
   };
 };
