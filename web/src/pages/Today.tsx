@@ -2,7 +2,10 @@ import { useEffect, useLayoutEffect, type Dispatch, type SetStateAction } from '
 import type { Task } from '../today/api';
 import { useKept } from '../keep';
 import { useTutor } from '../tutor';
-import { Calendar } from '../today/Calendar';
+import { CalendarCard } from '../calendar/CalendarCard';
+import { CalendarNotices } from '../calendar/CalendarNotices';
+import { rangeDays, shiftByZoom, weeksForDays, type CalendarZoom } from '../calendar/dates';
+import { dayInfoFor, rangeLoadStatus, weekLoadFor } from '../calendar/totals';
 import { mondayOf } from '../today/days';
 import { addTaskButtonId, canEditTask, editTaskButtonId, returnFocusId } from '../today/parent-review';
 import { ParentForm } from '../today/ParentForm';
@@ -84,13 +87,14 @@ const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
   </>
 );
 
-const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Expand) => ({
-  openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => { store.select(notice.day); parent.openNotice(notice); },
+const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Expand, showDay: () => void) => ({
+  openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => { showDay(); store.select(notice.day); parent.openNotice(notice); },
   dismissParent: store.dismissParentNotice,
   dismissGone: store.dismissGoneRecord,
   retryEntry: (entry: { day: string; base: Task }) => store.actions(entry.day, entry.base).retry(),
   viewEntry: (entry: { day: string; base: Task }) => {
     if (entry.day !== state.day) parent.reset();
+    showDay();
     store.select(entry.day);
     expand((prev) => ({ ...prev, [taskKey(entry.day, entry.base.id)]: true }));
   },
@@ -98,8 +102,8 @@ const unsavedHandlers = ({ state, store }: View, parent: ParentTasks, expand: Ex
   lockedIds: state.lockedIds,
 });
 
-const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
-  const [expanded, expand] = useKept<Expanded>('today-details', {});
+const Tasks = ({ view, parent, expand }: { view: View; parent: ParentTasks; expand: Expand }) => {
+  const [expanded] = useKept<Expanded>('today-details', {});
   const check = usePhotoCheck(view.store);
   const { day, today, goneNotice, weeks } = view.state;
   const missingPhoto = missingPhotoNotice(view.state, day);
@@ -108,7 +112,7 @@ const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   const rows = editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks;
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
-  const banner = <UnsavedNotice items={unsavedItems(view.state)} handlers={unsavedHandlers(view, parent, expand)} />;
+  const banner = <UnsavedNotice items={unsavedItems(view.state)} handlers={unsavedHandlers(view, parent, expand, () => undefined)} />;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
     banner={banner} controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     <ParentTools day={day} parent={parent} />
@@ -117,20 +121,61 @@ const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
   </TaskSection>;
 };
 
+const useWatchedWeeks = (store: View['store'], diary: ReturnType<typeof useDiary>, zoom: CalendarZoom, day: string) => {
+  const key = zoom === 'day' ? '' : weeksForDays(rangeDays(day, zoom)).join(',');
+  useLayoutEffect(() => {
+    const weeks = key ? key.split(',') : [];
+    store.watchWeeks(weeks);
+    diary.store.watchWeeks(weeks);
+  }, [store, diary.store, key]);
+};
+
+const useTodayView = (view: View, diary: ReturnType<typeof useDiary>, parent: ParentTasks) => {
+  const [zoom, setZoom] = useKept<CalendarZoom>('today-zoom', 'day');
+  const { day } = view.state;
+  useWatchedWeeks(view.store, diary, zoom, day);
+  const load = rangeLoadStatus(rangeDays(day, zoom), view.state, diary.state);
+  const changeDay = (date: string) => { if (date !== day) parent.reset(); view.store.select(date); diary.store.select(date); };
+  const onSelectDay = (date: string) => { changeDay(date); setZoom('day'); };
+  const onZoom = (next: CalendarZoom) => {
+    if (zoom === 'day' && next !== 'day') { view.store.closeEditors(); diary.store.flush(day); }
+    setZoom(next);
+  };
+  const onShift = (delta: -1 | 1) => changeDay(shiftByZoom(day, zoom, delta));
+  const onRetry = () => {
+    load.failedTaskWeeks.forEach((w) => view.store.retryWeek(w));
+    load.failedDiaryWeeks.forEach((w) => diary.store.retryWeek(w));
+  };
+  return { zoom, setZoom, load, onSelectDay, onZoom, onShift, onRetry };
+};
+
+const TodayBody = ({ view, diary, parent, expand, cal }: {
+  view: View; diary: ReturnType<typeof useDiary>; parent: ParentTasks; expand: Expand; cal: ReturnType<typeof useTodayView>;
+}) => {
+  const { day, today } = view.state;
+  return <div className="today-page">
+    <CalendarCard day={day} today={today} zoom={cal.zoom} info={(d) => dayInfoFor(view.state, diary.state, d)}
+      loadStatus={cal.load.status} weekStatus={(d) => weekLoadFor(view.state, diary.state, d)}
+      onZoom={cal.onZoom} onShift={cal.onShift} onSelectDay={cal.onSelectDay} onRetry={cal.onRetry} />
+    {cal.zoom !== 'day' && <CalendarNotices todayState={view.state} diaryState={diary.state}
+      handlers={unsavedHandlers(view, parent, expand, () => cal.setZoom('day'))}
+      onRetryDiary={(d) => diary.store.retry(d)} onViewDiary={cal.onSelectDay} />}
+    {cal.zoom === 'day' && <><Tasks view={view} parent={parent} expand={expand} />
+      <DiarySection day={day} today={today} diary={diary} voice={<DiaryVoice day={day} />} /></>}
+  </div>;
+};
+
 export const Today = () => {
-  const { state, store } = useToday();
+  const view = useToday();
   const diary = useDiary();
-  const { day, today, weeks } = state;
-  const parent = useParentTasks(store);
-  useReturnFocus(state, parent);
-  const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); diary.store.select(date); };
+  const [, expand] = useKept<Expanded>('today-details', {});
+  const parent = useParentTasks(view.store);
+  const { day, today, weeks } = view.state;
+  useReturnFocus(view.state, parent);
+  const cal = useTodayView(view, diary, parent);
   const diaryEmpty = diary.state.weeks[mondayOf(today)]?.load === 'ready' && !(diary.state.entries[today]?.text.trim());
-  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today), diaryEmpty));
-  return <DictationProvider day={day} today={{ state, store }} diary={diary}>
-    <div className="today-page">
-      <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={select} />
-      <Tasks view={{ state, store }} parent={parent} />
-      <DiarySection day={day} today={today} diary={diary} voice={<DiaryVoice day={day} />} />
-    </div>
+  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(view.state, today), diaryEmpty));
+  return <DictationProvider day={day} today={view} diary={diary}>
+    <TodayBody view={view} diary={diary} parent={parent} expand={expand} cal={cal} />
   </DictationProvider>;
 };

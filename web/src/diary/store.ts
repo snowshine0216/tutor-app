@@ -1,3 +1,4 @@
+import { activeWeeks, bumpWeek, weekEpochOf } from '../calendar/week-watch';
 import { canKeepalive, DiaryRequestError, getDiary, putDiary, type DiaryRange } from './api';
 import { localDay, mondayOf } from '../today/days';
 import {
@@ -23,6 +24,8 @@ type StoreEnv = {
   seq: number;
   timers: Map<string, ReturnType<typeof setTimeout>>;
   weekReqs: Map<string, WeekReq>;
+  watched: Set<string>;
+  weekEpochs: Map<string, number>;
   get: () => DiarySnapshot;
   publish: (patch: Partial<DiarySnapshot>) => void;
 };
@@ -36,7 +39,8 @@ const entryOf = (env: StoreEnv, day: string): DiaryDayState => env.get().entries
 
 const setEntry = (env: StoreEnv, day: string, entry: DiaryDayState, bumpEpoch = false) => {
   const s = env.get();
-  env.publish({ entries: { ...s.entries, [day]: entry }, epoch: s.epoch + Number(bumpEpoch) });
+  if (bumpEpoch) bumpWeek(env.weekEpochs, mondayOf(day));
+  env.publish({ entries: { ...s.entries, [day]: entry } });
 };
 
 const clearTimer = (env: StoreEnv, day: string) => {
@@ -49,7 +53,7 @@ const finishWeek = (env: StoreEnv, week: string, req: WeekReq, data?: DiaryRange
   if (env.weekReqs.get(week) !== req) return;
   env.weekReqs.delete(week);
   // Drop any week answer older than a save so stale server reads never overwrite fresh text.
-  if (data && req.epoch < s.epoch) {
+  if (data && req.epoch < weekEpochOf(env.weekEpochs, week)) {
     if (s.visible) loadWeek(env, week);
     return;
   }
@@ -61,7 +65,7 @@ const finishWeek = (env: StoreEnv, week: string, req: WeekReq, data?: DiaryRange
 
 const loadWeek = (env: StoreEnv, week: string) => {
   const s = env.get();
-  const req: WeekReq = { epoch: s.epoch };
+  const req: WeekReq = { epoch: weekEpochOf(env.weekEpochs, week) };
   env.weekReqs.set(week, req);
   env.publish({ weeks: { ...s.weeks, [week]: { load: 'loading' } } });
   void env.api.get(week, weekEndOf(week)).then(
@@ -72,11 +76,13 @@ const loadWeek = (env: StoreEnv, week: string) => {
 
 const reconcileWeeks = (env: StoreEnv, force: boolean) => {
   const s = env.get();
-  if (!s.visible) return;
-  new Set([mondayOf(s.day), mondayOf(s.today)]).forEach((week) => {
+  const active = activeWeeks(s.visible, s.day, s.today, env.watched);
+  env.weekReqs.forEach((_req, week) => { if (!active.has(week)) env.weekReqs.delete(week); });
+  const forced = force ? new Set([mondayOf(s.day), mondayOf(s.today)]) : new Set<string>();
+  active.forEach((week) => {
     if (env.weekReqs.has(week)) return;
     const loaded = s.weeks[week]?.load;
-    if (!loaded || (force && !weekHasWaiting(s, week))) loadWeek(env, week);
+    if (!loaded || (forced.has(week) && !weekHasWaiting(s, week))) loadWeek(env, week);
   });
 };
 
@@ -172,11 +178,13 @@ const storeMethods = (env: StoreEnv) => ({
   flush: (day: string) => sendDay(env, day, false),
   retry: (day: string) => { setEntry(env, day, { ...entryOf(env, day), status: 'idle', dirty: true }); sendDay(env, day, false); },
   retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
+  watchWeeks: (weeks: readonly string[]) => { env.watched = new Set(weeks); reconcileWeeks(env, false); },
+  retryWeek: (week: string) => { if (!env.weekReqs.has(week)) loadWeek(env, week); },
   append: (day: string, added: string) => appendDiary(env, day, added),
 });
 
 export const createDiaryStore = (api: Api = { get: getDiary, put: putDiary }, first = localDay(new Date())) => {
   const box = makeDiaryBox(first);
-  const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), weekReqs: new Map(), ...box };
+  const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), weekReqs: new Map(), watched: new Set(), weekEpochs: new Map(), ...box };
   return { subscribe: box.subscribe, snapshot: box.get, ...storeMethods(env) };
 };
