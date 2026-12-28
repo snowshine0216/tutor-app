@@ -14,7 +14,7 @@ const lesson = JSON.stringify({ subject: 'math', questions: [{ sentence: ATTEMPT
   kind: 'choose', answer: '4', keywords: [], meaning: '数一数', prompt: '几个？' }] });
 
 const restart = async (on: boolean): Promise<World> => {
-  const w = await openWorld(testConfig({ FIGURES_ENABLED: on ? '1' : '0' }));
+  const w = await openWorld(testConfig({ TUTOR_FOLLOWUP_ENABLED: '1', FIGURES_ENABLED: on ? '1' : '0' }));
   for (const occ of [1, 2]) {
     const scope = 'sheet' + occ;
     const ref = on ? await stageRef(w, { scope, occ }, png(occ)) : 'ignored';

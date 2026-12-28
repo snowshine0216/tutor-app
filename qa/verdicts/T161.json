@@ -1,0 +1,96 @@
+{
+  "statement": {
+    "task": "T161",
+    "candidate": "79099795b8e49ca807fb8e48b1d40e704ba23b0f",
+    "builderId": "agent-builder",
+    "runId": "20261228-101814-7909979",
+    "policyDigest": "f2fe8b43ccea6491270851b7382c0bba6887f48792bf2477136aa8df6042836d",
+    "criteria": [
+      "REPEAT",
+      "SPLIT",
+      "RECORD",
+      "ROUTE",
+      "PHOTO",
+      "H1"
+    ],
+    "evidenceDigest": "77c9d60a54456624f9c7c69f2cc10f7908a2f7e65ce4e787813c893af3b8d45b",
+    "runStartedAt": "2026-12-28T10:18:14.781Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-reviewer2-t161",
+      "sessionId": "claude-code-agent/claude-reviewer2-t161",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-28T10:56:11.000Z",
+    "counterexample": "Tried to lose or change stored data with my own random HTTP test on a throwaway clone (about 40,000 steps over 900 seeds: create, record, undo, day and onward edits, moves, deletes, task and question photos sharing files) against an independent rule matcher. No earlier record, no other task and no referenced file was lost or changed. It did find one odd case: daily from 2026-12-01, 12-15 done, last day set to 12-10, then PATCH on 12-15 {scope:onward,title:F,repeat:daily} without endDay returns 200 and the task runs on without an end; after a rename on 12-15 first, the same PATCH returns 400. No record is touched.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "REPEAT",
+        "status": "MET",
+        "evidence": [
+          "run 20261228-101814-7909979 tests.json: every cited test for this criterion present exactly once and passed; report.json sha 79099795, dirty false, all 7 steps pass",
+          "backend/src/tasks/days.ts:96-118",
+          "own HTTP fuzz: shown days of every created task equal to an independent matcher"
+        ],
+        "finding": "Days are right for none, daily, weekdays and weekly, across month and year ends and 2028-02-29, with inclusive first and last day. Injected weekday, Saturday and last-day faults were caught; the isDay fault that survived changes nothing because the month check catches the same dates. Not blocking: a schedule change without endDay on a recorded day after the last day drops the old last day (change-helpers.ts:95-99), so the T162 page should always send endDay; a weekly rule that fits no day in its range is accepted and never shown."
+      },
+      {
+        "id": "SPLIT",
+        "status": "MET",
+        "evidence": [
+          "run 20261228-101814-7909979 tests.json: every cited test for this criterion present exactly once and passed; report.json sha 79099795, dirty false, all 7 steps pass",
+          "backend/src/tasks/change.ts",
+          "backend/src/tasks/change-helpers.ts",
+          "backend/src/tasks/store.ts:92-125",
+          "own HTTP fuzz and edge script"
+        ],
+        "finding": "Earlier records stayed identical in every random history, renames never changed the shown days, and recorded days stayed until deleted. A repeated or stale request gets 409 and changes nothing. Not blocking: clearing the only record of a day outside the rule hides that day, as D3 says; a one-off with records on other days that becomes daily with a later start takes its own record along to that start. Test gap: a fault in cappedEnd that widens an ended task survives all tests; the present code was checked by hand and is right."
+      },
+      {
+        "id": "RECORD",
+        "status": "MET",
+        "evidence": [
+          "run 20261228-101814-7909979 tests.json: every cited test for this criterion present exactly once and passed; report.json sha 79099795, dirty false, all 7 steps pass",
+          "backend/src/tasks/store.ts:179-196",
+          "backend/src/store/migrations.ts migration 16",
+          "own rollback run: candidate, base commit 800399c8 twice, candidate again, on one database"
+        ],
+        "finding": "Done, minutes, difficulty and note save separately and done can be undone. The real older code started on the database with health 200, and the candidate then read back all fields and the photo unchanged. Faults dropping minutes, difficulty or note on a partial save, or dropping the table on re-migration, were caught."
+      },
+      {
+        "id": "ROUTE",
+        "status": "MET",
+        "evidence": [
+          "run 20261228-101814-7909979 tests.json: every cited test for this criterion present exactly once and passed; report.json sha 79099795, dirty false, all 7 steps pass",
+          "backend/src/routes/tasks.ts:26-126",
+          "backend/src/routes/task-photos.ts:47-76",
+          "own script with about 45 refused requests and a state comparison after each"
+        ],
+        "finding": "Bad input, unknown tasks and days the task is not on return 400, 404, 409 or 413, and the database and files were identical afterwards. Not blocking: malformed JSON returns the framework's own 400 body, and the photo upload ignores unknown fields. Test gaps, with right code: minutes 0, title and note length, unknown fields on delete."
+      },
+      {
+        "id": "PHOTO",
+        "status": "MET",
+        "evidence": [
+          "run 20261228-101814-7909979 tests.json: every cited test for this criterion present exactly once and passed; report.json sha 79099795, dirty false, all 7 steps pass",
+          "backend/src/photos/cleanup.ts:10-75",
+          "backend/src/tasks/photos.ts",
+          "backend/src/routes/photos.ts:32-43",
+          "own HTTP fuzz comparing disk with references after every step"
+        ],
+        "finding": "Deleting either side kept every file the other side uses, unused files were removed, and photos followed copy, split, move and delete. A failed question upload kept the file a task shares (checked by hand; no test covers it). Not blocking: when a task keeps a file, a hidden older check keeps its line too, so a deleted question's picture can return at the next check of that sheet, and the file stays while that hidden row names it, as P9 allows. The spec openly states that the older version after a rollback does not count tasks."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T161.yaml H1: two parent entries dated 2026-12-28",
+          "commit 79099795 records the second entry after the last fix fa9c13f8"
+        ],
+        "finding": "The parent's acceptance and the decision to keep it after the review fixes are recorded. I can confirm the record and its order, not who wrote it."
+      }
+    ]
+  }
+}

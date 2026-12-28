@@ -119,4 +119,35 @@ export const MIGRATIONS: readonly string[] = [
    CREATE INDEX IF NOT EXISTS attempts_worksheet ON attempts (worksheet_id, ts);
    CREATE INDEX IF NOT EXISTS reading_sessions_attempt ON reading_sessions (attempt_id);
    CREATE INDEX IF NOT EXISTS usage_purpose_ref ON usage (purpose, ref);`,
+  // 16: T161 tasks for the 今天 tab. New tables only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
+  `CREATE TABLE IF NOT EXISTS task_series (
+     id TEXT PRIMARY KEY,
+     title TEXT NOT NULL,
+     subject TEXT NOT NULL CHECK(subject IN ('chinese', 'math', 'english', 'other')),
+     detail TEXT NOT NULL DEFAULT '',
+     repeat TEXT NOT NULL CHECK(repeat IN ('none', 'daily', 'weekdays', 'weekly')),
+     weekdays INTEGER NOT NULL DEFAULT 0,
+     start_day TEXT NOT NULL,
+     end_day TEXT,
+     sort INTEGER NOT NULL
+   );
+   CREATE INDEX IF NOT EXISTS task_series_sort ON task_series (sort, id);
+   CREATE TABLE IF NOT EXISTS task_days (
+     series_id TEXT NOT NULL REFERENCES task_series(id),
+     day TEXT NOT NULL,
+     done INTEGER NOT NULL DEFAULT 0 CHECK(done IN (0, 1)),
+     minutes INTEGER CHECK(minutes IS NULL OR (minutes >= 1 AND minutes <= 600)),
+     difficulty TEXT CHECK(difficulty IS NULL OR difficulty IN ('easy', 'right', 'hard')),
+     note TEXT NOT NULL DEFAULT '',
+     skipped INTEGER NOT NULL DEFAULT 0 CHECK(skipped IN (0, 1)),
+     PRIMARY KEY (series_id, day)
+   );
+   CREATE TABLE IF NOT EXISTS task_photos (
+     series_id TEXT NOT NULL REFERENCES task_series(id),
+     day TEXT NOT NULL,
+     file TEXT NOT NULL,
+     added INTEGER NOT NULL,
+     PRIMARY KEY (series_id, day, file)
+   );
+   CREATE INDEX IF NOT EXISTS task_photos_file ON task_photos (file);`,
 ];

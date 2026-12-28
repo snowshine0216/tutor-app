@@ -1,5 +1,7 @@
 // Read-only photo lookups (P7/P8): never write or delete anything.
+import { OFF, type FigureFeature } from '../figures/feature';
 import type { Db } from '../store/db';
+import { isPhotoFileUsed } from './cleanup';
 import { photoUrl, validPhotoName } from './store';
 
 type PhotoRow = { attempt_id: string; file: string };
@@ -22,13 +24,5 @@ export const attachPhotos = <T extends { id: string }>(db: Db, rows: readonly T[
   });
 };
 
-export const isPhotoServed = (db: Db, name: string): boolean => {
-  if (!validPhotoName(name)) return false;
-  const row = db.prepare(`
-    SELECT 1 AS ok FROM attempt_photos p
-    WHERE p.file = ? AND p.origin IN ('sheet', 'parent')
-      AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = p.attempt_id)
-    LIMIT 1
-  `).get(name);
-  return Boolean(row);
-};
+export const isPhotoServed = (db: Db, name: string, feature: FigureFeature = OFF): boolean =>
+  isPhotoFileUsed(db, name, 'active', undefined, feature);

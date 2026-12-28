@@ -20,7 +20,7 @@ the Playwright steps and the acceptance criteria that cite each journey.
 
 - Start every journey from a fresh instance unless its preconditions say otherwise. A reused instance keeps settings, standard answers and saved attempts
   (J7 and J8 clean up after themselves through the API, so they can repeat).
-- All journeys of one `verify:e2e` run share one server. Take expected counts from the API, not from the seed.
+- Journeys normally share one server with `TUTOR_FOLLOWUP_ENABLED=1`. J19 starts its own instance with the switch unset. Take expected counts from the API, not from the seed.
 - Nav tabs are `role="tab"` (`getByRole('tab', { name: '练一练' })`).
 - Prefer roles and visible Chinese labels (`开始检查`, `都对，开始批改`, `听讲解`) over CSS. Use CSS only for item state
   classes (`.it.unsure|ok|bad|blank`).
@@ -62,6 +62,8 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 - [J16 Knowledge worksheets](./j16-notebook.md) backfills long notes, corrects historical associations and generates a multi-topic worksheet. Checks safe Key Points in preview and PDF after multi-selection. Routes: `/parent/knowledge`, `/parent/dashboard`, `/api/knowledge`, `/api/knowledge/link`, `/api/attempts`, `/practice`, `/api/practice`.
 - [J18 Talk: a silent chat says so and comes back](./j18-talk-stall.md) covers the 8 s watchdog after her line, the 喵老师没听到 notice, the reconnect about the same photo, and saving the sheet once across the reconnect. Routes: `/talk`, `/ws/voice`, `/api/grade`, `/api/attempts`.
 
+- [J19 Finish the worksheet first](./j19-finish-first.md) runs with follow-up off, opens the chat address directly and redirects to 检查作业, reads a photo through the last question, plays the original and explanation, keeps the review, vocabulary and video controls, and makes no follow-up or voice-chat request at 1280 and 390 px. On a stale reading page, 语音追问 replaces a typed network error with the finish-first message. Routes: `/parent/dashboard`, `/talk`, `/check`, `/read`, `/api/read`, `/api/speak`, `/parent/settings`, `/api/settings`, `/api/read/ask`, `/ws/voice`.
+
 ## Not driven yet
 
 These routes lack a browser journey. Each entry explains which behavior still needs checking.
@@ -76,3 +78,9 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; `DELETE /api/trace` is clicked in J9's Phoenix sync test.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
+- `/api/tasks`: no page yet; T162 adds the page.
+- `/api/tasks/:id`: no page yet; T162 adds the page.
+- `/api/tasks/:id/delete`: no page yet; T162 adds the page.
+- `/api/tasks/:id/days/:day`: no page yet; T162 adds the page.
+- `/api/tasks/:id/days/:day/photos`: no page yet; T163 adds it.
+- `/api/tasks/:id/days/:day/photos/:name`: no page yet; T163 adds it.

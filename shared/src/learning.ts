@@ -1,5 +1,7 @@
 import type { Subject } from './types';
 
+export const FOLLOWUP_OFF_MESSAGE = '先把作业写完，再来检查吧。';
+
 export const LEARNING_STATES = ['unknown', 'review', 'learned'] as const;
 export const NOTE_LIMITS = { topic: 5000, note: 10000, pitfalls: 5000 } as const;
 export type Knowledge = {

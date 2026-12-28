@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
 import { migrate } from '../store/db';
+import { MIGRATIONS } from '../store/migrations';
 import { OFF } from '../figures/feature';
 import { DEFAULT_SETTINGS } from '../settings/schema';
 import { saveSettings } from '../settings/repo';
@@ -42,7 +43,7 @@ describe('photo linking', () => {
     expect(idxs.some((n) => String(n).includes('file'))).toBe(true);
     w.db.exec('UPDATE schema_version SET version = 14');
     migrate(w.db);
-    expect(w.db.prepare('SELECT version FROM schema_version').get()).toEqual({ version: 15 });
+    expect(w.db.prepare('SELECT version FROM schema_version').get()).toEqual({ version: MIGRATIONS.length });
   });
 
   it('LINK: links a 检查 row saved through POST /api/attempts', { meta: { guards: ['R320.2'] } }, async () => {

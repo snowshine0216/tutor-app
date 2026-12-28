@@ -27,7 +27,7 @@ const listen = async (app: Server, id: string) => {
 const setup = async (sheet = soup) => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
-  const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet)]), effort: 'off' }), voice: () => voice.provider });
   const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
   const { socket, said } = await listen(app, id);

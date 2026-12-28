@@ -4,6 +4,8 @@ During a chat, she can ask how to write or read something. 怎么写 shows the s
 A question she asks while an answer is expected ("这个字怎么读？") is recognised as a question, not an answer: the
 tutor answers it, and nothing is marked or saved (D29).
 
+聊一聊 requires `TUTOR_FOLLOWUP_ENABLED=1`. The shared QA server starts with it on.
+
 ## Sub-features
 
 - `j5-write` handles `show_writing(text, kind: hanzi)`: `.talk-panel.writing` shows `怎么写 · 田` with the stroke animation.

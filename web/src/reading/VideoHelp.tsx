@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { getVideo, pendingVideo, startVideo, videoAvailable, videoMessage, type VideoAvailability, type VideoTask } from './video';
+import { useFollowupOn } from '../tutor';
 import './video.css';
 
 type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability; enabledOverride?: boolean };
+
+const VideoStatus = ({ task }: { task: VideoTask }) => <p role="status">{videoMessage(task, useFollowupOn())}</p>;
 
 // B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
 export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride }: Props) => {
@@ -50,7 +53,7 @@ export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride
         <summary>给家长的设置说明</summary>
         <p className="note">在服务器的 .env 中配置 {availability.missing}，再重新启动服务。视频使用北京的百炼业务空间。</p>
       </details>}
-      {task && <p role="status">{videoMessage(task)}</p>}
+      {task && <VideoStatus task={task} />}
       {task?.status === 'SUCCEEDED' && task.url && <video controls playsInline preload="metadata" src={task.url} aria-label="五秒教学小演示" />}
       {error && <p className="note" role="alert">{error}</p>}
       {error && task && pendingVideo(task) && <button className="btn sm" onClick={() => { setError(''); setPoll(n => n + 1); }}>稍后再查看</button>}

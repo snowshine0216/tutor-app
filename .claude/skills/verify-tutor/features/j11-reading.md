@@ -4,6 +4,8 @@ The photo step checks that the lesson reports figures off by default.
 
 The child opens a photo without starting a chat. Every complete question on the photo is read (D67); she goes question by question with 下一题. The inaccurate keywords section is removed. 读原文 and 语音追问 are highlighted, with an auto-mode toggle (auto-enabling 语音追问 after reading a question and auto-advancing on "yes") and an on-page video explanation toggle. Help and wrong answers are auto-added to 学习情况 with a visible hint banner, date refresh and fail count.
 
+Typed follow-up, 语音追问 and 自动模式 require `TUTOR_FOLLOWUP_ENABLED=1`. The QA servers for J11 start with it on.
+
 ## Sub-features
 
 - `j11-photo-resilience` shows progress as soon as she picks a photo and a timing hint after 15 seconds. A partial page shows usable questions and names the paper labels 喵老师没读清楚 and asks for a closer photo. The browser journey captures `1 slow-full-page` and `2 partial-page`.

@@ -66,7 +66,7 @@ const openServer = async (pageJson: object, practice: BrainProvider, voice: Voic
   const db = openDb(':memory:');
   const grading = fakeProvider([JSON.stringify(pageJson)], 'qwen3.8-flash');
   const app = await buildServer({
-    db, voice: () => voice, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    db, voice: () => voice, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: (slot) => (slot === 'grading' ? { provider: grading, effort: 'off' } : { provider: practice, effort: 'low' }),
   });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });

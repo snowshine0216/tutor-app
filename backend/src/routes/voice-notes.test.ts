@@ -32,7 +32,7 @@ const open = async (gradingReplies: string[], pickTopic: string | null | 'throw'
   const ids = new Map<string, number>();
   const practice = makePicker(pickTopic, ids, picks);
   const app = await buildServer({
-    db, voice: () => voice.provider, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    db, voice: () => voice.provider, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: (slot) => (slot === 'grading' ? { provider: grading, effort: 'off' } : practice ? { provider: practice, effort: 'low' } : { missing: 'DEEPSEEK_API_KEY' }),
   });
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });

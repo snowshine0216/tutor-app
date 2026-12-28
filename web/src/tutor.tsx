@@ -11,10 +11,29 @@ type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => 
 export type Tutor = {
   lang: Lang; tutorName: string; childName: string; bubble: string; mood: CatMood; speech: Speech;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
+  followup: boolean | undefined; // undefined while the initial settings request is pending
   applySettings: (s: Settings) => void; // hot reload after the parent saves Settings
 };
 
 const TutorCtx = createContext<Tutor | null>(null);
+
+/** Settings that fail to load, or an older server that does not name the switch, count as off. */
+export const loadFollowup = (applySettings: Tutor['applySettings']): Promise<boolean> =>
+  getSettings().then(({ settings, features }) => {
+    applySettings(settings);
+    return features?.followup === true;
+  }).catch(() => false);
+
+const useFollowup = (applySettings: Tutor['applySettings']) => {
+  const [followup, setFollowup] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    void loadFollowup((settings) => { if (active) applySettings(settings); })
+      .then((enabled) => { if (active) setFollowup(enabled); });
+    return () => { active = false; };
+  }, [applySettings]);
+  return followup;
+};
 
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud });
@@ -24,7 +43,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
 
   const preparing = useRef(false);
   const applySettings = useCallback((s: Settings) => setPrefs({ lang: s.uiLang, tutorName: s.tutorName, childName: s.childName, readAloud: s.readAloud }), []);
-  useEffect(() => { getSettings().then(({ settings }) => applySettings(settings)).catch(() => undefined); }, [applySettings]);
+  const followup = useFollowup(applySettings);
 
   const hello = useMemo(() => {
     const name = prefs.childName ? (prefs.lang === 'en' ? `${prefs.childName}! ` : `${prefs.childName}，`) : '';
@@ -56,9 +75,12 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
   const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);
 
-  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, speech, say, stopSpeech, think, talk, applySettings }), [prefs, bubble, hello, mood, speech, say, stopSpeech, think, talk, applySettings]);
+  const value = useMemo<Tutor>(() => ({ ...prefs, followup, bubble: bubble || hello, mood, speech, say, stopSpeech, think, talk, applySettings }), [prefs, followup, bubble, hello, mood, speech, say, stopSpeech, think, talk, applySettings]);
   return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
 };
+
+/** For small shared pieces that may also be drawn outside the provider. */
+export const useFollowupOn = () => useContext(TutorCtx)?.followup === true;
 
 export const useTutor = (): Tutor => {
   const v = useContext(TutorCtx);

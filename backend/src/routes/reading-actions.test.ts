@@ -16,7 +16,7 @@ const setup = async () => {
   const voice = fakeVoice();
   let audioStarts = 0;
   const provider = fakeProvider([JSON.stringify(sheet)]);
-  const app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider, effort: 'off' }), voice: () => ({ ...voice.provider,
       open: (opts, events) => voice.provider.open(opts, { ...events, audioStarted: () => { audioStarts++; events.audioStarted?.(); } }),
     }) });

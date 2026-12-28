@@ -23,7 +23,7 @@ const start = async (sentence: string, key: string, evidence?: string) => {
   const voice = fakeVoice();
   const app = await buildServer({
     db,
-    config: testConfig({}),
+    config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }),
     pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet(sentence, key, evidence))]), effort: 'off' }),
     voice: () => voice.provider,

@@ -23,6 +23,7 @@ import { videoService } from './video/service';
 import { readingRoutes } from './routes/reading';
 import { knowledgeRoutes } from './routes/knowledge';
 import { promptRoutes } from './routes/prompts';
+import { taskRoutes } from './routes/tasks';
 import { voiceRoutes } from './routes/voice';
 import { photoRoutes } from './routes/photos';
 import { tryLinkPhotos } from './photos/link';
@@ -49,7 +50,7 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
 };
 
 const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }) => {
-  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, photoRoutes].forEach((register) => register(app, deps));
+  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, taskRoutes, photoRoutes].forEach((register) => register(app, deps));
   tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 

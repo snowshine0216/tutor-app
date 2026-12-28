@@ -28,7 +28,7 @@ const openSocket = async (app: Awaited<ReturnType<typeof buildServer>>, id: stri
 
 const makeApp = async (db: ReturnType<typeof openDb>, voice: ReturnType<typeof fakeVoice>, questions: readonly (readonly [string, string])[]) =>
   buildServer({
-    db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }),
+    db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
     brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet(questions))]), effort: 'off' }),
     voice: () => voice.provider,
   });
