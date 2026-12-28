@@ -1132,3 +1132,9 @@ notDriven:
   - routes:
       - /api/tasks/:id/days/:day
     reason: no page yet; T162 adds the page.
+  - routes:
+      - /api/tasks/:id/days/:day/photos
+    reason: no page yet; T163 adds it.
+  - routes:
+      - /api/tasks/:id/days/:day/photos/:name
+    reason: no page yet; T163 adds it.

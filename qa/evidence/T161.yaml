@@ -24,14 +24,18 @@ acs:
       - 'test: backend/src/routes/tasks.test.ts :: edits one day of a repeating task without touching other days and inherits sort'
       - 'test: backend/src/routes/tasks.test.ts :: splits onward keeping earlier records untouched and moving lines >= d'
       - 'test: backend/src/routes/tasks.test.ts :: moves a one-off and its record even when target had a stale line'
+      - 'test: backend/src/routes/tasks.test.ts :: keeps both records when editing another day of a one-off turned from daily'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: keeps target record when moving a one-off onto a skipped line with a record'
+      - 'test: backend/src/routes/tasks.test.ts :: splits onward when an earlier line exists even if day <= startDay'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: stores whitespace-only note as typed without making the day a record'
       - 'test: backend/src/routes/tasks.test.ts :: soft-deletes day and onward without deleting rows'
-      - 'test: backend/src/routes/tasks.test.ts :: rolls back entire onward split when a DB failure occurs mid-transaction'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: rolls back entire onward split when a DB failure occurs mid-transaction'
   - id: RECORD
     text: 'Done, minutes, difficulty and note are saved separately, can be undone and survive a restart and a rollback to the older version.'
     kind: unit
     evidence:
-      - 'test: backend/src/routes/tasks.test.ts :: saves and updates record fields independently and allows undo'
-      - 'test: backend/src/routes/tasks.test.ts :: persists across close/reopen and survives schema_version rollback to 15'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: saves and updates record fields independently and allows undo'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: persists across close/reopen and survives schema_version rollback to 15'
   - id: ROUTE
     text: 'Each route refuses bad input, an unknown task and a day the task is not on, and then changes nothing.'
     kind: unit
@@ -39,5 +43,20 @@ acs:
       - 'test: backend/src/routes/tasks.test.ts :: creates tasks, lists empty and populated days ordered by sort then id'
       - 'test: backend/src/routes/tasks.test.ts :: refuses invalid POST payloads without modifying tables or leaking titles'
       - 'test: backend/src/routes/tasks.test.ts :: refuses invalid GET ranges (>62 days, from>to, invalid day)'
-      - 'test: backend/src/routes/tasks.test.ts :: refuses empty body, bad input, unknown id and non-member day without leaks'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: refuses empty body, bad input, unknown id and non-member day without leaks'
       - 'test: backend/src/routes/tasks.test.ts :: refuses schedule changes with scope day and invalid merged rules'
+  - id: PHOTO
+    text: 'Task photos share content-addressed storage with question photos; deleting either side never deletes a file still referenced by the other, and photos follow the day record on copy, split, move and delete.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps file when deleting question first, then deletes when removing task photo'
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps file when removing task photo first, then deletes when deleting question'
+      - 'test: backend/src/routes/task-photos.test.ts :: keeps shared task photo across question replace (换一张) and remove (移除图片)'
+      - 'test: backend/src/routes/task-photos.test.ts :: drops a hidden older check line when deleting the task photo leaves no visible holder'
+      - 'test: backend/src/routes/task-photos.test.ts :: shares the same file across two tasks and across two days of one task'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: moves photos oldest-first on copy, split, move and drops them on day/onward delete'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: keeps a photo-only day visible when startDay shifts past it'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: enforces limit 6, dedupes duplicates, and rejects bad inputs without writing DB or disk'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: removes uploaded file on failed DB write and stays 200 without leaks when post-COMMIT unlink fails'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: keeps task_photos rows across schema_version rollback to 15 and re-migration'
+      - 'test: backend/src/tasks/change.property.test.ts :: matches the naive model over 500 seeded random histories'

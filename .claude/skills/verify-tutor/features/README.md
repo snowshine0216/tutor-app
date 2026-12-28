@@ -82,3 +82,5 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/tasks/:id`: no page yet; T162 adds the page.
 - `/api/tasks/:id/delete`: no page yet; T162 adds the page.
 - `/api/tasks/:id/days/:day`: no page yet; T162 adds the page.
+- `/api/tasks/:id/days/:day/photos`: no page yet; T163 adds it.
+- `/api/tasks/:id/days/:day/photos/:name`: no page yet; T163 adds it.
