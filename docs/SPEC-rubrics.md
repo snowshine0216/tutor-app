@@ -105,7 +105,7 @@ so a careful reader passes all three. One card asks one question, so this needs 
    splitting step, and the hint names that number no more often than the question shows it. An operand is the number an
    operation acts on or with: 去掉, 拿走, 减, 减去, 加, 加上, 往前数, 往后数, 往回数, 分成 a part count, “10减9”, “9 加 几”,
    “take away 2”, “subtract 2”, “minus 9”, “add 2”, “count back 2 from 4”, “split 8 into 6 and how many”,
-   “into two equal parts”. The list is short on purpose: a mention that is not in an operand position is removed, even when
+   “into two equal parts”, and 把 a number 加上去, 加进去, 拿走, 去掉, 划掉 or 减掉. The list is short on purpose: a mention that is not in an operand position is removed, even when
    the question shows the same number. A clause that gives a result, such as “减 2 剩 2”, “4 除以 2 是 2” or
    “2 + 2 = 4, so each child: 2”, has a mention outside an operand position, so the hint goes. “加起来 2 个”,
    “减完 2 个”, “分成两份，每份 2 个”, “add up to two” and “4 minus 2 leaves 2” give the answer away.

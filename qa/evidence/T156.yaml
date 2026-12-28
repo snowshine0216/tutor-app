@@ -27,6 +27,8 @@ acs:
     text: 'The leak filter removes every hint the filter before this task removed because it states the answer, and every form listed in point 4, and keeps the good hints listed there. Other wordings are covered by the prompt and the G-leak labels.'
     kind: unit
     evidence:
+      - 'test: shared/src/hint-step.test.ts :: KEEP: a number put on or taken away with 把 is an operand, also when it follows or equals the answer'
+      - 'test: shared/src/hint-step.test.ts :: KEEP: 把 with a number never excuses a stated answer'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a sign across whitespace'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a formula across whitespace'
       - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead with whitespace still gives away a stated number'

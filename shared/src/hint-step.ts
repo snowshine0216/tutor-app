@@ -13,10 +13,15 @@ const splitOn = (before: string, after: string) =>
   || (/\binto\s+$/i.test(before) && (/^\s+(?:equal(?:-sized)?\s+)?(?:parts?|shares?|piles?|groups?)\b/i.test(after)
     || /^\s+and\s+how\s+many\b/i.test(after)));
 
+// “再把个位的4加上去”, “把飞走的1只划掉”: 把 and the number share a phrase with no other quantity or stop.
+const PUT_BEFORE = /[把将](?:(?!答案|得数|结果)[\p{Script=Han}]){0,6}\s*$/u;
+const PUT_AFTER = /^\s*(?:[个颗只]\s*)?(?:加上去|加进去|拿走|去掉|划掉|减掉)/;
+const putWith = (before: string, after: string) => PUT_BEFORE.test(before) && PUT_AFTER.test(after);
+
 export const isOperand = (text: string, match: RegExpMatchArray) => {
   const at = match.index ?? 0;
-  return ACTED_ON.test(text.slice(0, at)) || LEFT_OF.test(text.slice(at + match[0].length))
-    || splitOn(text.slice(0, at), text.slice(at + match[0].length));
+  const [before, after] = [text.slice(0, at), text.slice(at + match[0].length)];
+  return ACTED_ON.test(before) || LEFT_OF.test(after) || splitOn(before, after) || putWith(before, after);
 };
 
 const QTY = String.raw`(?:\d+|●+)`;
