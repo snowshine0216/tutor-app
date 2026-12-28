@@ -72,4 +72,16 @@ describe('correctHeard', () => {
     expect(out.text).toBe(secret);
     expect(JSON.stringify(rows[0])).not.toContain(secret);
   });
+
+  it('reports corrected false when returned text is unchanged', async () => {
+    const rows: UsageRow[] = [];
+    const out = await correctHeard(makeDeps(async () => okResult('{"text":"我喜欢画画"}'), rows), '我喜欢画画', 'ref-6');
+    expect(out).toEqual({ text: '我喜欢画画', corrected: false });
+  });
+
+  it('reports corrected true when only punctuation changed', async () => {
+    const rows: UsageRow[] = [];
+    const out = await correctHeard(makeDeps(async () => okResult('{"text":"你好。"}'), rows), '你好，', 'ref-7');
+    expect(out).toEqual({ text: '你好。', corrected: true });
+  });
 });

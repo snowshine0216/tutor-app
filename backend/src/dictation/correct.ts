@@ -51,7 +51,7 @@ export const correctHeard = async (d: BrainDeps, heard: string, ref: string): Pr
     const req = { prompt: dictationFixPrompt(heard), maxRetries: 0 };
     const next = await withDeadline(DICTATION_FIX_TIMEOUT_MS, (signal, end) =>
       callOnce(privateDeps(d), { ...req, signal }, { purpose: 'dictation-fix', ref }, parseFix, end));
-    return keepCorrection(heard, next) ? { text: next, corrected: true } : { text: heard, corrected: false };
+    return keepCorrection(heard, next) ? { text: next, corrected: next !== heard } : { text: heard, corrected: false };
   } catch {
     return { text: heard, corrected: false };
   }
