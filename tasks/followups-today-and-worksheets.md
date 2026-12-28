@@ -57,3 +57,27 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F163.9 删除 and 不删了 lose keyboard focus; the photo buttons have the same screen-reader name for every photo.
 - [ ] F163.10 The notice for a missing task stays on that day until the app loads again.
 - [ ] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving.
+
+## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)
+
+### Must fix before merging
+
+- [ ] F164.1 (DIARY) Merging two devices deletes characters from the other text: after 我 was saved and more was typed, 今天我和妈妈 becomes 今天和妈妈. `web/src/diary/logic.ts` takes the sent text out of the merged text with `replace`.
+- [ ] F164.2 (DIARY) Text typed while a save is running is lost when the page is closed, reloaded or hidden: `sendDay` and `flushAll` in `web/src/diary/store.ts` skip a day with a request on its way. Task notes already do it right (`web/src/today/writes.ts`).
+- [ ] F164.3 (DIARY) Chinese input is not saved while she composes, and hiding or closing drops it, although the page says 正在保存….
+- [ ] F164.4 (DIARY) A merge that arrives while she composes, or a day change then, leaves the day "composing" for ever: nothing is saved any more.
+- [ ] F164.5 (DIARY, the reviewer was unsure) A failed diary save says nothing outside 今天. Same class as F162.4.
+- [ ] F164.6 (VOICE) A finished result that was not used is replaced without a question by a second recording (other task, other day, 重说 that then fails).
+- [ ] F164.7 (VOICE) A waiting result disappears when its task gets a new number (parent edit) or is deleted; the message for it never appears. The same when she taps 放进备注 while a parent edit of that task is being saved: the note is not changed and the result is gone.
+- [ ] F164.8 (ASK) A double tap on 放进日记 starts a new recording (1280 and 820 wide).
+- [ ] F164.9 (ASK) The microphone can stay on with nothing on screen: day change, 收起, 修改.
+- [ ] F164.10 (ASK) 正在听 is shown before the microphone is open, so the first words are lost and the time already runs.
+- [ ] F164.11 Three tests named in `qa/evidence/T164.yaml` do not exist under those names; H1 is missing there and in `qa/evidence/T162.yaml`; `npm run feature-map` was not run after the last change of J26.
+- [ ] F164.12 Tests missing (10 of 34 faults were not caught): save on day change, on `pagehide` and on hiding; no half-composed text; microphone off on hiding, on leaving, and when it is allowed after stop; missing task or full note is not "put in"; late answer of a dropped recording. The random tests must use the real page store with two devices and compare whole texts.
+
+### Can wait
+
+- [ ] F164.13 Diary saves have no time limit (same as F162.8).
+- [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
+- [ ] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载.
+
