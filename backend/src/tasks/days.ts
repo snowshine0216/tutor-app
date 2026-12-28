@@ -101,8 +101,8 @@ export const isValidRule = (rule: TaskRule): boolean => {
   return rule.weekdays === 0;
 };
 
-export const hasRecord = (record: TaskDayRecord | undefined): boolean =>
-  Boolean(record && (record.done || record.minutes !== null || record.difficulty !== null || record.note !== ''));
+export const hasRecord = (record: TaskDayRecord | undefined, hasPhoto = false): boolean =>
+  hasPhoto || Boolean(record && (record.done || record.minutes !== null || record.difficulty !== null || record.note.trim() !== ''));
 
 export const ruleMatches = (rule: TaskRule, day: string): boolean => {
   if (day < rule.startDay) return false;
@@ -114,8 +114,8 @@ export const ruleMatches = (rule: TaskRule, day: string): boolean => {
   return (rule.weekdays & (1 << (wd - 1))) !== 0;
 };
 
-export const isTaskOnDay = (rule: TaskRule, day: string, record: TaskDayRecord | undefined): boolean =>
-  !record?.skipped && (ruleMatches(rule, day) || hasRecord(record));
+export const isTaskOnDay = (rule: TaskRule, day: string, record: TaskDayRecord | undefined, hasPhoto = false): boolean =>
+  !record?.skipped && (ruleMatches(rule, day) || hasRecord(record, hasPhoto));
 
 export const daysInRange = (
   rule: TaskRule,

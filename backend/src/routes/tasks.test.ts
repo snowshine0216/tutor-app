@@ -155,6 +155,58 @@ describe('PATCH and DELETE /api/tasks/:id', () => {
     await expectRefusedUnchanged(ctx, 404, 'not_found', { method: 'PATCH', url: '/api/tasks/missing', payload: { day: '2026-12-01', scope: 'day', title: 'x' } });
   }));
 
+  it('keeps both records when editing another day of a one-off turned from daily', { meta: { guards: ['R380.1'] } }, () => withApp(async (ctx) => {
+    const s = (await createTask(ctx.app, dailyPayload({ title: 'A', startDay: '2026-12-01' }))).json();
+    await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-01`, payload: { done: true, note: 'r1' } });
+    await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-05`, payload: { done: true, note: 'r5' } });
+    expect((await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-01', scope: 'onward', repeat: 'none' } })).statusCode).toBe(200);
+    const edit = await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-05', scope: 'day', title: 'B' } });
+    expect(edit.statusCode).toBe(200);
+    expect(edit.json().id).not.toBe(s.id);
+    const days = (await ctx.app.inject('/api/tasks?from=2026-12-01&to=2026-12-05')).json().days;
+    expect(days[0].tasks).toMatchObject([{ id: s.id, title: 'A', done: true, note: 'r1' }]);
+    expect(days[4].tasks).toMatchObject([{ id: edit.json().id, title: 'B', done: true, note: 'r5' }]);
+  }));
+
+  it('keeps target record when moving a one-off onto a skipped line with a record', () => withApp(async (ctx) => {
+    const s = (await createTask(ctx.app, dailyPayload({ repeat: 'none', startDay: '2026-12-02' }))).json();
+    await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-02`, payload: { done: true, note: 'moving' } });
+    ctx.db.prepare("INSERT INTO task_days(series_id, day, done, note, skipped) VALUES(?,?,1,'kept-skipped',1)").run(s.id, '2026-12-05');
+    const res = await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-02', scope: 'onward', startDay: '2026-12-05' } });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().id).not.toBe(s.id);
+    expect(ctx.db.prepare('SELECT note, skipped FROM task_days WHERE series_id=? AND day=?').get(s.id, '2026-12-05'))
+      .toEqual({ note: 'kept-skipped', skipped: 1 });
+    const days = (await ctx.app.inject('/api/tasks?from=2026-12-02&to=2026-12-05')).json().days;
+    expect(days[0].tasks).toEqual([]);
+    expect(days[3].tasks).toMatchObject([{ id: res.json().id, done: true, note: 'moving' }]);
+  }));
+
+  it('splits onward when an earlier line exists even if day <= startDay', { meta: { guards: ['R380.2'] } }, () => withApp(async (ctx) => {
+    const s = (await createTask(ctx.app, dailyPayload({ title: 'A', startDay: '2026-12-01' }))).json();
+    await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-02`, payload: { done: true, note: 'r2' } });
+    await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-05`, payload: { done: true, note: 'r5' } });
+    expect((await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-01', scope: 'onward', startDay: '2026-12-28' } })).statusCode).toBe(200);
+    const edit = await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-05', scope: 'onward', title: 'B' } });
+    expect(edit.statusCode).toBe(200);
+    expect(edit.json().id).not.toBe(s.id);
+    const days = (await ctx.app.inject('/api/tasks?from=2026-12-02&to=2026-12-28')).json().days;
+    expect(days[0].tasks).toMatchObject([{ id: s.id, title: 'A', done: true, note: 'r2' }]);
+    expect(days[3].tasks).toMatchObject([{ id: edit.json().id, title: 'B', done: true, note: 'r5' }]);
+    expect(days[4].tasks).toEqual([]);
+    expect(days[26].tasks).toMatchObject([{ id: edit.json().id, title: 'B' }]);
+  }));
+
+  it('stores whitespace-only note as typed without making the day a record', () => withApp(async (ctx) => {
+    const s = (await createTask(ctx.app, dailyPayload({ startDay: '2026-12-01' }))).json();
+    const put = await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-03`, payload: { note: '   ' } });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().note).toBe('   ');
+    await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${s.id}`, payload: { day: '2026-12-01', scope: 'onward', startDay: '2026-12-10' } });
+    const days = (await ctx.app.inject('/api/tasks?from=2026-12-03&to=2026-12-03')).json().days;
+    expect(days[0].tasks).toEqual([]);
+  }));
+
   it('soft-deletes day and onward without deleting rows', () => withApp(async (ctx) => {
     const s = (await createTask(ctx.app, dailyPayload())).json();
     await ctx.app.inject({ method: 'PUT', url: `/api/tasks/${s.id}/days/2026-12-03`, payload: { done: true } });

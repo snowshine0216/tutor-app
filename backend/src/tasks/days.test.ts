@@ -97,12 +97,14 @@ describe('repeat rules and task visibility', () => {
   it('treats skipped as hidden and non-empty record as visible', () => {
     const r = rule({ repeat: 'none', startDay: '2026-12-10' });
     expect(hasRecord(rec('2026-12-05'))).toBe(false);
+    expect(hasRecord(rec('2026-12-05', { note: '   \t\n ' }))).toBe(false);
     expect(hasRecord(rec('2026-12-05', { done: true }))).toBe(true);
     expect(hasRecord(rec('2026-12-05', { minutes: 10 }))).toBe(true);
     expect(hasRecord(rec('2026-12-05', { difficulty: 'hard' }))).toBe(true);
     expect(hasRecord(rec('2026-12-05', { note: 'ok' }))).toBe(true);
     expect(isTaskOnDay(r, '2026-12-10', rec('2026-12-10', { skipped: true, done: true }))).toBe(false);
     expect(isTaskOnDay(r, '2026-12-15', rec('2026-12-15', { minutes: 5 }))).toBe(true);
+    expect(isTaskOnDay(r, '2026-12-15', rec('2026-12-15', { note: '   ' }))).toBe(false);
   });
 
   it('validates rule invariants', () => {

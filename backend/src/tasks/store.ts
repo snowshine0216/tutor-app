@@ -1,7 +1,7 @@
 // SQLite persistence for task series and per-day records. Never logs titles or notes.
 import { newId } from '../brain/call';
 import type { Db } from '../store/db';
-import { deleteTask, editTask, type ChangeError, type ChangeOp, type TaskPatch, type TaskScope } from './change';
+import { deleteTask, editTask, type ChangeError, type ChangeOp, type TaskFacts, type TaskPatch, type TaskScope } from './change';
 import { dayRange, isTaskOnDay, maskToWeekdays, type TaskDayRecord, type TaskDifficulty, type TaskRepeat, type TaskSeries, type TaskSubject } from './days';
 
 type Raw = Record<string, string | number | null>;
@@ -66,11 +66,19 @@ const upsertDaySql = (db: Db, r: TaskDayRecord) =>
       difficulty=excluded.difficulty, note=excluded.note, skipped=excluded.skipped`)
     .run(r.seriesId, r.day, Number(r.done), r.minutes, r.difficulty, r.note, Number(r.skipped));
 
+const loadFacts = (db: Db, id: string, day: string, destDay?: string): TaskFacts => {
+  const earliest = db.prepare('SELECT MIN(day) AS d FROM task_days WHERE series_id = ?').get(id) as { d: string | null };
+  const others = db.prepare('SELECT COUNT(*) AS n FROM task_days WHERE series_id = ? AND day != ? AND skipped = 0').get(id, day) as { n: number };
+  const destRecord = destDay && destDay !== day ? getDay(db, id, destDay) : undefined;
+  return { earliestDay: earliest.d, otherActiveLines: Number(others.n), destRecord };
+};
+
 const applyOp = (db: Db, op: ChangeOp) => {
   if (op.kind === 'upsert_series') return upsertSeriesSql(db, op.series);
   if (op.kind === 'upsert_day') return upsertDaySql(db, op.record);
   if (op.kind === 'move_one_off_day') {
-    db.prepare('DELETE FROM task_days WHERE series_id = ? AND day = ?').run(op.seriesId, op.toDay);
+    db.prepare(`DELETE FROM task_days WHERE series_id = ? AND day = ?
+      AND skipped = 1 AND done = 0 AND minutes IS NULL AND difficulty IS NULL AND TRIM(note) = ''`).run(op.seriesId, op.toDay);
     return db.prepare('UPDATE task_days SET day = ? WHERE series_id = ? AND day = ?').run(op.toDay, op.seriesId, op.fromDay);
   }
   if (op.kind === 'move_days_onward') {
@@ -105,7 +113,8 @@ export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope,
     const target = getSeries(db, id);
     if (!target) return { ok: false, code: 'not_found' };
     const rec = getDay(db, id, day);
-    const res = editTask([target], rec ? [rec] : [], { id, day, scope, patch, newId: newId() });
+    const facts = loadFacts(db, id, day, patch.startDay);
+    const res = editTask([target], rec ? [rec] : [], { id, day, scope, patch, newId: newId(), facts });
     if (!res.ok) return res;
     res.ops.forEach((op) => applyOp(db, op));
     return { ok: true, value: { id: res.activeId } };
