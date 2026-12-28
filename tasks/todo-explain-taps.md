@@ -8,3 +8,9 @@
 - [x] Tag, list, filters, 生成练习单 and 删除 in 学习情况
 - [x] J20, `features/` file, README entry, feature map
 - [ ] Review, full verify, independent grade
+
+Follow-ups from the early review (2026-12-29), fixed after the finish-first tasks:
+
+- [ ] `小红多3支` and `小红少3支` in the same story count as one question; so may other word problems that differ in one word with the same numbers
+- [ ] `12‐5` with the rare hyphen U+2010, `one of the balls` / `a ball`, and `比一比` / `比比` count as two questions
+- [ ] Tests: the explain tap of a later question on the page, statistics after a second explanation, and photos counted in another order than their dates

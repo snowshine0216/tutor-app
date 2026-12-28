@@ -25,6 +25,9 @@ const SAME = [
   ['Fill in the blank: 12 — 5 ﹦ □.', 'Fill in the blank: 12-5=□.'],
   ['How many buttons are left if you start with twenty-one buttons?', 'How many buttons are left if you start with 21 buttons?'],
   ['one + two = □', '1 + 2 = □'],
+  ['9－（ ）＝4', '9 - □ = 4'],
+  ['12-5=', '12 − 5 = □'],
+  ['小明拍了三下皮球，小红拍了五下。', '小明拍了3下皮球，小红拍了5下。'],
   ['There are thirty apples in the basket.', 'There are 30 apples in the basket.'],
   ['把12个苹果平均分给3个小朋友。', '把十二个苹果平均分给三个小朋友。'],
   ['一共有8只小鸟飞走了3只还剩几只？', '有8只小鸟飞走了3只还剩几只？'],
@@ -56,9 +59,15 @@ const DIFFERENT = [
   ['Share 12 sweets with 3 friends.', 'Share 12 sweets with 4 friends.'],
   ['（每个4元）买5个要多少钱？', '（每个6元）买5个要多少钱？'],
   ['左边有6个，右边有6个，一样多吗？', '左边有6个，右边有5个，一样多吗？'],
+  ['小明拍了三下皮球，小红拍了五下，他们共拍了多少下？', '小明拍了四下皮球，小红拍了五下，他们共拍了多少下？'],
+  ['小明拍了一下皮球，小红拍了五下，他们共拍了多少下？', '小明拍了两下皮球，小红拍了五下，他们共拍了多少下？'],
+  ['妈妈买了三样水果，每样2个，共几个？', '妈妈买了四样水果，每样2个，共几个？'],
+  ['9－（ ）＝4', '（ ）－9＝4'],
+  ['10-（4-2）=□', '（10-4）-2=□'],
+  ['5 + ___ = 12', '___ + 5 = 12'],
 ] as const;
 
-it('matches equivalent Chinese and English question wording and separates different arithmetic', { meta: { guards: ['R363.35'] } }, () => {
+it('matches equivalent Chinese and English question wording and separates different arithmetic', { meta: { guards: ['R363.35', 'R363.39'] } }, () => {
   for (const [expected, pairs] of [[true, SAME], [false, DIFFERENT]] as const) {
     for (const [a, b] of pairs) {
       const first = explainedIdentity({ question: a }), second = explainedIdentity({ question: b });
@@ -86,9 +95,12 @@ const CHINESE_ENGLISH_DIFFERENT = [
   ['chinese', '林的部首是什么', '明的部首是什么'],
   ['english', 'He ___ a cup.', 'She ___ a cup.'],
   ['english', 'What is the first letter of apple?', 'What is the first letter of maple?'],
+  ['chinese', '给（木）字组词。', '给（林）字组词。'],
+  ['english', 'Write the plural of (cat).', 'Write the plural of (dog).'],
+  ['english', 'She ___ (go) to school.', 'She ___ (come) to school.'],
 ] as const;
 
-it('keeps 语文 and English explained questions apart when one character or word differs', { meta: { guards: ['R363.37'] } }, () => {
+it('keeps 语文 and English explained questions apart when one character or word differs', { meta: { guards: ['R363.37', 'R363.40'] } }, () => {
   for (const [expected, pairs] of [[true, CHINESE_ENGLISH_SAME], [false, CHINESE_ENGLISH_DIFFERENT]] as const) {
     for (const [subject, a, b] of pairs) {
       const first = explainedIdentity({ question: a }), second = explainedIdentity({ question: b });
