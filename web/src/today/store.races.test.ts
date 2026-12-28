@@ -38,3 +38,28 @@ it('preserves newer task metadata and untouched fields when an overlapping PUT a
   expect(store.snapshot().weeks[day]?.data).toEqual(week([{ ...newer, done: true }]));
   expect(get).toHaveBeenCalledTimes(3);
 });
+
+const composingMinutes = () => {
+  const put = vi.fn().mockResolvedValue({ ...task, minutes: 20 });
+  const store = createTodayStore({ get: async () => week([task]), put }, day);
+  store.show(day);
+  const row = store.actions(day, task);
+  row.compose('minutes');
+  row.type('minutes', '2', true);
+  row.set({ minutes: 20 });
+  expect(put).not.toHaveBeenCalled();
+  return { store, put, row };
+};
+
+it('flushes a minutes preset if the editor detaches during composition', { meta: { guards: ['R384.1'] } }, () => {
+  const { store, put } = composingMinutes();
+  store.leave();
+  expect(put).toHaveBeenCalledWith(task.id, day, { minutes: 20 });
+});
+
+it('uses the chosen minutes preset when the superseded composition ends', { meta: { guards: ['R384.2'] } }, () => {
+  const { row, put } = composingMinutes();
+  row.type('minutes', '2', true);
+  row.type('minutes', '2');
+  expect(put).toHaveBeenCalledWith(task.id, day, { minutes: 20 });
+});

@@ -48,6 +48,10 @@ const schedule = (writer: Writer, key: string, field: TextField) => {
 
 const type = (writer: Writer, key: string, current: Entry, field: TextField, value: string, composing: boolean) => {
   cancel(writer, key, field);
+  if (current.held[field] === 'composition-preset') {
+    if (!composing) flushKey(writer, key, hold(current, field), field);
+    return;
+  }
   const mode = current.held[field] === 'composition-flush' ? 'composition-flush' : 'composition';
   const next = field === 'minutes'
     ? typeMinutes(composing ? hold(current, field, mode) : current, value, composing)
@@ -61,7 +65,7 @@ const type = (writer: Writer, key: string, current: Entry, field: TextField, val
 const set = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
   if (patch.minutes === undefined) { send(writer, key, edit(entry, patch)); return; }
   cancel(writer, key, 'minutes');
-  const mode = entry.held.minutes?.startsWith('composition') ? entry.held.minutes : undefined;
+  const mode = entry.held.minutes?.startsWith('composition') ? 'composition-preset' : undefined;
   send(writer, key, { ...edit(entry, patch, mode), rawMinutes: undefined });
 };
 

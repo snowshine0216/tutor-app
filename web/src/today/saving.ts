@@ -1,7 +1,7 @@
 import type { Fields, Patch, Task } from './api';
 
 export type TextField = 'minutes' | 'note';
-type Hold = 'typing' | 'composition' | 'composition-flush' | 'draft';
+type Hold = 'typing' | 'composition' | 'composition-flush' | 'composition-preset' | 'draft';
 type SaveStatus = 'idle' | 'saved' | 'failed' | 'gone' | 'gone-note';
 export type Entry = {
   day: string;
@@ -31,8 +31,11 @@ export const hold = (entry: Entry, field: TextField, mode?: Hold): Entry =>
   ({ ...entry, held: { ...entry.held, [field]: mode } });
 
 export const parkComposition = (entry: Entry): Entry =>
-  textFields.reduce((next, field) =>
-    entry.held[field]?.startsWith('composition') ? hold(next, field, 'draft') : next, entry);
+  textFields.reduce((next, field) => {
+    const mode = entry.held[field];
+    if (mode === 'composition-preset') return hold(next, field);
+    return mode?.startsWith('composition') ? hold(next, field, 'draft') : next;
+  }, entry);
 
 const release = (mode: Hold | undefined) =>
   mode === 'composition' ? 'composition-flush' : mode === 'typing' ? undefined : mode;

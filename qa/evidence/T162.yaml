@@ -21,6 +21,8 @@ acs:
       - 'test: web/src/today/store.test.ts :: keeps interrupted IME text unsent without blocking other saves after returning'
       - 'test: web/src/today/store.races.test.ts :: does not resurrect a deleted task from a delayed PUT after a newer GET'
       - 'test: web/src/today/store.races.test.ts :: preserves newer task metadata and untouched fields when an overlapping PUT answers'
+      - 'test: web/src/today/store.races.test.ts :: flushes a minutes preset if the editor detaches during composition'
+      - 'test: web/src/today/store.races.test.ts :: uses the chosen minutes preset when the superseded composition ends'
       - 'journey: J20 :: 1 note-failed'
       - 'journey: J20 :: 2 retry-and-reload'
       - 'journey: J20 :: 1 switch-away-and-back-390'
