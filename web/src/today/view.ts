@@ -18,6 +18,7 @@ export const summary = (task: Task) => [
   task.minutes !== null && `${task.minutes} 分钟`,
   task.difficulty && difficulties[task.difficulty],
   task.note && '有备注',
+  task.photos?.length && `${task.photos.length} 张照片`,
 ].filter(Boolean).join(' · ');
 
 export const dayTasks = (state: TodaySnapshot, day: string): Task[] => {
@@ -47,6 +48,13 @@ export const todayLine = (tasks: readonly Task[]) => {
 };
 
 export const goneMessage = '这个任务这天已经没有了。';
+
+export const missingPhotoNotice = (state: TodaySnapshot, day: string): string | undefined => {
+  const present = new Set(dayTasks(state, day).map(({ id }) => id));
+  const hit = Object.entries(state.photos ?? {}).find(([key, st]) =>
+    key.startsWith(`${day}/`) && st.missing && !present.has(key.slice(day.length + 1)));
+  return hit?.[1].message;
+};
 
 export const saveMessage = (entry?: Entry) => {
   if (entry?.status === 'gone-note') return '这个任务这天已经没有了，你写的字还在这里。';

@@ -1,11 +1,12 @@
 import type { Task } from './api';
 import type { Entry } from './saving';
 import { TaskDetails } from './TaskDetails';
+import type { TaskPhotoControls } from './TaskPhotos';
 import { repeatLabel, saveMessage, subjects, summary } from './view';
 import type { WriteActions } from './writes';
 
 type Actions = WriteActions & { toggle: () => void };
-type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: { id: string; disabled: boolean; open: () => void }; locked?: boolean };
+type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; photo?: TaskPhotoControls; edit?: { id: string; disabled: boolean; open: () => void }; locked?: boolean };
 
 const CardInfo = ({ task }: { task: Task }) => {
   const repeat = repeatLabel(task);
@@ -21,7 +22,7 @@ const CardInfo = ({ task }: { task: Task }) => {
   </div>;
 };
 
-const TaskControls = ({ task, entry, actions, open, edit, locked }: Props) => (
+const TaskControls = ({ task, entry, actions, open, photo, edit, locked }: Props) => (
   <fieldset className="today-card-controls" disabled={locked}>
     <div className="today-task-head">
       <button type="button" className="today-tick" aria-label={`${task.done ? '取消完成' : '标记完成'}：${task.title}`}
@@ -36,17 +37,19 @@ const TaskControls = ({ task, entry, actions, open, edit, locked }: Props) => (
         {edit && <button type="button" className="today-button" id={edit.id} disabled={edit.disabled} onClick={edit.open}>修改</button>}
       </div>
     </div>
-    {open && <TaskDetails task={task} entry={entry} actions={actions} />}
+    {open && <TaskDetails task={task} entry={entry} actions={actions} photo={photo} />}
   </fieldset>
 );
 
 export const TaskCard = (props: Props) => {
   const message = saveMessage(props.entry);
+  const photoError = !props.open && props.photo?.state?.error ? props.photo.state.message : undefined;
   const statusClass = message === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status';
   return <article className={props.task.done ? 'today-task today-task-done' : 'today-task'}>
     <TaskControls {...props} />
     <p className={statusClass} role="status">{message}</p>
     {props.entry?.status === 'failed' && <button type="button" className="today-button" disabled={props.locked}
       onClick={props.actions.retry}>再试一次</button>}
+    {photoError && <p className="today-save-status today-save-failed" role="status">{photoError}</p>}
   </article>;
 };
