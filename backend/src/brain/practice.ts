@@ -42,10 +42,12 @@ const worksheetIssues = (items: readonly PracticeItem[], src: PracticeSource): s
     practiceDiversity(items.slice(i * 6, i * 6 + 6), src.skill, src.subject, src.requirements)).flat(),
 ];
 
+const buildReq = (text: string, images?: readonly ImageInput[]) =>
+  (images?.length ? { prompt: text, images } : { prompt: text });
+
 export const makePractice = async (d: BrainDeps, src: PracticeSource, images?: readonly ImageInput[]): Promise<PracticeSet> => {
   const setId = newId();
-  const hasPhotos = Boolean(images?.length);
-  const prompt = withPhotoPrompt(practicePrompt(src), hasPhotos);
+  const prompt = withPhotoPrompt(practicePrompt(src), Boolean(images?.length));
   const meta = { purpose: 'practice', ref: setId };
   const parse = (raw: string) => {
     const parsed = parsePractice(raw, src.count ?? 6);
@@ -54,16 +56,10 @@ export const makePractice = async (d: BrainDeps, src: PracticeSource, images?: r
       tip: sanitizeTip(parsed.tip, src.subject),
     };
   };
-  const requestFor = (text: string) => (hasPhotos ? { prompt: text, images } : { prompt: text });
-  let result = await callAndParse(d, requestFor(prompt), parse, meta);
+  let result = await callAndParse(d, buildReq(prompt, images), parse, meta);
   const issues = worksheetIssues(result.items, src);
   if (issues.length) {
-    result = await callAndParse(
-      d,
-      requestFor(`${prompt}\nThe previous set failed worksheet quality/requirements: ${issues.join('; ')}. Replace it with a new varied set that fixes EVERY issue above. Follow ALL parent requirements strictly.`),
-      parse,
-      meta,
-    );
+    result = await callAndParse(d, buildReq(`${prompt}\nThe previous set failed worksheet quality/requirements: ${issues.join('; ')}. Replace it with a new varied set that fixes EVERY issue above. Follow ALL parent requirements strictly.`, images), parse, meta);
   }
   const { items, tip } = result;
   const repeated = worksheetIssues(items, src);

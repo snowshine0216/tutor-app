@@ -70,6 +70,7 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 
 - [J20 Explain taps](./j20-explain-taps.md) counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload apart from 答题记录. Routes: `/read`, `/api/read`, `/api/read/explained`, `/api/speak`, `/parent/dashboard`, `/api/summary`, `/api/explained`, `/api/explained/:id`, `/practice`, `/api/practice`.
 - [J21 Add a question by hand](./j21-add-question.md) adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page, and retries only the photo after an upload failure. Routes: `/parent/dashboard`, `/api/attempts/added`, `/api/attempts`, `/api/attempts/:id/photo`, `/api/summary`, `/api/knowledge`.
+- [J22 Reference photos in 生成练习单](./j22-worksheet-photos.md) shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280 and 390 px, sends ticked and uploaded photos to the vision model without putting base64 in history, preserves choices after a refused photo, and keeps photo-free worksheets on the practice model. Routes: `/parent/dashboard`, `/practice`, `/api/practice`, `/api/settings`, `/api/usage/calls`, `/api/trace/:id`.
 
 ## Not driven yet
 

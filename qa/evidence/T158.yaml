@@ -1,0 +1,41 @@
+task: T158
+since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+acs:
+  - id: NONE
+    text: 'Without photos the request to the model is unchanged, byte for byte.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: keeps full provider.complete requests byte-for-byte equal to base commit'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: gives zero photos and no photo prompt rule to a group with no ticked photo and no upload'
+  - id: SEND
+    text: 'Ticked photos reach only the group of their own questions, uploaded ones reach every group.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: routes source photos only to their group, uploads to every group, dedupes, keeps ids out of prompt, and adds photo rules only with photos'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: carries the exact same photos on a group repair call'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: matches an independent oracle across seeded random counts, questions, shared photos, uploads and repairs'
+      - 'test: backend/src/routes/practice-photos.test.ts :: uses grading model with purpose practice for all groups when any photo is attached, and reports missing key'
+      - 'test: backend/src/routes/practice-photos.test.ts :: keeps uploaded photos only in trace, never in attempts or photos/, and survives keepImage failure'
+  - id: LIMIT
+    text: 'More than 6 photos, a photo of a question that was not selected and a deleted photo are refused before any call.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/practice-photos.test.ts :: refuses photos on knowledge/single-topic requests and all invalid photo inputs before calling any model'
+      - 'test: backend/src/routes/practice-photos.test.ts :: gives /api/practice enough body size for 6 allowed uploads while other routes keep 15 MB'
+  - id: PAGE
+    text: 'Choosing and uploading work.'
+    kind: ui
+    evidence:
+      - 'e2e: qa/e2e/journeys/j22-worksheet-photos.spec.ts :: J22 worksheet photos at 1280px'
+      - 'e2e: qa/e2e/journeys/j22-worksheet-photos.spec.ts :: J22 worksheet photos at 390px'
+      - 'test: web/src/knowledge/worksheet-photos.test.ts :: includes attempt id beside mistake text in practiceForSelection'
+      - 'test: web/src/knowledge/worksheet-photos.test.ts :: groups shared worksheet pages into one picture with first words of each question'
+      - 'test: web/src/knowledge/worksheet-photos.test.ts :: keeps good uploads when one cannot be opened and enforces max 6'
+      - 'test: web/src/knowledge/worksheet-photos.test.ts :: formats the grading model notice and practice errors in Chinese'
+      - 'test: web/src/knowledge/worksheet-photos.test.ts :: resolves kept photos by token and refuses to silently drop missing photos on reload'
+      - 'test: web/src/knowledge/worksheet-photos-view.test.tsx :: shows 参考图片 group only for chosen questions, never for 知识库 topics'
+      - 'test: web/src/knowledge/worksheet-photos-view.test.tsx :: shows 移除, 最多 6 张。, model notice, and unreadable error in WorksheetPhotosField'
+  - id: LIVE
+    text: 'The worksheet fits the photo.'
+    kind: human
+    evidence: []

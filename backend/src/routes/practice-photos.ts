@@ -7,12 +7,12 @@ import type { Attempt } from '../memory/attempts';
 import { decodeJpeg } from '../photos/decode';
 import { readPhotoBytes, validPhotoName } from '../photos/store';
 
-export const MAX_PRACTICE_PHOTOS = 6;
+const MAX_PRACTICE_PHOTOS = 6;
 // Six max 4 MB JPEGs in base64 (~33.6 MB) plus JSON overhead for questions and settings.
 export const PRACTICE_BODY_LIMIT = 36 * 1024 * 1024;
 
 type PhotoErrorCode = 'bad_photo' | 'bad_image' | 'too_many_photos';
-export type PhotoRefusal = { code: PhotoErrorCode; message: string };
+type PhotoRefusal = { code: PhotoErrorCode; message: string };
 type PhotoCheck = { ok: true; photos: WorksheetPhoto[] } | { ok: false; bad: PhotoRefusal };
 
 const fail = (code: PhotoErrorCode, message: string): PhotoCheck => ({ ok: false, bad: { code, message } });

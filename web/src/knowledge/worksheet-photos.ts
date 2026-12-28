@@ -11,7 +11,7 @@ export type SavedPhotoGroup = { url: string; attemptId: string; labels: string[]
 export type UploadedWorksheetPhoto = { id: string; dataUrl: string; base64: string };
 export type KeptPracticePhotos = { token: string; photos: PracticePhoto[] } | null;
 
-export type WorksheetDraftOptions = {
+type WorksheetDraftOptions = {
   includeSummary: boolean; includeHints: boolean; includeExamples: boolean;
   usePitfalls: boolean; useMistakes: boolean; useMethods: boolean;
 };

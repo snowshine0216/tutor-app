@@ -43,6 +43,11 @@ export const useKeepStore = () => {
   return ctx;
 };
 
+export const useOptionalKept = <T,>(key: string, initial: T): T => {
+  const ctx = useContext(KeepCtx);
+  return ctx ? keptValue(ctx.all, key, initial) : initial;
+};
+
 export const useKept = <T,>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] => {
   const ctx = useContext(KeepCtx);
   if (!ctx) throw new Error('useKept outside KeepProvider');

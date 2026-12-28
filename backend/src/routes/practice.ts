@@ -34,27 +34,25 @@ const body = z.object({
 type PracticeBody = z.infer<typeof body>;
 type PracticePlan = { bad: Record<string, unknown> } | { work: () => Promise<unknown> };
 
-const mistakePlan = (data: PracticeBody, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
-  const attempts = listAttemptsWithSaved(deps.db, deps.figures);
-  const checked = validatePracticePhotos(data.photos, data.subject, data.attemptIds ?? [], attempts, deps);
-  if (!checked.ok) return { bad: checked.bad };
+const mistakeWork = (deps: ServerDeps, log: FastifyBaseLogger, data: PracticeBody, attempts: ReturnType<typeof listAttemptsWithSaved>, photos: Extract<ReturnType<typeof validatePracticePhotos>, { ok: true }>['photos']) => {
   const ids = new Set(data.attemptIds);
   const lookup = topicLookup(deps.db);
   const linked = attempts.filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
   const entries = [...new Map(linked.map(k => [k.id, k])).values()];
   const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, deps.figures, entries)
     .filter(m => !data.mistakes?.some(s => s.question === m.question)).slice(0, 3) : [];
-  const topic = { topic: data.skill,
-    note: entries.map(k => k.note).filter(Boolean).join('。').slice(0, 5000),
-    pitfalls: entries.map(k => k.pitfalls).filter(Boolean).join('。').slice(0, 5000) };
+  const topic = { topic: data.skill, note: entries.map(k => k.note).filter(Boolean).join('。').slice(0, 5000), pitfalls: entries.map(k => k.pitfalls).filter(Boolean).join('。').slice(0, 5000) };
   const sources = [...(data.mistakes ?? []), ...extra.map(({ question, student, correct }) => ({ question, student, correct }))];
-  const hasPhotos = checked.photos.length > 0;
-  return { work: () => {
-    const bd = hasPhotos
-      ? keepAllSafe(brainDeps(deps, 'grading'), checked.photos, (f, m) => log.warn(f, m))
-      : brainDeps(deps, 'practice');
-    return makeWorksheet(bd, [topic], data, sources, checked.photos);
-  } };
+  return () => {
+    const bd = photos.length ? keepAllSafe(brainDeps(deps, 'grading'), photos, (f, m) => log.warn(f, m)) : brainDeps(deps, 'practice');
+    return makeWorksheet(bd, [topic], data, sources, photos);
+  };
+};
+
+const mistakePlan = (data: PracticeBody, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
+  const attempts = listAttemptsWithSaved(deps.db, deps.figures);
+  const checked = validatePracticePhotos(data.photos, data.subject, data.attemptIds ?? [], attempts, deps);
+  return checked.ok ? { work: mistakeWork(deps, log, data, attempts, checked.photos) } : { bad: checked.bad };
 };
 
 const singlePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {

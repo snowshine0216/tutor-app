@@ -51,45 +51,43 @@ const pickFiles = (onFiles: Props['onFiles']) => (e: ChangeEvent<HTMLInputElemen
   if (files.length) onFiles(files);
 };
 
+const PhotoActionsRow = ({ atLimit, busy, onFiles }: { atLimit: boolean; busy: boolean; onFiles: (files: File[]) => void }) => {
+  const handleFiles = pickFiles(onFiles);
+  const disabled = atLimit || busy;
+  return (
+    <div className="row wp-actions">
+      <label className={`btn sm${disabled ? ' disabled' : ''}`}>📷 拍照
+        <input className="sr" type="file" accept="image/*" capture="environment" aria-label="拍照添加参考图片" disabled={disabled} onChange={handleFiles} />
+      </label>
+      <label className={`btn sm${disabled ? ' disabled' : ''}`}>🖼️ 从相册选
+        <input className="sr" type="file" accept="image/*" multiple aria-label="从相册选参考图片" disabled={disabled} onChange={handleFiles} />
+      </label>
+    </div>
+  );
+};
+
+const PhotoNotices = ({ total, modelName, error }: { total: number; modelName: string; error: string }) => (
+  <>
+    {total >= MAX_WORKSHEET_PHOTOS && <p className="note" role="status">{PHOTO_LIMIT_TEXT}</p>}
+    {total > 0 && <p className="note" role="status">{photoModelNotice(modelName || '看图模型')}</p>}
+    {error && <p className="photo-error" role="alert">{error}</p>}
+  </>
+);
+
 export const WorksheetPhotosField = ({
   groups, tickedUrls, uploads, modelName, error, busy = false, onToggle, onFiles, onRemove,
 }: Props) => {
   const total = tickedUrls.length + uploads.length;
-  const atLimit = total >= MAX_WORKSHEET_PHOTOS;
   const ticked = new Set(tickedUrls);
-  const handleFiles = pickFiles(onFiles);
   return (
     <fieldset className="worksheet-photos">
       <legend>参考图片（可选，最多 6 张）</legend>
-      {groups.length > 0 && (
-        <div className="wp-grid">
-          {groups.map((g) => (
-            <SavedPhotoOption
-              key={g.url}
-              group={g}
-              checked={ticked.has(g.url)}
-              disabled={busy || (!ticked.has(g.url) && atLimit)}
-              onToggle={onToggle}
-            />
-          ))}
-        </div>
-      )}
-      <div className="row wp-actions">
-        <label className={`btn sm${atLimit || busy ? ' disabled' : ''}`}>📷 拍照
-          <input className="sr" type="file" accept="image/*" capture="environment" aria-label="拍照添加参考图片" disabled={atLimit || busy} onChange={handleFiles} />
-        </label>
-        <label className={`btn sm${atLimit || busy ? ' disabled' : ''}`}>🖼️ 从相册选
-          <input className="sr" type="file" accept="image/*" multiple aria-label="从相册选参考图片" disabled={atLimit || busy} onChange={handleFiles} />
-        </label>
-      </div>
-      {uploads.length > 0 && (
-        <div className="wp-uploads">
-          {uploads.map((u, i) => <UploadedItem key={u.id} item={u} index={i} onRemove={onRemove} />)}
-        </div>
-      )}
-      {atLimit && <p className="note" role="status">{PHOTO_LIMIT_TEXT}</p>}
-      {total > 0 && <p className="note" role="status">{photoModelNotice(modelName || '看图模型')}</p>}
-      {error && <p className="photo-error" role="alert">{error}</p>}
+      {groups.length > 0 && <div className="wp-grid">{groups.map((g) => (
+        <SavedPhotoOption key={g.url} group={g} checked={ticked.has(g.url)} disabled={busy || (!ticked.has(g.url) && total >= MAX_WORKSHEET_PHOTOS)} onToggle={onToggle} />
+      ))}</div>}
+      <PhotoActionsRow atLimit={total >= MAX_WORKSHEET_PHOTOS} busy={busy} onFiles={onFiles} />
+      {uploads.length > 0 && <div className="wp-uploads">{uploads.map((u, i) => <UploadedItem key={u.id} item={u} index={i} onRemove={onRemove} />)}</div>}
+      <PhotoNotices total={total} modelName={modelName} error={error} />
     </fieldset>
   );
 };

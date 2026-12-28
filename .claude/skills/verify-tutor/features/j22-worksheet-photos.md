@@ -1,0 +1,27 @@
+# J22 Reference photos in 生成练习单
+
+When 生成练习单 is opened from chosen questions in 学习情况, it shows `参考图片（可选，最多 6 张）` with the questions' saved photos (unticked, shared pages shown once), `拍照`, and `从相册选` (multiple at once). Ticking or uploading photos switches the worksheet call to the grading (vision) model with `purpose: practice`, keeps pictures out of browser history, refuses invalid or deleted photos before any model call while preserving the panel's choices, and leaves requests without photos on the practice model unchanged.
+
+## Sub-features
+
+- `j22-shared-upload` Two chosen questions sharing one saved page show a single unticked picture; ticking it and uploading two more sends three photos to the grading model with `whole worksheet page` rules and keeps base64 out of `history.state`.
+- `j22-refused-keeps` When a ticked photo belongs to a question deleted before submission, `/api/practice` refuses with HTTP 400 and a Chinese message; tapping `返回修改` returns to the panel with difficulty and requirements preserved.
+- `j22-without-photos` Submitting chosen questions with no ticked or uploaded photo omits `photos`, uses the practice model, sends no images, and omits photo rules from the prompt.
+
+## How to get to it (user POV)
+
+1. Open 家长 → 学习情况, add two questions using the same photo, select both, and tap `用选中的错题出练习`.
+2. Confirm one unticked shared picture is shown, tick it, upload two photos from `从相册选`, verify the vision-model notice, and tap `生成练习单`.
+3. Return to 学习情况, open the panel with custom difficulty and requirements, tick a photo whose question is then deleted, tap `生成练习单`, read the Chinese error, and tap `返回修改`.
+4. Submit a chosen question with no photos ticked or uploaded and confirm the practice model is used with zero images.
+
+## Driving it with Playwright
+
+`QA_PORT=8798 npm run verify:e2e -- --grep J22` runs both the 1280 px and 390 px cases. Each starts a private fake-mode instance, clears existing records, and drives all three steps using synthetic fixtures (`sheet-1.png`, `sheet-2.png`, `sheet-3.png`).
+
+- At 1280 px, check `1 shared-tick-upload-two-1280`, `2 refused-keeps-choices-1280`, and `3 without-photos-1280`.
+- At 390 px, check `1 shared-tick-upload-two-390`, `2 refused-keeps-choices-390`, and `3 without-photos-390`.
+
+## Gotchas
+
+`qa/e2e/fake-brain.ts` returns a synthetic worksheet reply when the prompt includes `[Knowledge worksheet]`, so J22 inspects `/api/usage/calls?purpose=practice` and `/api/trace/:id` to verify the model (`fake-qwen` vs `fake-deepseek`), image count, and prompt rules end to end.

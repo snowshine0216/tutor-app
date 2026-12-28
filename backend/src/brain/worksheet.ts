@@ -7,7 +7,7 @@ import { englishSummary } from './worksheet-summary';
 import { makePractice } from './practice';
 import type { Mistake } from './prompts';
 import type { ImageInput } from './types';
-import { photosForBatch, stripSourceIds, type WorksheetPhoto } from './worksheet-photos';
+import { maybeImages, prepareBatchSources, type WorksheetPhoto } from './worksheet-photos';
 
 export type WorksheetOptions = {
   subject: Subject; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
@@ -120,9 +120,8 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
     for (let offset = 0; offset < amount; offset += 6) {
       const batchSize = Math.min(6, amount - offset);
       const batchPlan = batchPlanFor(options, batchSize, coveredTypes, openEndedCount);
-      const rawSources = entry.id ? (options.useMistakes ? sources : undefined) : sources.slice(Math.floor(offset * sources.length / amount),
-        Math.ceil(Math.min(offset + 6, amount) * sources.length / amount));
-      const batchImages = rawSources && photoPool.length ? photosForBatch(rawSources, photoPool) : [];
+      const raw = entry.id ? (options.useMistakes ? sources : undefined) : sources.slice(Math.floor(offset * sources.length / amount), Math.ceil(Math.min(offset + 6, amount) * sources.length / amount));
+      const { mistakes: batchMistakes, images } = prepareBatchSources(raw, photoPool);
       const req: Parameters<typeof makePractice>[1] = {
         subject: options.subject,
         skill: labelOf(entry),
@@ -132,15 +131,13 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
         difficulty: options.difficulty,
         requirements: options.requirements,
         batchPlan,
-        mistakes: rawSources ? stripSourceIds(rawSources) : undefined,
+        mistakes: batchMistakes,
       };
-      const set = await makePractice(deps, req, batchImages.length ? batchImages : undefined);
+      const set = await makePractice(deps, req, maybeImages(images));
       previous.push(...set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en));
-      if (options.subject === 'english') {
-        set.items.flatMap(englishTaskTypes).forEach((t) => coveredTypes.add(t));
-      }
+      if (options.subject === 'english') set.items.flatMap(englishTaskTypes).forEach((t) => coveredTypes.add(t));
       openEndedCount += set.items.filter((it) => it.choices.length === 0).length;
-      batches.push({ entry, set, req, images: batchImages });
+      batches.push({ entry, set, req, images });
     }
   }
 

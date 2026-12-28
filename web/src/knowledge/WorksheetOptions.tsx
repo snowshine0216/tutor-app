@@ -1,14 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Entry } from '@tutor/shared';
-import { deleteCustomPrompt, getSavedPrompts, getSettings, saveCustomPrompt, type AttemptRow, type SavedPrompt } from '../api';
+import { deleteCustomPrompt, getSavedPrompts, saveCustomPrompt, type AttemptRow, type SavedPrompt } from '../api';
 import { practiceForSelection } from '../dashboard/selection';
-import { useKept } from '../keep';
-import { shrinkPhoto } from '../photo';
-import {
-  addUploadFiles, buildPracticePhotos, draftMatchesMistakes, gradingModelName, groupSavedPhotos,
-  MAX_WORKSHEET_PHOTOS, PHOTO_READ_ERROR, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
-} from './worksheet-photos';
+import { useWorksheetPhotos } from './useWorksheetPhotos';
 import { WorksheetPhotosField } from './WorksheetPhotosField';
 import './worksheet-options.css';
 
@@ -21,101 +16,76 @@ const labels: Record<keyof typeof initial, string> = {
 
 type Props = { close: () => void } & ({ entries: Entry[]; mistakes?: never } | { mistakes: AttemptRow[]; entries?: never });
 
-export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
-  const source = mistakes ? practiceForSelection(mistakes) : {
-    subject: entries[0]?.subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id),
-  };
-  const labelsList = mistakes?.map(m => ({ id: m.id, topic: m.question })) ?? entries;
-  const navigate = useNavigate();
-  const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
-  const [, setKeptPhotos] = useKept<KeptPracticePhotos>('practice.photos', null);
-  const restore = mistakes && draftMatchesMistakes(draft, mistakes) ? draft : null;
-  const [count, setCount] = useState(restore?.count ?? Math.max(6, labelsList.length));
-  const [difficulty, setDifficulty] = useState<Difficulty>(restore?.difficulty ?? 'progressive');
-  const [requirements, setRequirements] = useState(restore?.requirements ?? '');
-  const [options, setOptions] = useState(restore?.options ?? initial);
+const SavedPromptsBar = ({ list, onApply, onDelete }: { list: SavedPrompt[]; onApply: (p: string) => void; onDelete: (id: string) => void }) => (
+  list.length > 0 ? <div className="saved-prompts" aria-label="已保存的出题要求">
+    <span className="saved-prompts-label">已保存的出题要求：</span>
+    <div className="saved-prompt-chips">{list.map((p) => (
+      <span key={p.id} className="saved-prompt-chip">
+        <button type="button" className="btn sm" onClick={() => onApply(p.prompt)} title={p.prompt}>{p.name}</button>
+        <button type="button" className="btn sm danger-x" aria-label={`删除常用要求 ${p.name}`} onClick={() => onDelete(p.id)}>×</button>
+      </span>
+    ))}</div>
+  </div> : null
+);
+
+const SavePromptRow = ({ requirements, promptName, setPromptName, saving, onSave }: {
+  requirements: string; promptName: string; setPromptName: (v: string) => void; saving: boolean; onSave: () => void;
+}) => (
+  <div className="save-prompt-bar">
+    <input type="text" maxLength={80} value={promptName} onChange={(e) => setPromptName(e.target.value)} placeholder="起个名称保存此要求（可选）" aria-label="常用要求名称" />
+    <button type="button" className="btn sm" disabled={!requirements.trim() || saving} onClick={onSave}>{saving ? '正在保存…' : '保存自定义要求'}</button>
+  </div>
+);
+
+const OptionFieldsets = ({ options, setOptions }: { options: typeof initial; setOptions: (o: typeof initial) => void }) => (
+  <>
+    <fieldset><legend>练习重点</legend>{(['usePitfalls', 'useMistakes', 'useMethods'] as const).map((k) => <label key={k}><input type="checkbox" checked={options[k]} onChange={(e) => setOptions({ ...options, [k]: e.target.checked })} />{labels[k]}</label>)}</fieldset>
+    <fieldset><legend>卷首内容</legend>{(['includeSummary', 'includeHints', 'includeExamples'] as const).map((k) => <label key={k}><input type="checkbox" checked={options[k]} onChange={(e) => setOptions({ ...options, [k]: e.target.checked })} />{labels[k]}</label>)}</fieldset>
+  </>
+);
+
+const savePromptReq = async (subject: string | undefined, requirements: string, promptName: string) => {
+  const text = requirements.trim();
+  return saveCustomPrompt({ name: promptName.trim() || text.slice(0, 16), prompt: text, subject: (subject ?? '') as never });
+};
+
+const useSavedPrompts = (subject: string | undefined, requirements: string) => {
   const [savedList, setSavedList] = useState<SavedPrompt[]>([]);
   const [promptName, setPromptName] = useState('');
   const [savingPrompt, setSavingPrompt] = useState(false);
   const [promptStatus, setPromptStatus] = useState('');
-  const [tickedUrls, setTickedUrls] = useState<string[]>(restore?.tickedUrls ?? []);
-  const [uploads, setUploads] = useState<UploadedWorksheetPhoto[]>(restore?.uploads ?? []);
-  const [photoError, setPhotoError] = useState('');
-  const [readingPhotos, setReadingPhotos] = useState(false);
-  const [gradingModel, setGradingModel] = useState('');
-  const uploadSeq = useRef(0);
-  const photoGroups = useMemo(() => (mistakes ? groupSavedPhotos(mistakes) : []), [mistakes]);
-
   useEffect(() => {
     let active = true;
     getSavedPrompts().then(({ prompts }) => { if (active) setSavedList(prompts); }).catch(() => undefined);
-    if (mistakes) {
-      getSettings().then((res) => { if (active) setGradingModel(gradingModelName(res)); }).catch(() => undefined);
-    }
     return () => { active = false; };
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);
+  const save = async () => {
+    if (!requirements.trim() || savingPrompt) return;
+    setSavingPrompt(true); setPromptStatus('');
+    try { const s = await savePromptReq(subject, requirements, promptName); setSavedList((p) => [s, ...p.filter((x) => x.id !== s.id)]); setPromptName(''); setPromptStatus(`已保存常用要求“${s.name}”`); }
+    catch { setPromptStatus('保存失败，请检查网络连接后重试。'); } finally { setSavingPrompt(false); }
+  };
+  const remove = (id: string) => deleteCustomPrompt(id).then(() => setSavedList((p) => p.filter((x) => x.id !== id))).catch(() => setPromptStatus('删除失败，请稍后重试。'));
+  return { savedList, promptName, setPromptName, savingPrompt, promptStatus, save, remove };
+};
 
-  const handleTogglePhoto = (url: string) => {
-    setPhotoError('');
-    setTickedUrls((prev) => {
-      if (prev.includes(url)) return prev.filter((u) => u !== url);
-      return prev.length + uploads.length >= MAX_WORKSHEET_PHOTOS ? prev : [...prev, url];
-    });
-  };
-  const handleUploadFiles = async (files: File[]) => {
-    const remaining = MAX_WORKSHEET_PHOTOS - tickedUrls.length - uploads.length;
-    setReadingPhotos(true);
-    const res = await addUploadFiles(files, remaining, shrinkPhoto, () => `up-${Date.now()}-${++uploadSeq.current}`);
-    setReadingPhotos(false);
-    if (res.added.length) setUploads((prev) => [...prev, ...res.added]);
-    setPhotoError(res.failed ? PHOTO_READ_ERROR : '');
-  };
-  const handleRemoveUpload = (id: string) => { setPhotoError(''); setUploads((prev) => prev.filter((u) => u.id !== id)); };
-  const handleClose = () => { if (mistakes) setDraft(null); close(); };
-  const submit = () => {
-    if (!valid || !source) return;
-    if (!mistakes) { navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options } }); return; }
-    setDraft({ selected: mistakes, count, difficulty, requirements, options, tickedUrls, uploads });
-    const photos = buildPracticePhotos(photoGroups, tickedUrls, uploads);
-    if (!photos.length) {
-      setKeptPhotos(null);
-      navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options } });
-      return;
-    }
-    const photoToken = typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `wp-${Date.now()}-${Math.random()}`;
-    setKeptPhotos({ token: photoToken, photos });
-    navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options, photoToken } });
-  };
-
-  const handleSavePrompt = async () => {
-    const text = requirements.trim();
-    const name = promptName.trim() || text.slice(0, 16);
-    if (!text || savingPrompt) return;
-    setSavingPrompt(true);
-    setPromptStatus('');
-    try {
-      const saved = await saveCustomPrompt({ name, prompt: text, subject: source?.subject ?? '' });
-      setSavedList((prev) => [saved, ...prev.filter((p) => p.id !== saved.id)]);
-      setPromptName('');
-      setPromptStatus(`已保存常用要求“${saved.name}”`);
-    } catch {
-      setPromptStatus('保存失败，请检查网络连接后重试。');
-    } finally {
-      setSavingPrompt(false);
-    }
-  };
-
-  const handleDeletePrompt = async (id: string) => {
-    try {
-      await deleteCustomPrompt(id);
-      setSavedList((prev) => prev.filter((p) => p.id !== id));
-    } catch {
-      setPromptStatus('删除失败，请稍后重试。');
-    }
-  };
-
+export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
+  const source = mistakes ? practiceForSelection(mistakes) : { subject: entries[0]?.subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id) };
+  const labelsList = mistakes?.map(m => ({ id: m.id, topic: m.question })) ?? entries;
+  const navigate = useNavigate();
+  const photos = useWorksheetPhotos(mistakes);
+  const [count, setCount] = useState(photos.restore?.count ?? Math.max(6, labelsList.length));
+  const [difficulty, setDifficulty] = useState<Difficulty>(photos.restore?.difficulty ?? 'progressive');
+  const [requirements, setRequirements] = useState(photos.restore?.requirements ?? '');
+  const [options, setOptions] = useState(photos.restore?.options ?? initial);
+  const saved = useSavedPrompts(source?.subject, requirements);
   const sameSubject = mistakes ? Boolean(source) : entries.length > 0 && entries.every(k => k.subject === entries[0].subject);
   const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
+  const submit = () => {
+    if (!valid || !source) return;
+    const photoToken = photos.prepareSubmit({ count, difficulty, requirements, options });
+    navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options, ...(photoToken ? { photoToken } : {}) } });
+  };
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>
     {mistakes ? <p>已选择 {mistakes.length} 道{mistakes.some((m) => m.added === 'saved') ? '题目' : '错题'}。取消参考以前的错题仍会保留本次选择。</p>
@@ -128,42 +98,16 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
         </select></label>
         <label>题目数量<input type="number" min={Math.max(1, entries.length)} max={50} value={count} onChange={e => setCount(Number(e.target.value))} required /></label>
       </div>
-      {mistakes && (
-        <WorksheetPhotosField
-          groups={photoGroups}
-          tickedUrls={tickedUrls}
-          uploads={uploads}
-          modelName={gradingModel}
-          error={photoError}
-          busy={readingPhotos}
-          onToggle={handleTogglePhoto}
-          onFiles={(files) => void handleUploadFiles(files)}
-          onRemove={handleRemoveUpload}
-        />
-      )}
-      <fieldset><legend>练习重点</legend>{(['usePitfalls', 'useMistakes', 'useMethods'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
-      <fieldset><legend>卷首内容</legend>{(['includeSummary', 'includeHints', 'includeExamples'] as const).map(key => <label key={key}><input type="checkbox" checked={options[key]} onChange={e => setOptions({ ...options, [key]: e.target.checked })} />{labels[key]}</label>)}</fieldset>
-      {savedList.length > 0 && <div className="saved-prompts" aria-label="已保存的出题要求">
-        <span className="saved-prompts-label">已保存的出题要求：</span>
-        <div className="saved-prompt-chips">
-          {savedList.map((p) => <span key={p.id} className="saved-prompt-chip">
-            <button type="button" className="btn sm" onClick={() => setRequirements(p.prompt)} title={p.prompt}>{p.name}</button>
-            <button type="button" className="btn sm danger-x" aria-label={`删除常用要求 ${p.name}`} onClick={() => void handleDeletePrompt(p.id)}>×</button>
-          </span>)}
-        </div>
-      </div>}
+      {mistakes && <WorksheetPhotosField groups={photos.photoGroups} tickedUrls={photos.tickedUrls} uploads={photos.uploads} modelName={photos.gradingModel} error={photos.photoError} busy={photos.readingPhotos} onToggle={photos.togglePhoto} onFiles={(f) => void photos.uploadFiles(f)} onRemove={photos.removeUpload} />}
+      <OptionFieldsets options={options} setOptions={setOptions} />
+      <SavedPromptsBar list={saved.savedList} onApply={setRequirements} onDelete={(id) => void saved.remove(id)} />
       <label className="worksheet-requirements">其他出题要求（可选）<textarea rows={4} maxLength={5000} value={requirements} onChange={e => setRequirements(e.target.value)} placeholder="例如：数字控制在20以内，最后三题增加难度。" /><small>{requirements.length} / 5000</small></label>
-      <div className="save-prompt-bar">
-        <input type="text" maxLength={80} value={promptName} onChange={e => setPromptName(e.target.value)} placeholder="起个名称保存此要求（可选）" aria-label="常用要求名称" />
-        <button type="button" className="btn sm" disabled={!requirements.trim() || savingPrompt} onClick={() => void handleSavePrompt()}>
-          {savingPrompt ? '正在保存…' : '保存自定义要求'}
-        </button>
-      </div>
-      {promptStatus && <p className="note" role="status">{promptStatus}</p>}
+      <SavePromptRow requirements={requirements} promptName={saved.promptName} setPromptName={saved.setPromptName} saving={saved.savingPrompt} onSave={() => void saved.save()} />
+      {saved.promptStatus && <p className="note" role="status">{saved.promptStatus}</p>}
       {count > 50 && <p role="alert">每张练习单最多 50 道题。</p>}
       {!sameSubject && <p role="alert">请选择同一科目的知识点。</p>}
       {count < entries.length && <p role="alert">题目数至少等于知识点数。</p>}
-      <div className="row"><button type="button" className="btn" onClick={handleClose}>取消</button><button className="btn pri" disabled={!valid || readingPhotos}>生成练习单</button></div>
+      <div className="row"><button type="button" className="btn" onClick={() => { photos.clearDraft(); close(); }}>取消</button><button className="btn pri" disabled={!valid || photos.readingPhotos}>生成练习单</button></div>
     </form>
   </section>;
 };

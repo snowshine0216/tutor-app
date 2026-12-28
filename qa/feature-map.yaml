@@ -1709,6 +1709,44 @@ journeys:
         - 3 calc-refuses-and-dirty-cancel-390
         - 4 photo-retry-only-photo-390
     acIds: []
+  - id: J22
+    title: Reference photos in 生成练习单
+    result: shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280
+      and 390 px, sends ticked and uploaded photos to the vision model without putting base64 in history,
+      preserves choices after a refused photo, and keeps photo-free worksheets on the practice model.
+    subFeatures:
+      - j22-shared-upload
+      - j22-refused-keeps
+      - j22-without-photos
+    routes:
+      - /parent/dashboard
+      - /practice
+      - /api/practice
+      - /api/settings
+      - /api/usage/calls
+      - /api/trace/:id
+    guide: .claude/skills/verify-tutor/features/j22-worksheet-photos.md
+    spec: qa/e2e/journeys/j22-worksheet-photos.spec.ts
+    cases:
+      - J22 worksheet photos at 1280px
+      - J22 worksheet photos at 390px
+    steps:
+      - 1 shared-tick-upload-two-1280
+      - 2 refused-keeps-choices-1280
+      - 3 without-photos-1280
+      - 1 shared-tick-upload-two-390
+      - 2 refused-keeps-choices-390
+      - 3 without-photos-390
+    caseSteps:
+      J22 worksheet photos at 1280px:
+        - 1 shared-tick-upload-two-1280
+        - 2 refused-keeps-choices-1280
+        - 3 without-photos-1280
+      J22 worksheet photos at 390px:
+        - 1 shared-tick-upload-two-390
+        - 2 refused-keeps-choices-390
+        - 3 without-photos-390
+    acIds: []
 notDriven:
   - routes:
       - /api/video/:taskId

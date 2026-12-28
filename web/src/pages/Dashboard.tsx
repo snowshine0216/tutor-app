@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ERROR_LABELS, type Subject } from '@tutor/shared';
 import { getAttempts, getSummary, type AttemptRow, type LearnerSummary, type Page } from '../api';
-import { useKept } from '../keep';
 import { Filters, Pager } from '../list/ListControls';
 import { ATTEMPT_KEYS, attemptFields, historyParams, revealAddedParams, summaryParams, wouldHideAdded, type AddedInfo } from '../list/attempts';
 import { pageOf, toSearch } from '../list/query';
@@ -14,6 +13,7 @@ import { AddQuestionForm } from '../dashboard/AddQuestionForm';
 import { editorAfterSave } from '../dashboard/editor-after-save';
 import { canPickForPractice } from '../dashboard/selection';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
+import { WorksheetDraftSync } from '../knowledge/WorksheetDraftSync';
 import type { WorksheetDraft } from '../knowledge/worksheet-photos';
 import { ExplainedQuestions } from '../dashboard/ExplainedQuestions';
 
@@ -66,23 +66,15 @@ const SkillPanel = ({ s, practise }: { s: LearnerSummary; practise: (subject: Su
 export const Dashboard = () => {
   const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId'], { explainedPage: ['subject', 'from', 'to'] });
   const navigate = useNavigate();
-  const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
-  const [selected, setSelected] = useState<AttemptRow[]>(() => draft?.selected ?? []);
+  const [selected, setSelected] = useState<AttemptRow[]>([]);
   const [editing, edit] = useState<AttemptRow | null>(null);
   const [revision, refresh] = useState(0);
   const [status, show] = useState('');
   const [busy, wait] = useState(false);
   const eligible = selected.filter(canPickForPractice);
-  const [settings, configure] = useState(() => Boolean(draft?.selected.length));
-  const prevSelected = useRef(selected);
+  const [settings, configure] = useState(false);
   const canPractise = eligible.length <= 50 && new Set(eligible.map(r => r.subject)).size <= 1;
-  useEffect(() => {
-    if (prevSelected.current !== selected) {
-      prevSelected.current = selected;
-      configure(false);
-      setDraft(null);
-    }
-  }, [selected, setDraft]);
+  useEffect(() => configure(false), [selected]);
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
@@ -97,6 +89,7 @@ export const Dashboard = () => {
   const [adding, setAdding] = useState(false);
   const [closeSignal, setCloseSignal] = useState(0);
   const [hiddenAdded, setHiddenAdded] = useState<AddedInfo | null>(null);
+  const [restored, setRestored] = useState<WorksheetDraft | null>(null);
   const s = summary.value, h = history.value;
   useEffect(() => {
     if (h && pageOf(list.query) > Math.max(1, Math.ceil(h.total / h.size))) list.page(Math.max(1, Math.ceil(h.total / h.size)));
@@ -109,18 +102,19 @@ export const Dashboard = () => {
     setHiddenAdded(hide ? info : null); show(hide ? '' : '已添加');
   };
   const allSelected = Boolean(h?.rows.length && h.rows.every(r => selected.some(s => s.id === r.id)));
-  const togglePage = () => { if (!h) return; const rest = selected.filter(s => !h.rows.some(r => r.id === s.id)); setSelected(allSelected ? rest : [...rest, ...h.rows]); };
-  const toggle = (row: AttemptRow) => setSelected(rows => rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row]);
+  const togglePage = () => { if (!h) return; setRestored(null); const rest = selected.filter(s => !h.rows.some(r => r.id === s.id)); setSelected(allSelected ? rest : [...rest, ...h.rows]); };
+  const toggle = (row: AttemptRow) => { setRestored(null); setSelected(rows => rows.some(r => r.id === row.id) ? rows.filter(r => r.id !== row.id) : [...rows, row]); };
   const head = <h2>学习情况</h2>;
   if (summary.failed || history.failed) return <section className="card">{head}<p className="bad">连不上后端</p></section>;
   if (!s) return <section className="card">{head}<p className="note">加载中…</p></section>;
   const practise = (subject: Subject, skill: string, knowledgeId?: number) => navigate('/practice', { state: { subject, skill: skill.trim().slice(0, 80), knowledgeId } });
   return (
     <section className="card dash">
+      <WorksheetDraftSync onRestore={(d) => { setSelected(d.selected); setRestored(d); configure(true); }} />
       {head}
       <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />
-      <PracticeSelection selected={eligible} valid={canPractise} clear={() => setSelected([])} practise={() => configure(true)} />
-      {settings && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => configure(false)} />}
+      <PracticeSelection selected={eligible} valid={canPractise} clear={() => { setRestored(null); setSelected([]); }} practise={() => configure(true)} />
+      {(settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
       {adding && <AddQuestionForm close={() => setAdding(false)} closeSignal={closeSignal} saved={onAdded} />}
