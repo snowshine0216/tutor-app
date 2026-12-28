@@ -39,10 +39,10 @@ export const activeTasks = (state: TodaySnapshot, day: string, tasks = dayTasks(
 
 export const doneCount = (tasks: readonly Task[]) => tasks.filter((task) => task.done).length;
 
-export const todayLine = (tasks: readonly Task[]) => {
+export const todayLine = (tasks: readonly Task[], diaryEmpty = false) => {
   const done = doneCount(tasks);
   if (!tasks.length) return '今天没有任务。';
-  if (done === tasks.length) return '今天的任务都做完啦！';
+  if (done === tasks.length) return diaryEmpty ? '今天的任务都做完啦！来写日记吧。' : '今天的任务都做完啦！';
   return `今天有 ${tasks.length} 件事，已经做完 ${done} 件。`;
 };
 

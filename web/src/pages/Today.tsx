@@ -11,6 +11,8 @@ import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
 import type { TodaySnapshot } from '../today/store';
 import { useToday } from '../today/useToday';
+import { DiarySection } from '../diary/DiarySection';
+import { useDiary } from '../diary/useDiary';
 import { activeTasks, dayTasks, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import '../today/today.css';
@@ -94,13 +96,16 @@ const Tasks = ({ view, parent }: { view: View; parent: ParentTasks }) => {
 
 export const Today = () => {
   const { state, store } = useToday();
+  const diary = useDiary();
   const { day, today, weeks } = state;
   const parent = useParentTasks(store);
   useReturnFocus(state, parent);
-  const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); };
-  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today)));
+  const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); diary.store.select(date); };
+  const diaryEmpty = diary.state.weeks[mondayOf(today)]?.load === 'ready' && !(diary.state.entries[today]?.text.trim());
+  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today), diaryEmpty));
   return <div className="today-page">
     <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={select} />
     <Tasks view={{ state, store }} parent={parent} />
+    <DiarySection day={day} today={today} diary={diary} />
   </div>;
 };

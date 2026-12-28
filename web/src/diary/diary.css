@@ -1,0 +1,45 @@
+.diary-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 170px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: inherit;
+  font: 19px/1.8 "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  resize: vertical;
+}
+.diary-input:disabled { opacity: .6; cursor: not-allowed; }
+.diary-notice {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--warn);
+}
+.diary-error-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border: 2px solid var(--red);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--red);
+}
+.diary-other-box {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.diary-status-wrap { display: flex; align-items: center; gap: 8px; }
+.diary-actions { margin-top: 10px; }
