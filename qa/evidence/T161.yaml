@@ -63,4 +63,5 @@ acs:
   - id: H1
     text: 'The parent accepts it.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-28 replied "accept T161, yes delete the photos too" in session after reading a summary of the repeats, the edits that keep earlier records, the record fields, the photo rules, deleting and the rollback limit'

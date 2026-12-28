@@ -41,7 +41,7 @@ Earlier the same day the parent agreed to answers 1 to 4, asked for an editable 
 |---|---|
 | D1 | A task has a title, 科目 (语文, 数学, 英语, 其他), an optional note, a day, and 不重复, 每天, 周一到周五 or 每周 on chosen days, with an optional last day |
 | D2 | Days of a repeating task are worked out from its rule. Only what happened on a day is stored |
-| D3 | Changing or deleting a repeating task asks 只改这一天 or 这天和以后. Records of earlier days never change. A day with a record stays visible even when a changed rule no longer covers it; only deleting hides it |
+| D3 | Changing or deleting a repeating task asks 只改这一天 or 这天和以后. Records of earlier days never change. A day with a record stays visible even when a changed rule no longer covers it; only deleting hides it. Deleting a task for a day also deletes its photos of that day (the parent, 2026-12-28) |
 | D4 | She marks a task done, and can undo it. Time (1 to 600 minutes), 简单/刚好/有点难, note and photos are optional and can be saved before it is done |
 | D5 | An unfinished task stays on its day. It is not moved to the next one |
 | D6 | 添加 and 修改 are behind 家长：添加和修改 on the same page. The app has no login, so this is a place, not a lock |
@@ -63,7 +63,7 @@ Earlier the same day the parent agreed to answers 1 to 4, asked for an editable 
 **Data safety**
 
 - New tables only. No existing table changes, so an older version still starts after a rollback.
-- Task photos use the same folder as question photos. Today a photo is deleted once no question uses it, so the clean-up and the "may this photo be shown" rule must also count tasks. Otherwise deleting a question can delete the photo of a task.
+- Task photos use the same folder as question photos. Today a photo is deleted once no question uses it, so the clean-up and the "may this photo be shown" rule must also count tasks. Otherwise deleting a question can delete the photo of a task. After a rollback the older version does not count tasks, so there this can still happen.
 - The nightly database backup and the weekly photo copy cover the new data without a change.
 
 ## E. Not included
