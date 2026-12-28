@@ -1,10 +1,10 @@
-import { getWeek, putDay, type Task, type Week } from './api';
+import { getWeek, putDay, type Patch, type Task, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createWrites, taskKey, type Entries } from './writes';
 
 export type Load = 'loading' | 'ready' | 'failed';
-type WeekState = { load: Load; data?: Week };
+type WeekState = { load: Load; data?: Week; overlapsSave?: boolean };
 export type TodaySnapshot = {
   day: string;
   today: string;
@@ -31,22 +31,27 @@ const stateBox = (day: string) => {
 
 type Reader = ReturnType<typeof stateBox> & { get: typeof getWeek; requests: Map<string, Request> };
 
-const updateWeek = (data: Week, day: string, task: Task): Week => ({
+const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): Week => ({
   days: data.days.map((row) => row.day !== day ? row : {
     ...row,
-    tasks: row.tasks.some(({ id }) => id === task.id)
-      ? row.tasks.map((old) => old.id === task.id ? task : old)
-      : [...row.tasks, task],
+    tasks: row.tasks.map((old) => old.id === task.id ? (sent ? { ...old, ...sent } : task) : old),
   }),
 });
 
 const recoveredEntries = (entries: Entries, data: Week): Entries => {
   const present = new Set(data.days.flatMap(({ day, tasks }) => tasks.map(({ id }) => taskKey(day, id))));
-  return Object.fromEntries(Object.entries(entries).filter(([key, entry]) => entry.status !== 'gone' || !present.has(key)));
+  return Object.fromEntries(Object.entries(entries).flatMap(([key, entry]): [string, Entry][] => {
+    if (!present.has(key)) return [[key, entry]];
+    if (entry.status === 'gone') return [];
+    return [[key, entry.status === 'gone-note' ? { ...entry, status: 'failed' } : entry]];
+  }));
 };
 
 const wanted = (state: TodaySnapshot) =>
   state.visible ? new Set([mondayOf(state.day), mondayOf(state.today)]) : new Set<string>();
+
+const overlapsSave = (entries: Entries, week: string) =>
+  Object.values(entries).some((entry) => entry.sent && mondayOf(entry.day) === week);
 
 function complete(reader: Reader, week: string, request: Request, data?: Week) {
   const state = reader.snapshot();
@@ -54,7 +59,9 @@ function complete(reader: Reader, week: string, request: Request, data?: Week) {
   if (disposition === 'ignore') return;
   if (disposition === 'reload') { load(reader, week); return; }
   reader.requests.delete(week);
-  const result: WeekState = data ? { load: 'ready', data } : { ...state.weeks[week], load: 'failed' };
+  const result: WeekState = data
+    ? { load: 'ready', data, overlapsSave: overlapsSave(state.entries, week) }
+    : { ...state.weeks[week], load: 'failed' };
   reader.publish({
     weeks: { ...state.weeks, [week]: result },
     entries: data ? recoveredEntries(state.entries, data) : state.entries,
@@ -91,11 +98,13 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
   const state = reader.snapshot();
   const week = mondayOf(entry.day);
   const view = state.weeks[week];
+  const sent = view?.overlapsSave ? state.entries[key]?.sent : undefined;
   const weeks = task && view?.data
-    ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task) } }
+    ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
   reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, epoch: state.epoch + 1 });
-  if (entry.status === 'gone' && wanted(state).has(week)) load(reader, week);
+  if (!wanted(state).has(week)) return;
+  if (entry.status === 'gone' || (view?.overlapsSave && !reader.requests.has(week))) load(reader, week);
 };
 
 const show = (reader: Reader, today: string) => {
@@ -105,10 +114,10 @@ const show = (reader: Reader, today: string) => {
   reconcile(reader, wanted(reader.snapshot()));
 };
 
-const select = (reader: Reader, flushAll: () => void, day: string) => {
+const select = (reader: Reader, closeEditors: () => void, day: string) => {
   const previous = reader.snapshot().day;
   if (day === previous) return;
-  flushAll();
+  closeEditors();
   reader.publish({ day });
   const before = mondayOf(previous);
   const after = mondayOf(day);
@@ -127,8 +136,8 @@ export const createTodayStore = (api = { get: getWeek, put: putDay }, first = lo
   return {
     ...writes, subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
-    select: (day: string) => select(reader, writes.flushAll, day),
-    leave: () => { box.publish({ visible: false }); reader.requests.clear(); writes.flushAll(); },
+    select: (day: string) => select(reader, writes.closeEditors, day),
+    leave: () => { box.publish({ visible: false }); reader.requests.clear(); writes.closeEditors(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
   };
 };

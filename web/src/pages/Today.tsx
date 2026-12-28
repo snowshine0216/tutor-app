@@ -7,7 +7,7 @@ import { mondayOf } from '../today/days';
 import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
 import { useToday } from '../today/useToday';
-import { dayTasks, todayLine } from '../today/view';
+import { activeTasks, dayTasks, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import '../today/today.css';
 
@@ -30,7 +30,7 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
   const entry = state.entries[key];
   const open = expanded[key] ?? entry?.status === 'gone-note';
   const write = store.actions(state.day, task);
-  const toggle = () => { if (open) write.flush(); expand((prev) => ({ ...prev, [key]: !open })); };
+  const toggle = () => { if (open) write.close(); expand((prev) => ({ ...prev, [key]: !open })); };
   const set: typeof write.set = (patch) => {
     if (patch.done) expand((prev) => ({ ...prev, [key]: true }));
     write.set(patch);
@@ -43,7 +43,7 @@ const Tasks = (view: View) => {
   const { day, today, entries, weeks } = view.state;
   const tasks = dayTasks(view.state, day);
   const gone = Object.values(entries).some((entry) => entry.day === day && entry.status === 'gone');
-  return <TaskSection isToday={day === today} tasks={tasks} gone={gone}
+  return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={gone}
     load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     {tasks.map((task) => renderTask(view, expanded, expand, task))}
   </TaskSection>;
@@ -52,9 +52,9 @@ const Tasks = (view: View) => {
 export const Today = () => {
   const { state, store } = useToday();
   const { day, today, weeks } = state;
-  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(dayTasks(state, today)));
+  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today)));
   return <div className="today-page">
-    <Calendar day={day} today={today} read={(date) => dayTasks(state, date)} select={store.select} />
+    <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={store.select} />
     <Tasks state={state} store={store} />
   </div>;
 };

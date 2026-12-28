@@ -1,6 +1,6 @@
 import type { Difficulty, Task } from './api';
 import { mondayOf, weekdayNames } from './days';
-import { hasPending, overlay, type Entry } from './saving';
+import { hasPending, hasSaveableChanges, overlay, type Entry } from './saving';
 import type { TodaySnapshot } from './store';
 import { taskKey } from './writes';
 
@@ -34,6 +34,9 @@ export const dayTasks = (state: TodaySnapshot, day: string): Task[] => {
   return [...remote, ...retained];
 };
 
+export const activeTasks = (state: TodaySnapshot, day: string, tasks = dayTasks(state, day)) =>
+  tasks.filter(({ id }) => state.entries[taskKey(day, id)]?.status !== 'gone-note');
+
 export const doneCount = (tasks: readonly Task[]) => tasks.filter((task) => task.done).length;
 
 export const todayLine = (tasks: readonly Task[]) => {
@@ -48,7 +51,9 @@ export const goneMessage = '这个任务这天已经没有了。';
 export const saveMessage = (entry?: Entry) => {
   if (entry?.status === 'gone-note') return '这个任务这天已经没有了，你写的字还在这里。';
   if (entry?.status === 'failed') return '没保存。';
-  if (entry && (entry.sent || hasPending(entry))) return '正在保存…';
+  if (entry && (entry.sent || hasSaveableChanges(entry))) return '正在保存…';
+  if (entry?.held.note === 'draft' && entry.pending.note !== undefined) return '没保存。';
+  if (entry?.held.minutes === 'draft' && entry.rawMinutes !== undefined) return '没保存。';
   if (entry?.status === 'saved') return '已保存';
   return '';
 };

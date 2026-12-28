@@ -1,5 +1,5 @@
 import { putDay, TaskRequestError, type Patch, type Task } from './api';
-import { acknowledge, begin, edit, entryFor, failed, flush, hold, typeMinutes, type Entry, type TextField } from './saving';
+import { acknowledge, begin, edit, entryFor, failed, flush, hold, parkComposition, typeMinutes, type Entry, type TextField } from './saving';
 
 export type Entries = Readonly<Record<string, Entry>>;
 type Writer = {
@@ -61,7 +61,8 @@ const type = (writer: Writer, key: string, current: Entry, field: TextField, val
 const set = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
   if (patch.minutes === undefined) { send(writer, key, edit(entry, patch)); return; }
   cancel(writer, key, 'minutes');
-  send(writer, key, { ...edit(entry, patch), rawMinutes: undefined });
+  const mode = entry.held.minutes?.startsWith('composition') ? entry.held.minutes : undefined;
+  send(writer, key, { ...edit(entry, patch, mode), rawMinutes: undefined });
 };
 
 const actionsFor = (writer: Writer, day: string, task: Task) => {
@@ -75,16 +76,21 @@ const actionsFor = (writer: Writer, day: string, task: Task) => {
       writer.change(key, hold(current(), field, 'composition'));
     },
     flush: (field?: TextField) => flushKey(writer, key, current(), field),
+    close: () => flushKey(writer, key, parkComposition(current())),
     retry: () => flushKey(writer, key, current(), undefined, true),
   };
 };
 
 export const createWrites = (access: Omit<Writer, 'timers'>) => {
   const writer: Writer = { ...access, timers: new Map() };
-  const flushAll = () => Object.entries(writer.entries())
+  const flushHeld = (closing: boolean) => Object.entries(writer.entries())
     .filter(([, entry]) => entry.held.note || entry.held.minutes)
-    .forEach(([key, entry]) => flushKey(writer, key, entry));
-  return { actions: (day: string, task: Task) => actionsFor(writer, day, task), flushAll };
+    .forEach(([key, entry]) => flushKey(writer, key, closing ? parkComposition(entry) : entry));
+  return {
+    actions: (day: string, task: Task) => actionsFor(writer, day, task),
+    flushAll: () => flushHeld(false),
+    closeEditors: () => flushHeld(true),
+  };
 };
 
 export type WriteActions = ReturnType<typeof actionsFor>;

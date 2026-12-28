@@ -1,7 +1,7 @@
 import type { Fields, Patch, Task } from './api';
 
 export type TextField = 'minutes' | 'note';
-type Hold = 'typing' | 'composition' | 'composition-flush';
+type Hold = 'typing' | 'composition' | 'composition-flush' | 'draft';
 type SaveStatus = 'idle' | 'saved' | 'failed' | 'gone' | 'gone-note';
 export type Entry = {
   day: string;
@@ -21,12 +21,18 @@ export const entryFor = (day: string, base: Task): Entry => ({
 });
 export const overlay = (entry: Entry, base = entry.base): Task => ({ ...base, ...entry.pending });
 export const hasPending = (entry: Entry) => fields(entry.pending).length > 0;
+export const hasSaveableChanges = (entry: Entry) =>
+  fields(entry.pending).some((key) => !textFields.some((field) => field === key && entry.held[field] === 'draft'));
 
 const keepFields = (patch: Patch, keep: (field: keyof Fields) => boolean): Patch =>
   Object.fromEntries(fields(patch).filter(keep).map((field) => [field, patch[field]]));
 
 export const hold = (entry: Entry, field: TextField, mode?: Hold): Entry =>
   ({ ...entry, held: { ...entry.held, [field]: mode } });
+
+export const parkComposition = (entry: Entry): Entry =>
+  textFields.reduce((next, field) =>
+    entry.held[field]?.startsWith('composition') ? hold(next, field, 'draft') : next, entry);
 
 const release = (mode: Hold | undefined) =>
   mode === 'composition' ? 'composition-flush' : mode === 'typing' ? undefined : mode;

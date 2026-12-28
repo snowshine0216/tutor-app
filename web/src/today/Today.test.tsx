@@ -4,9 +4,13 @@ import { Calendar } from './Calendar';
 import { TaskCard } from './TaskCard';
 import { TaskSection } from './TaskSection';
 import { day, task } from './fixtures.test-helper';
+import { begin, edit, entryFor, failed } from './saving';
+import type { TodaySnapshot } from './store';
+import { activeTasks, dayTasks, todayLine } from './view';
+import { taskKey } from './writes';
 
 const noop = () => undefined;
-const actions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, retry: noop };
+const actions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
 const card = (overrides: Partial<typeof task> = {}) => renderToStaticMarkup(
   <TaskCard task={{ ...task, ...overrides }} actions={actions} open />,
 );
@@ -38,3 +42,25 @@ it('shows a failed load with a retry instead of an empty task day', () => {
   expect(html).toContain('再试一次');
   expect(html).not.toContain('这天没有任务。');
 });
+
+it('keeps a deleted note visible without counting its task in the calendar or bubble', { meta: { guards: ['R383.1'] } }, () => {
+  const { state, draft } = deletedNote();
+  expect(dayTasks(state, day)).toEqual([draft]);
+  const active = activeTasks(state, day);
+  expect(todayLine(active)).toBe('今天没有任务。');
+  const html = renderToStaticMarkup(<TaskSection isToday load="ready" tasks={active} retry={noop}>
+    <TaskCard task={draft} entry={state.entries[taskKey(day, task.id)]!} actions={actions} open />
+  </TaskSection>);
+  expect(html).toContain('0/0');
+  expect(html).toContain('这个任务这天已经没有了，你写的字还在这里。');
+  expect(html).toContain('写到一半');
+});
+
+const deletedNote = () => {
+  const entry = failed(begin(edit(entryFor(day, task), { note: '写到一半' })), 409);
+  const state: TodaySnapshot = {
+    day, today: day, entries: { [taskKey(day, task.id)]: entry },
+    weeks: { [day]: { load: 'ready', data: { days: [{ day, tasks: [] }] } } }, visible: true, epoch: 0,
+  };
+  return { state, draft: { ...task, note: '写到一半' } };
+};

@@ -26,7 +26,7 @@ const Minutes = ({ task, entry, actions }: DetailsProps) => {
   const raw = entry?.rawMinutes;
   const invalid = raw !== undefined && minutesValue(raw) === undefined;
   const composing = entry?.held.minutes?.startsWith('composition');
-  const text = raw !== undefined && (invalid || composing || minutesValue(raw) === task.minutes) ? raw : String(task.minutes ?? '');
+  const text = raw !== undefined && (invalid || composing || entry?.held.minutes === 'draft' || minutesValue(raw) === task.minutes) ? raw : String(task.minutes ?? '');
   return <fieldset className="today-field" disabled={entry?.status === 'gone-note'}>
     <legend>用了多久？</legend>
     <div className="today-row">

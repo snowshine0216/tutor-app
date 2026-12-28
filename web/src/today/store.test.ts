@@ -1,16 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { createTodayStore } from './store';
 import { TaskRequestError, type Patch, type Task, type Week } from './api';
-import { day, task } from './fixtures.test-helper';
+import { day, deferred, task } from './fixtures.test-helper';
 
 const next = '2026-12-29';
 const week = (entry: Task = task, date = day): Week => ({ days: [{ day: date, tasks: [entry] }] });
-
-const deferred = <T,>() => {
-  const handlers = {} as { resolve: (result: T) => void; reject: (error: Error) => void };
-  const promise = new Promise<T>((resolve, reject) => Object.assign(handlers, { resolve, reject }));
-  return { promise, ...handlers };
-};
 
 const setup = () => {
   vi.useFakeTimers();
@@ -143,4 +137,41 @@ it('keeps a successful undo on an off-rule day until the next week load', async 
   store.show(day);
   await vi.advanceTimersByTimeAsync(0);
   expect(store.snapshot().weeks[day]?.data?.days[0]?.tasks).toEqual([]);
+});
+
+it('restores saving when a fresh week contains the task with a retained deleted note', { meta: { guards: ['R383.2'] } }, async () => {
+  const { store, put } = setup();
+  put.mockRejectedValueOnce(new TaskRequestError(409));
+  store.show(day);
+  await vi.advanceTimersByTimeAsync(0);
+  const row = store.actions(day, task);
+  row.type('note', '留着');
+  row.flush('note');
+  await vi.advanceTimersByTimeAsync(0);
+  expect(Object.values(store.snapshot().entries)[0]).toMatchObject({ status: 'gone-note' });
+  store.show(day);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(Object.values(store.snapshot().entries)[0]).toMatchObject({ status: 'failed', pending: { note: '留着' } });
+  expect(put).toHaveBeenCalledTimes(1);
+  row.retry();
+  expect(put).toHaveBeenCalledTimes(2);
+});
+
+it('keeps interrupted IME text unsent without blocking other saves after returning', { meta: { guards: ['R383.3'] } }, async () => {
+  const { store, put } = setup();
+  store.show(day);
+  const row = store.actions(day, task);
+  row.compose('note');
+  row.type('note', 'ni', true);
+  store.leave();
+  store.show(next);
+  expect(store.snapshot().day).toBe(day);
+  row.set({ done: true });
+  expect(put).toHaveBeenCalledWith(task.id, day, { done: true });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(Object.values(store.snapshot().entries)[0]).toMatchObject({ pending: { note: 'ni' } });
+  expect(put).toHaveBeenCalledTimes(1);
+  row.type('note', '你');
+  row.flush('note');
+  expect(put).toHaveBeenLastCalledWith(task.id, day, { note: '你' });
 });
