@@ -1,18 +1,20 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { SKILLS, SUBJECTS, type Subject } from '@tutor/shared';
-import { makePractice, saveAttempts, type PracticeSet } from '../api';
+import { makePractice, saveAttempts, type PracticePhoto, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
 import type { PracticeSeed } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
+import { isPhotoApiError, practiceErrorMessage, resolvePracticePhotos, type KeptPracticePhotos, type WorksheetDraft } from '../knowledge/worksheet-photos';
 import { Question, type Feedback } from '../practice/Question';
 import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, shouldSavePractice, start, type Lang } from '../practice/view';
 
 type Source = Parameters<typeof makePractice>[0];
+type SeedState = PracticeSeed & { photoToken?: string };
 
 export const Practice = () => {
   const tutor = useTutor();
@@ -25,28 +27,50 @@ export const Practice = () => {
   const [st, setSt] = useKept('practice.st', start());
   const [feedback, setFeedback] = useKept<Feedback>('practice.feedback', null);
   const [status, setStatus] = useKept('practice.status', '');
+  const [keptPhotos, setKeptPhotos] = useKept<KeptPracticePhotos>('practice.photos', null);
+  const [srcPhotoToken, setSrcPhotoToken] = useKept<string | null>('practice.photoToken', null);
+  const [canGoBack, setCanGoBack] = useKept('practice.canGoBack', false);
+  const [, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
   const madeFor = useRef<string | null>(null);
 
   const lessonLang = (s: PracticeSet): Lang => (s.subject === 'english' || lang === 'en' ? 'en' : 'zh');
 
-  const make = async (source: Source) => {
-    setSrc(source); setSet(null); setFeedback(null); setStatus(t(lang, 'making')); tutor.think(true);
+  const make = async (source: Source, photos?: PracticePhoto[], token?: string) => {
+    setSrc(source); setSrcPhotoToken(token ?? null); setCanGoBack(false); setSet(null); setFeedback(null); setStatus(t(lang, 'making')); tutor.think(true);
+    setKeptPhotos(photos?.length && token ? { token, photos } : null);
     try {
-      const s = await makePractice(source);
-      setSet(s); setSt(start()); setStatus('');
+      const payload = photos?.length ? { ...source, photos } : source;
+      const s = await makePractice(payload);
+      setDraft(null); setSet(s); setSt(start()); setStatus('');
       tutor.say(t(lang, 'newSet'), { speak: true });
-    } catch { setStatus(t(lang, 'errGen')); }
-    finally { tutor.think(false); }
+    } catch (e) {
+      setStatus(practiceErrorMessage(e, t(lang, 'errGen')));
+      setCanGoBack(isPhotoApiError(e));
+    } finally { tutor.think(false); }
+  };
+
+  const remake = () => {
+    if (!src) return;
+    if (!srcPhotoToken) { void make(src); return; }
+    const resolved = resolvePracticePhotos(srcPhotoToken, keptPhotos);
+    if (!resolved.ok) { setStatus(resolved.message); setCanGoBack(true); return; }
+    void make(src, resolved.photos, srcPhotoToken);
   };
 
   // Default source, once each: a single mistake passed from the Check page, else all mistakes of the latest sheet.
   useEffect(() => {
-    const seed = location.state as PracticeSeed | null;
+    const seed = location.state as SeedState | null;
     if (seed && madeFor.current !== location.key) {
       madeFor.current = location.key;
       if (lastCheck.last) lastCheck.markUsed(lastCheck.last.id);
       navigate(location.pathname, { replace: true, state: null });
-      void make(seed);
+      const { photoToken, ...cleanSeed } = seed;
+      const resolved = resolvePracticePhotos(photoToken, keptPhotos);
+      if (!resolved.ok) {
+        setKeptPhotos(null); setSrcPhotoToken(null); setSet(null); setStatus(resolved.message); setCanGoBack(true);
+        return;
+      }
+      void make(cleanSeed, resolved.photos, photoToken);
       return;
     }
     const last = lastCheck.last;
@@ -107,11 +131,12 @@ export const Practice = () => {
         {set && src && (
           <div className="row">
             <button className="btn sm" onClick={() => window.print()}>{t(lang, 'print')}</button>
-            <button className="btn sm" onClick={() => make(src)}>{t(lang, 'newSetBtn')}</button>
+            <button className="btn sm" onClick={remake}>{t(lang, 'newSetBtn')}</button>
           </div>
         )}
       </div>
-      {status && <div className="status" role="status">{status}</div>}
+      {status && <div className="status" role={canGoBack ? 'alert' : 'status'}>{status}</div>}
+      {canGoBack && <div className="row"><button type="button" className="btn" onClick={() => navigate('/parent/dashboard')}>返回修改</button></div>}
       {!set && !status && <p className="note">{t(lang, 'practiceEmpty')}</p>}
       {lastCheck.last && src !== lastCheck.last.req && !status && (
         <div className="row"><button className="btn pri" onClick={() => lastCheck.last && make(lastCheck.last.req)}>{t(lang, 'sheetBtn')}（{lastCheck.last.req.mistakes.length}）</button></div>

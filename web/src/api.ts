@@ -81,11 +81,13 @@ export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number;
 export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
+export type PracticePhoto = { attempt: string } | { image: string };
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
 export const makePractice = (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
   attemptIds?: string[];
-  mistakes?: Array<{ question: string; student?: string; correct?: string; saved?: boolean }>;
+  mistakes?: Array<{ id?: string; question: string; student?: string; correct?: string; saved?: boolean }>;
+  photos?: PracticePhoto[];
   knowledgeId?: number; knowledgeIds?: number[]; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
   includeSummary?: boolean; includeHints?: boolean; includeExamples?: boolean; usePitfalls?: boolean; useMistakes?: boolean; useMethods?: boolean;
 }) => post<PracticeSet>('/api/practice', b);

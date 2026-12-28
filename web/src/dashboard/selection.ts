@@ -14,7 +14,7 @@ export const practiceForSelection = (selected: readonly AttemptRow[]) => {
   return {
     attemptIds: selected.map(x => x.id),
     subject: selected[0].subject, skill: skills.length === 1 && skills[0].trim() ? skills[0] : '选中错题综合练习',
-    mistakes: selected.map(({ question, student, correct, added }) =>
-      added === 'saved' ? { question, student: '', correct, saved: true } : { question, student, correct }),
+    mistakes: selected.map(({ id, question, student, correct, added }) =>
+      added === 'saved' ? { id, question, student: '', correct, saved: true } : { id, question, student, correct }),
   };
 };

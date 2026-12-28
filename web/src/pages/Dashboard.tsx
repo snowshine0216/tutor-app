@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ERROR_LABELS, type Subject } from '@tutor/shared';
 import { getAttempts, getSummary, type AttemptRow, type LearnerSummary, type Page } from '../api';
+import { useKept } from '../keep';
 import { Filters, Pager } from '../list/ListControls';
 import { ATTEMPT_KEYS, attemptFields, historyParams, revealAddedParams, summaryParams, wouldHideAdded, type AddedInfo } from '../list/attempts';
 import { pageOf, toSearch } from '../list/query';
@@ -13,6 +14,7 @@ import { AddQuestionForm } from '../dashboard/AddQuestionForm';
 import { editorAfterSave } from '../dashboard/editor-after-save';
 import { canPickForPractice } from '../dashboard/selection';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
+import type { WorksheetDraft } from '../knowledge/worksheet-photos';
 import { ExplainedQuestions } from '../dashboard/ExplainedQuestions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -64,15 +66,23 @@ const SkillPanel = ({ s, practise }: { s: LearnerSummary; practise: (subject: Su
 export const Dashboard = () => {
   const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId'], { explainedPage: ['subject', 'from', 'to'] });
   const navigate = useNavigate();
-  const [selected, setSelected] = useState<AttemptRow[]>([]);
+  const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
+  const [selected, setSelected] = useState<AttemptRow[]>(() => draft?.selected ?? []);
   const [editing, edit] = useState<AttemptRow | null>(null);
   const [revision, refresh] = useState(0);
   const [status, show] = useState('');
   const [busy, wait] = useState(false);
   const eligible = selected.filter(canPickForPractice);
-  const [settings, configure] = useState(false);
+  const [settings, configure] = useState(() => Boolean(draft?.selected.length));
+  const prevSelected = useRef(selected);
   const canPractise = eligible.length <= 50 && new Set(eligible.map(r => r.subject)).size <= 1;
-  useEffect(() => configure(false), [selected]);
+  useEffect(() => {
+    if (prevSelected.current !== selected) {
+      prevSelected.current = selected;
+      configure(false);
+      setDraft(null);
+    }
+  }, [selected, setDraft]);
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
