@@ -1,24 +1,51 @@
-// Photo clean-up (P9): return files no visible row (latestHomework across all attempts) still uses.
+// Photo clean-up (P9) and shared reference check across question rows and task_photos.
 import { OFF, type FigureFeature } from '../figures/feature';
 import { listAttempts } from '../memory/attempts';
 import { latestHomework } from '../memory/summary';
 import type { Db } from '../store/db';
 import { validPhotoName } from './store';
 
+type PhotoRefMode = 'visible' | 'active';
+
 // Shared visibility rule for cleanup (P9) and automatic linking (P5): rows 答题记录 shows.
 export const visibleIdsOf = (db: Db, feature: FigureFeature = OFF): Set<string> =>
   new Set(latestHomework(listAttempts(db, feature, Number.MAX_SAFE_INTEGER)).map((a) => a.id));
 
-const hasVisibleHolder = (stmt: ReturnType<Db['prepare']>, visible: Set<string>, file: string): boolean =>
-  (stmt.all(file) as { attempt_id: string }[]).some((row) => visible.has(row.attempt_id));
+const usedByTask = (db: Db, file: string): boolean =>
+  Boolean(db.prepare('SELECT 1 AS ok FROM task_photos WHERE file = ? LIMIT 1').get(file));
+
+const usedByActiveAttempt = (db: Db, file: string): boolean =>
+  Boolean(db.prepare(`
+    SELECT 1 AS ok FROM attempt_photos p
+    WHERE p.file = ? AND p.origin IN ('sheet', 'parent')
+      AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = p.attempt_id)
+    LIMIT 1
+  `).get(file));
+
+const usedByVisibleAttempt = (db: Db, file: string, visible: Set<string>): boolean =>
+  (db.prepare("SELECT attempt_id FROM attempt_photos WHERE file = ? AND origin IN ('sheet', 'parent')").all(file) as { attempt_id: string }[])
+    .some((row) => visible.has(row.attempt_id));
+
+// Single answer for "is this file still used": visible (P9) or active (P8) question row, or any task photo line.
+export const isPhotoFileUsed = (
+  db: Db,
+  file: string,
+  mode: PhotoRefMode = 'visible',
+  visible?: Set<string>,
+  feature: FigureFeature = OFF,
+): boolean => {
+  if (!validPhotoName(file)) return false;
+  if (usedByTask(db, file)) return true;
+  if (mode === 'active') return usedByActiveAttempt(db, file);
+  return usedByVisibleAttempt(db, file, visible ?? visibleIdsOf(db, feature));
+};
 
 // Caller deletes the returned names from disk only after its transaction commits.
 export const orphanFiles = (db: Db, feature: FigureFeature, candidates: readonly string[]): string[] => {
   const unique = [...new Set(candidates.filter(validPhotoName))];
   if (!unique.length) return [];
   const visible = visibleIdsOf(db, feature);
-  const stmt = db.prepare("SELECT attempt_id FROM attempt_photos WHERE file = ? AND origin IN ('sheet', 'parent')");
-  return unique.filter((file) => !hasVisibleHolder(stmt, visible, file));
+  return unique.filter((file) => !isPhotoFileUsed(db, file, 'visible', visible, feature));
 };
 
 // Also drop every sheet/parent line naming an orphan file so hidden rows cannot carry over a dead picture.

@@ -141,5 +141,13 @@ export const MIGRATIONS: readonly string[] = [
      note TEXT NOT NULL DEFAULT '',
      skipped INTEGER NOT NULL DEFAULT 0 CHECK(skipped IN (0, 1)),
      PRIMARY KEY (series_id, day)
-   );`,
+   );
+   CREATE TABLE IF NOT EXISTS task_photos (
+     series_id TEXT NOT NULL REFERENCES task_series(id),
+     day TEXT NOT NULL,
+     file TEXT NOT NULL,
+     added INTEGER NOT NULL,
+     PRIMARY KEY (series_id, day, file)
+   );
+   CREATE INDEX IF NOT EXISTS task_photos_file ON task_photos (file);`,
 ];

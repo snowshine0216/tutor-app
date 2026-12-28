@@ -1,32 +1,12 @@
-// Worksheet photo routes: serve active row pictures and let the parent add, replace or remove one (P8-P10).
+// Worksheet photo routes: serve active row/task pictures and let the parent add, replace or remove one (P8-P10).
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
-import { inspectJpeg } from '../figures/jpeg';
 import { hiddenTwins } from '../photos/carry';
-import { takeOrphanFiles, visibleIdsOf } from '../photos/cleanup';
+import { isPhotoFileUsed, takeOrphanFiles, visibleIdsOf } from '../photos/cleanup';
+import { decodeJpeg, uploadBody } from '../photos/decode';
 import { isPhotoServed } from '../photos/read';
 import { photoUrl, putPhoto, readPhotoBytes, removePhotosSafe, validPhotoName } from '../photos/store';
 import type { Db } from '../store/db';
-
-const MAX_BYTES = 4 * 1024 * 1024;
-const MAX_SIDE = 2048;
-const MAX_BASE64 = Math.ceil(MAX_BYTES / 3) * 4;
-const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
-const uploadBody = z.object({ image: z.string().min(1), mime: z.literal('image/jpeg') });
-
-type DecodeResult = { ok: true; bytes: Buffer } | { ok: false; status: 400 | 413; code: string };
-
-const decodeJpeg = (image: string): DecodeResult => {
-  if (image.length > MAX_BASE64) return { ok: false, status: 413, code: 'photo_too_large' };
-  if (!BASE64.test(image) || image.length % 4 !== 0) return { ok: false, status: 400, code: 'bad_image' };
-  const bytes = Buffer.from(image, 'base64');
-  if (bytes.length > MAX_BYTES) return { ok: false, status: 413, code: 'photo_too_large' };
-  const magic = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const size = magic ? inspectJpeg(bytes) : 'bad';
-  const valid = typeof size !== 'string' && size.width >= 1 && size.height >= 1 && size.width <= MAX_SIDE && size.height <= MAX_SIDE;
-  return valid ? { ok: true, bytes } : { ok: false, status: 400, code: 'bad_image' };
-};
 
 const isActive = (db: Db, id: string): boolean =>
   Boolean(db.prepare('SELECT 1 AS ok FROM attempts WHERE id = ? AND NOT EXISTS(SELECT 1 FROM deleted_attempts WHERE id = attempts.id)').get(id));
@@ -49,15 +29,12 @@ const setPhotoRow = (deps: ServerDeps, id: string, file: string, origin: 'parent
   } catch (e) { db.exec('ROLLBACK'); throw e; }
 };
 
-const isFileReferenced = (db: Db, file: string): boolean =>
-  Boolean(db.prepare("SELECT 1 AS ok FROM attempt_photos WHERE file = ? AND origin IN ('sheet', 'parent') LIMIT 1").get(file));
-
 const saveUpload = (deps: ServerDeps, id: string, file: string, warn: (f: object, m: string) => void): string[] => {
   try {
     return setPhotoRow(deps, id, file, 'parent');
   } catch (e) {
     try {
-      if (!isFileReferenced(deps.db, file)) removePhotosSafe(deps.config.dataDir, [file], warn);
+      if (!isPhotoFileUsed(deps.db, file, 'active', undefined, deps.figures)) removePhotosSafe(deps.config.dataDir, [file], warn);
     } catch (checkErr) {
       warn({ file, err: (checkErr as Error).message }, 'check uploaded photo reference failed');
     }
@@ -67,7 +44,7 @@ const saveUpload = (deps: ServerDeps, id: string, file: string, warn: (f: object
 
 const serve = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: { name: string } }>, reply: FastifyReply) => {
   const { name } = req.params;
-  if (!validPhotoName(name) || !isPhotoServed(deps.db, name)) return reply.code(404).send({ code: 'not_found' });
+  if (!validPhotoName(name) || !isPhotoServed(deps.db, name, deps.figures)) return reply.code(404).send({ code: 'not_found' });
   const found = readPhotoBytes(deps.config.dataDir, name);
   if (!found) return reply.code(404).send({ code: 'not_found' });
   return reply.type(found.mime).header('cache-control', 'private, max-age=86400').header('x-content-type-options', 'nosniff').send(found.bytes);

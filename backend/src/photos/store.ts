@@ -15,7 +15,7 @@ export const photoUrl = (name: string): string => `/api/photos/${name}`;
 const mimeOfPhoto = (name: string): string | null =>
   validPhotoName(name) ? MIME[name.split('.')[1]] ?? null : null;
 
-const photoName = (bytes: Buffer, ext: 'jpg' | 'png' | 'webp' | 'heic'): string =>
+export const photoName = (bytes: Buffer, ext: 'jpg' | 'png' | 'webp' | 'heic'): string =>
   `${createHash('sha256').update(bytes).digest('hex')}.${ext}`;
 
 // Write to a sibling temp file then rename, so a half-written picture is never served.

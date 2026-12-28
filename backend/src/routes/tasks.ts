@@ -2,7 +2,9 @@
 // POST /api/tasks/:id/delete, PUT /api/tasks/:id/days/:day. Never returns or logs child titles or notes.
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
-import type { AppDeps } from '../deps';
+import type { ServerDeps } from '../figures/feature';
+import { removePhotosSafe } from '../photos/store';
+import { taskPhotoRoutes } from './task-photos';
 import {
   TASK_DIFFICULTIES,
   TASK_REPEATS,
@@ -82,7 +84,7 @@ const toTaskPatch = (b: z.infer<typeof patchSchema>) => ({
   ...(b.endDay !== undefined ? { endDay: b.endDay } : {}),
 });
 
-const registerReadCreate = (app: FastifyInstance, deps: AppDeps) => {
+const registerReadCreate = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/tasks', async (req, reply) => {
     const parsed = rangeSchema.safeParse(req.query);
     if (!parsed.success) return badRequest(reply);
@@ -99,17 +101,22 @@ const registerReadCreate = (app: FastifyInstance, deps: AppDeps) => {
   });
 };
 
-const registerMutate = (app: FastifyInstance, deps: AppDeps) => {
+const deleteHandler = (deps: ServerDeps) => async (req: { params: { id: string }; body: unknown; log: { warn: (f: object, m: string) => void } }, reply: FastifyReply) => {
+  const parsed = deleteSchema.safeParse(req.body);
+  if (!parsed.success) return badRequest(reply);
+  const outcome = applyDeleteTask(deps.db, deps.figures, req.params.id, parsed.data.day, parsed.data.scope);
+  if (!outcome.ok) return sendOutcome(reply, outcome);
+  removePhotosSafe(deps.config.dataDir, outcome.value.orphans, (f, m) => req.log.warn(f, m));
+  return { deleted: true };
+};
+
+const registerMutate = (app: FastifyInstance, deps: ServerDeps) => {
   app.patch<{ Params: { id: string } }>('/api/tasks/:id', async (req, reply) => {
     const parsed = patchSchema.safeParse(req.body);
     if (!parsed.success) return badRequest(reply);
     return sendOutcome(reply, applyEditTask(deps.db, req.params.id, parsed.data.day, parsed.data.scope, toTaskPatch(parsed.data)));
   });
-  app.post<{ Params: { id: string } }>('/api/tasks/:id/delete', async (req, reply) => {
-    const parsed = deleteSchema.safeParse(req.body);
-    if (!parsed.success) return badRequest(reply);
-    return sendOutcome(reply, applyDeleteTask(deps.db, req.params.id, parsed.data.day, parsed.data.scope));
-  });
+  app.post<{ Params: { id: string } }>('/api/tasks/:id/delete', deleteHandler(deps));
   app.put<{ Params: { id: string; day: string } }>('/api/tasks/:id/days/:day', async (req, reply) => {
     if (!isDay(req.params.day)) return badRequest(reply);
     const parsed = putDaySchema.safeParse(req.body);
@@ -118,7 +125,8 @@ const registerMutate = (app: FastifyInstance, deps: AppDeps) => {
   });
 };
 
-export const taskRoutes = (app: FastifyInstance, deps: AppDeps) => {
+export const taskRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   registerReadCreate(app, deps);
   registerMutate(app, deps);
+  taskPhotoRoutes(app, deps);
 };

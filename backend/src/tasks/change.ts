@@ -12,21 +12,13 @@ import {
 
 export type TaskScope = 'day' | 'onward';
 export type TaskPatch = {
-  title?: string;
-  subject?: TaskSubject;
-  detail?: string;
-  repeat?: TaskRepeat;
-  weekdays?: number;
-  startDay?: string;
-  endDay?: string | null;
+  title?: string; subject?: TaskSubject; detail?: string;
+  repeat?: TaskRepeat; weekdays?: number; startDay?: string; endDay?: string | null;
 };
 
 export type TaskFacts = {
-  earliestDay: string | null;
-  otherActiveLines: number;
-  targetHasPhoto?: boolean;
-  destRecord?: TaskDayRecord;
-  destHasPhoto?: boolean;
+  earliestDay: string | null; otherActiveLines: number;
+  targetHasPhoto?: boolean; destRecord?: TaskDayRecord; destHasPhoto?: boolean;
 };
 
 export type ChangeError = 'bad_request' | 'not_on_day';
@@ -35,7 +27,11 @@ export type ChangeOp =
   | { kind: 'upsert_day'; record: TaskDayRecord }
   | { kind: 'move_one_off_day'; seriesId: string; fromDay: string; toDay: string }
   | { kind: 'move_days_onward'; fromSeriesId: string; toSeriesId: string; fromDay: string }
-  | { kind: 'skip_days_onward'; seriesId: string; fromDay: string };
+  | { kind: 'skip_days_onward'; seriesId: string; fromDay: string }
+  | { kind: 'move_photos_day'; fromSeriesId: string; fromDay: string; toSeriesId: string; toDay: string }
+  | { kind: 'move_photos_onward'; fromSeriesId: string; toSeriesId: string; fromDay: string }
+  | { kind: 'drop_photos_day'; seriesId: string; day: string }
+  | { kind: 'drop_photos_onward'; seriesId: string; fromDay: string };
 
 type ChangeResult =
   | { ok: false; code: ChangeError }
@@ -54,7 +50,7 @@ const replaceSeries = (list: readonly TaskSeries[], next: TaskSeries) =>
 const upsertDay = (days: readonly TaskDayRecord[], rec: TaskDayRecord): readonly TaskDayRecord[] =>
   [...days.filter((r) => !(r.seriesId === rec.seriesId && r.day === rec.day)), rec];
 
-export const deriveTaskFacts = (days: readonly TaskDayRecord[], id: string, day: string, destDay?: string): TaskFacts => {
+const deriveTaskFacts = (days: readonly TaskDayRecord[], id: string, day: string, destDay?: string): TaskFacts => {
   const mine = days.filter((r) => r.seriesId === id);
   const earliestDay = mine.reduce<string | null>((min, r) => (min === null || r.day < min ? r.day : min), null);
   const otherActiveLines = mine.filter((r) => r.day !== day && !r.skipped).length;
@@ -80,15 +76,7 @@ const cappedEnd = (cur: TaskSeries, d: string): string => {
 const ruleAllowed = (next: TaskSeries, cur: TaskSeries, patch: TaskPatch): boolean =>
   isValidRule(next) || (isDeadRule(cur) && !hasSchedulePatch(patch));
 
-const editCopy = (
-  series: readonly TaskSeries[],
-  days: readonly TaskDayRecord[],
-  target: TaskSeries,
-  d: string,
-  destDay: string,
-  patch: TaskPatch,
-  newId: string,
-): ChangeResult => {
+const editCopy = (series: readonly TaskSeries[], days: readonly TaskDayRecord[], target: TaskSeries, d: string, destDay: string, patch: TaskPatch, newId: string): ChangeResult => {
   const base = { ...target, repeat: 'none' as const, weekdays: 0, endDay: null };
   const created: TaskSeries = { ...mergeFields(base, patch, destDay, null), id: newId, sort: target.sort };
   if (!isValidRule(created)) return fail('bad_request');
@@ -100,6 +88,7 @@ const editCopy = (
     { kind: 'upsert_series', series: created },
     { kind: 'upsert_day', record: tombstone },
     ...(carried ? [{ kind: 'upsert_day' as const, record: carried }] : []),
+    { kind: 'move_photos_day', fromSeriesId: target.id, fromDay: d, toSeriesId: newId, toDay: destDay },
   ];
   return { ok: true, activeId: newId, series: [...series, created], days: nextDays, ops };
 };
@@ -116,7 +105,10 @@ const editInPlace = (series: readonly TaskSeries[], days: readonly TaskDayRecord
   const nextDays = moving ? moveOneOffDays(days, target.id, d, next.startDay) : days;
   const ops: ChangeOp[] = [
     { kind: 'upsert_series', series: next },
-    ...(moving ? [{ kind: 'move_one_off_day' as const, seriesId: target.id, fromDay: d, toDay: next.startDay }] : []),
+    ...(moving ? [
+      { kind: 'move_one_off_day' as const, seriesId: target.id, fromDay: d, toDay: next.startDay },
+      { kind: 'move_photos_day' as const, fromSeriesId: target.id, fromDay: d, toSeriesId: target.id, toDay: next.startDay },
+    ] : []),
   ];
   return { ok: true, activeId: target.id, series: replaceSeries(series, next), days: nextDays, ops };
 };
@@ -134,19 +126,12 @@ const editSplit = (series: readonly TaskSeries[], days: readonly TaskDayRecord[]
     { kind: 'upsert_series', series: shortened },
     { kind: 'upsert_series', series: created },
     { kind: 'move_days_onward', fromSeriesId: target.id, toSeriesId: newId, fromDay: d },
+    { kind: 'move_photos_onward', fromSeriesId: target.id, toSeriesId: newId, fromDay: d },
   ];
   return { ok: true, activeId: newId, series: [...replaceSeries(series, shortened), created], days: nextDays, ops };
 };
 
-const editOneOff = (
-  series: readonly TaskSeries[],
-  days: readonly TaskDayRecord[],
-  target: TaskSeries,
-  d: string,
-  patch: TaskPatch,
-  newId: string,
-  facts: TaskFacts,
-): ChangeResult => {
+const editOneOff = (series: readonly TaskSeries[], days: readonly TaskDayRecord[], target: TaskSeries, d: string, patch: TaskPatch, newId: string, facts: TaskFacts): ChangeResult => {
   const destDay = patch.startDay ?? d;
   const destBusy = destDay !== d && hasRecord(facts.destRecord, Boolean(facts.destHasPhoto));
   const inPlace = d === target.startDay && facts.otherActiveLines === 0 && !destBusy;
@@ -173,7 +158,8 @@ export const editTask = (
 const skipSingleDay = (series: readonly TaskSeries[], days: readonly TaskDayRecord[], id: string, d: string): ChangeResult => {
   const existing = findDay(days, id, d);
   const record = existing ? { ...existing, skipped: true } : emptySkipped(id, d);
-  return { ok: true, activeId: id, series, days: upsertDay(days, record), ops: [{ kind: 'upsert_day', record }] };
+  const ops: ChangeOp[] = [{ kind: 'upsert_day', record }, { kind: 'drop_photos_day', seriesId: id, day: d }];
+  return { ok: true, activeId: id, series, days: upsertDay(days, record), ops };
 };
 
 const skipOnward = (series: readonly TaskSeries[], days: readonly TaskDayRecord[], target: TaskSeries, d: string): ChangeResult => {
@@ -182,6 +168,7 @@ const skipOnward = (series: readonly TaskSeries[], days: readonly TaskDayRecord[
   const ops: ChangeOp[] = [
     { kind: 'upsert_series', series: shortened },
     { kind: 'skip_days_onward', seriesId: target.id, fromDay: d },
+    { kind: 'drop_photos_onward', seriesId: target.id, fromDay: d },
   ];
   return { ok: true, activeId: target.id, series: replaceSeries(series, shortened), days: nextDays, ops };
 };

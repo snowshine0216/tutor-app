@@ -1,13 +1,19 @@
-// SQLite persistence for task series and per-day records. Never logs titles or notes.
+// SQLite persistence for task series, per-day records and task photo links. Never logs titles or notes.
 import { newId } from '../brain/call';
+import type { FigureFeature } from '../figures/feature';
+import { takeOrphanFiles } from '../photos/cleanup';
 import type { Db } from '../store/db';
 import { deleteTask, editTask, type ChangeError, type ChangeOp, type TaskFacts, type TaskPatch, type TaskScope } from './change';
 import { dayRange, isTaskOnDay, maskToWeekdays, type TaskDayRecord, type TaskDifficulty, type TaskRepeat, type TaskSeries, type TaskSubject } from './days';
+import {
+  dropTaskPhotosDay, dropTaskPhotosOnward, hasTaskPhoto, listTaskPhotos, listTaskPhotosInRange,
+  moveTaskPhotosDay, moveTaskPhotosOnward, type TaskPhotoOut,
+} from './photos';
 
 type Raw = Record<string, string | number | null>;
 type TaskSeriesOut = Omit<TaskSeries, 'weekdays'> & { weekdays: number[] };
 type TaskOnDayOut = Omit<TaskSeriesOut, 'sort'> & {
-  done: boolean; minutes: number | null; difficulty: TaskDifficulty | null; note: string;
+  done: boolean; minutes: number | null; difficulty: TaskDifficulty | null; note: string; photos: TaskPhotoOut[];
 };
 type DayPatch = { done?: boolean; minutes?: number | null; difficulty?: TaskDifficulty | null; note?: string };
 export type StoreOutcome<T> = { ok: true; value: T } | { ok: false; code: 'not_found' | ChangeError };
@@ -26,13 +32,13 @@ const dayFromRow = (r: Raw): TaskDayRecord => ({
 });
 
 const toSeriesOut = (s: TaskSeries): TaskSeriesOut => ({ ...s, weekdays: maskToWeekdays(s.weekdays) });
-const toTaskOut = (s: TaskSeries, r: TaskDayRecord | undefined): TaskOnDayOut => ({
+const toTaskOut = (s: TaskSeries, r: TaskDayRecord | undefined, photos: TaskPhotoOut[]): TaskOnDayOut => ({
   id: s.id, title: s.title, subject: s.subject, detail: s.detail, repeat: s.repeat,
   weekdays: maskToWeekdays(s.weekdays), startDay: s.startDay, endDay: s.endDay,
-  done: r?.done ?? false, minutes: r?.minutes ?? null, difficulty: r?.difficulty ?? null, note: r?.note ?? '',
+  done: r?.done ?? false, minutes: r?.minutes ?? null, difficulty: r?.difficulty ?? null, note: r?.note ?? '', photos,
 });
 
-const inTx = <T,>(db: Db, fn: () => T): T => {
+export const inTaskTx = <T,>(db: Db, fn: () => T): T => {
   db.exec('BEGIN IMMEDIATE');
   try {
     const out = fn();
@@ -44,12 +50,12 @@ const inTx = <T,>(db: Db, fn: () => T): T => {
   }
 };
 
-const getSeries = (db: Db, id: string): TaskSeries | undefined => {
+export const getTaskSeries = (db: Db, id: string): TaskSeries | undefined => {
   const row = db.prepare('SELECT id, title, subject, detail, repeat, weekdays, start_day, end_day, sort FROM task_series WHERE id = ?').get(id) as Raw | undefined;
   return row ? seriesFromRow(row) : undefined;
 };
 
-const getDay = (db: Db, seriesId: string, day: string): TaskDayRecord | undefined => {
+export const getTaskDay = (db: Db, seriesId: string, day: string): TaskDayRecord | undefined => {
   const row = db.prepare('SELECT series_id, day, done, minutes, difficulty, note, skipped FROM task_days WHERE series_id = ? AND day = ?').get(seriesId, day) as Raw | undefined;
   return row ? dayFromRow(row) : undefined;
 };
@@ -67,41 +73,63 @@ const upsertDaySql = (db: Db, r: TaskDayRecord) =>
     .run(r.seriesId, r.day, Number(r.done), r.minutes, r.difficulty, r.note, Number(r.skipped));
 
 const loadFacts = (db: Db, id: string, day: string, destDay?: string): TaskFacts => {
-  const earliest = db.prepare('SELECT MIN(day) AS d FROM task_days WHERE series_id = ?').get(id) as { d: string | null };
-  const others = db.prepare('SELECT COUNT(*) AS n FROM task_days WHERE series_id = ? AND day != ? AND skipped = 0').get(id, day) as { n: number };
-  const destRecord = destDay && destDay !== day ? getDay(db, id, destDay) : undefined;
-  return { earliestDay: earliest.d, otherActiveLines: Number(others.n), destRecord };
+  const earliest = db.prepare(`SELECT MIN(day) AS d FROM (
+    SELECT day FROM task_days WHERE series_id = ? UNION SELECT day FROM task_photos WHERE series_id = ?
+  )`).get(id, id) as { d: string | null };
+  const others = db.prepare(`SELECT COUNT(*) AS n FROM (
+    SELECT day FROM task_days WHERE series_id = ? AND day != ? AND skipped = 0
+    UNION SELECT day FROM task_photos WHERE series_id = ? AND day != ?
+  )`).get(id, day, id, day) as { n: number };
+  const targetHasPhoto = hasTaskPhoto(db, id, day);
+  const destRecord = destDay && destDay !== day ? getTaskDay(db, id, destDay) : undefined;
+  const destHasPhoto = destDay && destDay !== day ? hasTaskPhoto(db, id, destDay) : false;
+  return { earliestDay: earliest.d, otherActiveLines: Number(others.n), targetHasPhoto, destRecord, destHasPhoto };
 };
 
-const applyOp = (db: Db, op: ChangeOp) => {
-  if (op.kind === 'upsert_series') return upsertSeriesSql(db, op.series);
-  if (op.kind === 'upsert_day') return upsertDaySql(db, op.record);
+const applyPhotoOp = (db: Db, op: ChangeOp): string[] => {
+  if (op.kind === 'move_photos_day') { moveTaskPhotosDay(db, op.fromSeriesId, op.fromDay, op.toSeriesId, op.toDay); return []; }
+  if (op.kind === 'move_photos_onward') { moveTaskPhotosOnward(db, op.fromSeriesId, op.toSeriesId, op.fromDay); return []; }
+  if (op.kind === 'drop_photos_day') return dropTaskPhotosDay(db, op.seriesId, op.day);
+  if (op.kind === 'drop_photos_onward') return dropTaskPhotosOnward(db, op.seriesId, op.fromDay);
+  return [];
+};
+
+const applyOp = (db: Db, op: ChangeOp): string[] => {
+  if (op.kind === 'upsert_series') { upsertSeriesSql(db, op.series); return []; }
+  if (op.kind === 'upsert_day') { upsertDaySql(db, op.record); return []; }
   if (op.kind === 'move_one_off_day') {
     db.prepare(`DELETE FROM task_days WHERE series_id = ? AND day = ?
       AND skipped = 1 AND done = 0 AND minutes IS NULL AND difficulty IS NULL AND TRIM(note) = ''`).run(op.seriesId, op.toDay);
-    return db.prepare('UPDATE task_days SET day = ? WHERE series_id = ? AND day = ?').run(op.toDay, op.seriesId, op.fromDay);
+    db.prepare('UPDATE task_days SET day = ? WHERE series_id = ? AND day = ?').run(op.toDay, op.seriesId, op.fromDay);
+    return [];
   }
   if (op.kind === 'move_days_onward') {
-    return db.prepare('UPDATE task_days SET series_id = ? WHERE series_id = ? AND day >= ?').run(op.toSeriesId, op.fromSeriesId, op.fromDay);
+    db.prepare('UPDATE task_days SET series_id = ? WHERE series_id = ? AND day >= ?').run(op.toSeriesId, op.fromSeriesId, op.fromDay);
+    return [];
   }
-  return db.prepare('UPDATE task_days SET skipped = 1 WHERE series_id = ? AND day >= ?').run(op.seriesId, op.fromDay);
+  if (op.kind === 'skip_days_onward') {
+    db.prepare('UPDATE task_days SET skipped = 1 WHERE series_id = ? AND day >= ?').run(op.seriesId, op.fromDay);
+    return [];
+  }
+  return applyPhotoOp(db, op);
 };
 
 export const listTasksInRange = (db: Db, from: string, to: string): { days: { day: string; tasks: TaskOnDayOut[] }[] } => {
   const series = (db.prepare('SELECT id, title, subject, detail, repeat, weekdays, start_day, end_day, sort FROM task_series ORDER BY sort, id').all() as Raw[]).map(seriesFromRow);
   const rows = (db.prepare('SELECT series_id, day, done, minutes, difficulty, note, skipped FROM task_days WHERE day >= ? AND day <= ?').all(from, to) as Raw[]).map(dayFromRow);
   const byKey = new Map(rows.map((r) => [`${r.seriesId}:${r.day}`, r]));
+  const photosByKey = listTaskPhotosInRange(db, from, to);
   const days = dayRange(from, to).map((day) => ({
     day,
     tasks: series
-      .filter((s) => isTaskOnDay(s, day, byKey.get(`${s.id}:${day}`)))
-      .map((s) => toTaskOut(s, byKey.get(`${s.id}:${day}`))),
+      .filter((s) => isTaskOnDay(s, day, byKey.get(`${s.id}:${day}`), (photosByKey.get(`${s.id}:${day}`)?.length ?? 0) > 0))
+      .map((s) => toTaskOut(s, byKey.get(`${s.id}:${day}`), photosByKey.get(`${s.id}:${day}`) ?? [])),
   }));
   return { days };
 };
 
 export const createTaskSeries = (db: Db, input: Omit<TaskSeries, 'id' | 'sort'>): TaskSeriesOut =>
-  inTx(db, () => {
+  inTaskTx(db, () => {
     const max = db.prepare('SELECT COALESCE(MAX(sort), 0) AS m FROM task_series').get() as { m: number };
     const created: TaskSeries = { ...input, id: newId(), sort: Number(max.m) + 1 };
     upsertSeriesSql(db, created);
@@ -109,10 +137,10 @@ export const createTaskSeries = (db: Db, input: Omit<TaskSeries, 'id' | 'sort'>)
   });
 
 export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope, patch: TaskPatch): StoreOutcome<{ id: string }> =>
-  inTx(db, () => {
-    const target = getSeries(db, id);
+  inTaskTx(db, () => {
+    const target = getTaskSeries(db, id);
     if (!target) return { ok: false, code: 'not_found' };
-    const rec = getDay(db, id, day);
+    const rec = getTaskDay(db, id, day);
     const facts = loadFacts(db, id, day, patch.startDay);
     const res = editTask([target], rec ? [rec] : [], { id, day, scope, patch, newId: newId(), facts });
     if (!res.ok) return res;
@@ -120,23 +148,31 @@ export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope,
     return { ok: true, value: { id: res.activeId } };
   });
 
-export const applyDeleteTask = (db: Db, id: string, day: string, scope: TaskScope): StoreOutcome<{ deleted: true }> =>
-  inTx(db, () => {
-    const target = getSeries(db, id);
+export const applyDeleteTask = (
+  db: Db,
+  feature: FigureFeature,
+  id: string,
+  day: string,
+  scope: TaskScope,
+): StoreOutcome<{ deleted: true; orphans: string[] }> =>
+  inTaskTx(db, () => {
+    const target = getTaskSeries(db, id);
     if (!target) return { ok: false, code: 'not_found' };
-    const rec = getDay(db, id, day);
-    const res = deleteTask([target], rec ? [rec] : [], { id, day, scope });
+    const rec = getTaskDay(db, id, day);
+    const res = deleteTask([target], rec ? [rec] : [], { id, day, scope, hasPhoto: hasTaskPhoto(db, id, day) });
     if (!res.ok) return res;
-    res.ops.forEach((op) => applyOp(db, op));
-    return { ok: true, value: { deleted: true } };
+    const dropped = res.ops.flatMap((op) => applyOp(db, op));
+    const orphans = takeOrphanFiles(db, feature, dropped);
+    return { ok: true, value: { deleted: true, orphans } };
   });
 
 export const putTaskDay = (db: Db, id: string, day: string, patch: DayPatch): StoreOutcome<TaskOnDayOut> =>
-  inTx(db, () => {
-    const target = getSeries(db, id);
+  inTaskTx(db, () => {
+    const target = getTaskSeries(db, id);
     if (!target) return { ok: false, code: 'not_found' };
-    const existing = getDay(db, id, day);
-    if (!isTaskOnDay(target, day, existing)) return { ok: false, code: 'not_on_day' };
+    const existing = getTaskDay(db, id, day);
+    const photos = listTaskPhotos(db, id, day);
+    if (!isTaskOnDay(target, day, existing, photos.length > 0)) return { ok: false, code: 'not_on_day' };
     const next: TaskDayRecord = {
       seriesId: id, day,
       done: patch.done !== undefined ? patch.done : (existing?.done ?? false),
@@ -146,5 +182,5 @@ export const putTaskDay = (db: Db, id: string, day: string, patch: DayPatch): St
       skipped: existing?.skipped ?? false,
     };
     upsertDaySql(db, next);
-    return { ok: true, value: toTaskOut(target, next) };
+    return { ok: true, value: toTaskOut(target, next, photos) };
   });
