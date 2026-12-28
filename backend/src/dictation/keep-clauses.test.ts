@@ -38,9 +38,9 @@ it('refuses seeded swaps of unrelated two- to four-token clauses at any position
 });
 
 it('keeps a single-token clause, part of a clause, or a word-spacing correction', () => {
-  expect(keepCorrection('我们出发。雾！大家回家。', '我们出发。雨！大家回家。')).toBe(true);
+  expect(keepCorrection('我们出发。雾！大家回家。', '我们出发。雨！大家回家。')).toBe(false);
   expect(keepCorrection('我们出发。雾大！大家回家。', '我们出发。雾浓！大家回家。')).toBe(true);
-  expect(keepCorrection('Read quietly. story book. Put it away.', 'Read quietly. storybook. Put it away.')).toBe(true);
+  expect(keepCorrection('Read quietly. story book. Put it away.', 'Read quietly. storybook. Put it away.')).toBe(false);
   expect(keepCorrection('雨变大。云2,300很低。远处响起雷声。', '雨变大。云2,300厚沉。远处响起雷声。')).toBe(true);
   expect(keepCorrection('雨变大。云36.5很低。远处响起雷声。', '雨变大。云36.5厚沉。远处响起雷声。')).toBe(true);
 });

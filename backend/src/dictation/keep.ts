@@ -1,5 +1,6 @@
 import { correctionHunks, type Hunk } from './keep-align';
 import { removesRepeat } from './keep-repeat';
+import { sentencesSurvive } from './keep-sentence-coverage';
 import { crossesSentence, isNegation, tokenizeCorrection } from './keep-tokens';
 import { numberGroups, protectedToken } from './keep-numbers';
 
@@ -27,12 +28,12 @@ const changesInRange = (hunks: readonly Hunk[], heardLength: number): boolean =>
     Array.from({ length: Math.max(h.deleted, h.inserted) }, (_, i) =>
       h.heardAt + Math.min(i, h.deleted - 1)));
   const maxChanges = Math.max(1, Math.floor(heardLength / 3));
-  if (positions.length > maxChanges || (positions.length > 0 && positions.length >= heardLength)) return false;
+  if (positions.length > maxChanges) return false;
   return positions.every((at, i) => i < 4 || at - positions[i - 4] >= 12);
 };
 
 const replacesClause = (heard: Tokenized, corrected: readonly string[], h: Hunk): boolean => {
-  if (!h.inserted || h.deleted < 2) return false;
+  if (!h.inserted) return false;
   const end = h.heardAt + h.deleted;
   const deleted = heard.tokens.slice(h.heardAt, end);
   const inserted = corrected.slice(h.correctedAt, h.correctedAt + h.inserted);
@@ -52,5 +53,7 @@ export const keepCorrection = (heard: string, corrected: string): boolean => {
   if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next.tokens, next.breaks))) return false;
   const hunks = correctionHunks(original.tokens, next.tokens);
   return hunks.every((h) => allowedHunk(original, next, h) && !replacesClause(original, next.tokens, h))
-    && changesInRange(hunks, original.tokens.length);
+    && changesInRange(hunks, original.tokens.length)
+    && sentencesSurvive(original.tokens.length, original.sentenceEnds, hunks.map((h) => [h.heardAt, h.deleted]))
+    && sentencesSurvive(next.tokens.length, next.sentenceEnds, hunks.map((h) => [h.correctedAt, h.inserted]));
 };

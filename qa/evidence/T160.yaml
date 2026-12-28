@@ -109,6 +109,13 @@ acs:
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: keeps joined decimals as one token with their punctuation'
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: rejects a number in the repeat-removal check itself'
       - 'test: backend/src/dictation/keep-review-faults.test.ts :: keeps a repeat when only its right-hand fragment is eligible'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: requires half of every sentence to survive on both sides'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: refuses a crossing replacement even when every sentence retains a majority'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: refuses a seeded short sentence substituted for the end of a longer one'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: refuses folding a seeded one-token sentence into either neighbor'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: refuses dropping a seeded single-token sentence from a repeat'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: keeps seeded anchored mishearings and punctuation edits'
+      - 'test: backend/src/dictation/keep-survival.test.ts :: rejects repeats with an equivalent deletion across a boundary or of a whole sentence'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

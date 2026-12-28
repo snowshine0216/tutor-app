@@ -125,7 +125,7 @@ describe('keepCorrection (V4)', () => {
     const t0 = performance.now();
     const longText = '画'.repeat(1000);
     expect(keepCorrection(longText, longText)).toBe(true);
-    expect(keepCorrection(longText, '画')).toBe(true);
+    expect(keepCorrection(longText, '画')).toBe(false);
     expect(keepCorrection(`${'画'.repeat(999)}玩`, `${'画'.repeat(999)}玩`)).toBe(true);
     expect(performance.now() - t0).toBeLessThan(1000);
   });
