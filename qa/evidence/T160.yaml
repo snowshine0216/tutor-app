@@ -75,6 +75,9 @@ acs:
       - 'test: backend/src/dictation/keep-properties.test.ts :: refuses adding or removing punctuation inside seeded number literals'
       - 'test: backend/src/dictation/keep-properties.test.ts :: keeps seeded small non-number edits and removal of doubled fragments'
       - 'test: backend/src/dictation/keep-properties.test.ts :: refuses seeded whole-sentence edits and changes to a number token'
+      - 'test: backend/src/dictation/keep-clauses.test.ts :: refuses whole-clause replacements in a longer dictation'
+      - 'test: backend/src/dictation/keep-clauses.test.ts :: refuses seeded swaps of unrelated two- to four-token clauses at any position'
+      - 'test: backend/src/dictation/keep-clauses.test.ts :: keeps a single-token clause, part of a clause, or a word-spacing correction'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

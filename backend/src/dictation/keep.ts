@@ -1,6 +1,6 @@
 import { correctionHunks, type Hunk } from './keep-align';
 import { removesRepeat } from './keep-repeat';
-import { correctionTokens, protectedToken } from './keep-tokens';
+import { tokenizeCorrection, protectedToken } from './keep-tokens';
 
 const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
   tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
@@ -21,10 +21,24 @@ const changesInRange = (hunks: readonly Hunk[], heardLength: number): boolean =>
   return positions.every((at, i) => i < 4 || at - positions[i - 4] >= 12);
 };
 
+const replacesClause = (heard: ReturnType<typeof tokenizeCorrection>, corrected: readonly string[], h: Hunk): boolean => {
+  if (!h.inserted || h.deleted < 2) return false;
+  const end = h.heardAt + h.deleted;
+  const deleted = heard.tokens.slice(h.heardAt, end);
+  const inserted = corrected.slice(h.correctedAt, h.correctedAt + h.inserted);
+  // Joining or splitting a word can change token boundaries while keeping the same letters.
+  if (deleted.join('') === inserted.join('')) return false;
+  return heard.clauseEnds.some((clauseEnd, i) => {
+    const start = heard.clauseEnds[i - 1] ?? 0;
+    return clauseEnd - start >= 2 && h.heardAt <= start && clauseEnd <= end;
+  });
+};
+
 export const keepCorrection = (heard: string, corrected: string): boolean => {
-  const next = correctionTokens(corrected);
+  const { tokens: next } = tokenizeCorrection(corrected);
   if (!next.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
-  const original = correctionTokens(heard);
-  const hunks = correctionHunks(original, next);
-  return hunks.every((h) => allowedHunk(original, next, h)) && changesInRange(hunks, original.length);
+  const original = tokenizeCorrection(heard);
+  const hunks = correctionHunks(original.tokens, next);
+  return hunks.every((h) => allowedHunk(original.tokens, next, h) && !replacesClause(original, next, h))
+    && changesInRange(hunks, original.tokens.length);
 };
