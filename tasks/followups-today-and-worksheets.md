@@ -7,10 +7,10 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 
 ### Must fix before merging
 
-- [ ] F162.1 (EDIT) Deleting a 不重复 task also hides its records of later days, while the page says 已删除，以前的记录还在。 Steps: a 每天 task with records on 2, 3 and 4 March; on 1 March 这天和以后, 不重复, 保存; then 删除 on 1 March. All four days are empty. Cause: `buildDelete` in `web/src/today/form.ts` always sends `scope: 'onward'` for a one-off. Likely fix: `day`. No test covers it.
-- [ ] F162.2 (SAVE) A refused parent save is never reported when another day or tab is chosen before the answer arrives. An added task and its typed text are then gone without a word. Cause: `submitParentSave` in `web/src/today/useParentTasks.ts` drops the result after a reset.
-- [ ] F162.3 (SAVE) Done, time or difficulty can vanish without a word when the task was changed on another device and she moves to another day at once (404 or 409). Cause: the notice in `web/src/today/store.ts` is set only when that day is still shown, and is cleared on return. Notes are kept.
-- [ ] F162.4 (SAVE, the reviewer was unsure) A failed save is shown only on the card of its own day. On another day nothing says that something is not saved, and closing the app then loses it.
+- [x] F162.1 (EDIT) Deleting a 不重复 task also hides its records of later days, while the page says 已删除，以前的记录还在。 Steps: a 每天 task with records on 2, 3 and 4 March; on 1 March 这天和以后, 不重复, 保存; then 删除 on 1 March. All four days are empty. Cause: `buildDelete` in `web/src/today/form.ts` always sends `scope: 'onward'` for a one-off. Likely fix: `day`. No test covers it. (fixed in bf555575)
+- [x] F162.2 (SAVE) A refused parent save is never reported when another day or tab is chosen before the answer arrives. An added task and its typed text are then gone without a word. Cause: `submitParentSave` in `web/src/today/useParentTasks.ts` drops the result after a reset. (fixed in 54ba7730)
+- [x] F162.3 (SAVE) Done, time or difficulty can vanish without a word when the task was changed on another device and she moves to another day at once (404 or 409). Cause: the notice in `web/src/today/store.ts` is set only when that day is still shown, and is cleared on return. Notes are kept. (fixed in 54ba7730)
+- [x] F162.4 (SAVE, the reviewer was unsure) A failed save is shown only on the card of its own day. On another day nothing says that something is not saved, and closing the app then loses it. (fixed in 54ba7730)
 
 ### Can wait
 
@@ -20,7 +20,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.8 A request that never answers shows 正在保存… for ever: saves have no time limit.
 - [ ] F162.9 A page left open over midnight says 今天 for the old date until it is hidden and shown again.
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
-- [ ] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once.
+- [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
 
 ## T160 voice to text (independent review of 5e8e8148, 2026-12-29)
 
