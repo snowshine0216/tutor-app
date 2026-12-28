@@ -1,0 +1,113 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T145",
+    "candidate": "4a8fa3d0a3e4e3412d212b085345db0cba3972f6",
+    "builderId": "agent-builder",
+    "runId": "20261228-004300-4a8fa3d",
+    "policyDigest": "d7b2d089b35e671eb5627bbf175f01b93388ef65518471c18971dc8aa8f07a89",
+    "criteria": [
+      "FLAG",
+      "SERVER",
+      "PAGE",
+      "ON",
+      "OFF",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "630ca7624a39725152ecf4de2d528056d03d7e592768fa0c9326aacdee410b68",
+    "runStartedAt": "2026-12-28T00:43:00.268Z",
+    "reviewer": {
+      "id": "astra-reviewer-t145",
+      "sessionId": "01a2ba3b-daae-73f1-83a3-8183f56b8e7e",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-28T01:25:12.761Z",
+    "counterexample": "Opened /talk in two isolated Chrome contexts with TrUE enabled, reloaded one, read sheet-7.png there and entered What does cat mean? Restarted the fake server on the same port with the flag unset. Submitting the old draft and starting Talk in the other context both showed 先把作业写完，再来检查吧。 The draft stayed intact. Reloading the second context redirected to /check.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "FLAG",
+        "status": "MET",
+        "evidence": [
+          "backend/src/config.ts:32,51",
+          "backend/src/routes/settings.ts:37",
+          "@run/tests.json R368.1 and R368.2 (config.test.ts and routes/followup-switch.test.ts)"
+        ],
+        "finding": "Trimmed 1 and case-insensitive true enable the switch. Missing, blank, 01, yes and other invalid values stay off. Both settings states report figures alongside followup. Allowing yes or forcing the reported value false failed the tests."
+      },
+      {
+        "id": "SERVER",
+        "status": "MET",
+        "evidence": [
+          "backend/src/routes/reading.ts:65-69",
+          "backend/src/routes/voice.ts:115-119",
+          "backend/src/routes/voice-session-provider.ts:14-22",
+          "@run/tests.json R368.3,4,8,11-14",
+          "@run/e2e/e2e.json J19 page left open and failed settings"
+        ],
+        "finding": "Typed requests and both socket kinds stop before lookup, recording or provider work. After a same-port fake-server restart, two stale browser contexts got 先把作业写完，再来检查吧。 The English draft survived. Repeated JSON null, {}, Chinese and English requests returned 403 followup_off. Developer-only exception at backend/src/server.ts:58 and node_modules/fastify/lib/content-type-parser.js:346,352. POST application/json with zero bytes or a lone { returns 400 FST_ERR_CTP_EMPTY_JSON_BODY or FST_ERR_CTP_INVALID_JSON_BODY before the handler. Neither reaches a provider. T149 and T151 teaching sessions remain separate per spec section 2."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "web/src/App.tsx:17-21,35-45",
+          "web/src/tutor.tsx:21-35,45-50",
+          "web/src/reading/ReadAlong.tsx:26",
+          "web/src/reading/useReadAlong.ts:45",
+          "web/src/reading/ReadParts.tsx:96-101",
+          "web/src/reading/video.ts:17",
+          "@run/tests.json R368.5-7,10,15-18"
+        ],
+        "finding": "Pending, failed, old and out-of-order settings keep the controls and saved auto-start gated. Enabled reload stayed on /talk and off reload went to /check. A mock GET /api/settings returning {} also went to /check. Developer-only malformed payload follow-up on both base and candidate. Returning {\"settings\":{},\"features\":{\"followup\":true}} at /talk produced a blank page and Cannot read properties of undefined (reading 'hello') at web/src/i18n.ts:41 via tutor.tsx:45,50. With only uiLang en and a string followup true, the candidate redirected but showed Hi! I'm undefined. Show me your homework! The normal server supplies complete settings."
+      },
+      {
+        "id": "ON",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/receipt.json",
+          "@run/tests.json backend/src/routes/learning.test.ts:19,85 and voice.test.ts:72",
+          "@run/corrections.json",
+          "@run/e2e/e2e.json J4 J5 J11 J18"
+        ],
+        "finding": "All seven Large steps passed on the clean candidate and specified base. Five receipt hashes matched. All 6349 tests, 1500 correction groups and 57 browser cases passed. The older assertions and guards remain intact. Fixtures opt in and settings expectations include the additional field. Forcing both session kinds off failed all three cited controls."
+      },
+      {
+        "id": "OFF",
+        "status": "MET",
+        "evidence": [
+          "qa/e2e/journeys/j19-finish-first.spec.ts:9-28,38-115,117-167",
+          "@run/e2e/e2e.json J19 all three cases and 14 numbered attachments",
+          "@run/e2e/journeys/j19-finish-first-J19-finish-first-at-390px/04-last-question-390.png",
+          "@run/e2e/journeys/j19-finish-first-J19-finish-first-at-390px/05-settings-video-copy-390.png"
+        ],
+        "finding": "All 14 steps passed once. Independent Chrome run passed all three cases. Both widths reached the last question with working speech, translation, review, vocabulary and video controls, preserved auto preference, no mic or follow-up traffic and no console errors. The manual review tip and parent video wording match the spec. Exposing Talk failed both widths individually."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "@run/reading.json:1-22,158",
+          "@run/report.json offline",
+          "qa/src/evals/reading-jobs.ts:132-133",
+          "web/src/reading/steps.test.ts:53-58"
+        ],
+        "finding": "Independent scripted runs at 286dd21 and 4a8fa3d matched the supplied run except for SHA and generated worksheetId. Zero spend, no failures, live voice unverified. Replacing the spoken question with silence failed read-aloud. Returning only q.sentence at web/src/reading/steps.ts:56-57 survived scripted replay because it checks the prefix, but failed two existing unit tests including R74.3."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T145.yaml:67",
+          "docs/SPEC-followup-switch.md:3,9-19",
+          "tasks/acceptance.yaml:95-96",
+          "docs/qa/verification.md:53"
+        ],
+        "finding": "The dated parent entry records agree on 2026-12-27 for default off and hiding Talk. The agreed spec details the reading controls. This is relayed approval under the repository convention. The link at spec line 3 is broken. git cat-file -e HEAD:tasks/plan-finish-first.md reports that the path does not exist in HEAD, so the linked plan could not be checked independently."
+      }
+    ]
+  }
+}
