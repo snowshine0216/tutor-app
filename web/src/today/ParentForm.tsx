@@ -1,7 +1,8 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Task } from './api';
 import { buildDelete, buildRequest, formFor, type FormDraft, type FormErrors } from './form';
 import { MainFields, ScheduleFields, ScopeFields } from './ParentFields';
+import { isFormDirty } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 
 type Props = { day: string; task?: Task; parent: ParentTasks };
@@ -26,9 +27,11 @@ const DeletePrompt = ({ task, confirm, cancel }: {
   </fieldset>;
 };
 
-const Actions = ({ task, deleting, prompt, parent, day }: Props & { deleting: boolean; prompt: (show: boolean) => void }) => (
+const Actions = ({ task, deleting, prompt, parent, day, draft }: Props & {
+  deleting: boolean; prompt: (show: boolean) => void; draft: FormDraft;
+}) => (
   deleting && task && !parent.feedback?.missing
-    ? <DeletePrompt task={task} confirm={(scope) => void parent.submit(buildDelete(task, day, scope), true)}
+    ? <DeletePrompt task={task} confirm={(scope) => void parent.submit(buildDelete(task, day, scope), true, draft)}
         cancel={() => prompt(false)} />
     : <div className="today-row">
       <button type="submit" className="today-button today-primary" disabled={parent.feedback?.missing}>保存</button>
@@ -38,14 +41,19 @@ const Actions = ({ task, deleting, prompt, parent, day }: Props & { deleting: bo
 );
 
 const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
-  const [draft, setDraft] = useState(() => formFor(day, task));
+  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task));
   const [errors, setErrors] = useState<FormErrors>({});
+  const dirty = isFormDirty(draft, day, task);
+  useEffect(() => {
+    parent.setDirty(dirty);
+    return () => parent.setDirty(false);
+  }, [dirty, parent.setDirty]);
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
     if (parent.busy || parent.feedback?.missing) return;
     const result = buildRequest(draft, day, task);
     if (result.errors) { setErrors(result.errors); return; }
-    if (result.request) { void parent.submit(result.request, false); return; }
+    if (result.request) { void parent.submit(result.request, false, draft); return; }
     parent.close();
   };
   return { draft, errors, update, save };
@@ -73,10 +81,10 @@ export const ParentForm = (props: Props) => {
     onSubmit={(event) => { event.preventDefault(); if (!deleting) save(); }}>
     <h3>{title}</h3>
     <fieldset className="today-parent-controls" disabled={parent.busy}>
-      <MainFields {...fields} task={task} focus={focus} />
+      <MainFields {...fields} day={day} task={task} focus={focus} />
       {(!scoped || fields.draft.scope === 'onward') && <ScheduleFields {...fields} />}
       {scoped && <ScopeFields {...fields} />}
-      <Actions {...props} deleting={deleting} prompt={prompt} />
+      <Actions {...props} deleting={deleting} prompt={prompt} draft={fields.draft} />
     </fieldset>
     <Feedback parent={parent} />
   </form>;

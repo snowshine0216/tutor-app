@@ -27,7 +27,8 @@ it('keeps a newer value when an older answer arrives', () => {
 
 it('releases typed fields individually, and flush never sends an open composition', () => {
   const writing = edit(edit(fresh(), { minutes: 20 }, 'typing'), { note: 'ni' }, 'composition');
-  expect(begin(flush(writing)).sent).toBeUndefined();
+  expect(begin(flush(writing, 'note')).sent).toBeUndefined();
+  expect(begin(flush(writing)).sent).toEqual({ minutes: 20 });
   const composed = edit(writing, { note: '你' }, 'typing');
   expect(begin(flush(composed, 'note')).sent).toEqual({ note: '你' });
   expect(begin(flush(composed)).sent).toEqual({ minutes: 20, note: '你' });

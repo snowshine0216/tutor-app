@@ -102,6 +102,15 @@ it('builds a separate delete request with the selected day and scope', () => {
   });
 });
 
+it('sends scope day when deleting a one-off task', { meta: { guards: ['R387.6'] } }, () => {
+  expect(buildDelete(once, wednesday, 'onward')).toEqual({
+    method: 'POST', url: '/api/tasks/one/delete', payload: { day: wednesday, scope: 'day' },
+  });
+  expect(buildDelete(once, wednesday, 'day')).toEqual({
+    method: 'POST', url: '/api/tasks/one/delete', payload: { day: wednesday, scope: 'day' },
+  });
+});
+
 it('requires a weekday in a bounded weekdays add or schedule change', { meta: { guards: ['R387.1'] } }, () => {
   const saturday = '2027-01-02';
   const sunday = '2027-01-03';

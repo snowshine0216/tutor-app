@@ -2,24 +2,15 @@ import { getWeek, putDay, type Patch, type Task, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { createPhotoActions, nextPhotoStates, type PhotoApi } from './photo-actions';
 import { isTaskPhotoBusy, withTaskPhotos, type TaskPhotoState } from './photo-state';
-import { stateBox, type Load, type TodaySnapshot, type WeekState } from './store-state';
+import { stateBox, updateWeek, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
+import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
 import { createWrites, taskKey, type Entries } from './writes';
 
 export type { Load, TodaySnapshot };
 type Request = { epoch: number };
 
 type Reader = ReturnType<typeof stateBox> & { get: typeof getWeek; requests: Map<string, Request> };
-
-const mergeTask = (old: Task, task: Task, sent?: Patch): Task =>
-  sent ? { ...old, ...sent } : { ...task, ...(old.photos !== undefined ? { photos: old.photos } : {}) };
-
-const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): Week => ({
-  days: data.days.map((row) => row.day !== day ? row : {
-    ...row,
-    tasks: row.tasks.map((old) => old.id === task.id ? mergeTask(old, task, sent) : old),
-  }),
-});
 
 const recoveredEntries = (entries: Entries, data: Week): Entries => {
   const present = new Set(data.days.flatMap(({ day, tasks }) => tasks.map(({ id }) => taskKey(day, id))));
@@ -86,7 +77,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
     ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
   const goneNotice = entry.status === 'gone' && state.visible && state.day === entry.day ? state.day : state.goneNotice;
-  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, epoch: state.epoch + 1 });
+  const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible, state.day));
+  reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, goneRecords, epoch: state.epoch + 1 });
   if (!wanted(state).has(week)) return;
   if (entry.status === 'gone' || (view?.overlapsSave && !reader.requests.has(week))) load(reader, week);
 };
@@ -185,11 +177,12 @@ export const createTodayStore = (api: TodayApi = { get: getWeek, put: putDay }, 
   const reader: Reader = { ...box, get: api.get, requests: new Map() };
   const writes = writerFor(reader, api.put);
   return {
-    ...writes, ...photosFor(reader, api),
+    ...writes, ...createNoticeActions(box), ...photosFor(reader, api),
     refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
     show: (today: string) => show(reader, today),
     select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
+    suspend: () => { if (box.snapshot().visible) box.publish({ visible: false }); writes.suspend(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
     lockTask: (id: string) => lockTask(reader, id),
     waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),

@@ -82,33 +82,102 @@ const earlier = (db: Db, selected: string) => db.prepare(
   'SELECT * FROM task_days WHERE day < ? ORDER BY day, series_id',
 ).all(selected);
 
+const otherDays = (db: Db, selected: string) => db.prepare(
+  'SELECT * FROM task_days WHERE day != ? AND day >= ? AND day <= ? ORDER BY day, series_id',
+).all(selected, addDays(selected, -14), addDays(selected, 14));
+
+const seedRecords = async (app: Server, id: string, days: readonly string[], seed: number) => {
+  for (const d of days) {
+    const res = await app.inject({
+      method: 'PUT', url: `/api/tasks/${id}/days/${d}`,
+      payload: { done: true, minutes: 20, difficulty: 'right', note: `记录 ${d}` },
+    });
+    expect(res.statusCode, `seed ${seed} record ${d}`).toBe(200);
+  }
+};
+
+const seedLaterRecords = async (app: Server, id: string, after: string, seed: number) => {
+  const from = addDays(after, 1);
+  const to = addDays(after, 7);
+  const res = await app.inject({ url: `/api/tasks?from=${from}&to=${to}` });
+  const days = res.json<{ days: { day: string; tasks: Task[] }[] }>().days
+    .filter(({ tasks }) => tasks.some((item) => item.id === id)).map(({ day }) => day);
+  await seedRecords(app, id, days.slice(0, 2), seed);
+};
+
+const fetchDayTasks = async (app: Server, day: string) => {
+  const res = await app.inject({ url: `/api/tasks?from=${day}&to=${day}` });
+  expect(res.statusCode).toBe(200);
+  return res.json<{ days: { day: string; tasks: Task[] }[] }>().days[0]?.tasks ?? [];
+};
+
+const deleteUpdated = async (app: Server, db: Db, selected: string, id: string, seed: number) => {
+  const updated = (await fetchDayTasks(app, selected)).find((item) => item.id === id);
+  if (!updated) return;
+  const before = otherDays(db, selected);
+  await send(app, buildDelete(updated, selected, seed % 2 ? 'day' : 'onward'), seed);
+  if (updated.repeat === 'none') expect(otherDays(db, selected), `seed ${seed} one-off delete other days`).toEqual(before);
+};
+
 const exercise = async (app: Server, db: Db, seed: number) => {
   const start = addDays(first, (seed - 162_000) * 28);
   await shortWindow(app, start, seed);
   const repeat = repeats[(seed - 162_000) % 4]!;
   const selected = repeat === 'none' ? start : addDays(start, 2);
   const task = await seedTask(app, start, repeat, seed);
+  if (repeat !== 'none') await seedLaterRecords(app, task.id, selected, seed);
   const prior = earlier(db, selected);
   const built = buildRequest(draftFor(seed + 994, selected, task), selected, task);
   expect(built.request, `seed ${seed} edit`).toBeDefined();
   const edited = await send(app, built.request!, seed);
   expect(earlier(db, selected), `seed ${seed} edit earlier records`).toEqual(prior);
-  if (seed % 3 !== 0) return;
-  const current = await app.inject({ url: `/api/tasks?from=${selected}&to=${selected}` });
-  const updated = current.json<{ days: { tasks: Task[] }[] }>().days[0]?.tasks.find(({ id }) => id === edited.json<{ id: string }>().id);
-  if (updated) await send(app, buildDelete(updated, selected, seed % 2 ? 'day' : 'onward'), seed);
+  const editedId = edited.json<{ id: string }>().id;
+  const changedToOneOff = built.request!.method === 'PATCH' && 'repeat' in built.request!.payload && built.request!.payload.repeat === 'none';
+  if (seed % 3 !== 0 && !changedToOneOff) return;
+  await deleteUpdated(app, db, selected, editedId, seed);
   expect(earlier(db, selected), `seed ${seed} delete earlier records`).toEqual(prior);
 };
 
-it('accepts 200 seeded parent forms at the real task routes and preserves earlier records', async () => {
+const withServer = async (run: (app: Server, db: Db) => Promise<void>) => {
   const config = testConfig({});
   const db = openDb(':memory:');
   const app = await buildServer({ db, config, pickBrain: () => ({ missing: 'test' }), brainFor: () => ({ missing: 'test' }) });
-  try {
+  try { await run(app, db); }
+  finally { await app.close(); db.close(); await rm(config.dataDir, { recursive: true, force: true }); }
+};
+
+it('accepts 200 seeded parent forms at the real task routes and preserves earlier records', async () => {
+  await withServer(async (app, db) => {
     for (const seed of Array.from({ length: 200 }, (_, i) => 162_000 + i)) await exercise(app, db, seed);
-  } finally {
-    await app.close();
-    db.close();
-    await rm(config.dataDir, { recursive: true, force: true });
-  }
-});
+  });
+}, 20_000);
+
+const checkMarchDelete = async (app: Server, db: Db) => {
+  const march1 = '2026-03-01';
+  const laterDays = ['2026-03-02', '2026-03-03', '2026-03-04'];
+  const created = await send(app, buildRequest({ ...formFor(march1), title: '口算', repeat: 'daily' }, march1).request!, 1);
+  const daily = created.json<Task>();
+  await seedRecords(app, daily.id, laterDays, 1);
+  const pickRecord = ({ id, done, minutes, difficulty, note }: Task) => ({ id, done, minutes, difficulty, note });
+  const beforeRecords = await Promise.all(laterDays.map(async (d) => (await fetchDayTasks(app, d)).map(pickRecord)));
+  const edited = await send(app, buildRequest({ ...formFor(march1, daily), repeat: 'none', scope: 'onward' }, march1, daily).request!, 1);
+  const updated = (await fetchDayTasks(app, march1)).find((item) => item.id === edited.json<{ id: string }>().id)!;
+  const beforeRows = otherDays(db, march1);
+  await send(app, buildDelete(updated, march1, 'onward'), 1);
+  return {
+    rowsMatch: JSON.stringify(otherDays(db, march1)) === JSON.stringify(beforeRows),
+    march1Empty: (await fetchDayTasks(app, march1)).length === 0,
+    laterRecords: await Promise.all(laterDays.map(async (d) => (await fetchDayTasks(app, d)).map(pickRecord))),
+    beforeRecords,
+  };
+};
+
+it('keeps records of 2, 3 and 4 March when deleting a daily task changed to one-off on 1 March',
+  { meta: { guards: ['R387.7'] } }, async () => {
+    const result = await new Promise<Awaited<ReturnType<typeof checkMarchDelete>>>((resolve, reject) => {
+      withServer(async (app, db) => resolve(await checkMarchDelete(app, db))).catch(reject);
+    });
+    expect(result.rowsMatch).toBe(true);
+    expect(result.march1Empty).toBe(true);
+    expect(result.laterRecords).toEqual(result.beforeRecords);
+  });

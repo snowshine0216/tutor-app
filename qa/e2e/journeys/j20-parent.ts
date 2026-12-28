@@ -10,7 +10,7 @@ const done = (page: Page) => button(page, '改好了').click();
 export const form = (page: Page) => page.getByRole('form');
 export const field = (page: Page, name: string) => form(page).getByLabel(name, { exact: true });
 export const choose = (page: Page, name: string) => form(page).getByRole('button', { name, exact: true }).click();
-export const openEdit = (page: Page, title: string) => card(page, title).getByRole('button', { name: '修改', exact: true }).click();
+export const openEdit = (page: Page, title: string) => card(page, title).getByRole('button', { name: `修改：${title}`, exact: true }).click();
 const title = (page: Page, name: string) => page.getByRole('heading', { name, exact: true });
 export const confirmSave = (page: Page) => expect(page.getByText('已保存。', { exact: true })).toBeVisible();
 const confirmDelete = (page: Page) => expect(page.getByText('已删除，以前的记录还在。', { exact: true })).toBeVisible();

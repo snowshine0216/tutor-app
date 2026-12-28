@@ -1,5 +1,6 @@
-import type { Week } from './api';
+import type { Patch, Task, Week } from './api';
 import type { PhotoStates } from './photo-state';
+import type { GoneRecord, ParentNotice } from './unsaved';
 import type { Entries } from './writes';
 
 export type Load = 'loading' | 'ready' | 'failed';
@@ -14,6 +15,8 @@ export type TodaySnapshot = {
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   photos?: PhotoStates;
+  goneRecords?: readonly GoneRecord[];
+  parentNotices?: readonly ParentNotice[];
 };
 
 export const stateBox = (day: string) => {
@@ -29,3 +32,13 @@ export const stateBox = (day: string) => {
   };
   return { publish, subscribe, snapshot: () => box.state };
 };
+
+const mergeTask = (old: Task, task: Task, sent?: Patch): Task =>
+  sent ? { ...old, ...sent } : { ...task, ...(old.photos !== undefined ? { photos: old.photos } : {}) };
+
+export const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): Week => ({
+  days: data.days.map((row) => row.day !== day ? row : {
+    ...row,
+    tasks: row.tasks.map((old) => old.id === task.id ? mergeTask(old, task, sent) : old),
+  }),
+});
