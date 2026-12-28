@@ -15,7 +15,7 @@ test('J20 saves done, time, difficulty and note through reload and undo', async 
   await add(page, oneOff);
   await add(page, daily, 'daily', monday, '2027-01-03');
   const baseline = await counts(page);
-  await page.goto('/');
+  await page.goto('/check');
   await expect(page).toHaveURL(/\/check$/);
   await page.getByRole('tab', { name: '今天', exact: true }).click();
   await step(page, info, 1, 'open-today-820', () => checkCalendar(page, baseline));

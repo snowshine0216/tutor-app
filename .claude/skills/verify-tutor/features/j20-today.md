@@ -4,7 +4,7 @@ The child can open 今天, pick a day and record which tasks she finished, how l
 
 ## Sub-features
 
-- `j20-day-view` opens 今天 from 检查作业 and shows a Monday-first strip across the year boundary. Last week and next week show separate daily records. 回到今天 returns to the device date.
+- `j20-day-view` opens `/check`, taps 今天, and shows a Monday-first strip across the year boundary. Last week and next week show separate daily records. 回到今天 returns to the device date.
 - `j20-record-task` marks a one-off task done and records 20 分钟, 有点难 and a note. The strip updates, and the record survives reload and undo.
 - `j20-retry-note` aborts one save, sees 没保存。 with the note still in the box, then retries and verifies the note after reload.
 - `j20-switch-tabs` types a note and switches to 检查作业 immediately. The note is still there when she returns to 今天 and reloads.

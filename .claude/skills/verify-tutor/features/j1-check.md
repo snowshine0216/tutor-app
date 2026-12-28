@@ -19,7 +19,7 @@ which reads the hint first. Tap 我试过了，下一步 to hear one more step a
 
 ## How to get to it (user POV)
 
-- Open the app and tap the 检查作业 tab (`/check`, the default child page).
+- Open the app (今天 opens first) and tap the 检查作业 tab (`/check`).
 - Tap 📷 拍照 (camera on iPad) or 🖼️ 从相册选 (photo library), then 开始检查.
 - On the results, tap 听讲解 on a red item, or 练一练 to practise it (J3).
 

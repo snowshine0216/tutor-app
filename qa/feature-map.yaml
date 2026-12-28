@@ -1379,6 +1379,50 @@ journeys:
       - T164.DIARY
       - T164.VOICE
       - T164.ASK
+  - id: J27
+    title: Calendar views and first page
+    result: opens the root path on 今天, zooms between 日, 周 and 月 with accurate totals up to today, retries failed
+      weeks without counting zeros, and keeps unsaved diary text and notices across view changes.
+    subFeatures:
+      - j27-first-page
+      - j27-week-month
+      - j27-sync-and-tap
+      - j27-load-and-unsaved
+    routes:
+      - /today
+      - /check
+      - /api/tasks
+      - /api/diary
+    guide: .claude/skills/verify-tutor/features/j27-calendar.md
+    spec: qa/e2e/journeys/j27-calendar.spec.ts
+    cases:
+      - J27 opens root on 今天 with week and month totals
+      - J27 syncs a done mark to week and month and taps a day from month at 390px
+      - J27 shows retry without zeros on a failed week and keeps unsaved diary across month view
+    steps:
+      - 1 open-root-1280
+      - 2 week-view-1280
+      - 3 month-view-1280
+      - 4 future-month-1280
+      - 1 mark-done-390
+      - 2 week-after-mark-390
+      - 3 month-tap-day-390
+      - 1 failed-month-week-1280
+      - 2 unsaved-diary-across-month-1280
+    caseSteps:
+      J27 opens root on 今天 with week and month totals:
+        - 1 open-root-1280
+        - 2 week-view-1280
+        - 3 month-view-1280
+        - 4 future-month-1280
+      J27 syncs a done mark to week and month and taps a day from month at 390px:
+        - 1 mark-done-390
+        - 2 week-after-mark-390
+        - 3 month-tap-day-390
+      J27 shows retry without zeros on a failed week and keeps unsaved diary across month view:
+        - 1 failed-month-week-1280
+        - 2 unsaved-diary-across-month-1280
+    acIds: []
 notDriven:
   - routes:
       - /api/video/:taskId
