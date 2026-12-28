@@ -22,17 +22,17 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
 - [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
 
-## T160 voice to text (independent review of 5e8e8148, 2026-12-29)
+## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
-### Must fix before merging
+The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything below can wait.
 
-- [ ] F160.1 (FIX, rule V4) 幺 is not treated as a number, so 着火要打幺幺九 can be "corrected" to 幺九, and 幺二零 to 要二零. Cause: the numeral list in `backend/src/dictation/keep-numbers.ts`.
-- [ ] F160.2 (FIX, the reviewer was unsure) The same gap for rarer forms: Roman numerals (II to III), two's to ten's, twentythree, ○ as zero (二○○六), 萬 億 兩 參, .5 and 5, a space between Chinese numerals (二十 三), superscripts.
-
-### Can wait
-
+- [x] F160.1 幺 is not treated as a number. (fixed in 2846c55b)
+- [x] F160.2 Roman numerals, two's, twentythree, ○ as zero, 萬 億 兩 參, .5 and 5, 二十 三, superscripts. (fixed in 2846c55b)
 - [ ] F160.3 A stutter at the end of a sentence stays when the next sentence starts with the same character (safe, only less helpful).
-- [ ] F160.4 A correction may add any number of line breaks, or ** around the text.
+- [ ] F160.4 A correction may add any number of line breaks or spaces, or ** around the text.
 - [ ] F160.5 A correction that times out is recorded at cost 0 without the "unpriced" mark.
 - [ ] F160.6 `keep-align.ts` needs memory in proportion to the square of the length: 8,000 characters took 1.5 GB. Two minutes of speech is far shorter; add a limit.
-- [ ] F160.7 Tests missing: 两 and 亿 in the numeral list.
+- [x] F160.7 Tests missing: 两 and 亿 in the numeral list. (fixed in 2846c55b)
+- [ ] F160.8 Small words that hold a number together can change: 四分之三 to 四分和三, 三分钟一个 to 三分之一个, one hundred and five to one hundred or five, five oh two to five or two, twenty percent to twenty person. Protect 之, 又, and, oh, percent between or beside numerals in `backend/src/dictation/keep-numbers.ts`.
+- [ ] F160.9 Rare number forms: single-letter Roman numerals (第Ⅴ课, Chapter V), the letter O as zero, 负的三度.
+- [ ] F160.10 An impossible recording length from the provider (1e308 seconds) is used for the cost. Never more than the recording sent.
