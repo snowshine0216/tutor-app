@@ -29,7 +29,7 @@ the first 16 characters of the same hash. Nothing links them, 清除调用记录
 | P8 | A file is served only while an active (not deleted) row uses it. A task photo line also makes a file servable |
 | P9 | Deleting rows, 换一张 and 移除图片 delete the old file once no visible row uses it, and delete in the same transaction every `sheet`/`parent` line that names that file (`none` lines stay). Visible means shown by 答题记录 (`latestHomework`): an older check of the same sheet, hidden behind the newer one, does not keep a file. Files go after COMMIT; a failed removal is logged and the reply stays 200. A failed database write after an upload removes the new file unless a line uses it. A task photo line also keeps the file, and a task action never deletes a file an active question row names |
 | P10 | An upload is a JPEG of at most 4 MB and 2,048 px a side, checked by the server (`inspectJpeg`). The page converts any chosen photo first (`shrinkPhoto`) |
-| P11 | This feature sends no photo and no photo name to a model, the voice provider or Phoenix. A sheet page has the same file name as in the call records, and the older export (T124) already puts that name in its Phoenix links |
+| P11 | This feature sends no photo and no photo name to the voice provider or Phoenix. A photo goes to a model only when someone ticked or uploaded it for that worksheet (decided by the parent 2026-12-28, [SPEC-today-and-worksheets](SPEC-today-and-worksheets.md) part B). A sheet page has the same file name as in the call records, and the older export (T124) already puts that name in its Phoenix links |
 
 ## 4. Interface
 

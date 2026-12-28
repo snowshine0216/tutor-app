@@ -1,4 +1,4 @@
-import type { FastifyInstance } from 'fastify';
+import type { FastifyBaseLogger, FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
@@ -9,16 +9,19 @@ import { listAttemptsWithSaved } from '../memory/attempts';
 import { linkedMistakes, topicLookup } from '../memory/links';
 import { brainDeps, unavailable } from './grade';
 import { sendWithKeepAlive } from './keep-alive';
+import { keepAllSafe, PRACTICE_BODY_LIMIT, validatePracticePhotos } from './practice-photos';
 
 const body = z.object({
   subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80),
   question: z.string().max(600).optional(), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
   focus: z.string().trim().min(1).max(20000).optional(),
   mistakes: z.array(z.object({
+    id: z.string().max(100).optional(),
     question: z.string().max(600), student: z.string().max(200).optional(), correct: z.string().max(200).optional(),
     saved: z.boolean().optional(),
   })).max(50).optional(),
   attemptIds: z.array(z.string().max(100)).max(50).optional(),
+  photos: z.array(z.unknown()).optional(),
   knowledgeId: z.number().int().positive().optional(),
   knowledgeIds: z.array(z.number().int().positive()).min(1).max(50).optional(),
   count: z.number().int().min(1).max(50).optional(),
@@ -31,10 +34,13 @@ const body = z.object({
 type PracticeBody = z.infer<typeof body>;
 type PracticePlan = { bad: Record<string, unknown> } | { work: () => Promise<unknown> };
 
-const mistakePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
+const mistakePlan = (data: PracticeBody, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
+  const attempts = listAttemptsWithSaved(deps.db, deps.figures);
+  const checked = validatePracticePhotos(data.photos, data.subject, data.attemptIds ?? [], attempts, deps);
+  if (!checked.ok) return { bad: checked.bad };
   const ids = new Set(data.attemptIds);
   const lookup = topicLookup(deps.db);
-  const linked = listAttemptsWithSaved(deps.db, deps.figures).filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
+  const linked = attempts.filter(a => ids.has(a.id) && !a.deleted && a.subject === data.subject).flatMap(lookup);
   const entries = [...new Map(linked.map(k => [k.id, k])).values()];
   const extra = data.useMistakes && entries.length ? linkedMistakes(deps.db, deps.figures, entries)
     .filter(m => !data.mistakes?.some(s => s.question === m.question)).slice(0, 3) : [];
@@ -42,7 +48,13 @@ const mistakePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
     note: entries.map(k => k.note).filter(Boolean).join('。').slice(0, 5000),
     pitfalls: entries.map(k => k.pitfalls).filter(Boolean).join('。').slice(0, 5000) };
   const sources = [...(data.mistakes ?? []), ...extra.map(({ question, student, correct }) => ({ question, student, correct }))];
-  return { work: () => makeWorksheet(brainDeps(deps, 'practice'), [topic], data, sources) };
+  const hasPhotos = checked.photos.length > 0;
+  return { work: () => {
+    const bd = hasPhotos
+      ? keepAllSafe(brainDeps(deps, 'grading'), checked.photos, (f, m) => log.warn(f, m))
+      : brainDeps(deps, 'practice');
+    return makeWorksheet(bd, [topic], data, sources, checked.photos);
+  } };
 };
 
 const singlePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
@@ -67,17 +79,21 @@ const knowledgePlan = (data: PracticeBody, deps: ServerDeps): PracticePlan => {
   return { work: () => makeWorksheet(brainDeps(deps, 'practice'), selected, data, mistakes) };
 };
 
-const practicePlan = (raw: unknown, deps: ServerDeps): PracticePlan => {
+const practicePlan = (raw: unknown, deps: ServerDeps, log: FastifyBaseLogger): PracticePlan => {
   const data = body.parse(raw);
-  if (data.mistakes?.length && data.count && !data.knowledgeIds && !data.knowledgeId) return mistakePlan(data, deps);
+  const isChosen = Boolean(data.mistakes?.length && data.count && !data.knowledgeIds && !data.knowledgeId);
+  if (data.photos !== undefined && !(isChosen && data.attemptIds?.length)) {
+    return { bad: { code: 'bad_photo', message: '参考图片只能和选中的题目一起使用。' } };
+  }
+  if (isChosen) return mistakePlan(data, deps, log);
   if (!data.knowledgeIds) return singlePlan(data, deps);
   return knowledgePlan(data, deps);
 };
 
 export const practiceRoutes = (app: FastifyInstance, deps: ServerDeps) => {
-  app.post('/api/practice', async (req, reply) => {
+  app.post('/api/practice', { bodyLimit: PRACTICE_BODY_LIMIT }, async (req, reply) => {
     try {
-      const plan = practicePlan(req.body, deps);
+      const plan = practicePlan(req.body, deps, req.log);
       if ('bad' in plan) return reply.code(400).send(plan.bad);
       return await sendWithKeepAlive(reply, plan.work());
     } catch (e) { return unavailable(reply, e); }

@@ -6,6 +6,8 @@ import { FriendlyError, type BrainDeps } from './call';
 import { englishSummary } from './worksheet-summary';
 import { makePractice } from './practice';
 import type { Mistake } from './prompts';
+import type { ImageInput } from './types';
+import { photosForBatch, stripSourceIds, type WorksheetPhoto } from './worksheet-photos';
 
 export type WorksheetOptions = {
   subject: Subject; count?: number; difficulty?: 'basic' | 'medium' | 'challenge' | 'progressive'; requirements?: string;
@@ -103,10 +105,10 @@ const worksheetTitle = (entries: readonly WorksheetTopic[], subject: Subject): s
 };
 
 export const makeWorksheet = async (deps: BrainDeps, entries: readonly WorksheetTopic[], options: WorksheetOptions,
-  mistakes: readonly (Mistake & { knowledgeId?: number })[]) => {
+  mistakes: readonly (Mistake & { id?: string; knowledgeId?: number })[], photoPool: readonly WorksheetPhoto[] = []) => {
   const count = options.count ?? 6;
   if (!entries.length || !Number.isInteger(count) || count < 1) throw new FriendlyError('no_items', 'Select a topic and a positive whole question count');
-  const batches: Array<{ entry: WorksheetTopic; set: Awaited<ReturnType<typeof makePractice>>; req: Parameters<typeof makePractice>[1] }> = [];
+  const batches: Array<{ entry: WorksheetTopic; set: Awaited<ReturnType<typeof makePractice>>; req: Parameters<typeof makePractice>[1]; images: readonly ImageInput[] }> = [];
   const previous: string[] = [];
   const coveredTypes = new Set<string>();
   let openEndedCount = 0;
@@ -118,6 +120,9 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
     for (let offset = 0; offset < amount; offset += 6) {
       const batchSize = Math.min(6, amount - offset);
       const batchPlan = batchPlanFor(options, batchSize, coveredTypes, openEndedCount);
+      const rawSources = entry.id ? (options.useMistakes ? sources : undefined) : sources.slice(Math.floor(offset * sources.length / amount),
+        Math.ceil(Math.min(offset + 6, amount) * sources.length / amount));
+      const batchImages = rawSources && photoPool.length ? photosForBatch(rawSources, photoPool) : [];
       const req: Parameters<typeof makePractice>[1] = {
         subject: options.subject,
         skill: labelOf(entry),
@@ -127,16 +132,15 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
         difficulty: options.difficulty,
         requirements: options.requirements,
         batchPlan,
-        mistakes: entry.id ? (options.useMistakes ? sources : undefined) : sources.slice(Math.floor(offset * sources.length / amount),
-          Math.ceil(Math.min(offset + 6, amount) * sources.length / amount)),
+        mistakes: rawSources ? stripSourceIds(rawSources) : undefined,
       };
-      const set = await makePractice(deps, req);
+      const set = await makePractice(deps, req, batchImages.length ? batchImages : undefined);
       previous.push(...set.items.map(it => options.subject === 'english' ? it.q_en || it.q_zh : it.q_zh || it.q_en));
       if (options.subject === 'english') {
         set.items.flatMap(englishTaskTypes).forEach((t) => coveredTypes.add(t));
       }
       openEndedCount += set.items.filter((it) => it.choices.length === 0).length;
-      batches.push({ entry, set, req });
+      batches.push({ entry, set, req, images: batchImages });
     }
   }
 
@@ -157,7 +161,7 @@ export const makeWorksheet = async (deps: BrainDeps, entries: readonly Worksheet
     const repaired = await makePractice(deps, {
       ...last.req,
       batchPlan: `${last.req.batchPlan ?? ''} Full-worksheet repair — fix these missing requirements across the worksheet: ${issues.join('; ')}.`.trim(),
-    });
+    }, last.images.length ? last.images : undefined);
     batches[batches.length - 1] = { ...last, set: repaired };
     items = assemble();
   }
