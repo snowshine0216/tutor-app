@@ -28,10 +28,11 @@ export const voiceCost = (u: VoiceUsage): Cost => {
   return { cost: parts.reduce((a, b) => a + b, 0), currency: VOICE_PRICE.currency };
 };
 
-export const speechCost = (model: string, seconds: number): Cost => {
+export const speechCost = (model: string, seconds: number | undefined): Cost => {
   const price = SPEECH_PRICES[model];
-  if (!price || price.perSecondCny === null) return { cost: 0, currency: price?.currency ?? 'CNY', unpriced: true };
-  return { cost: Math.max(0, seconds) * price.perSecondCny, currency: price.currency };
+  const valid = typeof seconds === 'number' && Number.isFinite(seconds) && seconds >= 0;
+  if (!price || !valid) return { cost: 0, currency: price?.currency ?? 'CNY', unpriced: true };
+  return { cost: seconds * price.perSecondCny, currency: price.currency };
 };
 
 export const toBoth = (amount: number, currency: Currency, fx: number) =>

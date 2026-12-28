@@ -8,6 +8,7 @@ import { correctHeard } from '../dictation/correct';
 import { qwenSpeechProvider, type SpeechProvider, type SpeechResult } from '../dictation/speech';
 import { speechCost } from '../usage/cost';
 import { recordUsage } from '../usage/ledger';
+import { SPEECH_PRICES } from '../usage/prices';
 import { pcmFromWav } from '../voice/wav';
 
 const bodySchema = z.object({ audio: z.string().min(1) });
@@ -48,16 +49,19 @@ const recordSpeechOk = (deps: AppDeps, p: SpeechProvider, ref: string, r: Speech
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: true,
     cost: priced.cost, currency: priced.currency, latencyMs: r.latencyMs,
     inputAudioTokens: r.audioTokens, outputTokens: r.outputTokens,
-    meta: { private: true, seconds: r.seconds, ...(priced.unpriced ? { unpriced: true } : {}) },
+    meta: {
+      private: true,
+      ...(r.seconds === undefined ? {} : { seconds: r.seconds }),
+      ...(priced.unpriced ? { unpriced: true } : {}),
+    },
   });
 };
 
 const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, error: string, latencyMs: number) => {
-  const priced = speechCost(p.model, 0);
   recordUsage(deps.db, {
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: false,
-    cost: 0, currency: priced.currency, latencyMs, error,
-    meta: { private: true, ...(priced.unpriced ? { unpriced: true } : {}) },
+    cost: 0, currency: SPEECH_PRICES[p.model]?.currency ?? 'CNY', latencyMs, error,
+    meta: { private: true },
   });
 };
 

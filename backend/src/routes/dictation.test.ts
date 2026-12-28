@@ -17,7 +17,7 @@ const BAD_AUDIO = [
 ] as const;
 
 describe('POST /api/dictation', () => {
-  it('transcribes and corrects in two ledger rows sharing one ref, speech unpriced at cost 0', async () => {
+  it('transcribes and corrects in two ledger rows sharing one ref, billing provider seconds', async () => {
     const counts = { speech: 0, brain: 0 };
     const s = await makeDictationApp({
       speech: () => speechStub('今天去公圆', () => { counts.speech += 1; }),
@@ -29,9 +29,64 @@ describe('POST /api/dictation', () => {
       const rows = s.db.prepare('SELECT purpose, ref, cost, currency, input_audio_tokens, output_tokens, meta FROM usage ORDER BY id').all() as Array<Record<string, unknown>>;
       expect(rows.map((r) => r.purpose)).toEqual(['dictation', 'dictation-fix']);
       expect([Boolean(rows[0].ref), rows[0].ref === rows[1].ref]).toEqual([true, true]);
-      expect(rows[0]).toMatchObject({ cost: 0, currency: 'CNY', input_audio_tokens: 175, output_tokens: 30 });
-      expect(JSON.parse(String(rows[0].meta))).toMatchObject({ unpriced: true, seconds: 7 });
-      expect([SPEECH_PRICES['qwen3-asr-flash'].perSecondCny, speechCost('qwen3-asr-flash', 7)]).toEqual([null, { cost: 0, currency: 'CNY', unpriced: true }]);
+      expect(rows[0]).toMatchObject({ currency: 'CNY', input_audio_tokens: 175, output_tokens: 30 });
+      expect([rows[0].cost, speechCost('qwen3-asr-flash', 36).cost]).toEqual([expect.closeTo(7 * 0.00026, 9), expect.closeTo(0.00936, 9)]);
+      expect(JSON.parse(String(rows[0].meta))).toEqual({ private: true, seconds: 7 });
+      expect(SPEECH_PRICES['qwen3-asr-flash'].perSecondCny).toBe(0.00026);
+    } finally { await s.close(); }
+  });
+
+  it('bills provider usage seconds instead of WAV length (11.8 s clip reported as 11 s)', async () => {
+    const s = await makeDictationApp({
+      speech: () => ({
+        id: 'qwen', model: 'qwen3-asr-flash',
+        listen: async () => ({ text: '今天去公圆', seconds: 11, audioTokens: 200, outputTokens: 20, latencyMs: 500 }),
+      }),
+      brain: okBrain('{"text":"今天去公园"}'),
+    });
+    try {
+      const res = await s.app.inject({ method: 'POST', url: '/api/dictation', payload: { audio: wavBase64(11.8) } });
+      expect(res.statusCode).toBe(200);
+      const row = s.db.prepare("SELECT cost, currency, meta FROM usage WHERE purpose = 'dictation'").get() as Record<string, unknown>;
+      expect(row.cost as number).toBeCloseTo(11 * 0.00026, 9);
+      expect(JSON.parse(String(row.meta))).toMatchObject({ seconds: 11 });
+    } finally { await s.close(); }
+  });
+
+  it('marks dictation row unpriced with cost 0 when provider omits seconds', async () => {
+    const s = await makeDictationApp({
+      speech: () => ({
+        id: 'qwen', model: 'qwen3-asr-flash',
+        listen: async () => ({ text: '今天去公圆', seconds: undefined, audioTokens: 100, outputTokens: 10, latencyMs: 300 }),
+      }),
+      brain: okBrain('{"text":"今天去公园"}'),
+    });
+    try {
+      const res = await s.app.inject({ method: 'POST', url: '/api/dictation', payload: { audio: wavBase64(2) } });
+      expect(res.statusCode).toBe(200);
+      const row = s.db.prepare("SELECT cost, currency, meta FROM usage WHERE purpose = 'dictation'").get() as Record<string, unknown>;
+      expect(row.cost).toBe(0);
+      const meta = JSON.parse(String(row.meta)) as Record<string, unknown>;
+      expect(meta.unpriced).toBe(true);
+      expect(meta.seconds).toBeUndefined();
+    } finally { await s.close(); }
+  });
+
+  it('includes dictation cost in /api/usage/summary totals', async () => {
+    const s = await makeDictationApp({
+      speech: () => ({
+        id: 'qwen', model: 'qwen3-asr-flash',
+        listen: async () => ({ text: '今天去公圆', seconds: 36, audioTokens: 300, outputTokens: 30, latencyMs: 400 }),
+      }),
+      brain: okBrain('{"text":"今天去公园"}'),
+    });
+    try {
+      expect((await s.app.inject({ method: 'POST', url: '/api/dictation', payload: { audio: wavBase64(2) } })).statusCode).toBe(200);
+      const summary = (await s.app.inject({ method: 'GET', url: '/api/usage/summary?period=today' })).json() as {
+        child: { cny: number }; byPurpose: Array<{ key: string; cny: number }>;
+      };
+      expect(summary.byPurpose.find((p) => p.key === 'dictation')?.cny).toBeCloseTo(0.00936, 9);
+      expect(summary.child.cny).toBeGreaterThanOrEqual(0.00936);
     } finally { await s.close(); }
   });
 
