@@ -149,7 +149,7 @@ const checkOneEntry = (key: string, entry: ReturnType<World['store']['snapshot']
   }
   if (msg === '正在保存…') expect(Boolean(entry.sent || hasSaveableChanges(entry)), `${ctx} false 正在保存 for ${key}`).toBe(true);
   if (msg === '已保存') expect(hasInvalidMinutes(entry), `${ctx} 已保存 with invalid minutes for ${key}`).toBe(false);
-  const openOnly = !entry.sent && entry.held.note?.startsWith('composition') && !hasSaveableChanges(entry);
+  const openOnly = !entry.sent && Boolean(entry.held.note?.startsWith('composition')) && !hasSaveableChanges(entry);
   expect(openOnly && msg === '正在保存…', `${ctx} 正在保存 for open syllable only on ${key}`).toBe(false);
 };
 
