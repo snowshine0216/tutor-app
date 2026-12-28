@@ -139,7 +139,7 @@ it('keeps a successful undo on an off-rule day until the next week load', async 
   expect(store.snapshot().weeks[day]?.data?.days[0]?.tasks).toEqual([]);
 });
 
-it('restores saving when a fresh week contains the task with a retained deleted note', { meta: { guards: ['R383.2'] } }, async () => {
+it('restores saving when a fresh week contains the task with a retained deleted note', { meta: { guards: ['R393.2'] } }, async () => {
   const { store, put } = setup();
   put.mockRejectedValueOnce(new TaskRequestError(409));
   store.show(day);
@@ -157,7 +157,7 @@ it('restores saving when a fresh week contains the task with a retained deleted 
   expect(put).toHaveBeenCalledTimes(2);
 });
 
-it('keeps interrupted IME text unsent without blocking other saves after returning', { meta: { guards: ['R383.3'] } }, async () => {
+it('keeps interrupted IME text unsent without blocking other saves after returning', { meta: { guards: ['R393.3'] } }, async () => {
   const { store, put } = setup();
   store.show(day);
   const row = store.actions(day, task);

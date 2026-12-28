@@ -43,7 +43,7 @@ it('shows a failed load with a retry instead of an empty task day', () => {
   expect(html).not.toContain('这天没有任务。');
 });
 
-it('keeps a deleted note visible without counting its task in the calendar or bubble', { meta: { guards: ['R383.1'] } }, () => {
+it('keeps a deleted note visible without counting its task in the calendar or bubble', { meta: { guards: ['R393.1'] } }, () => {
   const { state, draft } = deletedNote();
   expect(dayTasks(state, day)).toEqual([draft]);
   const active = activeTasks(state, day);
