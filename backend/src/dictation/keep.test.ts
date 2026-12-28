@@ -39,6 +39,11 @@ const KEPT = [
   ['unchanged', '我喜欢画画', '我喜欢画画'],
   ['English preserved', 'I like reading story book', 'I like reading storybook!'],
   ['short homophone with 2 edits', '公圆里', '公园里'],
+  ['repeated 3-character fragment removed', '我还要画还要画画十二页', '我还要画画十二页'],
+  ['repeated single character removed', '我想要去去去去公园玩', '我想要去公园玩'],
+  ['overlapping 6-character repeat removed', '天他天他跑鸟花他天他跑鸟花写黄', '天他天他跑鸟花写黄'],
+  ['天天 unchanged', '我天天都很开心', '我天天都很开心'],
+  ['妈妈 unchanged', '妈妈陪我写作业', '妈妈陪我写作业'],
 ] as const;
 
 const REFUSED = [
@@ -46,13 +51,22 @@ const REFUSED = [
   ['Arabic number changed', '我有23支彩色铅笔', '我有32支彩色铅笔'],
   ['number added', '我吃了苹果真好吃', '我吃了2个苹果真好吃'],
   ['number dropped', '我昨天写了3页作业', '我昨天写了页作业'],
+  ['repeated fragment with number removed', '我有3个3个苹果', '我有3个苹果'],
   ['sentence added', '今天去了学校', '今天去了学校，而且还见到了老师和很多好朋友。'],
   ['sentence dropped', '今天去了学校，还和小朋友一起玩了跳绳', '今天去了学校'],
+  ['added repeat of sentence longer than 6 chars', '我今天去公园玩了', '我今天去公园玩了，我今天去公园玩了'],
   ['rewritten text', '小猫在阳台上面晒太阳睡觉', '猫咪很喜欢午后温暖的阳光'],
   ['empty corrected text', '今天天气不错', ''],
   ['punctuation-only corrected text', '今天天气不错', ' 。，！ '],
   ['large edit fraction', '红花蓝花黄花紫花白花', '黑猫白狗黄鸭灰兔褐马'],
 ] as const;
+
+const FRAG_CHARS = Array.from('我你他她今天明天下雨太阳花草树叶猫狗鱼鸟画写看跑跳玩红蓝黄绿白黑笑走');
+
+const randomFragment = (rng: () => number): string => {
+  const len = 1 + Math.floor(rng() * 6);
+  return Array.from({ length: len }, () => FRAG_CHARS[Math.floor(rng() * FRAG_CHARS.length)]).join('');
+};
 
 const PUNCT_SAMPLES = [
   '今天下午我和妈妈去公园玩了很久',
@@ -92,5 +106,24 @@ describe('keepCorrection (V4)', () => {
       const base = NUMBER_SAMPLES[i % NUMBER_SAMPLES.length];
       expect(keepCorrection(base, replaceOneNumber(base, rng))).toBe(false);
     }
+  });
+
+  it('seeded random: doubling a random 1 to 6 character fragment without digits is always kept when removed', () => {
+    const rng = mulberry32(16003);
+    for (let i = 0; i < 60; i += 1) {
+      const prefix = randomFragment(rng);
+      const frag = randomFragment(rng);
+      const suffix = randomFragment(rng);
+      expect(keepCorrection(prefix + frag + frag + suffix, prefix + frag + suffix)).toBe(true);
+    }
+  });
+
+  it('finishes well under a second on a 1000-character text of one repeated character', () => {
+    const t0 = performance.now();
+    const longText = '画'.repeat(1000);
+    expect(keepCorrection(longText, longText)).toBe(true);
+    expect(keepCorrection(longText, '画')).toBe(true);
+    expect(keepCorrection(`${'画'.repeat(999)}玩`, `${'画'.repeat(999)}玩`)).toBe(true);
+    expect(performance.now() - t0).toBeLessThan(1000);
   });
 });
