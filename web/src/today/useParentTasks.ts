@@ -12,17 +12,18 @@ type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; o
 type Store = ReturnType<typeof createTodayStore>;
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
 
+const openIds = { current: 0 };
+const nextId = () => { openIds.current += 1; return openIds.current; };
+
 const useParentPosition = () => {
   const [{ editor, focusReturn }, setPosition] = useState<Position>({});
   const [feedback, setFeedback] = useState<ParentFeedback>();
   const revision = useRef(0);
   const mounted = useRef(true);
-  const counter = useRef(0);
   useEffect(() => {
     mounted.current = true;
     return () => { mounted.current = false; revision.current += 1; };
   }, []);
-  const nextId = () => { counter.current += 1; return counter.current; };
   const reset = (position: Position = {}) => { revision.current += 1; setPosition(position); setFeedback(undefined); };
   const close = (taskId = editor?.task?.id) => {
     if (editor) reset({ focusReturn: { day: editor.day, taskId } });

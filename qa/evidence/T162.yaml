@@ -51,6 +51,7 @@ acs:
       - 'test: web/src/today/unsaved.test.tsx :: keeps lost done, time and difficulty notices when away and never doubles with the on-day notice'
       - 'test: web/src/today/unsaved.test.tsx :: shows a failed save of another day with retry without leaving and hides it on the same day'
       - 'test: web/src/today/unsaved.test.tsx :: verifies day-dependent missing notice, unsaved-text parent blocking, and immediate save on blur'
+      - 'test: web/src/today/useParentTasks.test.ts :: keeps separate failed add notices across remounts and removes only the one saved via 打开'
       - 'test: web/src/today/unsaved.property.test.ts :: keeps every typed value on the server, in flight, on its card, or named in an unsaved message across 120 seeded two-device histories'
       - 'journey: J20 :: 1 left-parent-save-failed-1280'
       - 'journey: J20 :: 2 reopen-left-parent-form-390'
