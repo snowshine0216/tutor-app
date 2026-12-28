@@ -61,9 +61,9 @@ A bug found here is fixed in its own small PR with a guard, not inside the test 
 Every feature PR here is at least Medium. T157, T160 and T161 are Large because they touch the database, a provider or photos, so those get the full run and an independent reviewer. The others mostly save the mutation time.
 
 ## 6. Money and authority
+
 - Gemini Helium (High, through agy) implements. The coordinating agent writes the briefs and reviews. When agy reaches its limit, the work stops and waits for the reset (the parent, 2026-12-28).
 - A Large PR still gets a fresh independent grade, because the coordinating agent writes the briefs.
-
 - T160: at most ¥1 for a speech test with recordings the parent agrees to. T159: at most ¥1 for a page of more than 15 questions. T170: a budget is asked for then. Nothing is spent before a yes.
 - The merge permission in the finish-first plan names T145 to T153 and T156. It does not cover these tasks: the parent merges, and a merge goes live.
 - Most of these PRs are over 400 lines, so `merge:safe` will refuse them for size as well.
