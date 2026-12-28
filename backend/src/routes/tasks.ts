@@ -55,7 +55,7 @@ const patchSchema = z.object({
   weekdays: weekdaysSchema.optional(),
   startDay: daySchema.optional(),
   endDay: daySchema.nullable().optional(),
-}).strict();
+}).strict().refine((b) => Object.keys(b).some((k) => k !== 'day' && k !== 'scope'));
 
 const deleteSchema = z.object({ day: daySchema, scope: z.enum(['day', 'onward']) }).strict();
 

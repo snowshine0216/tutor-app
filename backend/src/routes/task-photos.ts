@@ -54,8 +54,9 @@ const uploadHandler = (deps: ServerDeps) => async (req: FastifyRequest<{ Params:
   const decoded = decodeJpeg(parsed.data.image);
   if (!decoded.ok) return reply.code(decoded.status).send({ code: decoded.code });
   const name = photoName(decoded.bytes, 'jpg');
-  if (hasTaskPhotoFile(deps.db, id, day, name)) return { photos: listTaskPhotos(deps.db, id, day) };
-  if (countTaskPhotos(deps.db, id, day) >= MAX_TASK_PHOTOS) return reply.code(409).send({ code: 'too_many_photos' });
+  if (!hasTaskPhotoFile(deps.db, id, day, name) && countTaskPhotos(deps.db, id, day) >= MAX_TASK_PHOTOS) {
+    return reply.code(409).send({ code: 'too_many_photos' });
+  }
   const warn = (f: object, m: string) => req.log.warn(f, m);
   const file = putPhoto(deps.config.dataDir, decoded.bytes, 'jpg');
   const res = saveTaskUpload(deps, id, day, file, warn);

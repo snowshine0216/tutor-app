@@ -41,12 +41,21 @@ export const isPhotoFileUsed = (
 };
 
 // Caller deletes the returned names from disk only after its transaction commits.
-export const orphanFiles = (db: Db, feature: FigureFeature, candidates: readonly string[]): string[] => {
+export const orphanFiles = (
+  db: Db,
+  feature: FigureFeature,
+  candidates: readonly string[],
+  mode: PhotoRefMode = 'visible',
+): string[] => {
   const unique = [...new Set(candidates.filter(validPhotoName))];
   if (!unique.length) return [];
-  const visible = visibleIdsOf(db, feature);
-  return unique.filter((file) => !isPhotoFileUsed(db, file, 'visible', visible, feature));
+  const visible = mode === 'visible' ? visibleIdsOf(db, feature) : undefined;
+  return unique.filter((file) => !isPhotoFileUsed(db, file, mode, visible, feature));
 };
+
+// Task actions only unlink a file when no task line and no active question row names it (never drops hidden check lines).
+export const takeTaskOrphanFiles = (db: Db, feature: FigureFeature, candidates: readonly string[]): string[] =>
+  orphanFiles(db, feature, candidates, 'active');
 
 // Also drop every sheet/parent line naming an orphan file so hidden rows cannot carry over a dead picture.
 export const takeOrphanFiles = (db: Db, feature: FigureFeature, candidates: readonly string[]): string[] => {

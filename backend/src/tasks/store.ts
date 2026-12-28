@@ -1,9 +1,10 @@
 // SQLite persistence for task series, per-day records and task photo links. Never logs titles or notes.
 import { newId } from '../brain/call';
 import type { FigureFeature } from '../figures/feature';
-import { takeOrphanFiles } from '../photos/cleanup';
+import { takeTaskOrphanFiles } from '../photos/cleanup';
 import type { Db } from '../store/db';
 import { deleteTask, editTask, type ChangeError, type ChangeOp, type TaskFacts, type TaskPatch, type TaskScope } from './change';
+import { effectiveDestDay } from './change-helpers';
 import { dayRange, isTaskOnDay, maskToWeekdays, type TaskDayRecord, type TaskDifficulty, type TaskRepeat, type TaskSeries, type TaskSubject } from './days';
 import {
   dropTaskPhotosDay, dropTaskPhotosOnward, hasTaskPhoto, listTaskPhotos, listTaskPhotosInRange,
@@ -72,7 +73,8 @@ const upsertDaySql = (db: Db, r: TaskDayRecord) =>
       difficulty=excluded.difficulty, note=excluded.note, skipped=excluded.skipped`)
     .run(r.seriesId, r.day, Number(r.done), r.minutes, r.difficulty, r.note, Number(r.skipped));
 
-const loadFacts = (db: Db, id: string, day: string, destDay?: string): TaskFacts => {
+const loadFacts = (db: Db, target: TaskSeries, day: string, destDay?: string): TaskFacts => {
+  const id = target.id;
   const earliest = db.prepare(`SELECT MIN(day) AS d FROM (
     SELECT day FROM task_days WHERE series_id = ? UNION SELECT day FROM task_photos WHERE series_id = ?
   )`).get(id, id) as { d: string | null };
@@ -80,33 +82,41 @@ const loadFacts = (db: Db, id: string, day: string, destDay?: string): TaskFacts
     SELECT day FROM task_days WHERE series_id = ? AND day != ? AND skipped = 0
     UNION SELECT day FROM task_photos WHERE series_id = ? AND day != ?
   )`).get(id, day, id, day) as { n: number };
-  const targetHasPhoto = hasTaskPhoto(db, id, day);
-  const destRecord = destDay && destDay !== day ? getTaskDay(db, id, destDay) : undefined;
-  const destHasPhoto = destDay && destDay !== day ? hasTaskPhoto(db, id, destDay) : false;
-  return { earliestDay: earliest.d, otherActiveLines: Number(others.n), targetHasPhoto, destRecord, destHasPhoto };
+  const eff = effectiveDestDay(target, day, destDay);
+  const checkDest = eff && eff !== day ? eff : undefined;
+  const destRecord = checkDest ? getTaskDay(db, id, checkDest) : undefined;
+  const destHasPhoto = checkDest ? hasTaskPhoto(db, id, checkDest) : false;
+  return { earliestDay: earliest.d, otherActiveLines: Number(others.n), targetHasPhoto: hasTaskPhoto(db, id, day), destRecord, destHasPhoto };
 };
 
 const applyPhotoOp = (db: Db, op: ChangeOp): string[] => {
   if (op.kind === 'move_photos_day') { moveTaskPhotosDay(db, op.fromSeriesId, op.fromDay, op.toSeriesId, op.toDay); return []; }
-  if (op.kind === 'move_photos_onward') { moveTaskPhotosOnward(db, op.fromSeriesId, op.toSeriesId, op.fromDay); return []; }
+  if (op.kind === 'move_photos_onward') { moveTaskPhotosOnward(db, op.fromSeriesId, op.toSeriesId, op.fromDay, op.excludeDay); return []; }
   if (op.kind === 'drop_photos_day') return dropTaskPhotosDay(db, op.seriesId, op.day);
   if (op.kind === 'drop_photos_onward') return dropTaskPhotosOnward(db, op.seriesId, op.fromDay);
   return [];
 };
 
+const applyMoveDaysOnward = (db: Db, fromId: string, toId: string, fromDay: string, excludeDay?: string): void => {
+  if (excludeDay) {
+    db.prepare('UPDATE task_days SET series_id = ? WHERE series_id = ? AND day >= ? AND day != ?').run(toId, fromId, fromDay, excludeDay);
+    return;
+  }
+  db.prepare('UPDATE task_days SET series_id = ? WHERE series_id = ? AND day >= ?').run(toId, fromId, fromDay);
+};
+
 const applyOp = (db: Db, op: ChangeOp): string[] => {
   if (op.kind === 'upsert_series') { upsertSeriesSql(db, op.series); return []; }
   if (op.kind === 'upsert_day') { upsertDaySql(db, op.record); return []; }
+  if (op.kind === 'delete_day') {
+    db.prepare('DELETE FROM task_days WHERE series_id = ? AND day = ?').run(op.seriesId, op.day);
+    return [];
+  }
   if (op.kind === 'move_one_off_day') {
-    db.prepare(`DELETE FROM task_days WHERE series_id = ? AND day = ?
-      AND skipped = 1 AND done = 0 AND minutes IS NULL AND difficulty IS NULL AND TRIM(note) = ''`).run(op.seriesId, op.toDay);
     db.prepare('UPDATE task_days SET day = ? WHERE series_id = ? AND day = ?').run(op.toDay, op.seriesId, op.fromDay);
     return [];
   }
-  if (op.kind === 'move_days_onward') {
-    db.prepare('UPDATE task_days SET series_id = ? WHERE series_id = ? AND day >= ?').run(op.toSeriesId, op.fromSeriesId, op.fromDay);
-    return [];
-  }
+  if (op.kind === 'move_days_onward') { applyMoveDaysOnward(db, op.fromSeriesId, op.toSeriesId, op.fromDay, op.excludeDay); return []; }
   if (op.kind === 'skip_days_onward') {
     db.prepare('UPDATE task_days SET skipped = 1 WHERE series_id = ? AND day >= ?').run(op.seriesId, op.fromDay);
     return [];
@@ -141,7 +151,7 @@ export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope,
     const target = getTaskSeries(db, id);
     if (!target) return { ok: false, code: 'not_found' };
     const rec = getTaskDay(db, id, day);
-    const facts = loadFacts(db, id, day, patch.startDay);
+    const facts = loadFacts(db, target, day, patch.startDay);
     const res = editTask([target], rec ? [rec] : [], { id, day, scope, patch, newId: newId(), facts });
     if (!res.ok) return res;
     res.ops.forEach((op) => applyOp(db, op));
@@ -162,7 +172,7 @@ export const applyDeleteTask = (
     const res = deleteTask([target], rec ? [rec] : [], { id, day, scope, hasPhoto: hasTaskPhoto(db, id, day) });
     if (!res.ok) return res;
     const dropped = res.ops.flatMap((op) => applyOp(db, op));
-    const orphans = takeOrphanFiles(db, feature, dropped);
+    const orphans = takeTaskOrphanFiles(db, feature, dropped);
     return { ok: true, value: { deleted: true, orphans } };
   });
 

@@ -1,6 +1,6 @@
 // SQLite persistence for task worksheet photos (content-addressed in <dataDir>/photos/).
 import type { FigureFeature } from '../figures/feature';
-import { isPhotoFileUsed, takeOrphanFiles } from '../photos/cleanup';
+import { isPhotoFileUsed, takeTaskOrphanFiles } from '../photos/cleanup';
 import { photoUrl, removePhotosSafe, validPhotoName } from '../photos/store';
 import type { Db } from '../store/db';
 
@@ -42,7 +42,11 @@ export const moveTaskPhotosDay = (db: Db, fromSeriesId: string, fromDay: string,
   db.prepare('DELETE FROM task_photos WHERE series_id = ? AND day = ?').run(fromSeriesId, fromDay);
 };
 
-export const moveTaskPhotosOnward = (db: Db, fromSeriesId: string, toSeriesId: string, fromDay: string): void => {
+export const moveTaskPhotosOnward = (db: Db, fromSeriesId: string, toSeriesId: string, fromDay: string, excludeDay?: string): void => {
+  if (excludeDay) {
+    db.prepare('UPDATE task_photos SET series_id = ? WHERE series_id = ? AND day >= ? AND day != ?').run(toSeriesId, fromSeriesId, fromDay, excludeDay);
+    return;
+  }
   db.prepare('UPDATE task_photos SET series_id = ? WHERE series_id = ? AND day >= ?').run(toSeriesId, fromSeriesId, fromDay);
 };
 
@@ -81,6 +85,6 @@ export const removeTaskPhotoRow = (
 ): { ok: true; photos: TaskPhotoOut[]; orphans: string[] } | { ok: false; code: 'not_found' } => {
   if (!hasTaskPhotoFile(db, seriesId, day, file)) return { ok: false, code: 'not_found' };
   db.prepare('DELETE FROM task_photos WHERE series_id = ? AND day = ? AND file = ?').run(seriesId, day, file);
-  const orphans = takeOrphanFiles(db, feature, [file]);
+  const orphans = takeTaskOrphanFiles(db, feature, [file]);
   return { ok: true, photos: listTaskPhotos(db, seriesId, day), orphans };
 };

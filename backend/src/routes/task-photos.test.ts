@@ -1,7 +1,9 @@
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { openPhotoWorld, photoFiles, type World } from '../photos/test-helpers';
 import {
-  createTask, deleteTaskPhoto, img1, img2, seedAttempt, uploadAttemptPhoto, uploadTaskPhoto,
+  createTask, deleteTaskPhoto, img, img1, img2, seedAttempt, uploadAttemptPhoto, uploadTaskPhoto,
 } from './task-photos-helpers';
 
 let w: World | undefined;
@@ -56,7 +58,7 @@ describe('shared photo lifetime between questions and tasks', () => {
     expect(photoFiles(w.dataDir)).toEqual([s.name]);
   });
 
-  it('drops a hidden older check line when deleting the task photo leaves no visible holder', async () => {
+  it('keeps a hidden older check line and its file when deleting a task photo', { meta: { guards: ['R381.5'] } }, async () => {
     w = await openPhotoWorld();
     seedAttempt(w, 'old', 'aaaaaaaaaaaaaaaa', 100, 'q1');
     const name = await uploadAttemptPhoto(w, 'old', img1);
@@ -65,9 +67,22 @@ describe('shared photo lifetime between questions and tasks', () => {
     seedAttempt(w, 'new', 'aaaaaaaaaaaaaaaa', 200, 'q2');
     expect((await w.app.inject(`/api/photos/${name}`)).statusCode).toBe(200);
     expect((await deleteTaskPhoto(w.app, t.id, '2026-12-01', name)).statusCode).toBe(200);
-    expect(w.db.prepare("SELECT * FROM attempt_photos WHERE attempt_id = 'old'").get()).toBeUndefined();
+    expect(w.db.prepare("SELECT file, origin FROM attempt_photos WHERE attempt_id = 'old'").get()).toEqual({ file: name, origin: 'parent' });
+    expect((await w.app.inject(`/api/photos/${name}`)).statusCode).toBe(200);
+    expect(photoFiles(w.dataDir)).toEqual([name]);
+  });
+
+  it('re-writes a missing file when re-uploading an existing task photo even at the limit of 6', { meta: { guards: ['R381.4'] } }, async () => {
+    w = await openPhotoWorld();
+    const t = await createTask(w.app, { repeat: 'none', startDay: '2026-12-01' });
+    for (let i = 0; i < 6; i++) expect((await uploadTaskPhoto(w.app, t.id, '2026-12-01', img(16 + i * 8, 16))).statusCode).toBe(200);
+    const name = (await w.app.inject('/api/tasks?from=2026-12-01&to=2026-12-01')).json().days[0].tasks[0].photos[0].name as string;
+    rmSync(join(w.dataDir, 'photos', name), { force: true });
     expect((await w.app.inject(`/api/photos/${name}`)).statusCode).toBe(404);
-    expect(photoFiles(w.dataDir)).toEqual([]);
+    expect((await uploadTaskPhoto(w.app, t.id, '2026-12-01', img(16, 16))).statusCode).toBe(200);
+    expect((await w.app.inject(`/api/photos/${name}`)).statusCode).toBe(200);
+    expect((await uploadTaskPhoto(w.app, t.id, '2026-12-01', img(96, 16))).statusCode).toBe(409);
+    expect(photoFiles(w.dataDir)).toHaveLength(6);
   });
 
   it('shares the same file across two tasks and across two days of one task', async () => {

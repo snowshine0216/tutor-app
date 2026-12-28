@@ -47,7 +47,7 @@ const movePhotosDay = (acc: readonly PhotoRow[], op: Record<string, unknown>) =>
 
 const applyOnePhotoOp = (acc: readonly PhotoRow[], op: { kind: string; [k: string]: unknown }): readonly PhotoRow[] => {
   if (op.kind === 'move_photos_day') return movePhotosDay(acc, op);
-  if (op.kind === 'move_photos_onward') return acc.map((p) => (p.seriesId === op.fromSeriesId && p.day >= String(op.fromDay) ? { ...p, seriesId: String(op.toSeriesId) } : p));
+  if (op.kind === 'move_photos_onward') return acc.map((p) => (p.seriesId === op.fromSeriesId && p.day >= String(op.fromDay) && p.day !== op.excludeDay ? { ...p, seriesId: String(op.toSeriesId) } : p));
   if (op.kind === 'drop_photos_day') return acc.filter((p) => !(p.seriesId === op.seriesId && p.day === op.day));
   if (op.kind === 'drop_photos_onward') return acc.filter((p) => !(p.seriesId === op.seriesId && p.day >= String(op.fromDay)));
   return acc;
