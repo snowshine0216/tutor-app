@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { NoteVoice } from '../dictation/useDictation';
 import type { Task } from './api';
 import { minutesValue, type Entry, type TextField } from './saving';
 import { difficulties } from './view';
@@ -61,6 +62,7 @@ const Note = ({ task, actions }: DetailsProps) => {
     <label className="today-field-label" htmlFor={id}>备注</label>
     <textarea {...input} id={id} className="today-note-input" maxLength={1000} rows={2}
       placeholder="想说什么都可以" value={task.note} />
+    <NoteVoice taskId={task.id} />
   </div>;
 };
 

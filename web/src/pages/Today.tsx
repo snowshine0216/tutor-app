@@ -13,6 +13,7 @@ import type { TodaySnapshot } from '../today/store';
 import { useToday } from '../today/useToday';
 import { DiarySection } from '../diary/DiarySection';
 import { useDiary } from '../diary/useDiary';
+import { DiaryVoice, DictationProvider } from '../dictation/useDictation';
 import { activeTasks, dayTasks, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import '../today/today.css';
@@ -103,9 +104,11 @@ export const Today = () => {
   const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); diary.store.select(date); };
   const diaryEmpty = diary.state.weeks[mondayOf(today)]?.load === 'ready' && !(diary.state.entries[today]?.text.trim());
   useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today), diaryEmpty));
-  return <div className="today-page">
-    <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={select} />
-    <Tasks view={{ state, store }} parent={parent} />
-    <DiarySection day={day} today={today} diary={diary} />
-  </div>;
+  return <DictationProvider day={day} today={{ state, store }} diary={diary}>
+    <div className="today-page">
+      <Calendar day={day} today={today} read={(date) => activeTasks(state, date)} select={select} />
+      <Tasks view={{ state, store }} parent={parent} />
+      <DiarySection day={day} today={today} diary={diary} voice={<DiaryVoice day={day} />} />
+    </div>
+  </DictationProvider>;
 };

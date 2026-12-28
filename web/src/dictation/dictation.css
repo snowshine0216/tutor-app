@@ -1,0 +1,57 @@
+.voice-box {
+  margin-top: 10px;
+  padding: 12px;
+  border: 2px solid var(--blue);
+  border-radius: 16px;
+  background: var(--card);
+  display: grid;
+  gap: 10px;
+}
+.voice-box mark {
+  background: var(--warn);
+  color: inherit;
+  border-radius: 4px;
+  padding: 0 2px;
+}
+.voice-rec-btn {
+  background: var(--red);
+  border-color: var(--red);
+  color: light-dark(#fff, #14122a);
+}
+.voice-diff {
+  margin: 4px 0 0;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.voice-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 11px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.voice-notice {
+  margin: 0;
+  color: var(--soft);
+  font-size: 14px;
+}
+.voice-error {
+  margin: 0;
+  color: var(--red);
+}
+.voice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.voice-time {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
