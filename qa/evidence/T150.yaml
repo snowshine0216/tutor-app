@@ -1,5 +1,5 @@
 task: T150
-since: 800399c881779aa25bc1e9d97dee163c451d837a
+since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
 acs:
   - id: TYPED
     text: 'Right and wrong typed answers get the same reply, with no verdict or key.'
