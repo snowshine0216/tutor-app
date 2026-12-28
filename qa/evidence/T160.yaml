@@ -118,6 +118,8 @@ acs:
       - 'test: backend/src/dictation/keep-survival.test.ts :: rejects repeats with an equivalent deletion across a boundary or of a whole sentence'
       - 'test: backend/src/dictation/keep-characters.test.ts :: caps character edits inside one word and across separate hunks'
       - 'test: backend/src/dictation/keep-characters.test.ts :: keeps approved stutters exempt from the character budget'
+      - 'test: backend/src/dictation/keep-number-signs.test.ts :: preserves number signs and arithmetic words on the specified sides'
+      - 'test: backend/src/dictation/keep-number-signs.test.ts :: protects traditional numerals and keeps them in number groups'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

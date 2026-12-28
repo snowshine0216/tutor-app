@@ -19,13 +19,17 @@ const countable = [...UNITS, ...TENS, ...SCALES, ...FRACTIONS, ...ordinals];
 const ENGLISH_NUMBERS = new Set([...countable, ...countable.map(plural), 'once', 'twice', 'thrice']);
 
 export const isNumeral = (token: string | undefined): boolean =>
-  token !== undefined && (/\d|^[零〇一二两俩三仨四五六七八九十百千万亿半几]$/u.test(token) || ENGLISH_NUMBERS.has(token));
+  token !== undefined && (/\d|^[零〇一二两俩三仨四五六七八九十百千万亿半几廿卅壹贰叁肆伍陆柒捌玖拾佰仟]$/u.test(token) || ENGLISH_NUMBERS.has(token));
+
+const NUMBER_WORD_MARKS = new Set(['point', 'minus', 'plus', 'times', 'divided', 'negative', 'positive']);
 
 export const protectedToken = (tokens: readonly string[], at: number): boolean => {
   const token = tokens[at];
   if (isNumeral(token) || /^[+×÷=\-]$/u.test(token)) return true;
+  if (/^[负正]$/u.test(token)) return isNumeral(tokens[at + 1]);
+  if (/^[上下]$/u.test(token)) return tokens[at - 1] === '零';
   const adjacent = isNumeral(tokens[at - 1]) || isNumeral(tokens[at + 1]);
-  if (/^(?:[点分%‰°¥$€£]|°c)$/u.test(token)) return adjacent;
+  if (/^(?:[点分%‰°¥$€£*\/<>]|°c)$/u.test(token) || NUMBER_WORD_MARKS.has(token)) return adjacent;
   return /^[加减乘除]$/u.test(token) && (adjacent || isNumeral(tokens[at - 2]) || isNumeral(tokens[at + 2]));
 };
 

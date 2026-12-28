@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { keepCorrection } from './keep';
+import { protectedToken } from './keep-numbers';
 
 const mulberry32 = (seed: number) => {
   let state = seed >>> 0;
@@ -16,7 +17,7 @@ const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '零', '一', 
 
 const sprinklePunctuation = (text: string, rng: () => number): string =>
   (text.match(/\d+|[a-z]+|[^\s]/gi) ?? []).map((token, i, tokens) => {
-    const withinNumber = DIGITS.includes(token) && DIGITS.includes(tokens[i + 1]);
+    const withinNumber = protectedToken(tokens, i) && protectedToken(tokens, i + 1);
     const punctuation = rng() < 0.7 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
     // Whitespace keeps neighboring words and numeric punctuation from joining a token.
     return `${token} ${withinNumber ? '' : punctuation}`;
