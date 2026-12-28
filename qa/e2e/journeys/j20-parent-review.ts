@@ -38,6 +38,25 @@ export const keepMissingForm = async (run: Run, deleting: boolean) => {
   await expect(field(run.page, '任务')).toHaveValue(name + ' 草稿');
 };
 
+export const cancelMissingByKeyboard = async ({ page }: Run) => {
+  const cancel = form(page).getByRole('button', { name: '取消', exact: true });
+  await cancel.focus();
+  await cancel.press('Enter');
+  await expect(form(page)).toHaveCount(0);
+  await expect(addButton(page)).toBeFocused();
+  await expect(page.locator('.today-parent-error')).toHaveCount(0);
+};
+
+export const closeMissingByDay = async (run: Run) => {
+  const { page } = run;
+  await select(run, 1);
+  await expect(form(page)).toHaveCount(0);
+  await expect(page.getByText(missingText, { exact: true })).toHaveCount(0);
+  await expect(page.locator('.today-parent-status')).toHaveText('');
+  await expect(page.locator('.today-parent-error')).toHaveCount(0);
+  await expect(page.getByText('这天没有任务。')).toBeVisible();
+};
+
 export const focusAfterCancel = async (run: Run) => {
   const { page } = run;
   await add(page, run.title, 'daily', run.day, at(run, 6));
@@ -81,7 +100,7 @@ const holdReload = async (page: Run['page']) => {
   return { release: () => gate.release?.(), arrived: () => gate.arrived };
 };
 
-export const waitForFreshEdit = async (run: Run) => {
+const startFreshEdit = async (run: Run) => {
   const { page } = run;
   await add(page, run.title, 'daily', run.day);
   await page.goto('/today');
@@ -90,6 +109,11 @@ export const waitForFreshEdit = async (run: Run) => {
   await openEdit(page, run.title);
   await choose(page, '这天和以后');
   await field(page, '任务').fill(run.second);
+};
+
+export const waitForFreshEdit = async (run: Run) => {
+  const { page } = run;
+  await startFreshEdit(run);
   const gate = await holdReload(page);
   try {
     await choose(page, '保存');
@@ -97,7 +121,11 @@ export const waitForFreshEdit = async (run: Run) => {
     await select(run, 0);
     await expect(edit(page, run.title)).toBeDisabled();
     await expect(addButton(page)).toBeEnabled();
-  } finally { gate.release(); }
+    return gate.release;
+  } catch (error) {
+    gate.release();
+    throw error;
+  }
 };
 
 export const inspectFreshEdit = async (run: Run) => {

@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { consoleErrors, step, viewportStep } from './steps';
-import { addBoth, askDeleteOnward, atParentWidths, choose, deleteOne, deleteRest, editOne, editOnward, verifyAdded } from './j20-parent';
+import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOne, editOnward, verifyAdded } from './j20-parent';
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20-parent-save';
-import { focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
+import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -118,11 +118,9 @@ test('J20 saves a pending note before renaming onward', async ({ page }, info) =
 test('J20 keeps a draft when another device removes the task', async ({ page }, info) => {
   await atParentWidths(page, 19, async (run) => {
     await viewportStep(page, info, 1, 'parent-missing-edit', () => keepMissingForm(run, false));
-    await choose(page, '取消');
-    await expect(button(page, '＋ 添加任务')).toBeFocused();
+    await cancelMissingByKeyboard(run);
     await viewportStep(page, info, 2, 'parent-missing-delete', () => keepMissingForm(run, true));
-    await choose(page, '取消');
-    await expect(button(page, '＋ 添加任务')).toBeFocused();
+    await closeMissingByDay(run);
   }, [404, 409]);
 });
 
@@ -135,7 +133,12 @@ test('J20 returns focus after the parent form closes', async ({ page }, info) =>
 
 test('J20 waits for fresh task data before allowing another edit', async ({ page }, info) => {
   await atParentWidths(page, 25, async (run) => {
-    await viewportStep(page, info, 1, 'parent-edit-paused-during-refresh', () => waitForFreshEdit(run));
+    const held: { release?: () => void } = {};
+    try {
+      await viewportStep(page, info, 1, 'parent-edit-paused-during-refresh', async () => {
+        held.release = await waitForFreshEdit(run);
+      });
+    } finally { held.release?.(); }
     await viewportStep(page, info, 2, 'parent-edit-from-fresh-data', () => inspectFreshEdit(run));
   });
 });
