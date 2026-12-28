@@ -43,28 +43,29 @@ const safeSpeechError = (err: unknown): string => {
   return SAFE_CODE_RE.test(msg) ? msg : 'speech_failed';
 };
 
-const speechBilling = (model: string, seconds: number | undefined) => {
+const speechBilling = (model: string, reply: { seconds?: number } | null) => {
+  const seconds = reply?.seconds;
   const { cost, currency, unpriced } = speechCost(model, seconds);
   return { cost, currency, meta: {
     private: true,
     ...(seconds === undefined ? {} : { seconds }),
-    ...(unpriced ? { unpriced: true } : {}),
+    ...(reply && unpriced ? { unpriced: true } : {}),
   } };
 };
 
 const recordSpeechOk = (deps: AppDeps, p: SpeechProvider, ref: string, r: SpeechResult) => {
   recordUsage(deps.db, {
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: true,
-    ...speechBilling(p.model, r.seconds), latencyMs: r.latencyMs,
+    ...speechBilling(p.model, r), latencyMs: r.latencyMs,
     inputAudioTokens: r.audioTokens, outputTokens: r.outputTokens,
   });
 };
 
 const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, err: unknown, latencyMs: number) => {
-  const seconds = err instanceof BadSpeechReply ? err.seconds : undefined;
+  const reply = err instanceof BadSpeechReply ? err : null;
   recordUsage(deps.db, {
     ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: false,
-    ...speechBilling(p.model, seconds), latencyMs, error: safeSpeechError(err),
+    ...speechBilling(p.model, reply), latencyMs, error: safeSpeechError(err),
   });
 };
 
