@@ -1,0 +1,52 @@
+task: T160
+since: 82928bdc8dfdaf3e9210207e87e44cbcb0d22360
+acs:
+  - id: FAIL
+    text: 'Each failure still gives her text or typing.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/dictation/speech.test.ts :: makes only one attempt on HTTP failure and throws a fixed error code without body text'
+      - 'test: backend/src/dictation/speech.test.ts :: times out after 30 s with no retry'
+      - 'test: backend/src/dictation/correct.test.ts :: falls back to heard without retrying on invalid JSON'
+      - 'test: backend/src/dictation/correct.test.ts :: falls back to heard on keepCorrection refusal'
+      - 'test: backend/src/dictation/correct.test.ts :: falls back to heard after 8 s timeout without retrying'
+      - 'test: backend/src/routes/dictation.test.ts :: refuses not base64/wav with 400 bad_audio and zero paid calls'
+      - 'test: backend/src/routes/dictation.test.ts :: refuses header lies about length (empty data) with 400 bad_audio and zero paid calls'
+      - 'test: backend/src/routes/dictation.test.ts :: refuses header lies about length (0.1 s data) with 400 bad_audio and zero paid calls'
+      - 'test: backend/src/routes/dictation.test.ts :: returns 422 nothing_heard on silence and makes NO correction call'
+      - 'test: backend/src/routes/dictation.test.ts :: returns 502 speech_failed on provider error without making a correction call'
+      - 'test: backend/src/routes/dictation.test.ts :: returns 503 provider_unavailable naming the missing env var'
+      - 'test: backend/src/routes/dictation.test.ts :: returns heard text (corrected false) on correction failure'
+      - 'test: backend/src/routes/dictation.test.ts :: returns heard text (corrected false) on keepCorrection refusal'
+      - 'test: backend/src/routes/dictation.test.ts :: returns heard text (corrected false) on correction timeout'
+  - id: FIX
+    text: 'Rule V4 holds.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/dictation/keep.test.ts :: keeps homophone city park: 今天去公圆玩 -> 今天去公园玩'
+      - 'test: backend/src/dictation/keep.test.ts :: keeps homophone squirrel: 小送鼠在吃果子 -> 小松鼠在吃果子'
+      - 'test: backend/src/dictation/keep.test.ts :: keeps homophone particle: 它再吃苹果 -> 它在吃苹果'
+      - 'test: backend/src/dictation/keep.test.ts :: keeps punctuation only: 你好， -> 你好。'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses Chinese number changed: 我买了二十三颗糖果 -> 我买了二十二颗糖果'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses Arabic number changed: 我有23支彩色铅笔 -> 我有32支彩色铅笔'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses sentence added: 今天去了学校 -> 今天去了学校，而且还见到了老师和很多好朋友。'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses sentence dropped: 今天去了学校，还和小朋友一起玩了跳绳 -> 今天去了学校'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses rewritten text: 小猫在阳台上面晒太阳睡觉 -> 猫咪很喜欢午后温暖的阳光'
+      - 'test: backend/src/dictation/keep.test.ts :: refuses empty corrected text: 今天天气不错 -> '
+      - 'test: backend/src/dictation/keep.test.ts :: seeded random: random punctuation and spaces are always kept'
+      - 'test: backend/src/dictation/keep.test.ts :: seeded random: any changed number is always refused'
+  - id: SECRET
+    text: 'No text or recording in the call records or Phoenix.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/dictation-privacy.test.ts :: never leaks heard, corrected or provider-echoed text into usage, calls, trace, replay, Phoenix span or server log'
+      - 'test: backend/src/routes/dictation-privacy.test.ts :: keeps normal practice calls storing their prompt and reply byte-for-byte'
+      - 'test: backend/src/dictation/correct.test.ts :: forces privateText even if caller forgot it'
+  - id: HEAR
+    text: 'Price, address and quality are measured on agreed sample recordings.'
+    kind: eval
+    evidence: []
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence: []
