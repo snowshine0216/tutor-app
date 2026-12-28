@@ -53,6 +53,7 @@ Each verdict is also saved, so a guess while reading changes her accuracy.
 | SAVE | nothing she says in 拍照读题 is saved as an attempt or a mistake | unit |
 | HELP | word, reading, meaning and method questions get the same help as before | unit |
 | PAGE | J11 with the switch on: an answer, “这个答案对吗” and 下一题 at 1280 and 390 px, by voice and typing | ui |
+| REPLAY | the free scripted reading replay passes with the neutral replies and unchanged help | eval |
 | GUARDS | every changed correction guard is listed and the parent agreed | human |
 
 ## 5. Not in this task

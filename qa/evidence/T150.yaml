@@ -52,6 +52,11 @@ acs:
       - 'journey: J11 :: 4 voice-answer-390'
       - 'journey: J11 :: 5 voice-check-390'
       - 'journey: J11 :: 6 voice-next-390'
+  - id: REPLAY
+    text: 'The free scripted reading replay passes with neutral replies to answers and unchanged help.'
+    kind: eval
+    evidence:
+      - 'eval: @run/reading.json'
   - id: GUARDS
     text: 'Every changed correction guard is listed and the parent agreed.'
     kind: human
