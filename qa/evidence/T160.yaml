@@ -151,8 +151,10 @@ acs:
   - id: HEAR
     text: 'Price, address and quality are measured on agreed sample recordings.'
     kind: eval
-    evidence: []
+    evidence:
+      - 'eval: qa/evidence/logs/T160-hear.txt'
   - id: H1
     text: 'The parent accepts it.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-29 replied "the speech measurement is done. Sign off T160" in session after reading a summary of the loosened number rule, that the recording is not kept, that a failed correction gives the heard text, and that code cannot catch one ordinary word swapped for another'
