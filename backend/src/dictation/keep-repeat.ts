@@ -6,8 +6,7 @@ const copiesOf = (heard: readonly string[], at: number, length: number, size: nu
     .every((i) => heard[i] === heard[i - size]);
 
 const sameFragment = (heard: readonly string[], a: number, b: number, size: number): boolean =>
-  b >= 0 && b + size <= heard.length
-  && heard.slice(a, a + size).every((token, i) => token === heard[b + i]);
+  heard.slice(a, a + size).every((token, i) => token === heard[b + i]);
 
 const repeatedAt = (heard: readonly string[], at: number, length: number, ends: ReadonlySet<number>): boolean =>
   [1, 2, 3, 4, 5, 6].some((size) => length % size === 0
@@ -30,6 +29,6 @@ export const removesRepeat = (heard: readonly string[], start: number, length: n
     if (crossesSentence(ends, at, length) || wholeSentence(ends, at, end, heard.length)) return false;
     if (repeatedAt(heard, at, length, ends)
       && !heard.slice(at, end).some((_, i) => protectedToken(heard, at + i))) matched = true;
-    if (end >= heard.length || heard[at] !== heard[end]) return matched;
+    if (heard[at] !== heard[end]) return matched;
   }
 };

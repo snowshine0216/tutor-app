@@ -120,6 +120,11 @@ acs:
       - 'test: backend/src/dictation/keep-characters.test.ts :: keeps approved stutters exempt from the character budget'
       - 'test: backend/src/dictation/keep-number-signs.test.ts :: preserves number signs and arithmetic words on the specified sides'
       - 'test: backend/src/dictation/keep-number-signs.test.ts :: protects traditional numerals and keeps them in number groups'
+      - 'test: backend/src/dictation/keep-conditions.test.ts :: rejects a number on the heard side of a replacement hunk'
+      - 'test: backend/src/dictation/keep-conditions.test.ts :: keeps a comma-separated stutter removal and a joined word that fill a clause'
+      - 'test: backend/src/dictation/keep-conditions.test.ts :: refuses partial-sentence repeats across a sentence end and whole-sentence repeats at text edges'
+      - 'test: backend/src/dictation/keep-conditions.test.ts :: protects standalone arithmetic symbols and Chinese operators two tokens before a numeral'
+      - "test: backend/src/dictation/keep-conditions.test.ts :: protects n't negation contractions even when character budget allows the edit"
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
