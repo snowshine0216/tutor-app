@@ -55,4 +55,5 @@ acs:
   - id: GUARDS
     text: 'Every changed correction guard is listed and the parent agreed.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-28 replied "agree" to docs/SPEC-reading-no-judging.md, including the reply wording and no sign of a wrong answer (relayed by the coordinating agent). The list of changed guards is empty: no guard was removed, moved or renamed, and qa/src/guards/changes.ts is unchanged; the guarded tests of the old checker keep their expectations and pass the explicit judgeAnswers option.'
