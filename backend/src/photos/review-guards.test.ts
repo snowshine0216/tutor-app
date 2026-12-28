@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
 import { migrate } from '../store/db';
+import { MIGRATIONS } from '../store/migrations';
 import { saveSettings } from '../settings/repo';
 import { DEFAULT_SETTINGS } from '../settings/schema';
 import { linkPhotos } from './link';
@@ -33,7 +34,7 @@ describe('indexes and upgrade (item 4)', () => {
     expect(indexNames(w, 'usage')).toContain('usage_purpose_ref');
     w.db.exec('DROP INDEX attempts_worksheet; DROP INDEX reading_sessions_attempt; DROP INDEX usage_purpose_ref; DROP TABLE attempt_photos; UPDATE schema_version SET version = 14;');
     migrate(w.db);
-    expect(w.db.prepare('SELECT version FROM schema_version').get()).toEqual({ version: 15 });
+    expect(w.db.prepare('SELECT version FROM schema_version').get()).toEqual({ version: MIGRATIONS.length });
     expect(indexNames(w, 'attempts')).toContain('attempts_worksheet');
     expect(indexNames(w, 'reading_sessions')).toContain('reading_sessions_attempt');
     expect(indexNames(w, 'usage')).toContain('usage_purpose_ref');

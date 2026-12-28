@@ -60,3 +60,7 @@ acs:
       - 'test: backend/src/routes/task-photos-ops.test.ts :: removes uploaded file on failed DB write and stays 200 without leaks when post-COMMIT unlink fails'
       - 'test: backend/src/routes/task-photos-ops.test.ts :: keeps task_photos rows across schema_version rollback to 15 and re-migration'
       - 'test: backend/src/tasks/change.property.test.ts :: matches the naive model over 500 seeded random histories'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence: []

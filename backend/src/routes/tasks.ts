@@ -1,5 +1,5 @@
 // Tasks API for the 今天 tab: GET /api/tasks, POST /api/tasks, PATCH /api/tasks/:id,
-// POST /api/tasks/:id/delete, PUT /api/tasks/:id/days/:day. Never returns or logs child titles or notes.
+// POST /api/tasks/:id/delete, PUT /api/tasks/:id/days/:day. Never logs titles or notes.
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
