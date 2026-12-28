@@ -15,11 +15,11 @@ const PUNCT = [' ', '　', '，', '。', '！', '？', '、', '；', '：', ',',
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '零', '一', '二', '两', '三', '四', '五', '六', '七', '八', '九', '十', '百', '千'];
 
 const sprinklePunctuation = (text: string, rng: () => number): string =>
-  Array.from(text).reduce((acc, ch) => {
-    const before = rng() < 0.35 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
-    const after = rng() < 0.35 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
-    return acc + before + ch + after;
-  }, '');
+  (text.match(/\d+|[a-z]+|[^\s]/gi) ?? []).map((token) => {
+    const punctuation = rng() < 0.7 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
+    // Whitespace keeps neighboring words and numeric punctuation from joining a token.
+    return `${token} ${punctuation}`;
+  }).join('');
 
 const replaceOneNumber = (text: string, rng: () => number): string => {
   const chars = Array.from(text);
@@ -96,7 +96,9 @@ describe('keepCorrection (V4)', () => {
     const rng = mulberry32(16001);
     for (let i = 0; i < 60; i += 1) {
       const base = PUNCT_SAMPLES[i % PUNCT_SAMPLES.length];
-      expect(keepCorrection(base, sprinklePunctuation(base, rng))).toBe(true);
+      const formatted = sprinklePunctuation(base, rng);
+      expect(keepCorrection(base, formatted)).toBe(true);
+      expect(keepCorrection(formatted, base)).toBe(true);
     }
   });
 

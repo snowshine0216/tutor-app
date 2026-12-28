@@ -1,52 +1,30 @@
-// Pure check for voice-dictation corrections (rule V4, docs/SPEC-today-and-worksheets.md).
-const STRIP_RE = /[\s\p{P}]/gu;
-const NUMBER_RE = /[0-9零一二两三四五六七八九十百千]+/g;
-// Longest-first avoids collapsing a shorter overlap inside the first copy of a 3-6 char repeat.
-const REPEAT_RES = [6, 5, 4, 3, 2, 1].map((k) => new RegExp(`(.{${k}})\\1+`, 'gu'));
+import { correctionHunks, type Hunk } from './keep-align';
+import { removesRepeat } from './keep-repeat';
+import { correctionTokens, protectedToken } from './keep-tokens';
 
-const strip = (s: string): string => s.replace(STRIP_RE, '');
-const numbersOf = (s: string): string => (s.match(NUMBER_RE) ?? []).join(',');
+const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
+  tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
 
-const collapsePass = (s: string): string => REPEAT_RES.reduce((acc, re) => acc.replace(re, '$1'), s);
-
-const collapseRepeats = (s: string): string => {
-  let cur = s;
-  let next = collapsePass(cur);
-  while (next !== cur) {
-    cur = next;
-    next = collapsePass(cur);
-  }
-  return cur;
+const allowedHunk = (heard: readonly string[], corrected: readonly string[], h: Hunk): boolean => {
+  if (touchesNumber(heard, h.heardAt, h.deleted) || touchesNumber(corrected, h.correctedAt, h.inserted)) return false;
+  if (!h.deleted) return false;
+  if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted);
+  return Math.max(h.deleted, h.inserted) <= 4 && Math.abs(h.deleted - h.inserted) <= 1;
 };
 
-const nextRow = (prev: Int32Array<ArrayBuffer>, a: string, b: readonly string[], rowIdx: number): Int32Array<ArrayBuffer> => {
-  const row = new Int32Array(b.length + 1);
-  row[0] = rowIdx;
-  b.forEach((ch, j) => {
-    const cost = a === ch ? 0 : 1;
-    row[j + 1] = Math.min(row[j] + 1, prev[j + 1] + 1, prev[j] + cost);
-  });
-  return row;
+const changesInRange = (hunks: readonly Hunk[], heardLength: number): boolean => {
+  // Count a replacement once per paired token and charge any extra insertion at the end of its heard span.
+  const positions = hunks.filter((h) => h.inserted).flatMap((h) =>
+    Array.from({ length: Math.max(h.deleted, h.inserted) }, (_, i) =>
+      h.heardAt + Math.min(i, h.deleted - 1)));
+  if (positions.length > Math.max(2, heardLength / 3)) return false;
+  return positions.every((at, i) => i < 4 || at - positions[i - 4] >= 12);
 };
-
-const editDistance = (a: readonly string[], b: readonly string[]): number => {
-  const initial: Int32Array<ArrayBuffer> = Int32Array.from({ length: b.length + 1 }, (_, i) => i);
-  const last = a.reduce<Int32Array<ArrayBuffer>>((prev, ch, i) => nextRow(prev, ch, b, i + 1), initial);
-  return last[b.length];
-};
-
-const withinLength = (heardLen: number, nextLen: number): boolean =>
-  Math.abs(nextLen - heardLen) <= Math.max(2, heardLen * 0.1);
-
-const withinEdits = (a: readonly string[], b: readonly string[]): boolean =>
-  editDistance(a, b) <= Math.max(2, a.length / 3);
 
 export const keepCorrection = (heard: string, corrected: string): boolean => {
-  const h = strip(heard);
-  const c = strip(corrected);
-  if (!c) return false;
-  if (numbersOf(h) !== numbersOf(c)) return false;
-  const hChars = Array.from(collapseRepeats(h));
-  const cChars = Array.from(collapseRepeats(c));
-  return withinLength(hChars.length, cChars.length) && withinEdits(hChars, cChars);
+  const next = correctionTokens(corrected);
+  if (!next.length || !/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
+  const original = correctionTokens(heard);
+  const hunks = correctionHunks(original, next);
+  return hunks.every((h) => allowedHunk(original, next, h)) && changesInRange(hunks, original.length);
 };
