@@ -13,6 +13,7 @@ Acceptance lines are in section G of the spec. Each task adds its entry to `task
 ## Features
 
 - [ ] T157 Add a question: record kind and statistics, route, form with topics and photo, journey, feature map
+  - Accept: ADD The three kinds are saved together with their topics or not at all, and a repeated save adds nothing twice (unit); STATS 只是收藏 changes no figure anywhere (unit); CALC A maths answer or mark that disagrees with the calculator is refused (unit); KEEP An added question never hides a homework row and is never hidden by one (unit); PAGE Add, photo, topics and filter work at 1280 and 390 px (ui); H1 The parent accepts it (human)
 - [ ] T158 Snapshots: photo choice and upload in the panel, route and photo access, prompt and model choice, journey, feature map
 - [ ] T159 Question list: list and return, unreadable questions, then the limit of 30 with replay and live check, journey, feature map
 - [x] **T160 Voice to text on the server**: speech test, provider and price, correction and its check, privacy
