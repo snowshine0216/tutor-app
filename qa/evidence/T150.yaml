@@ -1,0 +1,55 @@
+task: T150
+since: 800399c881779aa25bc1e9d97dee163c451d837a
+acs:
+  - id: TYPED
+    text: 'Right and wrong typed answers get the same reply, with no verdict or key.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading acknowledges both guesses, defers checking and moves without saving'
+  - id: VOICE
+    text: 'Spoken answers and missing letters get neutral replies, an answer plus 下一题 advances, and unsolicited checking returns no verdict.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: spoken missing letters and answer checks use neutral lines before explicit navigation'
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: reading voice session omits checking and keys, including unsolicited tool calls'
+  - id: KEY
+    text: 'Reading voice instructions, tool results and replies carry no answer key.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: reading voice session omits checking and keys, including unsolicited tool calls'
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: spoken missing letters and answer checks use neutral lines before explicit navigation'
+  - id: SAVE
+    text: 'Answers and help requests in reading do not write attempts or mistakes.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading acknowledges both guesses, defers checking and moves without saving'
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: spoken missing letters and answer checks use neutral lines before explicit navigation'
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading keeps word help separate from attempts'
+  - id: HELP
+    text: 'Word, reading, meaning and method questions retain their help.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading keeps word help separate from attempts'
+      - 'test: backend/src/routes/reading-no-judging.test.ts :: printed option help reads the requested row and question-shaped choices get the same receipt'
+      - 'test: backend/src/routes/reading-review.test.ts :: ASK: a typed method question gets notes without saving a wrong answer'
+      - 'test: backend/src/routes/reading-notes.test.ts :: ASK: maths, English and 语文 follow-ups fetch notes only when explaining'
+  - id: PAGE
+    text: 'With follow-up on, J11 exercises an answer, 这个答案对吗 and 下一题 in voice and typing at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J11 :: 1 typed-answer-1280'
+      - 'journey: J11 :: 2 typed-check-1280'
+      - 'journey: J11 :: 3 typed-next-1280'
+      - 'journey: J11 :: 4 voice-answer-1280'
+      - 'journey: J11 :: 5 voice-check-1280'
+      - 'journey: J11 :: 6 voice-next-1280'
+      - 'journey: J11 :: 1 typed-answer-390'
+      - 'journey: J11 :: 2 typed-check-390'
+      - 'journey: J11 :: 3 typed-next-390'
+      - 'journey: J11 :: 4 voice-answer-390'
+      - 'journey: J11 :: 5 voice-check-390'
+      - 'journey: J11 :: 6 voice-next-390'
+  - id: GUARDS
+    text: 'Every changed correction guard is listed and the parent agreed.'
+    kind: human
+    evidence: []

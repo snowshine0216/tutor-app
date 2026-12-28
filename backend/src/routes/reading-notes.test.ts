@@ -1,3 +1,9 @@
+import { noteLookup } from './note-lookup';
+import { OFF } from '../figures/feature';
+import { readingNoteItem } from '../voice/tools/reading-method';
+import { followupContext } from '../memory/note-prompt';
+import { askJudgingLesson } from '../brain/reading';
+import { judgingPage } from './reading-judging-fixture';
 // T128 (READ, ASK, ONCE, SAFE): photo reading never gets notes; typed follow-ups fetch only their question's notes.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeProvider } from '../brain/fake';
@@ -30,6 +36,17 @@ const noteTitles = (prompt: string) => {
   return line ? (Object.values(JSON.parse(line).records) as string[][]).map((r) => r[1]) : [];
 };
 
+const wrongTurn = async (ctx: Awaited<ReturnType<typeof open>>, practice: BrainProvider, pageJson: object, id: string, question: string) => {
+  const page = judgingPage(pageJson, id);
+  const deps = { db: ctx.db, config: testConfig(), figures: OFF, pickBrain: () => ({ missing: 'test' }),
+    brainFor: () => ({ provider: practice, effort: 'off' as const }) };
+  const notes = async () => {
+    const chosen = await noteLookup(deps, new Map(), id)(readingNoteItem(page.lesson, page.lesson.questions[0]));
+    return followupContext(chosen, 1);
+  };
+  await askJudgingLesson({ provider: ctx.grading, effort: 'off', now: () => new Date(), record() {} }, page, question, notes, 1);
+};
+
 const runTurn = async (pageJson: object, question: string, pickTopic: string | null) => {
   const picks: CompleteRequest[] = [];
   const practice: BrainProvider = {
@@ -42,7 +59,9 @@ const runTurn = async (pageJson: object, question: string, pickTopic: string | n
   const ctx = await open(practice, [JSON.stringify(pageJson), '{"reply":"先想一想好吗？"}']);
   try {
     const { id } = (await ctx.post('/api/read', { image: 'photo' })).json();
-    expect((await ctx.post('/api/read/ask', { id, n: 1, question })).statusCode).toBe(200);
+    if (ASK_ROWS.some(([label, page, said]) => label.includes('wrong') && page === pageJson && said === question)) {
+      await wrongTurn(ctx, practice, pageJson, id, question);
+    } else expect((await ctx.post('/api/read/ask', { id, n: 1, question })).statusCode).toBe(200);
     return { pickCalls: picks.length, titles: noteTitles(ctx.grading.calls[1]?.prompt ?? '') };
   } finally { await done(ctx.app, ctx.db); }
 };

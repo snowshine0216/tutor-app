@@ -1,3 +1,5 @@
+import { judgingPage } from '../routes/reading-judging-fixture';
+import { judgePhotoText } from './test-helpers';
 // T127: the parent's picture choice belongs to the photo and the question, on 拍照读题 as on 检查 (P4).
 import { afterEach, describe, expect, it } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
@@ -23,7 +25,8 @@ const later = () => new Promise((r) => setTimeout(r, 5));
 const readAnd = async (...said: string[]) => {
   await later();
   const { id } = await call('POST', '/api/read', { image: page, mime: 'image/jpeg' });
-  await said.reduce<Promise<unknown>>((done, question) => done.then(() => call('POST', '/api/read/ask', { id, n: 1, question })), Promise.resolve());
+  const context = judgingPage(lesson, id);
+  for (const question of said) await judgePhotoText(w!, context, question);
   return first();
 };
 const helpThenRight = ["I don't understand", 'yes'];
@@ -132,7 +135,7 @@ describe('KEEP and LINK: an older row the app uses again for a new mistake', () 
     expect(old.photo).toBeUndefined();
     await later();
     const { id } = await call('POST', '/api/read', { image: page2, mime: 'image/jpeg' });
-    await call('POST', '/api/read/ask', { id, n: 1, question: 'no' });
+    await judgePhotoText(w!, judgingPage(lesson, id), 'no');
     expect(await first()).toMatchObject({ id: old.id, photo: { url: `/api/photos/${hashOf(page2)}.jpg` } });
   });
 });

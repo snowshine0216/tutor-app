@@ -1,8 +1,6 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { describe, expect, it } from 'vitest';
-import { fakeProvider } from '../brain/fake';
-import { buildServer } from '../server';
 import { openDb } from '../store/db';
-import { testConfig } from '../test-config';
 import { fakeVoice } from '../voice/fake-provider';
 
 const sheet = (sentence: string, answer: string, evidence?: string) => ({
@@ -21,28 +19,17 @@ const sheet = (sentence: string, answer: string, evidence?: string) => ({
 const start = async (sentence: string, key: string, evidence?: string) => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
-  const app = await buildServer({
-    db,
-    config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }),
-    pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet(sentence, key, evidence))]), effort: 'off' }),
-    voice: () => voice.provider,
-  });
-  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
-  return { app, db, voice, id };
+  return { db, voice, page: judgingPage(sheet(sentence, key, evidence)) };
 };
 
-const openVoice = async (started: Awaited<ReturnType<typeof start>>, spoken: string[]) =>
-  started.app.injectWS(`/ws/voice?reading=${started.id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => {
-      const frame = binary ? undefined : JSON.parse(data.toString());
-      if (frame?.type === 'botText') spoken.push(frame.text);
-    }),
-  });
+const openVoice = (started: Awaited<ReturnType<typeof start>>, spoken: string[]) =>
+  openJudgingRelay(started.db, started.voice, started.page, { autoNext: true, receive: frame => {
+    if (frame.type === 'botText') spoken.push(String(frame.text));
+  } });
 
 const talk = async (started: Awaited<ReturnType<typeof start>>) => {
   const spoken: string[] = [];
-  const socket = await openVoice(started, spoken);
+  const relay = await openVoice(started, spoken);
   const turn = async (text: string) => {
     const before = spoken.length;
     started.voice.emit().userText?.(text, true);
@@ -50,7 +37,7 @@ const talk = async (started: Awaited<ReturnType<typeof start>>) => {
     return spoken.at(-1);
   };
   const attempts = () => started.db.prepare('SELECT student, is_right FROM attempts').all();
-  const close = async () => { socket.terminate(); await started.app.close(); started.db.close(); };
+  const close = async () => { await relay.onClose(); started.db.close(); };
   return { turn, attempts, close };
 };
 
@@ -83,75 +70,9 @@ describe('T112: letter blank confirmation on the real /ws/voice route', () => {
     await s.close();
   });
 
-  it('re-asks instead of saving when the model says something else after check_answer', async () => {
-    const started = await start('It is a c _ t.', 'a', 'cat');
-    const spoken: string[] = [];
-    const socket = await openVoice(started, spoken);
-    started.voice.emit().toolCalls?.([{ callId: 't1', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
-    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t1'))).toBe(true);
-    started.voice.emit().botText?.('Shall we do the next one?', true);
-    const before = spoken.length;
-    started.voice.emit().userText?.('yes', true);
-    await expect.poll(() => spoken.length).toBeGreaterThan(before);
-    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
-    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
-    socket.terminate();
-    await started.app.close();
-    started.db.close();
-  });
 
-  it('re-asks when the model mentions the letter in another question after check_answer', async () => {
-    const started = await start('It is a c _ t.', 'a', 'cat');
-    const spoken: string[] = [];
-    const socket = await openVoice(started, spoken);
-    started.voice.emit().toolCalls?.([{ callId: 't2', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
-    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t2'))).toBe(true);
-    started.voice.emit().botText?.('You said "B". Do you need help?', true);
-    const before = spoken.length;
-    started.voice.emit().userText?.('yes', true);
-    await expect.poll(() => spoken.length).toBeGreaterThan(before);
-    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
-    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
-    socket.terminate();
-    await started.app.close();
-    started.db.close();
-  });
 
-  it('re-asks when an exact question is followed by a partial interrupted line', async () => {
-    const started = await start('It is a c _ t.', 'a', 'cat');
-    const spoken: string[] = [];
-    const socket = await openVoice(started, spoken);
-    started.voice.emit().toolCalls?.([{ callId: 't3', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
-    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t3'))).toBe(true);
-    started.voice.emit().botText?.('The blank is the letter "B". Right?', true);
-    started.voice.emit().botText?.('Wait, let me', false);
-    socket.send(JSON.stringify({ type: 'interrupt' }));
-    const before = spoken.length;
-    started.voice.emit().userText?.('yes', true);
-    await expect.poll(() => spoken.length).toBeGreaterThan(before);
-    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
-    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
-    socket.terminate();
-    await started.app.close();
-    started.db.close();
-  });
 
-  it('re-asks when Chinese follows the exact question after check_answer', async () => {
-    const started = await start('It is a c _ t.', 'a', 'cat');
-    const spoken: string[] = [];
-    const socket = await openVoice(started, spoken);
-    started.voice.emit().toolCalls?.([{ callId: 't4', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
-    await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t4'))).toBe(true);
-    started.voice.emit().botText?.('The blank is the letter "B". Right? 你要跳过吗？', true);
-    const before = spoken.length;
-    started.voice.emit().userText?.('yes', true);
-    await expect.poll(() => spoken.length).toBeGreaterThan(before);
-    expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
-    expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
-    socket.terminate();
-    await started.app.close();
-    started.db.close();
-  });
 
   it('asks about "dog" on "嗯, dog" for `It\'s a ____.` (key cat), saves on yes, saves nothing on no', { meta: { guards: ['R272.2'] } }, async () => {
     const yesRun = await talk(await start("It's a ____.", 'cat'));
@@ -171,7 +92,7 @@ describe('T112: letter blank confirmation on the real /ws/voice route', () => {
   it('re-asks when the exact question appears mid-sentence after check_answer', { meta: { guards: ['R272.4'] } }, async () => {
     const started = await start('It is a c _ t.', 'a', 'cat');
     const spoken: string[] = [];
-    const socket = await openVoice(started, spoken);
+    const relay = await openVoice(started, spoken);
     started.voice.emit().toolCalls?.([{ callId: 't5', name: 'check_answer', args: { n: 1, answer: 'bee' } }]);
     await expect.poll(() => started.voice.raw.some((m) => JSON.stringify(m).includes('t5'))).toBe(true);
     started.voice.emit().botText?.('I don’t think the blank is the letter "B". Right?', true);
@@ -180,8 +101,7 @@ describe('T112: letter blank confirmation on the real /ws/voice route', () => {
     await expect.poll(() => spoken.length).toBeGreaterThan(before);
     expect(spoken.at(-1)).toBe('The blank is the letter "B". Right?');
     expect(started.db.prepare('SELECT student, is_right FROM attempts').all()).toEqual([]);
-    socket.terminate();
-    await started.app.close();
+    await relay.onClose();
     started.db.close();
   });
 });

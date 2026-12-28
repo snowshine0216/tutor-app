@@ -1,3 +1,4 @@
+import { judgingText } from '../routes/reading-judging-fixture';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -67,3 +68,6 @@ export const openPhotoWorld = async (replies: string[] = [gradeReply()], dataDir
   });
   return { db, app, dataDir: dir, provider, voice, close: async () => { await app.close(); db.close(); } };
 };
+
+export const judgePhotoText = (w: World, page: import('../brain/reading').Conversation, question: string) =>
+  judgingText({ provider: w.provider, effort: 'off', now: () => new Date(), record() {} }, w.db, w.dataDir, page, 1, question);

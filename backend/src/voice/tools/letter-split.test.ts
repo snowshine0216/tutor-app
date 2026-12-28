@@ -35,7 +35,7 @@ const acceptedByMain = (word: string, said: string) => (MAIN_ACCEPTED[word] ?? [
 
 const session = (n: number) => {
   const saved: boolean[] = [];
-  const kit = readingKit(lessons[n - 1]!, { focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
+  const kit = readingKit(lessons[n - 1]!, { judgeAnswers: true, focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
   const turn = (text: string) => { const out = kit.resolveTurn(text, 1); kit.noteAudioDone(); return out; };
   return { kit, saved, turn };
 };

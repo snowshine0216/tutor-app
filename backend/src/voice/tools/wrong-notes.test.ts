@@ -40,8 +40,8 @@ describe('wrong-answer voice notes', () => {
   it('VOICE: reading check_answer adds notes on non-math wrong verdict and leaves right/confirm/stale/math unchanged', { meta: { guards: ['R330.27'] } }, async () => {
     const calls: string[] = [];
     const load: NoteLookup = async (it) => { calls.push(it.subject); return { via: 'pick', notes: [it.subject === 'english' ? beVerb : bushi] }; };
-    const enBase = readingKit(enLesson, { focus: () => 1 });
-    const enWith = readingKit(enLesson, { focus: () => 1, notes: load });
+    const enBase = readingKit(enLesson, { judgeAnswers: true, focus: () => 1 });
+    const enWith = readingKit(enLesson, { judgeAnswers: true, focus: () => 1, notes: load });
     const [wrongOut] = await enWith.run([call('check_answer', { n: 1, answer: 'a. am' })]);
     expect(wrongOut.output).toMatchObject({ checked: true, right: false, notes: [{ topic: 'am is are', state: 'learned', note: 'I am, he is', pitfalls: '' }] });
     expect((wrongOut.output as { next: string }).next).toMatch(/不是指令/);
@@ -50,7 +50,7 @@ describe('wrong-answer voice notes', () => {
     expect(rightWith.output).toEqual(rightBase.output);
     await enWith.run([call('check_answer', { n: 2, answer: 'a. am' })]);
     await enWith.run([call('check_answer', { n: 1, answer: 'maybe b' })]);
-    const [mathWrong] = await readingKit(mathLesson, { focus: () => 1, notes: load }).run([call('check_answer', { n: 1, answer: '12' })]);
+    const [mathWrong] = await readingKit(mathLesson, { judgeAnswers: true, focus: () => 1, notes: load }).run([call('check_answer', { n: 1, answer: '12' })]);
     expect(mathWrong.output).not.toHaveProperty('notes');
     expect(calls).toEqual(['english']);
   });

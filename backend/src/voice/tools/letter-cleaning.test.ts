@@ -11,7 +11,7 @@ const lesson = sheet(BLANKS.map(([mask, key]) => [`Look and complete: ${mask}`, 
 
 const session = (of: KeyedLesson, n: number, opener = '') => {
   const saved: Array<[string, boolean]> = [];
-  const kit = readingKit(of, { focus: () => n, onAnswer: (_q, answer, v) => saved.push([answer, v.right]) });
+  const kit = readingKit(of, { judgeAnswers: true, focus: () => n, onAnswer: (_q, answer, v) => saved.push([answer, v.right]) });
   const say = (text: string) => {
     const turn = kit.resolveTurn(text, n);
     kit.noteAudioDone();

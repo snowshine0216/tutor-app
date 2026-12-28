@@ -77,7 +77,7 @@ export const StepPanel = ({ step, index, points, current, subject, busy, forward
   const english = subject === 'english';
   return <div className="read-step" aria-live="polite">
     {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
-    {step.kind === 'question' && <p>{translated(current, subject) ? current.meaning : english ? 'What is your answer?' : '你的答案是什么？'}</p>}
+    {step.kind === 'question' && translated(current, subject) && <p>{current.meaning}</p>}
     {step.kind === 'meaning' && <Meaning current={current} subject={subject} />}
     <div className="row">
       {busy && <span role="status">正在准备，请稍等…</span>}

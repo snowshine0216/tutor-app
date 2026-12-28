@@ -80,7 +80,7 @@ const navigation = () => {
   const lesson = { ...enLesson, questions: [...enLesson.questions, { ...enLesson.questions[0], n: 3 }] };
   let focus = 1;
   const show = vi.fn();
-  const kit = readingKit(lesson, { autoNext: true, focus: () => focus, onAdvance: (n) => { focus = n; }, show,
+  const kit = readingKit(lesson, { judgeAnswers: true, autoNext: true, focus: () => focus, onAdvance: (n) => { focus = n; }, show,
     video: () => { started.resolve(); return video.promise; } });
   return { kit, started, video, show, focus: (n: number) => { focus = n; kit.setFocus(n); } };
 };

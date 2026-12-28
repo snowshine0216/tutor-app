@@ -31,7 +31,7 @@ const spec = (sentence: string, answer: string) =>
 const session = (sentence: string, answer: string) => {
   const lesson = { id: 'blank', ...parseLesson(JSON.stringify({ subject: 'english', questions: [{ kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' }] })) };
   const saved: string[] = [];
-  const kit = readingKit(lesson, { focus: () => 1, onAnswer: (_q, a) => saved.push(a) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (_q, a) => saved.push(a) });
   const say = (text: string) => { const turn = kit.resolveTurn(text, 1); kit.noteAudioDone(); return turn.kind === 'reply' ? turn.speak : turn.kind; };
   return { say, saved };
 };

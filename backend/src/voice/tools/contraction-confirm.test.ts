@@ -18,7 +18,7 @@ const openSession = async (
 ) => {
   const saved: Array<[number, string, boolean]> = [];
   const lesson = makeLesson(questions);
-  const kit = readingKit(lesson, { focus: () => startN, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => startN, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
   if (via === 'speech') {
     const expected = opener === '嗯, dog'
       ? 'Did you say "dog"? Please tell me your answer clearly.'
@@ -104,7 +104,7 @@ describe('contraction confirm: only clear yes saves', () => {
   it('keeps other whole-word questions unchanged (`I ____ a girl.`, `big dog`, `next`)', () => {
     const saved: Array<[number, string, boolean]> = [];
     const lesson = makeLesson([fill('I ____ a girl.', 'am'), fill("It's a ____.", 'cat')]);
-    const kit = readingKit(lesson, { focus: () => 1, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
+    const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
     expect(kit.resolveTurn('big dog', 1)).toEqual({
       kind: 'reply',
       speak: 'Did you say "big dog"? Please tell me your answer clearly.',
@@ -117,7 +117,7 @@ describe('contraction confirm: only clear yes saves', () => {
   it('asks nothing and saves nothing on yes after "um, is that right?"', { meta: { guards: ['R274.2'] } }, () => {
     const saved: Array<[number, string, boolean]> = [];
     const lesson = makeLesson(TWO_Q);
-    const kit = readingKit(lesson, { focus: () => 1, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
+    const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (n, answer, v) => saved.push([n, answer, v.right]) });
     expect(kit.resolveTurn('um, is that right?', 1)).toEqual({ kind: 'continue' });
     expect(kit.resolveTurn('yes', 1)).toEqual({ kind: 'reply', speak: 'What is your answer?' });
     expect(saved).toEqual([]);

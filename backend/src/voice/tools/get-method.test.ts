@@ -17,7 +17,7 @@ describe('get_method voice tool', () => {
   afterEach(() => { vi.useRealTimers(); });
 
   it('VOICE: reading get_method returns at most two notes with only topic, state, note and pitfalls', { meta: { guards: ['R330.20'] } }, async () => {
-    const kit = readingKit(enLesson, { notes: async () => ({ via: 'pick', notes: [make, clock, extra] }) });
+    const kit = readingKit(enLesson, { judgeAnswers: true, notes: async () => ({ via: 'pick', notes: [make, clock, extra] }) });
     const [out] = await kit.run([call('get_method', { n: 1 })]);
     const res = out.output as { notes: Record<string, unknown>[]; next: string };
     expect(res.notes).toHaveLength(2);
@@ -46,7 +46,7 @@ describe('get_method voice tool', () => {
 
   it('VOICE: reading get_method defaults n to focus and ignores invalid n without error', { meta: { guards: ['R330.23'] } }, async () => {
     const asked: string[] = [];
-    const kit = readingKit(enLesson, { focus: () => 2, notes: async (it) => { asked.push(it.question); return { via: 'pick', notes: [beVerb] }; } });
+    const kit = readingKit(enLesson, { judgeAnswers: true, focus: () => 2, notes: async (it) => { asked.push(it.question); return { via: 'pick', notes: [beVerb] }; } });
     const [ok] = await kit.run([call('get_method', {})]);
     expect(asked).toEqual(['She ___ my sister.']);
     expect((ok.output as { notes: unknown[] }).notes).toHaveLength(1);
@@ -60,8 +60,8 @@ describe('get_method voice tool', () => {
 
   it('VOICE: reading get_method never saves a mistake or changes turn state', { meta: { guards: ['R330.24'] } }, async () => {
     const saved: unknown[] = []; const helped: unknown[] = [];
-    const kit = readingKit(enLesson, { onAnswer: (n, a, v) => saved.push([n, a, v]), onHelp: (n, t) => helped.push([n, t]), notes: async () => ({ via: 'pick', notes: [beVerb] }) });
-    const fresh = readingKit(enLesson);
+    const kit = readingKit(enLesson, { judgeAnswers: true, onAnswer: (n, a, v) => saved.push([n, a, v]), onHelp: (n, t) => helped.push([n, t]), notes: async () => ({ via: 'pick', notes: [beVerb] }) });
+    const fresh = readingKit(enLesson, { judgeAnswers: true });
     await kit.run([call('get_method', { n: 1 })]);
     expect([saved, helped]).toEqual([[], []]);
     expect(kit.resolveTurn('Yes.', 1)).toEqual(fresh.resolveTurn('Yes.', 1));
@@ -99,7 +99,7 @@ describe('get_method voice tool', () => {
   it('VOICE: reading get_method returns stale without notes when focus changes during a slow pick', { meta: { guards: ['R330.31'] } }, async () => {
     let cur = 1;
     const gate = defer<ChosenNotes>();
-    const kit = readingKit(enLesson, { focus: () => cur, notes: () => gate.promise });
+    const kit = readingKit(enLesson, { judgeAnswers: true, focus: () => cur, notes: () => gate.promise });
     const pending = kit.run([call('get_method', { n: 1 })]);
     cur = 2;
     gate.resolve({ via: 'pick', notes: [beVerb] });
@@ -129,8 +129,8 @@ describe('get_method voice tool', () => {
   });
 
   it('SAFE: get_method and wrong answers stay safe when pick throws, times out at 4 s, or key is missing', { meta: { guards: ['R330.34'] } }, async () => {
-    const [tOut] = await readingKit(enLesson, { notes: async () => { throw new Error('boom'); } }).run([call('get_method', { n: 1 })]);
-    const [mOut] = await readingKit(enLesson, { notes: undefined }).run([call('get_method', { n: 1 })]);
+    const [tOut] = await readingKit(enLesson, { judgeAnswers: true, notes: async () => { throw new Error('boom'); } }).run([call('get_method', { n: 1 })]);
+    const [mOut] = await readingKit(enLesson, { judgeAnswers: true, notes: undefined }).run([call('get_method', { n: 1 })]);
     expect(tOut.output).not.toHaveProperty('error');
     expect((mOut.output as { notes: unknown[] }).notes).toEqual([]);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });

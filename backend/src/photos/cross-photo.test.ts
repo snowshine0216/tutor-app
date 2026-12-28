@@ -1,3 +1,5 @@
+import { judgingPage } from '../routes/reading-judging-fixture';
+import { judgePhotoText } from './test-helpers';
 // T127: a choice on one photo must not follow a later reading of another photo (P6).
 import { afterEach, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
@@ -37,7 +39,7 @@ const markRight = (row: Row) => request('PATCH', `/api/attempts/${row.id}`, { ..
 const readPhoto = async (image: string) => {
   await later();
   const { id } = await request('POST', '/api/read', imageBody(image));
-  expect((await request('POST', '/api/read/ask', { id, n: 1, question: 'no' })).mistake).toMatchObject({ saved: true });
+  expect((await judgePhotoText(w!, judgingPage(lesson, id), 'no')).mistake).toMatchObject({ saved: true });
   return first();
 };
 
@@ -46,7 +48,7 @@ const readingSavedAfterClear = async () => {
   await later();
   const { id } = await request('POST', '/api/read', imageBody(page1));
   await request('DELETE', '/api/trace');
-  await request('POST', '/api/read/ask', { id, n: 1, question: 'no' });
+  await judgePhotoText(w!, judgingPage(lesson, id), 'no');
   const row = await first();
   expect(row.photo).toBeUndefined();
   return row;
@@ -124,7 +126,7 @@ const saveBareCheck = async (text: string, worksheetId: string) => {
 const readQuestion = async (text: string) => {
   await later();
   const { id } = await request('POST', '/api/read', imageBody(page2));
-  expect((await request('POST', '/api/read/ask', { id, n: 1, question: 'no' })).mistake).toMatchObject({ saved: true });
+  expect((await judgePhotoText(w!, judgingPage(text === question ? lesson : otherLesson, id), 'no')).mistake).toMatchObject({ saved: true });
   return (await listed()).find((row) => row.question === text)!;
 };
 const twoReusedChecks = async () => {

@@ -12,7 +12,7 @@ import type { BrainDeps } from '../../../backend/src/brain/call';
 import { newSheet, sheetText } from '../../../backend/src/voice/tools/sheet';
 import { readingKit } from '../../../backend/src/voice/tools/reading';
 import { spokenQuestion } from '../../../web/src/reading/steps';
-import { checkConciseExplanation, checkFillSession, checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, fillsReferenceKeys, type Turn } from './reading-checks';
+import { checkPassage, checkTurns, checkWorksheetRead, translationOnly, story, choices, math, script, translation, worksheetTruth, fillsTruth, fillsReferenceKeys, type Turn } from './reading-checks';
 
 const photo = (name: string) => ({
   mime: 'image/png',
@@ -36,7 +36,6 @@ export const scripted = () => fakeProvider([
       meaning: `第${it.n}题选词填空。`, prompt: '你选哪一个？', answer: it.answer, check: { kind: 'none' },
     })),
   }),
-  JSON.stringify({ reply: "Grandpa is a he, not I, so the answer is 'No, he isn't.' Do you understand?" }),
   JSON.stringify({
     subject: 'english',
     points: [],
@@ -59,6 +58,27 @@ export const scripted = () => fakeProvider([
   ...[evidenceReading, passages.reply, contextual.reply, notesPage.reply, notesPage.reply].map(reply => JSON.stringify(reply)),
 ]);
 
+const WRITE = "Okay, write it down! We'll check when the page is done.";
+const CHECK = "Let's finish this page first, then check it together, okay?";
+
+const checkNeutralFills = (lesson: Parameters<typeof readingKit>[0], saved: Array<[number, string]>) => {
+  const kit = readingKit(lesson, { autoNext: true, onAnswer: (n, a) => saved.push([n, a]) });
+  const writeNext = WRITE + ' Shall we look at the next question?';
+  const cases = [
+    [1, '我觉得是 Sure, here you are', writeNext], [2, 'Do', writeNext], [3, 'P 对吗', CHECK],
+    [3, 'p', writeNext], [3, 'x', writeNext], [4, 'Orange', writeNext], [5, 'washes her hands', WRITE],
+  ] as const;
+  const actual = cases.map(([n, words]) => kit.resolveTurn(words, n));
+  const help = kit.resolveTurn('before 是什么意思', 5);
+  const move = kit.resolveTurn('5，下一题', 4);
+  return [
+    ...cases.flatMap(([n, , expected], i) => actual[i].kind === 'reply' && 'speak' in actual[i] && actual[i].speak === expected ? [] : ['fill-reply-' + n]),
+    ...(help.kind === 'reply' && /before.*之前/.test(help.speak) && !/washes her hands/.test(help.speak) ? [] : ['word-help']),
+    ...(move.kind === 'advance' && move.nextN === 5 ? [] : ['answer-next']),
+    ...(saved.length ? ['saved-reading-answers'] : []),
+  ];
+};
+
 export const readingJobs = async (deps: BrainDeps) => {
   const image = photo('s16-family-story');
   const reading = await readLesson(deps, image, '第10题');
@@ -78,42 +98,7 @@ export const readingJobs = async (deps: BrainDeps) => {
   const explanation = q5 ? (await askLesson(deps, { lesson: sheet6, turns: [] }, 'Yes, I am', async () => '', q5.n)).reply : '';
   const fillsLesson = await readLesson(deps, photo('s19-english-fills'), '');
   const fillAnswers: Array<[number, string]> = [];
-  const fillKit = readingKit(fillsLesson, { autoNext: false, onAnswer: (n, a) => fillAnswers.push([n, a]) });
-  const turnText = (r: ReturnType<typeof fillKit.resolveTurn>) => (r.kind === 'reply' || r.kind === 'advance' ? r.speak : '');
-  const t1 = fillKit.resolveTurn('我觉得是 Sure, here you are', 1, '');
-  const r1 = turnText(t1);
-  const adv1 = fillKit.resolveTurn('Yes', 1, r1);
-  const t2 = fillKit.resolveTurn('Do', 2, '');
-  const r2 = turnText(t2);
-  const t3 = fillKit.resolveTurn('P 对吗', 3, '');
-  const r3 = turnText(t3);
-  const t4 = fillKit.resolveTurn('Orange', 4, '');
-  const r4 = turnText(t4);
-  const adv4 = fillKit.resolveTurn('Yes', 4, r4);
-  const help5 = turnText(fillKit.resolveTurn('before 是什么意思', 5, ''));
-  const t5Final = fillKit.resolveTurn('washes her hands', 5, '');
-  const r5Final = turnText(t5Final);
-  const fillFailures = [
-    ...checkFillSession({
-      expectedVerdictLabels: ['1', '2', '3', '4', '5'],
-      expectedAdvances: [{ from: 1, to: 2 }, { from: 4, to: 5 }],
-      verdicts: [
-        { label: '1', said: 'Sure, here you are', reply: r1, expectedRight: true, questionText: fillsLesson.questions[0]?.sentence ?? '' },
-        { label: '2', said: 'Do', reply: r2, expectedRight: true, questionText: fillsLesson.questions[1]?.sentence ?? '' },
-        { label: '3', said: 'P 对吗', reply: r3, expectedRight: true, questionText: fillsLesson.questions[2]?.sentence ?? '' },
-        { label: '4', said: 'Orange', reply: r4, expectedRight: true, questionText: fillsLesson.questions[3]?.sentence ?? '' },
-        { label: '5', said: 'washes her hands', reply: r5Final, expectedRight: true, questionText: fillsLesson.questions[4]?.sentence ?? '' },
-      ],
-      helpTurn: { word: 'before', reply: help5, answer: 'washes her hands', expectedMeaning: '之前', forbiddenMeaning: '之后' },
-      advances: [
-        ...(adv1.kind === 'advance' ? [{ from: 1, to: adv1.nextN }] : []),
-        ...(adv4.kind === 'advance' ? [{ from: 4, to: adv4.nextN }] : []),
-      ],
-    }),
-    ...(fillAnswers.some(([, a]) => /^yes$/i.test(a.trim())) ? ['yes-recorded-as-answer'] : []),
-    ...checkConciseExplanation(r1, { english: true, closing: 'completed-next' }),
-    ...checkConciseExplanation(r5Final, { english: true, closing: 'completed-final' }),
-  ];
+  const fillFailures = checkNeutralFills(fillsLesson, fillAnswers);
   const repairLesson = await readLesson(deps, photo('s20-reading-answer-evidence'), '');
   const repairEvidence = checkReadingRepairs(repairLesson);
   const pair = await readLesson(deps, photo('s21-two-passages'), '');
@@ -124,7 +109,7 @@ export const readingJobs = async (deps: BrainDeps) => {
   const responses = ['Kind.', 'Sure, here you are, 对吗？', 'He likes chicken dumplings and corn.', 'I have ten fingers.', 'Bandage.'];
   const missed = responses.flatMap((answer, i) => {
     const turn = readingKit(context).resolveTurn(answer, i + 1);
-    return context.questions[i]?.label === contextual.reply.visibleLabels[i] && turn.kind === 'reply' && /Great job/.test(turn.speak)
+    return context.questions[i]?.label === contextual.reply.visibleLabels[i] && turn.kind === 'reply' && turn.speak === (i === 1 ? CHECK : WRITE)
       ? [] : ['contextual-reply-' + (i + 1)];
   });
   const failures = {
@@ -142,7 +127,7 @@ export const readingJobs = async (deps: BrainDeps) => {
     ],
     math: [...(lesson.subject === 'math' && first.answer === '6' ? [] : ['classification-or-key']), ...checkTurns(turns)],
     worksheet: [...checkWorksheetRead(sheet6), ...(complete ? [] : ['missing-or-altered-passage'])],
-    explanation: checkConciseExplanation(explanation, { english: true }),
+    explanation: explanation === WRITE ? [] : ['answer-acknowledgment'],
   };
   return { failures, repairEvidence, turns, talkMath, reading:q?.sentence, talk:talk?.question, sheet6: { points: sheet6.points?.length ?? 0, count: sheet6.questions.length }, explanation };
 };
