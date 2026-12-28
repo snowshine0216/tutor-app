@@ -3,6 +3,7 @@ import type { Db } from '../store/db';
 import { sanitizeAttempts, sanitizeHost, type CallAttempt } from '../brain/providers/call-attempts';
 
 type Meta = {
+  private?: boolean;
   prompt?: string; reply?: string; images?: string[];
   turns?: Array<{ who: 'child' | 'tutor'; text: string }>;
   host?: unknown; attempts?: unknown;
@@ -10,7 +11,7 @@ type Meta = {
 type Raw = Record<string, unknown>;
 
 const metaOf = (r: Raw): Meta => (typeof r.meta === 'string' ? JSON.parse(r.meta) as Meta : {});
-const replayable = (r: Raw, m: Meta): boolean => r.kind === 'brain' && Boolean(m.prompt);
+const replayable = (r: Raw, m: Meta): boolean => r.kind === 'brain' && !m.private && Boolean(m.prompt);
 
 export const summaryOf = (r: Raw) => {
   const m = metaOf(r);

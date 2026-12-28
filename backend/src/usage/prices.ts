@@ -36,3 +36,16 @@ export const VOICE_PRICE = {
   currency: 'CNY' as const, checked: '2026-12-10',
   perToken: { inputText: 0.00001, inputAudio: 0.00008, cachedText: 0.000005, cachedAudio: 0.000005, outputText: 0.00008, outputAudio: 0.0003 },
 };
+
+type SpeechPrice = {
+  currency: Currency; source: string; checked: string;
+  perSecondCny: number | null;
+};
+
+export const SPEECH_PRICES: Record<string, SpeechPrice> = {
+  'qwen3-asr-flash': {
+    // waits for the parent's console price
+    currency: 'CNY', source: 'Bailian console price table (China mainland / Beijing)', checked: '2026-12-28',
+    perSecondCny: null,
+  },
+};

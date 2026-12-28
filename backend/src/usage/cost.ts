@@ -1,4 +1,4 @@
-import { BRAIN_PRICES, VOICE_PRICE, type Currency } from './prices';
+import { BRAIN_PRICES, SPEECH_PRICES, VOICE_PRICE, type Currency } from './prices';
 import type { VoiceUsage } from '../voice/seeduplex/events';
 
 export { isDeepseekPeak } from './prices';
@@ -26,6 +26,12 @@ export const voiceCost = (u: VoiceUsage): Cost => {
     u.cachedAudio * p.cachedAudio, u.outputText * p.outputText, u.outputAudio * p.outputAudio,
   ];
   return { cost: parts.reduce((a, b) => a + b, 0), currency: VOICE_PRICE.currency };
+};
+
+export const speechCost = (model: string, seconds: number): Cost => {
+  const price = SPEECH_PRICES[model];
+  if (!price || price.perSecondCny === null) return { cost: 0, currency: price?.currency ?? 'CNY', unpriced: true };
+  return { cost: Math.max(0, seconds) * price.perSecondCny, currency: price.currency };
 };
 
 export const toBoth = (amount: number, currency: Currency, fx: number) =>
