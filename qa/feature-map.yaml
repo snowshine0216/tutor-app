@@ -1099,6 +1099,7 @@ journeys:
       - j20-parent-delete
       - j20-parent-retry
       - j20-parent-refresh
+      - j20-unsaved-notices
     routes:
       - /today
       - /check
@@ -1121,6 +1122,10 @@ journeys:
       - J20 keeps a draft when another device removes the task
       - J20 returns focus after the parent form closes
       - J20 waits for fresh task data before allowing another edit
+      - J20 keeps later records when deleting a daily task changed to one-off
+      - J20 reports a refused parent save after leaving and reopens the draft
+      - J20 keeps lost record details and notes after leaving a removed task
+      - J20 shows a failed save of another day with retry and view
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1168,6 +1173,18 @@ journeys:
       - 1 parent-edit-paused-during-refresh-390
       - 2 parent-edit-from-fresh-data-1280
       - 2 parent-edit-from-fresh-data-390
+      - 1 delete-changed-one-off-1280
+      - 1 delete-changed-one-off-390
+      - 1 left-parent-save-failed-1280
+      - 1 left-parent-save-failed-390
+      - 2 reopen-left-parent-form-1280
+      - 2 reopen-left-parent-form-390
+      - 1 gone-record-while-away-1280
+      - 1 gone-record-while-away-390
+      - 2 gone-note-while-away-1280
+      - 2 gone-note-while-away-390
+      - 1 failed-other-day-banner-1280
+      - 1 failed-other-day-banner-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1227,6 +1244,22 @@ journeys:
         - 1 parent-edit-paused-during-refresh-390
         - 2 parent-edit-from-fresh-data-1280
         - 2 parent-edit-from-fresh-data-390
+      J20 keeps later records when deleting a daily task changed to one-off:
+        - 1 delete-changed-one-off-1280
+        - 1 delete-changed-one-off-390
+      J20 reports a refused parent save after leaving and reopens the draft:
+        - 1 left-parent-save-failed-1280
+        - 1 left-parent-save-failed-390
+        - 2 reopen-left-parent-form-1280
+        - 2 reopen-left-parent-form-390
+      J20 keeps lost record details and notes after leaving a removed task:
+        - 1 gone-record-while-away-1280
+        - 1 gone-record-while-away-390
+        - 2 gone-note-while-away-1280
+        - 2 gone-note-while-away-390
+      J20 shows a failed save of another day with retry and view:
+        - 1 failed-other-day-banner-1280
+        - 1 failed-other-day-banner-390
     acIds:
       - T162.DO
       - T162.SAVE
