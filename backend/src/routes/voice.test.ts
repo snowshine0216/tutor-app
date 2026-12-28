@@ -71,7 +71,7 @@ describe('/ws/voice relay', () => {
 
   it('opens a session with Settings, relays text and audio, closes the session when the browser leaves', async () => {
     const f = fakeVoice();
-    const { db, app } = setup(() => f.provider);
+    const { db, app } = setup(() => f.provider, { TUTOR_FOLLOWUP_ENABLED: '1' });
     saveSettings(db, { ...DEFAULT_SETTINGS, childName: '小雨' });
     const server = await app;
     await server.ready();
@@ -92,7 +92,7 @@ describe('/ws/voice relay', () => {
   });
   it('B2 (R53): declares make_video only when 视频小演示 is on and the video service is configured', async () => {
     const f = fakeVoice();
-    const { db, app } = setup(() => f.provider, { DASHSCOPE_API_KEY: 'fake-key', HAPPY_WAN_WORKSPACE_ID: 'test-workspace' });
+    const { db, app } = setup(() => f.provider, { TUTOR_FOLLOWUP_ENABLED: '1', DASHSCOPE_API_KEY: 'fake-key', HAPPY_WAN_WORKSPACE_ID: 'test-workspace' });
     saveSettings(db, { ...DEFAULT_SETTINGS, videoDemos: true });
     const server = await app;
     await server.ready();
@@ -102,7 +102,7 @@ describe('/ws/voice relay', () => {
     c.ws.terminate();
   });
   it('tells the browser which key is missing and closes', async () => {
-    const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }));
+    const { app } = setup(() => ({ missing: 'DOUBAO_API_KEY' }), { TUTOR_FOLLOWUP_ENABLED: '1' });
     const server = await app;
     await server.ready();
     const c = await connect(server);

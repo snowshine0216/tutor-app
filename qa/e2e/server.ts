@@ -68,7 +68,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.QA_PORT ?? 8788);
   if (!existsSync(fileURLToPath(new URL('../../web/dist', import.meta.url)))) console.warn('web/dist is missing: run npm run build first to serve the app');
-  const s = await bootFakeServer({ env: PLACEHOLDER_KEYS });
+  const s = await bootFakeServer({ env: { ...PLACEHOLDER_KEYS, TUTOR_FOLLOWUP_ENABLED: '1' } });
   await s.app.listen({ port, host: '127.0.0.1' });
   console.log(`fake-mode tutor on http://127.0.0.1:${port} (dataDir ${s.dataDir}); Ctrl-C to stop`);
   const stop = async () => { await s.close(); process.exit(0); };

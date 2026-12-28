@@ -7,6 +7,8 @@ In 聊一聊 she talks to 喵老师. When she asks it to look at her homework, t
 her to confirm any reading it is unsure of ("我看到你写的是 …，对吗？"), and her spoken answer is recorded with
 `record_attempt`. When the chat ends, the checked sheet is saved as one check.
 
+聊一聊 requires `TUTOR_FOLLOWUP_ENABLED=1`. The shared QA server starts with it on.
+
 ## Sub-features
 
 - `j4-photo-resilience` shows progress as soon as she picks a photo, even during a voice notice, and a timing hint after 15 seconds. A partial grade opens with the usable questions and passes skipped labels to the tutor for a closer photo. The browser journey captures `1 slow-full-page` and `2 partial-page`.

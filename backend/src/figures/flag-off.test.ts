@@ -42,10 +42,10 @@ const server = async (replies: string[], env: Record<string, string> = {}) => {
 describe('FIGURES_ENABLED off: config', () => {
   it('FIGURES_ENABLED off: /api/settings tells the page the flag state', async () => {
     const off = await server([]);
-    expect((await off.app.inject('/api/settings')).json().features).toEqual({ figures: false });
+    expect((await off.app.inject('/api/settings')).json().features).toEqual({ figures: false, followup: false });
     await off.close();
     const on = await server([], { FIGURES_ENABLED: '1' });
-    expect((await on.app.inject('/api/settings')).json().features).toEqual({ figures: true });
+    expect((await on.app.inject('/api/settings')).json().features).toEqual({ figures: true, followup: false });
     await on.close();
   });
 });

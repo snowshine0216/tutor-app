@@ -5,6 +5,8 @@ If her line was the last thing the page heard in 聊一聊 and nothing has come 
 conversation is about the same photo. The notice stays until she speaks again. The sheet saved by both connections counts
 once in 学习情况, because only the latest check of a sheet counts (D18) (R71, D61–D63).
 
+聊一聊 requires `TUTOR_FOLLOWUP_ENABLED=1`. The shared QA server starts with it on.
+
 ## Sub-features
 
 - `j18-stall` handles a session that hears her and then sends nothing (her caption stays unfinished): after 8 s the status reads `喵老师没听到，再说一次好吗？`.

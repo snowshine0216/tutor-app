@@ -37,7 +37,7 @@ const setup = async (pick: Pick) => {
   const calls: CompleteRequest[] = [];
   const ids = new Map<string, number>();
   const provider = practiceModel(pick, calls, ids);
-  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig({}), pickBrain: () => ({ missing: 'X' }), brainFor: () => ({ provider, effort: 'low' }) });
+  const app = await buildServer({ db, voice: () => voice.provider, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }), brainFor: () => ({ provider, effort: 'low' }) });
   for (const k of ALL) ids.set(k.topic, (await app.inject({ method: 'POST', url: '/api/knowledge', payload: k })).json().id);
   const { socket } = await listen(app, '/ws/voice');
   await expect.poll(() => voice.opened.length).toBe(1);

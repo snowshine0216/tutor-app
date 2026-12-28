@@ -92,3 +92,5 @@ T142: [ATTEMPTS:unit, HOST:unit, SAFE:unit, ISOLATION:unit, STORE:unit, PAGE:ui,
 T143: [READ:unit, LONG:unit, PROMPT:unit, PAGE:unit, ASK:unit, TALK:unit, JOURNEY:ui, REPLAY:eval, H1:human]
 # T144 one topic's missing question type never loses the whole English worksheet. Criteria drafted by the agent; the parent reviews them.
 T144: [TYPES:unit, SHEET:unit, ROUTE:unit, REPLAY:eval, H1:human]
+# T145 One switch for follow-up questions, off by default. Criteria from docs/SPEC-followup-switch.md; the parent agreed 2026-12-27.
+T145: [FLAG:unit, SERVER:unit, PAGE:unit, ON:unit, OFF:ui, REPLAY:eval, H1:human]

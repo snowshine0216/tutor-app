@@ -34,7 +34,7 @@ const settingsView = (deps: ServerDeps) => {
   const status = providerStatus(deps.config);
   return {
     settings: loadSettings(deps.db), voices: VOICES, efforts: EFFORTS,
-    features: { figures: deps.figures.enabled }, // server-driven toggles the pages read (FIGURES_ENABLED)
+    features: { figures: deps.figures.enabled, followup: deps.config.followupEnabled },
     models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
   };
 };

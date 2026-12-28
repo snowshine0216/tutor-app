@@ -12,6 +12,7 @@ import { brainDeps, photoBrainDeps } from './grade';
 import { sendWithKeepAlive } from './keep-alive';
 import { unavailable } from './brain-errors';
 import { noteLookup } from './note-lookup';
+import { allowsFollowup } from '../followup';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -62,6 +63,7 @@ const review = (deps: ServerDeps, conversations: Pages): Handler => async (req, 
 };
 
 const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
+  if (!allowsFollowup(deps.config, 'reading')) return reply.code(403).send({ code: 'followup_off' });
   try {
     const { id, question, n, order, figure } = deps.figures.schemas.followup.parse(req.body);
     const context = conversations.get(id);

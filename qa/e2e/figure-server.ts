@@ -25,7 +25,7 @@ const [port, dataDir] = [Number(process.argv[2]), process.argv[3]];
 if (!port || !dataDir) throw new Error('usage: tsx e2e/figure-server.ts <port> <dataDir>');
 assertScratchDataDir(dataDir, [tmpdir()], LIVE_DATA_DIR); // never the live data folder
 // FIGURES_ENABLED comes from the spawning world (figure-world.ts sets it explicitly, on or off); unset means off, as in production.
-const config = { ...loadConfig({ ...PLACEHOLDER_KEYS, FIGURES_ENABLED: process.env.FIGURES_ENABLED }), dataDir };
+const config = { ...loadConfig({ ...PLACEHOLDER_KEYS, TUTOR_FOLLOWUP_ENABLED: '1', FIGURES_ENABLED: process.env.FIGURES_ENABLED }), dataDir };
 const db = openDb(join(dataDir, 'tutor.sqlite'));
 const brainOf = (id: BrainProviderId) => scriptedBrain([...REPLIES.map(photoReply), ...loadReplies(undefined, id)], id);
 const brains = { qwen: brainOf('qwen'), deepseek: brainOf('deepseek') };

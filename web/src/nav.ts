@@ -7,6 +7,8 @@ export const CHILD_TABS: readonly Tab[] = [
   { path: '/talk', zh: '聊一聊', en: 'Talk' },
 ];
 
+export const childTabs = (followup: boolean | undefined) => CHILD_TABS.filter(({ path }) => path !== '/talk' || followup);
+
 export const PARENT_TABS: readonly Tab[] = [
   { path: '/parent/dashboard', zh: '学习情况', en: 'Progress' },
   { path: '/parent/knowledge', zh: '知识库', en: 'Learning notebook' },
