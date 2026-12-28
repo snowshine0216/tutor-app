@@ -1,0 +1,104 @@
+// Voice-to-text route (T160): POST /api/dictation. Audio is never written to disk; text is never stored or logged.
+import type { FastifyInstance, FastifyReply } from 'fastify';
+import { z } from 'zod';
+import { newId } from '../brain/call';
+import { KEY_VARS, type Config } from '../config';
+import type { AppDeps } from '../deps';
+import { correctHeard } from '../dictation/correct';
+import { qwenSpeechProvider, type SpeechProvider, type SpeechResult } from '../dictation/speech';
+import { speechCost } from '../usage/cost';
+import { recordUsage } from '../usage/ledger';
+import { pcmFromWav } from '../voice/wav';
+
+const bodySchema = z.object({ audio: z.string().min(1) });
+const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
+const BYTES_PER_SEC = 16_000 * 1 * 2;
+const MIN_BYTES = Math.round(0.3 * BYTES_PER_SEC);
+const MAX_BYTES = Math.round(121 * BYTES_PER_SEC);
+const SAFE_CODE_RE = /^speech_[a-z0-9_]+$/;
+
+const configSpeech = (config: Config) => (): SpeechProvider | { missing: string } =>
+  config.keys.qwen
+    ? qwenSpeechProvider({ apiKey: config.keys.qwen, baseURL: config.dashscopeBaseUrl })
+    : { missing: KEY_VARS.qwen };
+
+const speechOf = (deps: AppDeps) => (deps.speech ?? configSpeech(deps.config))();
+
+const decodeWav = (raw: string): Buffer | null => {
+  if (raw.length % 4 !== 0 || !BASE64_RE.test(raw)) return null;
+  const buf = Buffer.from(raw, 'base64');
+  try {
+    const info = pcmFromWav(buf);
+    const validFmt = info.sampleRate === 16_000 && info.channels === 1 && info.bitsPerSample === 16;
+    const validLen = info.pcm.length >= MIN_BYTES && info.pcm.length <= MAX_BYTES;
+    return validFmt && validLen ? buf : null;
+  } catch {
+    return null;
+  }
+};
+
+const safeSpeechError = (err: unknown): string => {
+  const msg = err instanceof Error ? err.message : '';
+  return SAFE_CODE_RE.test(msg) ? msg : 'speech_failed';
+};
+
+const recordSpeechOk = (deps: AppDeps, p: SpeechProvider, ref: string, r: SpeechResult) => {
+  const priced = speechCost(p.model, r.seconds);
+  recordUsage(deps.db, {
+    ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: true,
+    cost: priced.cost, currency: priced.currency, latencyMs: r.latencyMs,
+    inputAudioTokens: r.audioTokens, outputTokens: r.outputTokens,
+    meta: { private: true, seconds: r.seconds, ...(priced.unpriced ? { unpriced: true } : {}) },
+  });
+};
+
+const recordSpeechFail = (deps: AppDeps, p: SpeechProvider, ref: string, error: string, latencyMs: number) => {
+  const priced = speechCost(p.model, 0);
+  recordUsage(deps.db, {
+    ts: Date.now(), kind: 'voice', provider: p.id, model: p.model, purpose: 'dictation', ref, ok: false,
+    cost: 0, currency: priced.currency, latencyMs, error,
+    meta: { private: true, ...(priced.unpriced ? { unpriced: true } : {}) },
+  });
+};
+
+const runSpeech = async (deps: AppDeps, p: SpeechProvider, wav: Buffer, ref: string): Promise<SpeechResult | null> => {
+  const t0 = Date.now();
+  try {
+    const res = await p.listen(wav);
+    recordSpeechOk(deps, p, ref, res);
+    return res;
+  } catch (err) {
+    recordSpeechFail(deps, p, ref, safeSpeechError(err), Date.now() - t0);
+    return null;
+  }
+};
+
+const fixText = async (deps: AppDeps, heard: string, ref: string) => {
+  const pick = deps.pickBrain({ provider: 'qwen', effort: 'off' });
+  if ('missing' in pick) return { text: heard, corrected: false };
+  const brainDeps = {
+    provider: pick.provider, effort: pick.effort,
+    record: (r: Parameters<typeof recordUsage>[1]) => recordUsage(deps.db, r),
+    now: () => new Date(), privateText: true,
+  };
+  return correctHeard(brainDeps, heard, ref);
+};
+
+const handleDictation = async (deps: AppDeps, body: unknown, reply: FastifyReply) => {
+  const parsed = bodySchema.safeParse(body);
+  const wav = parsed.success ? decodeWav(parsed.data.audio) : null;
+  if (!wav) return reply.code(400).send({ code: 'bad_audio', message: 'Invalid 16 kHz mono 16-bit WAV audio' });
+  const speech = speechOf(deps);
+  if ('missing' in speech) return reply.code(503).send({ code: 'provider_unavailable', missing: speech.missing });
+  const ref = newId();
+  const result = await runSpeech(deps, speech, wav, ref);
+  if (!result) return reply.code(502).send({ code: 'speech_failed', message: 'Speech recognition failed' });
+  const heard = result.text.trim();
+  if (!heard) return reply.code(422).send({ code: 'nothing_heard', message: 'No speech detected' });
+  const outcome = await fixText(deps, heard, ref);
+  return { heard, text: outcome.text, corrected: outcome.corrected };
+};
+
+export const dictationRoutes = (app: FastifyInstance, deps: AppDeps) => {
+  app.post('/api/dictation', async (req, reply) => handleDictation(deps, req.body, reply));
+};

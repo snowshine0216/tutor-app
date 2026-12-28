@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { existsSync } from 'node:fs';
@@ -25,12 +25,13 @@ import { knowledgeRoutes } from './routes/knowledge';
 import { promptRoutes } from './routes/prompts';
 import { taskRoutes } from './routes/tasks';
 import { voiceRoutes } from './routes/voice';
+import { dictationRoutes } from './routes/dictation';
 import { photoRoutes } from './routes/photos';
 import { tryLinkPhotos } from './photos/link';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-export type ServerOptions = { serveWeb?: boolean; logger?: boolean; tracing?: TracingLoopOptions } & SweepOptions;
+export type ServerOptions = { serveWeb?: boolean; logger?: FastifyServerOptions['logger']; tracing?: TracingLoopOptions } & SweepOptions;
 
 const registerWeb = async (app: FastifyInstance) => {
   if (!existsSync(WEB_DIST)) return;
@@ -50,7 +51,7 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
 };
 
 const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }) => {
-  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, taskRoutes, photoRoutes].forEach((register) => register(app, deps));
+  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, taskRoutes, photoRoutes, dictationRoutes].forEach((register) => register(app, deps));
   tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 
