@@ -178,6 +178,7 @@ The report gives a human or second reader one table of all proposed speaker stat
 | HIDE | the answer is on no part of the check page until the end or 看答案 | ui |
 | TALK | a maths talk by voice, a maths-in-English talk and an English talk run from tap to end, with an interruption, at 1280 and 390 pixels, with the follow-up switch off | ui |
 | EVAL | all talks with a plan pass the spoken and progression checks, at most one of the 14 questions has no plan (she gets the written explanation instead; parent, 27 December 2026), at most 1 in 5 model statements are replaced (one is allowed when fewer than ten were spoken), none of the 15 negative reader fixtures count as right, and at least half of the 25 right reader replies are read right (coordinator floor). Report results by kind | eval |
+| CHECKS | each check of the eval fails on a talk that breaks it, and `npm run verify` runs the free replay of the committed recording and refuses a stale, incomplete or failed one | unit |
 | CARDS | the parent approved the three cards, and the labels are reported | human |
 | H1 | the parent approved this spec before any code | human |
 | H2 | the parent and she tried one talk by voice | human |
@@ -186,7 +187,7 @@ On 2026-12-27 the parent decided that part 1 (T149) may merge with the three car
 
 ## 9. Decided by the parent on 2026-12-27
 
-1. **Two PRs from this one spec.** First the plan, the engine and the eval, with nothing visible (FIND, PLAN, STEP, EVAL, H1). Then the page and the voice (CARDS, HIDE, TALK, H2).
+1. **Two PRs from this one spec.** First the plan, the engine and the eval, with nothing visible (FIND, PLAN, STEP, EVAL, CHECKS, H1). Then the page and the voice (CARDS, HIDE, TALK, H2).
    Part 1 may merge with the three cards as drafts, and the parent approves the cards and labels the examples before part 2 (T155) merges.
    She only meets it after the eval passes.
 2. **The knowledge point is named early** when it is marked learned (R3), because remembering it is part of the learning. Otherwise at the end (R5).

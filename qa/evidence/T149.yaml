@@ -208,6 +208,13 @@ acs:
     text: 'All talks with a plan pass spoken safety and progression checks, and at most one of the 14 questions has no plan. At most 1 in 5 speaker statements are replaced (one when fewer than ten were spoken) and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'
     kind: eval
     evidence:
+      - 'eval: @run/teach.json'
+  - id: CHECKS
+    text: 'The eval''s own checks fail on an unsafe line, a wrong or skipped step, scolding, a second question without a plan, too many replaced lines, a false right reply and an incomplete or out-of-date recording.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/teach-proof.test.ts :: EVAL: npm run verify replays the committed teaching talks'
+      - 'test: qa/src/teach-proof.test.ts :: EVAL: a teaching replay that is stale, incomplete or failed proves nothing'
       - 'test: qa/src/evals/teach/reader-suite.test.ts :: EVAL: labelled reader fixtures rescue only right replies the rules could not read'
       - 'test: qa/src/evals/teach/live-checks.test.ts :: EVAL: an unsafe spoken statement fails even when the replacement share is zero'
       - 'test: qa/src/evals/teach/round5.test.ts :: EVAL: the worked planner example shares no numbers with the evaluation items'

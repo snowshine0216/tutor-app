@@ -117,4 +117,4 @@ T164: [DIARY:unit, VOICE:ui, ASK:unit, PRIVATE:unit, H1:human]
 # T165 周, 月 and first page. ZOOM and OPEN from docs/SPEC-today-and-worksheets.md; NOW drafted by the agent, the parent reviews it.
 T165: [ZOOM:unit, OPEN:ui, NOW:unit, H1:human]
 # T149 The teaching talk, part 1. Criteria from docs/SPEC-teaching-talk.md; the parent approved the spec 2026-12-27. CARDS, HIDE, TALK and H2 belong to T155.
-T149: [FIND:unit, PLAN:unit, STEP:unit, EVAL:eval, H1:human]
+T149: [FIND:unit, PLAN:unit, STEP:unit, EVAL:eval, CHECKS:unit, H1:human]

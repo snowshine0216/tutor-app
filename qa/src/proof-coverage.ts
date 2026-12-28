@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { normalize } from 'node:path';
 import type { Journey } from './journeys';
 import { retrievalComplete, retrievalInputs } from './retrieval-proof';
+import { teachComplete, teachInput } from './teach-proof';
 
 type Recipe = { id: string; cases: string[]; steps: string[]; caseSteps: Record<string, string[]> };
 const sameSet = (a: string[], b: string[]) =>
@@ -50,6 +51,7 @@ export const OFFLINE = {
   reading: ['--mode', 'scripted'],
   worksheets: ['--mode', 'replay'],
   retrieval: [],
+  teach: ['--mode', 'replay'],
 };
 export type Suite = keyof typeof OFFLINE;
 
@@ -57,6 +59,7 @@ export const replayInputs = {
   grading: 'qa/evals/baselines/grading-synthetic-replies.json',
   practice: OFFLINE.practice[3],
   worksheets: 'qa/evals/worksheet/replies.json',
+  teach: teachInput,
 };
 /** The committed files a suite's report is checked against: its recorded replies, for retrieval also the cases. Reading is scripted. */
 export const expectedOf = (suite: Suite, read: (path: string) => string | undefined): unknown => {
@@ -70,7 +73,7 @@ const record = z.object({
   id: text.optional(), case: text.optional(), repeat: z.number().int().optional(),
   kind: text.optional(), model: text, effort: text,
 });
-type Replay = Exclude<Suite, 'reading' | 'retrieval'>;
+type Replay = Exclude<Suite, 'reading' | 'retrieval' | 'teach'>;
 // Scripted suites report pass or fail; there is nothing recorded to compare with.
 const scriptedPass = z.object({ mode: z.literal('scripted'), passed: z.literal(true) });
 
@@ -96,14 +99,20 @@ const script = z.object({
   // T107 C: visual retention is scored apart from model grading and explanation quality.
   figure: z.object({ figureGrading: clean, figureSameStem: clean, figureOldRecording: clean, figureReading: clean, figureTextMerged: clean }).strict(),
 });
+const shapeOf = (suite: Suite) => {
+  if (suite === 'reading') return script.shape;
+  if (suite === 'retrieval') return { ...scriptedPass.shape, results: z.unknown() };
+  return { mode: z.literal('replay'), ...(suite === 'teach' ? { talks: z.unknown(), reader: z.unknown() } : { runs: z.unknown() }) };
+};
 export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
   const header = z.object({
     suite: z.literal(suite), sha: z.literal(sha), spentCny: z.literal(0), dirty: z.literal(false),
-    ...(suite === 'reading' ? script.shape : suite === 'retrieval' ? { ...scriptedPass.shape, results: z.unknown() } : { mode: z.literal('replay'), runs: z.unknown() }),
+    ...shapeOf(suite),
     ...(['grading', 'practice'].includes(suite) ? { set: z.literal('synthetic') } : {}),
   }).safeParse(value);
   const complete = () => {
     if (suite === 'reading') return true;
+    if (suite === 'teach') return teachComplete(expected, header.data);
     const data = header.data as { runs?: unknown; results?: unknown };
     return suite === 'retrieval' ? retrievalComplete(expected, data.results) : replayComplete(suite, expected, data.runs);
   };
