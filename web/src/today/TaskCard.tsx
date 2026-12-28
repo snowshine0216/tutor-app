@@ -5,7 +5,7 @@ import { repeatLabel, saveMessage, subjects, summary } from './view';
 import type { WriteActions } from './writes';
 
 type Actions = WriteActions & { toggle: () => void };
-type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: () => void; locked?: boolean };
+type Props = { task: Task; entry?: Entry; actions: Actions; open: boolean; edit?: { id: string; disabled: boolean; open: () => void }; locked?: boolean };
 
 const CardInfo = ({ task }: { task: Task }) => {
   const repeat = repeatLabel(task);
@@ -33,7 +33,7 @@ const TaskControls = ({ task, entry, actions, open, edit, locked }: Props) => (
         <button type="button" className="today-button" aria-expanded={open} onClick={actions.toggle}>
           {open ? '收起' : '记一记'}
         </button>
-        {edit && <button type="button" className="today-button" onClick={edit}>修改</button>}
+        {edit && <button type="button" className="today-button" id={edit.id} disabled={edit.disabled} onClick={edit.open}>修改</button>}
       </div>
     </div>
     {open && <TaskDetails task={task} entry={entry} actions={actions} />}

@@ -17,7 +17,13 @@ const confirmDelete = (page: Page) => expect(page.getByText('已删除，以前�
 export const select = (run: Run, offset: number) =>
   run.page.getByRole('region', { name: '日历' }).getByRole('button', { name: new RegExp('^' + dayLabel(at(run, offset)) + '，') }).click();
 
-export const atParentWidths = async (page: Page, weeks: number, body: (run: Run) => Promise<void>, failure = false) => {
+const expectedErrors = (failure: boolean | readonly number[]) =>
+  (failure === true ? [500] : failure || []).flatMap((code) => [
+    expect.stringMatching(new RegExp(`^HTTP ${code} /api/tasks`)),
+    expect.stringMatching(new RegExp(`^console: Failed to load resource:.*${code}`)),
+  ]);
+
+export const atParentWidths = async (page: Page, weeks: number, body: (run: Run) => Promise<void>, failure: boolean | readonly number[] = false) => {
   for (const width of [1280, 390]) {
     const day = addDays(monday, (weeks + Number(width === 390)) * 7);
     const errors = consoleErrors(page);
@@ -26,9 +32,7 @@ export const atParentWidths = async (page: Page, weeks: number, body: (run: Run)
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     await body({ page, day, title: `J20 ${weeks} 口算 ${width}`, second: `J20 ${weeks} 听写 ${width}` });
     if (width === 390) await noHorizontalScroll(page);
-    expect(errors.slice(from)).toEqual(failure ? [
-      'HTTP 500 /api/tasks', expect.stringMatching(/^console: Failed to load resource:.*500/),
-    ] : []);
+    expect(errors.slice(from)).toEqual(expectedErrors(failure));
   }
 };
 

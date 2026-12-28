@@ -50,8 +50,9 @@ const scheduleErrors = (start: string, { repeat, weekdays, endDay }: Schedule): 
   if (repeat === 'weekly' && !weekdays.length) return { weekdays: '请至少选一天。' };
   if (endDay === null) return {};
   if (!validDay(endDay) || endDay < start) return { endDay: '请选开始当天或以后的日期。' };
-  if (repeat === 'weekly' && !reachesWeekday(start, endDay, weekdays)) {
-    return { endDay: '请选一个包含所选星期的结束日期。' };
+  const allowed = repeat === 'weekdays' ? [1, 2, 3, 4, 5] : weekdays;
+  if ((repeat === 'weekly' || repeat === 'weekdays') && !reachesWeekday(start, endDay, allowed)) {
+    return { endDay: repeat === 'weekdays' ? '请让日期范围包含至少一个工作日。' : '请选一个包含所选星期的结束日期。' };
   }
   return {};
 };

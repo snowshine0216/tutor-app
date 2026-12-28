@@ -13,6 +13,7 @@ The child can open 今天, pick a day and record which tasks she finished, how l
 - `j20-parent-edit` edits just one day or this day onward and keeps earlier records. A note in flight is saved before the rename is sent.
 - `j20-parent-delete` cancels a deletion, then deletes one occurrence, a repeating task onward and a one-off. Earlier records stay.
 - `j20-parent-retry` keeps each field after a refused save and saves the same form on retry.
+- `j20-parent-refresh` keeps the draft when a task is removed elsewhere, returns focus after the form closes, and waits for current week data before reopening 修改.
 
 ## How to get to it (user POV)
 

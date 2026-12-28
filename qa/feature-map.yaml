@@ -1098,6 +1098,7 @@ journeys:
       - j20-parent-edit
       - j20-parent-delete
       - j20-parent-retry
+      - j20-parent-refresh
     routes:
       - /today
       - /check
@@ -1117,6 +1118,9 @@ journeys:
       - J20 cancels and confirms day, onward and one-off deletion
       - J20 keeps a refused form and saves on retry
       - J20 saves a pending note before renaming onward
+      - J20 keeps a draft when another device removes the task
+      - J20 returns focus after the parent form closes
+      - J20 waits for fresh task data before allowing another edit
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1152,6 +1156,18 @@ journeys:
       - 1 parent-waits-for-note-390
       - 2 parent-note-after-rename-1280
       - 2 parent-note-after-rename-390
+      - 1 parent-missing-edit-1280
+      - 1 parent-missing-edit-390
+      - 2 parent-missing-delete-1280
+      - 2 parent-missing-delete-390
+      - 1 parent-focus-after-cancel-1280
+      - 1 parent-focus-after-cancel-390
+      - 2 parent-focus-after-save-delete-1280
+      - 2 parent-focus-after-save-delete-390
+      - 1 parent-edit-paused-during-refresh-1280
+      - 1 parent-edit-paused-during-refresh-390
+      - 2 parent-edit-from-fresh-data-1280
+      - 2 parent-edit-from-fresh-data-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1196,6 +1212,21 @@ journeys:
         - 1 parent-waits-for-note-390
         - 2 parent-note-after-rename-1280
         - 2 parent-note-after-rename-390
+      J20 keeps a draft when another device removes the task:
+        - 1 parent-missing-edit-1280
+        - 1 parent-missing-edit-390
+        - 2 parent-missing-delete-1280
+        - 2 parent-missing-delete-390
+      J20 returns focus after the parent form closes:
+        - 1 parent-focus-after-cancel-1280
+        - 1 parent-focus-after-cancel-390
+        - 2 parent-focus-after-save-delete-1280
+        - 2 parent-focus-after-save-delete-390
+      J20 waits for fresh task data before allowing another edit:
+        - 1 parent-edit-paused-during-refresh-1280
+        - 1 parent-edit-paused-during-refresh-390
+        - 2 parent-edit-from-fresh-data-1280
+        - 2 parent-edit-from-fresh-data-390
     acIds:
       - T162.DO
       - T162.SAVE

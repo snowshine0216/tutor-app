@@ -1,13 +1,15 @@
-import { useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useLayoutEffect, type Dispatch, type SetStateAction } from 'react';
 import type { Task } from '../today/api';
 import { useKept } from '../keep';
 import { useTutor } from '../tutor';
 import { Calendar } from '../today/Calendar';
 import { mondayOf } from '../today/days';
+import { addTaskButtonId, canEditTask, editTaskButtonId, returnFocusId } from '../today/parent-review';
 import { ParentForm } from '../today/ParentForm';
 import { useParentTasks, type ParentTasks } from '../today/useParentTasks';
 import { TaskCard } from '../today/TaskCard';
 import { TaskSection } from '../today/TaskSection';
+import type { TodaySnapshot } from '../today/store';
 import { useToday } from '../today/useToday';
 import { activeTasks, dayTasks, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
@@ -40,14 +42,34 @@ const renderTask = ({ state, store }: View, expanded: Expanded, expand: Expand, 
     if (patch.done) expand((prev) => ({ ...prev, [key]: true }));
     write.set(patch);
   };
+  const edit = parent.enabled && entry?.status !== 'gone-note' ? editControl(state, task, parent) : undefined;
   return <TaskCard key={key} task={task} entry={entry} open={open} actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)}
-    edit={parent.enabled && entry?.status !== 'gone-note' ? () => parent.open(state.day, task) : undefined} />;
+    edit={edit} />;
+};
+
+const editControl = (state: TodaySnapshot, task: Task, parent: ParentTasks) => ({
+  id: editTaskButtonId(state.day, task.id),
+  disabled: parent.busy || !canEditTask(state.weeks[mondayOf(state.day)]?.load),
+  open: () => parent.open(state.day, task),
+});
+
+const useReturnFocus = (state: TodaySnapshot, parent: ParentTasks) => {
+  useLayoutEffect(() => {
+    if (!parent.focusReturn || parent.busy) return;
+    const { day, weeks } = state;
+    const id = returnFocusId(parent.focusReturn, day, weeks[mondayOf(day)]?.load, activeTasks(state, day));
+    if (!id) return;
+    const button = document.getElementById(id);
+    if (!button || button.matches(':disabled')) return;
+    button.focus();
+    parent.clearFocus();
+  }, [state, parent]);
 };
 
 const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
   <>
     {parent.enabled && <div className="today-parent-tools">
-      <button type="button" className="today-button today-primary" disabled={parent.busy}
+      <button type="button" className="today-button today-primary" id={addTaskButtonId} disabled={parent.busy}
         onClick={() => parent.open(day)}>＋ 添加任务</button>
     </div>}
     {parent.editor?.day === day && !parent.editor.task && <ParentForm key={day} day={day} parent={parent} />}
@@ -74,6 +96,7 @@ export const Today = () => {
   const { state, store } = useToday();
   const { day, today, weeks } = state;
   const parent = useParentTasks(store);
+  useReturnFocus(state, parent);
   const select = (date: string) => { if (date !== day) parent.reset(); store.select(date); };
   useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(state, today)));
   return <div className="today-page">

@@ -108,3 +108,23 @@ describe('T161 slice 2 regressions, transactions and rollback', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
+
+it('accepts another write to an emptied off-schedule record but refuses skipped and unrecorded days',
+  { meta: { guards: ['R387.2'] } }, () => withApp(async (ctx) => {
+    const day = '2026-12-05';
+    const { id } = (await createTask(ctx.app)).json<{ id: string }>();
+    const done = (taskId: string, payload: { done?: boolean; note?: string }) =>
+      ctx.app.inject({ method: 'PUT', url: `/api/tasks/${taskId}/days/${day}`, payload });
+    expect((await done(id, { done: true })).statusCode).toBe(200);
+    const revised = await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${id}`, payload: { day, scope: 'onward', repeat: 'weekdays' } });
+    expect(revised.statusCode).toBe(200);
+    const current = revised.json<{ id: string }>().id;
+    expect((await done(current, { done: false })).statusCode).toBe(200);
+    expect((await ctx.app.inject(`/api/tasks?from=${day}&to=${day}`)).json().days[0].tasks).toEqual([]);
+    expect((await done(current, { done: true })).statusCode).toBe(200);
+    expect((await done(current, { note: '周六补写' })).json()).toMatchObject({ done: true, note: '周六补写' });
+    const deleted = await ctx.app.inject({ method: 'POST', url: `/api/tasks/${current}/delete`, payload: { day, scope: 'day' } });
+    expect(deleted.statusCode).toBe(200);
+    await expectRefused(ctx, 409, 'not_on_day', { method: 'PUT', url: `/api/tasks/${current}/days/${day}`, payload: { done: true } });
+    await expectRefused(ctx, 409, 'not_on_day', { method: 'PUT', url: `/api/tasks/${current}/days/2026-12-06`, payload: { done: true } });
+  }));

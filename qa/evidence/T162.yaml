@@ -8,6 +8,7 @@ acs:
       - 'journey: J20 :: 2 record-task-820'
       - 'journey: J20 :: 3 record-after-reload-390'
       - 'journey: J20 :: 4 undo-and-reload'
+      - 'test: backend/src/routes/tasks-fixes.test.ts :: accepts another write to an emptied off-schedule record but refuses skipped and unrecorded days'
   - id: SAVE
     text: 'A slow, failed or late answer never loses or reverts what was entered, and the page says when something is not saved.'
     kind: unit
@@ -41,6 +42,9 @@ acs:
       - 'test: web/src/today/parent-save.test.ts :: keeps other cards and earlier occurrences mounted during a parent refresh'
       - 'journey: J20 :: 1 parent-waits-for-note-390'
       - 'journey: J20 :: 2 parent-note-after-rename-1280'
+      - 'test: web/src/today/parent-review.test.ts :: treats missing edit and delete targets as terminal while other errors stay retryable'
+      - 'journey: J20 :: 1 parent-missing-edit-1280'
+      - 'journey: J20 :: 2 parent-missing-delete-390'
   - id: EDIT
     text: 'The parent adds, changes and deletes one-off and repeating tasks, and records of earlier days stay as they were.'
     kind: ui
@@ -54,3 +58,10 @@ acs:
       - 'journey: J20 :: 3 parent-delete-onward-and-one-off-390'
       - 'journey: J20 :: 1 parent-save-refused-1280'
       - 'journey: J20 :: 2 parent-form-retry-390'
+      - 'test: web/src/today/form.test.ts :: requires a weekday in a bounded weekdays add or schedule change'
+      - 'test: web/src/today/parent-review.test.ts :: returns focus to the current edit button after loading or to add when the task is absent'
+      - 'test: web/src/today/parent-review.test.ts :: requires a ready week before opening an existing task'
+      - 'journey: J20 :: 1 parent-focus-after-cancel-1280'
+      - 'journey: J20 :: 2 parent-focus-after-save-delete-390'
+      - 'journey: J20 :: 1 parent-edit-paused-during-refresh-1280'
+      - 'journey: J20 :: 2 parent-edit-from-fresh-data-390'

@@ -27,13 +27,13 @@ const DeletePrompt = ({ task, confirm, cancel }: {
 };
 
 const Actions = ({ task, deleting, prompt, parent, day }: Props & { deleting: boolean; prompt: (show: boolean) => void }) => (
-  deleting && task
+  deleting && task && !parent.feedback?.missing
     ? <DeletePrompt task={task} confirm={(scope) => void parent.submit(buildDelete(task, day, scope), true)}
         cancel={() => prompt(false)} />
     : <div className="today-row">
-      <button type="submit" className="today-button today-primary">保存</button>
-      <button type="button" className="today-button" onClick={parent.reset}>取消</button>
-      {task && <button type="button" className="today-button" onClick={() => prompt(true)}>删除</button>}
+      <button type="submit" className="today-button today-primary" disabled={parent.feedback?.missing}>保存</button>
+      <button type="button" className="today-button" onClick={() => parent.close()}>取消</button>
+      {task && <button type="button" className="today-button" onClick={() => prompt(true)} disabled={parent.feedback?.missing}>删除</button>}
     </div>
 );
 
@@ -42,11 +42,11 @@ const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
   const [errors, setErrors] = useState<FormErrors>({});
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
-    if (parent.busy) return;
+    if (parent.busy || parent.feedback?.missing) return;
     const result = buildRequest(draft, day, task);
     if (result.errors) { setErrors(result.errors); return; }
     if (result.request) { void parent.submit(result.request, false); return; }
-    parent.reset();
+    parent.close();
   };
   return { draft, errors, update, save };
 };

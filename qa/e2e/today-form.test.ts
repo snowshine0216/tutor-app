@@ -34,12 +34,43 @@ const draftFor = (seed: number, day: string, base?: Task): FormDraft => {
   };
 };
 
+const assertVisible = async (app: Server, id: string, start: string, end: string, seed: number) => {
+  const result = await app.inject({ url: `/api/tasks?from=${start}&to=${end}` });
+  expect(result.statusCode).toBe(200);
+  const { days } = result.json<{ days: { tasks: Task[] }[] }>();
+  expect(days.some(({ tasks }) => tasks.some((task) => task.id === id)), `seed ${seed} added task not visible`).toBe(true);
+};
+
+const weekdaysAppear = (start: string, length: number) =>
+  Array.from({ length }, (_, i) => new Date(addDays(start, i) + 'T00:00:00Z').getUTCDay())
+    .some((day) => day >= 1 && day <= 5);
+
+const shortWindow = async (app: Server, start: string, seed: number) => {
+  const startDay = addDays(start, 12 + (seed % 7));
+  const endDay = addDays(startDay, seed % 4);
+  const draft = { ...draftFor(seed, startDay), startDay, endDay, repeat: 'weekdays' as const };
+  const add = buildRequest(draft, startDay);
+  if (add.request) {
+    const created = await send(app, add.request, seed);
+    await assertVisible(app, created.json<Task>().id, startDay, endDay, seed);
+  }
+  const canAppear = weekdaysAppear(startDay, seed % 4 + 1);
+  expect(Boolean(add.request), `seed ${seed} bounded weekdays add`).toBe(canAppear);
+  const existing = await send(app, buildRequest({ ...draft, repeat: 'daily' }, startDay).request!, seed);
+  const task = existing.json<Task>();
+  await assertVisible(app, task.id, startDay, endDay, seed);
+  const edit = buildRequest({ ...draft, scope: 'onward' }, startDay, task);
+  expect(Boolean(edit.request), `seed ${seed} bounded weekdays edit`).toBe(canAppear);
+  if (edit.request) await send(app, edit.request, seed);
+};
+
 const seedTask = async (app: Server, start: string, repeat: Task['repeat'], seed: number) => {
   const draft = { ...draftFor(seed, start), repeat };
   const built = buildRequest(draft, start);
   expect(built.request, `seed ${seed} add`).toBeDefined();
   const created = await send(app, built.request!, seed);
   const task = created.json<Task>();
+  await assertVisible(app, task.id, start, task.endDay ?? addDays(start, 6), seed);
   const recorded = await app.inject({
     method: 'PUT', url: `/api/tasks/${task.id}/days/${start}`, payload: { done: true, note: '最早的记录' },
   });
@@ -53,6 +84,7 @@ const earlier = (db: Db, selected: string) => db.prepare(
 
 const exercise = async (app: Server, db: Db, seed: number) => {
   const start = addDays(first, (seed - 162_000) * 28);
+  await shortWindow(app, start, seed);
   const repeat = repeats[(seed - 162_000) % 4]!;
   const selected = repeat === 'none' ? start : addDays(start, 2);
   const task = await seedTask(app, start, repeat, seed);

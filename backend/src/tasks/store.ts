@@ -182,7 +182,8 @@ export const putTaskDay = (db: Db, id: string, day: string, patch: DayPatch): St
     if (!target) return { ok: false, code: 'not_found' };
     const existing = getTaskDay(db, id, day);
     const photos = listTaskPhotos(db, id, day);
-    if (!isTaskOnDay(target, day, existing, photos.length > 0)) return { ok: false, code: 'not_on_day' };
+    const hasWritableRecord = existing && !existing.skipped;
+    if (!hasWritableRecord && !isTaskOnDay(target, day, existing, photos.length > 0)) return { ok: false, code: 'not_on_day' };
     const next: TaskDayRecord = {
       seriesId: id, day,
       done: patch.done !== undefined ? patch.done : (existing?.done ?? false),

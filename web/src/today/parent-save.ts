@@ -5,7 +5,7 @@ export const persistForm = async (
   send: (request: FormRequest) => Promise<unknown>,
   request: FormRequest,
   id?: string,
-) => {
+): Promise<'blocked' | 'saved'> => {
   if (id && !await waitForTask(id)) return 'blocked';
   await send(request);
   return 'saved';

@@ -101,3 +101,14 @@ it('builds a separate delete request with the selected day and scope', () => {
     method: 'POST', url: '/api/tasks/one/delete', payload: { day: wednesday, scope: 'day' },
   });
 });
+
+it('requires a weekday in a bounded weekdays add or schedule change', { meta: { guards: ['R387.1'] } }, () => {
+  const saturday = '2027-01-02';
+  const sunday = '2027-01-03';
+  const weekdays = { repeat: 'weekdays' as const, endDay: sunday };
+  expect(buildRequest(add({ ...weekdays, startDay: saturday }), day)).toHaveProperty('errors.endDay');
+  expect(edit(daily, { ...weekdays, scope: 'onward' }, saturday)).toHaveProperty('errors.endDay');
+  const endDay = '2027-01-04';
+  expect(buildRequest(add({ ...weekdays, startDay: saturday, endDay }), day)).toHaveProperty('request.payload.endDay', endDay);
+  expect(edit(daily, { ...weekdays, endDay, scope: 'onward' }, saturday)).toHaveProperty('request.payload.endDay', endDay);
+});

@@ -37,6 +37,6 @@ export const putDay = async (id: string, day: string, fields: Patch) =>
   }));
 
 export const sendForm = async ({ method, url, payload }: FormRequest) =>
-  json<unknown>(await fetch(url, {
+  json<{ id?: string }>(await fetch(url, {
     method, headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload),
   }));
