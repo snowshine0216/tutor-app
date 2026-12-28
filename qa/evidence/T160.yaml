@@ -116,6 +116,8 @@ acs:
       - 'test: backend/src/dictation/keep-survival.test.ts :: refuses dropping a seeded single-token sentence from a repeat'
       - 'test: backend/src/dictation/keep-survival.test.ts :: keeps seeded anchored mishearings and punctuation edits'
       - 'test: backend/src/dictation/keep-survival.test.ts :: rejects repeats with an equivalent deletion across a boundary or of a whole sentence'
+      - 'test: backend/src/dictation/keep-characters.test.ts :: caps character edits inside one word and across separate hunks'
+      - 'test: backend/src/dictation/keep-characters.test.ts :: keeps approved stutters exempt from the character budget'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit

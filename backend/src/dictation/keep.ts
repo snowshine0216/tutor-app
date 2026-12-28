@@ -1,4 +1,5 @@
 import { correctionHunks, type Hunk } from './keep-align';
+import { changesFitCharacters } from './keep-characters';
 import { removesRepeat } from './keep-repeat';
 import { sentencesSurvive } from './keep-sentence-coverage';
 import { crossesSentence, isNegation, tokenizeCorrection } from './keep-tokens';
@@ -54,6 +55,7 @@ export const keepCorrection = (heard: string, corrected: string): boolean => {
   const hunks = correctionHunks(original.tokens, next.tokens);
   return hunks.every((h) => allowedHunk(original, next, h) && !replacesClause(original, next.tokens, h))
     && changesInRange(hunks, original.tokens.length)
+    && changesFitCharacters(original.tokens, next.tokens, hunks)
     && sentencesSurvive(original.tokens.length, original.sentenceEnds, hunks.map((h) => [h.heardAt, h.deleted]))
     && sentencesSurvive(next.tokens.length, next.sentenceEnds, hunks.map((h) => [h.correctedAt, h.inserted]));
 };
