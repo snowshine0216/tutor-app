@@ -62,12 +62,12 @@ export const App = () => {
       <main>
         {inParent && <ParentNav />}
         <Routes>
-          <Route path="/" element={<Navigate to="/check" replace />} />
+          <Route path="/" element={<Navigate to="/today" replace />} />
           {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
             <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />
           ))}
           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/check" replace />} />
+          <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
       </main>
     </>
