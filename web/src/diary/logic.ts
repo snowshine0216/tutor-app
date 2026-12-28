@@ -2,7 +2,7 @@ export const DIARY_SOFT_LIMIT = 5000;
 export const NOTE_LIMIT = 1000;
 export const DIARY_DEBOUNCE_MS = 600;
 
-export type DiarySaveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'too_long';
+type DiarySaveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'too_long';
 
 export type DiaryDayState = {
   text: string;
@@ -19,7 +19,7 @@ export const emptyDiaryDay = (): DiaryDayState => ({
   text: '', version: 0, dirty: false, composing: false, status: 'idle', mergedNotice: false,
 });
 
-export const extractOtherPart = (sent: string, merged: string): string => {
+const extractOtherPart = (sent: string, merged: string): string => {
   if (!sent) return merged;
   if (merged === sent) return '';
   if (merged.endsWith(`\n\n${sent}`)) return merged.slice(0, merged.length - sent.length - 2);

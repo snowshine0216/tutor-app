@@ -6,7 +6,7 @@ import {
 } from './logic';
 import { makeDiaryBox, mergeLoadedWeek, weekEndOf, weekHasWaiting, type WeekReq } from './store-weeks';
 
-export type DiaryLoad = 'loading' | 'ready' | 'failed';
+type DiaryLoad = 'loading' | 'ready' | 'failed';
 export type DiarySnapshot = {
   day: string;
   today: string;
@@ -107,6 +107,7 @@ function sendDay(env: StoreEnv, day: string, keepalive: boolean) {
   clearTimer(env, day);
   const cur = entryOf(env, day);
   if (cur.inFlight || cur.composing || !cur.dirty) return;
+  if (cur.status === 'failed' || cur.status === 'too_long') return;
   env.seq += 1;
   const body = { text: cur.text, base: cur.version, writer: env.writer, seq: env.seq };
   setEntry(env, day, { ...cur, inFlight: { text: cur.text, seq: env.seq }, status: 'saving' }, true);
@@ -148,31 +149,34 @@ const appendDiary = (env: StoreEnv, day: string, added: string): { ok: boolean }
   return { ok: true };
 };
 
+const navMethods = (env: StoreEnv) => ({
+  show: (today: string) => {
+    const s = env.get();
+    env.publish({ visible: true, today, day: s.day === s.today ? today : s.day });
+    reconcileWeeks(env, true);
+  },
+  select: (day: string) => {
+    if (env.get().day === day) return;
+    sendDay(env, env.get().day, false);
+    env.publish({ day });
+    reconcileWeeks(env, false);
+  },
+  suspend: () => flushAll(env, true),
+  leave: () => { flushAll(env, false); env.publish({ visible: false }); env.weekReqs.clear(); },
+});
+
+const storeMethods = (env: StoreEnv) => ({
+  ...navMethods(env),
+  compose: (day: string) => { clearTimer(env, day); setEntry(env, day, { ...entryOf(env, day), composing: true }); },
+  type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
+  flush: (day: string) => sendDay(env, day, false),
+  retry: (day: string) => { setEntry(env, day, { ...entryOf(env, day), status: 'idle', dirty: true }); sendDay(env, day, false); },
+  retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
+  append: (day: string, added: string) => appendDiary(env, day, added),
+});
+
 export const createDiaryStore = (api: Api = { get: getDiary, put: putDiary }, first = localDay(new Date())) => {
   const box = makeDiaryBox(first);
   const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), weekReqs: new Map(), ...box };
-  return {
-    subscribe: box.subscribe,
-    snapshot: box.get,
-    show: (today: string) => {
-      const s = env.get();
-      env.publish({ visible: true, today, day: s.day === s.today ? today : s.day });
-      reconcileWeeks(env, true);
-    },
-    select: (day: string) => {
-      const prev = env.get().day;
-      if (prev === day) return;
-      sendDay(env, prev, false);
-      env.publish({ day });
-      reconcileWeeks(env, false);
-    },
-    compose: (day: string) => { clearTimer(env, day); setEntry(env, day, { ...entryOf(env, day), composing: true }); },
-    type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
-    flush: (day: string) => sendDay(env, day, false),
-    retry: (day: string) => { setEntry(env, day, { ...entryOf(env, day), status: 'idle', dirty: true }); sendDay(env, day, false); },
-    retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
-    append: (day: string, added: string) => appendDiary(env, day, added),
-    suspend: () => flushAll(env, true),
-    leave: () => { flushAll(env, false); env.publish({ visible: false }); env.weekReqs.clear(); },
-  };
+  return { subscribe: box.subscribe, snapshot: box.get, ...storeMethods(env) };
 };

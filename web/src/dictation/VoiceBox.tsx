@@ -51,9 +51,21 @@ const WaitingPanel = ({ autoStopped }: { autoStopped: boolean }) => (
   </div>
 );
 
+const ResultButtons = ({ isDiary, state, actions, insert }: Omit<Props, 'primary' | 'target'> & { isDiary: boolean }) => (
+  <div className="voice-actions">
+    <button type="button" className="today-button today-primary" onClick={() => actions.applyInsert(insert)}>
+      {isDiary ? '放进日记' : '放进备注'}
+    </button>
+    {state.corrected && <button type="button" className="today-button" onClick={actions.toggleVersion}>
+      {state.version === 'fixed' ? '用原来听到的' : '用改好的'}
+    </button>}
+    <button type="button" className="today-button" onClick={actions.again}>重说</button>
+    <button type="button" className="today-button" onClick={actions.drop}>不要了</button>
+  </div>
+);
+
 const ResultPanel = ({ target, state, actions, insert }: Omit<Props, 'primary'>) => {
   const boxId = useId();
-  const isDiary = target.kind === 'diary';
   const showDiff = state.corrected && state.version === 'fixed';
   return <div className="voice-box">
     {state.autoStopped && <p className="voice-notice" role="status">{NOTICE_TEXT.autoStopped}</p>}
@@ -67,16 +79,7 @@ const ResultPanel = ({ target, state, actions, insert }: Omit<Props, 'primary'>)
         onChange={(e) => actions.edit(e.currentTarget.value)} />
     </div>
     {state.notice && <p className="voice-error" role="alert">{state.notice}</p>}
-    <div className="voice-actions">
-      <button type="button" className="today-button today-primary" onClick={() => actions.applyInsert(insert)}>
-        {isDiary ? '放进日记' : '放进备注'}
-      </button>
-      {state.corrected && <button type="button" className="today-button" onClick={actions.toggleVersion}>
-        {state.version === 'fixed' ? '用原来听到的' : '用改好的'}
-      </button>}
-      <button type="button" className="today-button" onClick={actions.again}>重说</button>
-      <button type="button" className="today-button" onClick={actions.drop}>不要了</button>
-    </div>
+    <ResultButtons isDiary={target.kind === 'diary'} state={state} actions={actions} insert={insert} />
   </div>;
 };
 

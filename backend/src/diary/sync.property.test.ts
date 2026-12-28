@@ -40,7 +40,9 @@ const sendReq = (
   const idx = devices.findIndex((d) => d.id === req.deviceId);
   const d = devices[idx]!;
   const mergedLines = outcome.value.text ? outcome.value.text.split(/\n+/) : [];
-  devices[idx] = { ...d, base: outcome.value.version, lines: outcome.value.merged ? mergedLines : d.lines };
+  // Mirror the real client: a delayed merged reply never drops lines typed locally after the request left.
+  const keepLocal = outcome.value.merged ? [...new Set([...d.lines, ...mergedLines])] : d.lines;
+  devices[idx] = { ...d, base: outcome.value.version, lines: keepLocal };
 };
 
 const stepQueue = (rand: () => number, devices: Device[], queue: readonly InFlight[], counter: { n: number }) => {
@@ -51,6 +53,15 @@ const stepQueue = (rand: () => number, devices: Device[], queue: readonly InFlig
   return rand() < 0.3 ? [...queue, req, req] : [...queue, req];
 };
 
+const advanceOne = (
+  db: ReturnType<typeof openDb>, day: string, rand: () => number, devices: Device[], queue: readonly InFlight[], counter: { n: number },
+): readonly InFlight[] => {
+  if (rand() < 0.55 || queue.length === 0) return stepQueue(rand, devices, queue, counter);
+  const pos = Math.floor(rand() * queue.length);
+  sendReq(db, day, rand, devices, queue[pos]!);
+  return queue.filter((_, i) => i !== pos);
+};
+
 const runHistory = (seed: number) => {
   const db = openDb(':memory:');
   try {
@@ -59,20 +70,10 @@ const runHistory = (seed: number) => {
     let queue: readonly InFlight[] = [];
     const counter = { n: 0 };
     const day = '2026-12-28';
-    for (let step = 0; step < 30; step += 1) {
-      if (rand() < 0.55) {
-        queue = stepQueue(rand, devices, queue, counter);
-      } else if (queue.length > 0) {
-        const pos = Math.floor(rand() * queue.length);
-        sendReq(db, day, rand, devices, queue[pos]!);
-        queue = queue.filter((_, i) => i !== pos);
-      }
-    }
+    for (let step = 0; step < 30; step += 1) queue = advanceOne(db, day, rand, devices, queue, counter);
     queue.forEach((req) => sendReq(db, day, rand, devices, req));
     const stored = getDiaryRange(db, day, day).days[0]?.text ?? '';
-    for (const d of devices) {
-      for (const line of d.kept) expect(stored, `seed=${seed} missing ${line}`).toContain(line);
-    }
+    devices.forEach((d) => d.kept.forEach((line) => expect(stored, `seed=${seed} missing ${line}`).toContain(line)));
   } finally { db.close(); }
 };
 

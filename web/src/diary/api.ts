@@ -1,8 +1,8 @@
-export type DiaryRow = { day: string; text: string; version: number };
+type DiaryRow = { day: string; text: string; version: number };
 export type DiaryRange = { days: DiaryRow[] };
 export type DiaryPutBody = { text: string; base: number; writer: string; seq: number };
 export type DiaryPutReply = DiaryRow & { merged: boolean };
-export type DiaryConflict = { code: 'too_long'; text: string; version: number };
+type DiaryConflict = { code: 'too_long'; text: string; version: number };
 
 const KEEPALIVE_MAX_BYTES = 60_000;
 const encoder = new TextEncoder();

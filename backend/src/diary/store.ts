@@ -3,16 +3,16 @@ import type { Db } from '../store/db';
 
 export const MAX_DIARY_LENGTH = 20_000;
 
-export type DiaryEntry = { day: string; text: string; version: number };
-export type DiaryPutInput = { text: string; base: number; writer: string; seq: number };
-export type DiaryPutValue = DiaryEntry & { merged: boolean };
-export type DiaryPutOutcome =
+type DiaryEntry = { day: string; text: string; version: number };
+type DiaryPutInput = { text: string; base: number; writer: string; seq: number };
+type DiaryPutValue = DiaryEntry & { merged: boolean };
+type DiaryPutOutcome =
   | { ok: true; value: DiaryPutValue }
   | { ok: false; code: 'too_long'; text: string; version: number };
 
 type RawRow = { day: string; text: string; version: number; writer: string; seq: number; updated: number };
 
-export const mergeDiaryText = (stored: string, incoming: string): string => {
+const mergeDiaryText = (stored: string, incoming: string): string => {
   if (stored.includes(incoming)) return stored;
   if (incoming.includes(stored)) return incoming;
   return `${incoming}\n\n${stored}`;

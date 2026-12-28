@@ -1,5 +1,5 @@
 // Pure character diff to highlight words corrected by dictation (<mark>).
-export type DiffSegment = { text: string; changed: boolean };
+type DiffSegment = { text: string; changed: boolean };
 
 const groupSegments = (items: readonly DiffSegment[]): DiffSegment[] =>
   items.reduce<DiffSegment[]>((acc, seg) => {
@@ -37,10 +37,7 @@ const lcsTable = (a: readonly string[], b: readonly string[]): number[][] => {
   return rows;
 };
 
-const diffMiddle = (a: readonly string[], b: readonly string[]): DiffSegment[] => {
-  if (!b.length) return [];
-  if (!a.length || a.length * b.length > 40_000) return [{ text: b.join(''), changed: true }];
-  const dp = lcsTable(a, b);
+const walkLcs = (a: readonly string[], b: readonly string[], dp: number[][]): DiffSegment[] => {
   const out: DiffSegment[] = [];
   let i = 0;
   let j = 0;
@@ -56,6 +53,12 @@ const diffMiddle = (a: readonly string[], b: readonly string[]): DiffSegment[] =
     }
   }
   return out;
+};
+
+const diffMiddle = (a: readonly string[], b: readonly string[]): DiffSegment[] => {
+  if (!b.length) return [];
+  if (!a.length || a.length * b.length > 40_000) return [{ text: b.join(''), changed: true }];
+  return walkLcs(a, b, lcsTable(a, b));
 };
 
 export const diffChars = (heard: string, fixed: string): DiffSegment[] => {

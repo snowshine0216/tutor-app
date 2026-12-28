@@ -7,8 +7,8 @@ import {
 } from './store-types';
 import { bytesToBase64, concatInt16, encodeWav16k, MAX_SAMPLES, MIN_SAMPLES } from './wav';
 
-export { MAX_RECORD_MS, REQUEST_TIMEOUT_MS, sameTarget };
-export type { DictationDeps, DictationPhase, DictationSnapshot, DictationTarget, InsertResult };
+export { sameTarget };
+export type { DictationDeps, DictationSnapshot, DictationTarget, InsertResult };
 
 type Runtime = {
   deps: DictationDeps;
@@ -87,6 +87,15 @@ const onFrame = (r: Runtime, session: number, frame: Int16Array) => {
   r.samples += frame.length;
 };
 
+const bindTimers = (r: Runtime, session: number) => {
+  const startedAt = Date.now();
+  r.tickTimer = setInterval(() => {
+    if (r.session !== session || r.get().phase !== 'listening') return;
+    r.publish({ ...r.get(), elapsedSec: Math.min(120, Math.floor((Date.now() - startedAt) / 1000)) });
+  }, 1000);
+  r.maxTimer = setTimeout(() => { if (r.session === session) stopAndSend(r, true); }, MAX_RECORD_MS);
+};
+
 const startSession = (r: Runtime, target: DictationTarget) => {
   const s = r.get();
   if (s.phase === 'listening' || s.phase === 'waiting') return;
@@ -95,17 +104,9 @@ const startSession = (r: Runtime, target: DictationTarget) => {
   dropFrames(r);
   r.deps.stopSpeech();
   r.publish({ ...IDLE_DICTATION, phase: 'listening', target });
-  const startedAt = Date.now();
-  r.tickTimer = setInterval(() => {
-    if (r.session !== session || r.get().phase !== 'listening') return;
-    r.publish({ ...r.get(), elapsedSec: Math.min(120, Math.floor((Date.now() - startedAt) / 1000)) });
-  }, 1000);
-  r.maxTimer = setTimeout(() => { if (r.session === session) stopAndSend(r, true); }, MAX_RECORD_MS);
+  bindTimers(r, session);
   void r.deps.openMic((frame) => onFrame(r, session, frame)).then(
-    (mic) => {
-      if (r.session !== session || r.get().phase !== 'listening') { mic.stop(); return; }
-      r.mic = mic;
-    },
+    (mic) => { if (r.session !== session || r.get().phase !== 'listening') mic.stop(); else r.mic = mic; },
     () => { if (r.session === session) fail(r, target, ERROR_TEXT.micDenied); },
   );
 };
@@ -139,29 +140,31 @@ const dropSession = (r: Runtime) => {
   r.publish(IDLE_DICTATION);
 };
 
+const dictationMethods = (r: Runtime) => ({
+  start: (target: DictationTarget) => startSession(r, target),
+  stop: () => stopAndSend(r, false),
+  leave: () => { if (r.get().phase === 'listening') stopAndSend(r, false); },
+  edit: (text: string) => editResult(r, text),
+  toggleVersion: () => toggleVersion(r),
+  again: () => {
+    const s = r.get();
+    if ((s.phase !== 'result' && s.phase !== 'error') || !s.target) return;
+    r.publish(IDLE_DICTATION);
+    startSession(r, s.target);
+  },
+  drop: () => dropSession(r),
+  applyInsert: (fn: (target: DictationTarget, text: string) => InsertResult) => applyInsert(r, fn),
+});
+
 export const createDictationStore = (deps: DictationDeps) => {
   let state = IDLE_DICTATION;
   const listeners = new Set<() => void>();
   const publish = (next: DictationSnapshot) => { state = next; listeners.forEach((fn) => fn()); };
-  const r: Runtime = {
-    deps, session: 0, mic: null, frames: [], samples: 0, abort: null, get: () => state, publish,
-  };
+  const r: Runtime = { deps, session: 0, mic: null, frames: [], samples: 0, abort: null, get: () => state, publish };
   return {
     subscribe: (fn: () => void) => { listeners.add(fn); return () => { listeners.delete(fn); }; },
     snapshot: () => state,
-    start: (target: DictationTarget) => startSession(r, target),
-    stop: () => stopAndSend(r, false),
-    leave: () => { if (state.phase === 'listening') stopAndSend(r, false); },
-    edit: (text: string) => editResult(r, text),
-    toggleVersion: () => toggleVersion(r),
-    again: () => {
-      if ((state.phase !== 'result' && state.phase !== 'error') || !state.target) return;
-      const target = state.target;
-      r.publish(IDLE_DICTATION);
-      startSession(r, target);
-    },
-    drop: () => dropSession(r),
-    applyInsert: (fn: (target: DictationTarget, text: string) => InsertResult) => applyInsert(r, fn),
+    ...dictationMethods(r),
   };
 };
 

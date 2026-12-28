@@ -22,24 +22,23 @@ describe('VoiceBox markup', () => {
       .toContain('已经说了 2 分钟，先写下来。');
   });
 
-  it('shows mark highlight and toggle only when corrected, and hides trigger for note result', () => {
-    const corrected = render(diaryTarget, {
+  it('shows mark highlight and toggle when corrected', () => {
+    const html = render(diaryTarget, {
       phase: 'result', target: diaryTarget, heard: '去公圆', fixed: '去公园',
       corrected: true, version: 'fixed', edits: { heard: '去公圆', fixed: '去公园' }, text: '去公园',
     });
-    expect(corrected).toContain('改好的字用黄色标出来了');
-    expect(corrected).toContain('<mark>园</mark>');
-    expect(corrected).toContain('可以自己再改');
-    expect(corrected).toContain('放进日记');
-    expect(corrected).toContain('用原来听到的');
-    expect(corrected).toContain('重说');
-    expect(corrected).toContain('不要了');
-    const plain = render(noteTarget, {
+    for (const text of ['改好的字用黄色标出来了', '<mark>园</mark>', '可以自己再改', '放进日记', '用原来听到的', '重说', '不要了']) {
+      expect(html).toContain(text);
+    }
+  });
+
+  it('hides correction banner and toggle when unchanged', () => {
+    const html = render(noteTarget, {
       phase: 'result', target: noteTarget, heard: '好', fixed: '好',
       corrected: false, version: 'heard', edits: { heard: '好', fixed: '好' }, text: '好',
     });
-    expect(plain).not.toContain('改好的字用黄色标出来了');
-    expect(plain).not.toContain('用原来听到的');
-    expect(plain).toContain('放进备注');
+    expect(html).not.toContain('改好的字用黄色标出来了');
+    expect(html).not.toContain('用原来听到的');
+    expect(html).toContain('放进备注');
   });
 });

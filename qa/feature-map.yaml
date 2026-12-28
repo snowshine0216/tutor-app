@@ -1231,6 +1231,63 @@ journeys:
       - T162.DO
       - T162.SAVE
       - T162.EDIT
+  - id: J26
+    title: Diary and voice dictation
+    result: saves daily diary entries, shows failed saves across days, merges two devices without losing text, and
+      records speech into an editable box with correction marks for both the diary and task notes.
+    subFeatures:
+      - j26-diary-save
+      - j26-diary-retry
+      - j26-diary-merge
+      - j26-voice-diary
+      - j26-voice-note
+      - j26-voice-error
+    routes:
+      - /today
+      - /api/diary
+      - /api/diary/:day
+      - /api/dictation
+    guide: .claude/skills/verify-tutor/features/j26-diary.md
+    spec: qa/e2e/journeys/j26-diary.spec.ts
+    cases:
+      - J26 a diary text survives reload and each day keeps its own entry
+      - J26 b refused diary save warns on another day and retries cleanly
+      - J26 c two devices writing the same day keep both texts
+      - J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit
+      - J26 e voice for a task note inserts into the task and survives reload
+      - J26 f speech failure still shows retry and lets her type
+    steps:
+      - 1 type-diary-1280
+      - 2 reload-and-other-day-390
+      - 1 diary-save-failed-1280
+      - 2 diary-error-banner-other-day-390
+      - 1 device-a-writes-1280
+      - 2 device-b-merges-390
+      - 1 voice-diary-result-1280
+      - 2 voice-diary-insert-390
+      - 1 voice-note-insert-1280
+      - 1 voice-failed-then-type-390
+    caseSteps:
+      J26 a diary text survives reload and each day keeps its own entry:
+        - 1 type-diary-1280
+        - 2 reload-and-other-day-390
+      J26 b refused diary save warns on another day and retries cleanly:
+        - 1 diary-save-failed-1280
+        - 2 diary-error-banner-other-day-390
+      J26 c two devices writing the same day keep both texts:
+        - 1 device-a-writes-1280
+        - 2 device-b-merges-390
+      J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit:
+        - 1 voice-diary-result-1280
+        - 2 voice-diary-insert-390
+      J26 e voice for a task note inserts into the task and survives reload:
+        - 1 voice-note-insert-1280
+      J26 f speech failure still shows retry and lets her type:
+        - 1 voice-failed-then-type-390
+    acIds:
+      - T164.DIARY
+      - T164.VOICE
+      - T164.ASK
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -1272,6 +1329,3 @@ notDriven:
   - routes:
       - /api/tasks/:id/days/:day/photos/:name
     reason: no page yet; T163 adds it.
-  - routes:
-      - /api/dictation
-    reason: no page yet; T164 adds the microphone.

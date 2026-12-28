@@ -43,37 +43,43 @@ const TooLongPanel = ({ entry }: { entry?: DiaryDayState }) => {
   </div>;
 };
 
+const DiaryTextarea = ({
+  day, text, disabled, store,
+}: { day: string; text: string; disabled: boolean; store: ReturnType<typeof useDiary>['store'] }) => {
+  const composing = useRef(false);
+  return <textarea
+    className="diary-input" aria-label="日记"
+    placeholder="今天发生了什么？可以打字，也可以用说的。"
+    maxLength={diaryMaxLength(text)} disabled={disabled} value={text}
+    onCompositionStart={() => { composing.current = true; store.compose(day); }}
+    onCompositionEnd={(e) => { composing.current = false; store.type(day, e.currentTarget.value, false); }}
+    onChange={(e) => store.type(day, e.currentTarget.value, composing.current)}
+    onBlur={() => store.flush(day)}
+  />;
+};
+
+const LoadFailedBanner = ({ day, retry }: { day: string; retry: (d: string) => void }) => (
+  <div className="diary-error-banner" role="alert">
+    <span>日记没有加载出来。</span>
+    <button type="button" className="today-button" onClick={() => retry(day)}>再试一次</button>
+  </div>
+);
+
 export const DiarySection = ({ day, today, diary, voice }: Props) => {
   const { state, store } = diary;
-  const composing = useRef(false);
   const entry = state.entries[day];
   const weekLoad = state.weeks[mondayOf(day)]?.load ?? 'loading';
   const loadFailed = weekLoad === 'failed' && !entry;
   const disabled = loadFailed || (weekLoad === 'loading' && !entry);
-  const text = entry?.text ?? '';
   return <section className="today-panel" aria-label="日记">
     <div className="today-heading">
       <h2>{day === today ? '今天的日记' : '这天的日记'}</h2>
       <DiaryStatus day={day} entry={entry} retry={store.retry} />
     </div>
     <OtherDayErrors state={state} day={day} retry={store.retry} />
-    {loadFailed && <div className="diary-error-banner" role="alert">
-      <span>日记没有加载出来。</span>
-      <button type="button" className="today-button" onClick={() => store.retryLoad(day)}>再试一次</button>
-    </div>}
+    {loadFailed && <LoadFailedBanner day={day} retry={store.retryLoad} />}
     {entry?.mergedNotice && <p className="diary-notice" role="status">另一台设备也写了这天的日记，两段都放在这里了。</p>}
-    <textarea
-      className="diary-input"
-      aria-label="日记"
-      placeholder="今天发生了什么？可以打字，也可以用说的。"
-      maxLength={diaryMaxLength(text)}
-      disabled={disabled}
-      value={text}
-      onCompositionStart={() => { composing.current = true; store.compose(day); }}
-      onCompositionEnd={(e) => { composing.current = false; store.type(day, e.currentTarget.value, false); }}
-      onChange={(e) => store.type(day, e.currentTarget.value, composing.current)}
-      onBlur={() => store.flush(day)}
-    />
+    <DiaryTextarea day={day} text={entry?.text ?? ''} disabled={disabled} store={store} />
     <TooLongPanel entry={entry} />
     {voice && <div className="diary-actions">{voice}</div>}
   </section>;
