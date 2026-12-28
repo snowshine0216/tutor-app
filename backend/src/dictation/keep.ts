@@ -1,6 +1,6 @@
 import { correctionHunks, type Hunk } from './keep-align';
 import { removesRepeat } from './keep-repeat';
-import { tokenizeCorrection, protectedToken } from './keep-tokens';
+import { isNegation, tokenizeCorrection, protectedToken } from './keep-tokens';
 
 const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
   tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
@@ -9,6 +9,8 @@ const allowedHunk = (heard: readonly string[], corrected: readonly string[], h: 
   if (touchesNumber(heard, h.heardAt, h.deleted) || touchesNumber(corrected, h.correctedAt, h.inserted)) return false;
   if (!h.deleted) return false;
   if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted);
+  if (heard.slice(h.heardAt, h.heardAt + h.deleted).some(isNegation)
+    || corrected.slice(h.correctedAt, h.correctedAt + h.inserted).some(isNegation)) return false;
   return Math.max(h.deleted, h.inserted) <= 4 && Math.abs(h.deleted - h.inserted) <= 1;
 };
 

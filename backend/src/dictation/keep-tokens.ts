@@ -7,10 +7,15 @@ const ENGLISH_NUMBERS = new Set((
   'thirty forty fifty sixty seventy eighty ninety hundred thousand half first second third fourth fifth sixth seventh eighth ninth tenth'
 ).split(' '));
 
+const NEGATIONS = new Set('不 没 别 未 无 莫 勿 not no never none nobody nothing without cannot'.split(' '));
+
+export const isNegation = (token: string): boolean => NEGATIONS.has(token) || token.endsWith("n't");
+
 export const tokenizeCorrection = (text: string) => {
   const tokens: string[] = [];
   const clauseEnds: number[] = [];
-  for (const [token, boundary] of text.normalize('NFKC').matchAll(TOKENS)) {
+  const normalized = text.normalize('NFKC').replace(/[‘’]/g, "'");
+  for (const [token, boundary] of normalized.matchAll(TOKENS)) {
     if (boundary) {
       if (tokens.length > (clauseEnds.at(-1) ?? 0)) clauseEnds[clauseEnds.length] = tokens.length;
     } else {

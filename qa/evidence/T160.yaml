@@ -78,6 +78,8 @@ acs:
       - 'test: backend/src/dictation/keep-clauses.test.ts :: refuses whole-clause replacements in a longer dictation'
       - 'test: backend/src/dictation/keep-clauses.test.ts :: refuses seeded swaps of unrelated two- to four-token clauses at any position'
       - 'test: backend/src/dictation/keep-clauses.test.ts :: keeps a single-token clause, part of a clause, or a word-spacing correction'
+      - 'test: backend/src/dictation/keep-negation.test.ts :: refuses correction edits that touch negation tokens on either side'
+      - 'test: backend/src/dictation/keep-negation.test.ts :: normalizes curly apostrophes and allows removal of immediate negation repeats'
   - id: SECRET
     text: 'No text or recording in the call records or Phoenix.'
     kind: unit
