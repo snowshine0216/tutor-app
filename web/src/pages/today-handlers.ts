@@ -1,0 +1,39 @@
+import type { useTodayView } from '../calendar/useTodayView';
+import type { useDiary } from '../diary/useDiary';
+import type { Task } from '../today/api';
+import type { Expand } from '../today/render-task';
+import type { ParentTasks } from '../today/useParentTasks';
+import type { useToday } from '../today/useToday';
+import { taskKey } from '../today/writes';
+
+type View = ReturnType<typeof useToday>;
+type DiaryView = ReturnType<typeof useDiary>;
+type TodayView = ReturnType<typeof useTodayView>;
+type DayEntry = { day: string; base: Task };
+
+const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
+  openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => {
+    cal.showDay(); store.select(notice.day); diary.store.select(notice.day); parent.openNotice(notice);
+  },
+  viewEntry: (entry: DayEntry) => {
+    if (entry.day !== state.day) parent.reset();
+    cal.showDay();
+    store.select(entry.day);
+    diary.store.select(entry.day);
+    expand((prev) => ({ ...prev, [taskKey(entry.day, entry.base.id)]: true }));
+  },
+  viewDiary: cal.onSelectDay,
+});
+
+export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
+  ...navigation(view, diary, parent, expand, cal),
+  dismissParent: view.store.dismissParentNotice,
+  dismissGone: view.store.dismissGoneRecord,
+  dismissGoneNote: view.store.dismissGoneNote,
+  retryEntry: (entry: DayEntry) => view.store.actions(entry.day, entry.base).retry(),
+  retryPhoto: view.store.retryPhoto,
+  dismissPhoto: view.store.dismissPhoto,
+  retryDiary: diary.store.retry,
+  openDisabled: parent.dirty || parent.busy,
+  lockedIds: view.state.lockedIds,
+});

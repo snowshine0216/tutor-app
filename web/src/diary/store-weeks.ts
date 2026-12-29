@@ -15,7 +15,7 @@ export const mergeLoadedWeek = (entries: Readonly<Record<string, DiaryDayState>>
     return {
       ...acc,
       [row.day]: {
-        text: row.text, version: row.version, dirty: false, composing: false,
+        text: row.text, serverText: row.text, version: row.version, dirty: false, composing: false,
         status: existing?.status === 'saved' ? 'saved' : 'idle', mergedNotice: false,
       },
     };

@@ -1,0 +1,11 @@
+commit: 422e4d9b23fc32f5010fc7841863af6b415e2f9f
+dirty: false
+at: 2026-12-29T01:50:24.359Z
+command: npx tsx --env-file="$TUTOR_ENV" ~/Work/agent/t160/hear.mts "$HEAR_DIR"
+exit: 0
+---
+model qwen3-asr-flash, address dashscope.aliyuncs.com, clips 3
+clip 1: 11.9 s, billed 11 s, speech CNY 0.00286, correction CNY 0.00019, 859 + 689 ms, characters 20, off as heard 3, off after correction 0, corrected true, correction call ok true
+clip 2: 22.1 s, billed 21 s, speech CNY 0.00546, correction CNY 0.00023, 1022 + 738 ms, characters 44, off as heard 2, off after correction 2, corrected false, correction call ok true
+clip 3: 37.0 s, billed 36 s, speech CNY 0.00936, correction CNY 0.00027, 995 + 1229 ms, characters 42, off as heard 5, off after correction 5, corrected false, correction call ok true
+npm warn allow-scripts .npmrc allow-scripts setting is being ignored because --allow-scripts was passed on the command line

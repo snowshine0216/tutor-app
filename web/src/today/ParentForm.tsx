@@ -40,14 +40,18 @@ const Actions = ({ task, deleting, prompt, parent, day, draft }: Props & {
     </div>
 );
 
-const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
-  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task));
-  const [errors, setErrors] = useState<FormErrors>({});
-  const dirty = isFormDirty(draft, day, task);
+const useSyncDraft = (parent: ParentTasks, dirty: boolean, draft: FormDraft) => {
   useEffect(() => {
     parent.setDirty(dirty);
     return () => parent.setDirty(false);
   }, [dirty, parent.setDirty]);
+  useEffect(() => { parent.reportDraft(draft); }, [draft, parent.reportDraft]);
+};
+
+const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
+  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task));
+  const [errors, setErrors] = useState<FormErrors>({});
+  useSyncDraft(parent, isFormDirty(draft, day, task), draft);
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
     if (parent.busy || parent.feedback?.missing) return;
@@ -81,7 +85,7 @@ export const ParentForm = (props: Props) => {
     onSubmit={(event) => { event.preventDefault(); if (!deleting) save(); }}>
     <h3>{title}</h3>
     <fieldset className="today-parent-controls" disabled={parent.busy}>
-      <MainFields {...fields} task={task} focus={focus} />
+      <MainFields {...fields} day={day} task={task} focus={focus} />
       {(!scoped || fields.draft.scope === 'onward') && <ScheduleFields {...fields} />}
       {scoped && <ScopeFields {...fields} />}
       <Actions {...props} deleting={deleting} prompt={prompt} draft={fields.draft} />

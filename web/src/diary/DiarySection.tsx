@@ -1,9 +1,8 @@
 import { useRef, type ReactNode } from 'react';
 import { mondayOf } from '../today/days';
 import {
-  diaryMaxLength, diaryStatusMessage, otherFailedDays, shortDayLabel, type DiaryDayState,
+  diaryCanRetry, diaryMaxLength, diaryStatusMessage, type DiaryDayState,
 } from './logic';
-import type { DiarySnapshot } from './store';
 import type { useDiary } from './useDiary';
 import './diary.css';
 
@@ -14,24 +13,12 @@ type Props = {
   voice?: ReactNode;
 };
 
-const OtherDayErrors = ({ state, day, retry }: { state: DiarySnapshot; day: string; retry: (d: string) => void }) => {
-  const days = otherFailedDays(state.entries, day);
-  return <>
-    {days.map((d) => (
-      <div key={d} className="diary-error-banner" role="alert">
-        <span>{shortDayLabel(d)}的日记还没保存。</span>
-        <button type="button" className="today-button" onClick={() => retry(d)}>再试一次</button>
-      </div>
-    ))}
-  </>;
-};
-
 const DiaryStatus = ({ day, entry, retry }: { day: string; entry?: DiaryDayState; retry: (d: string) => void }) => {
   const text = diaryStatusMessage(entry);
-  const failed = entry?.status === 'failed';
+  const canRetry = diaryCanRetry(entry);
   return <div className="diary-status-wrap">
-    <span className={`today-save-status${failed ? ' today-save-failed' : ''}`} role="status">{text}</span>
-    {failed && <button type="button" className="today-button" onClick={() => retry(day)}>再试一次</button>}
+    <span className={`today-save-status${canRetry ? ' today-save-failed' : ''}`} role="status">{text}</span>
+    {canRetry && <button type="button" className="today-button" onClick={() => retry(day)}>再试一次</button>}
   </div>;
 };
 
@@ -76,10 +63,9 @@ export const DiarySection = ({ day, today, diary, voice }: Props) => {
       <h2>{day === today ? '今天的日记' : '这天的日记'}</h2>
       <DiaryStatus day={day} entry={entry} retry={store.retry} />
     </div>
-    <OtherDayErrors state={state} day={day} retry={store.retry} />
     {loadFailed && <LoadFailedBanner day={day} retry={store.retryLoad} />}
     {entry?.mergedNotice && <p className="diary-notice" role="status">另一台设备也写了这天的日记，两段都放在这里了。</p>}
-    <DiaryTextarea day={day} text={entry?.text ?? ''} disabled={disabled} store={store} />
+    <DiaryTextarea key={day} day={day} text={entry?.text ?? ''} disabled={disabled} store={store} />
     <TooLongPanel entry={entry} />
     {voice && <div className="diary-actions">{voice}</div>}
   </section>;

@@ -12,7 +12,9 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.3 (SAVE) Done, time or difficulty can vanish without a word when the task was changed on another device and she moves to another day at once (404 or 409). Cause: the notice in `web/src/today/store.ts` is set only when that day is still shown, and is cleared on return. Notes are kept. (fixed in 54ba7730)
 - [x] F162.4 (SAVE, the reviewer was unsure) A failed save is shown only on the card of its own day. On another day nothing says that something is not saved, and closing the app then loses it. (fixed in 54ba7730)
 
-- [ ] F162.12 (SAVE) The page can freeze for good: two tasks each have a save on its way, a parent edit waits on the first, she opens another tab and comes back, a parent edit waits on the second. The two `waitForTask` calls in `web/src/today/store.ts` wake each other without end, because `flushTask` publishes even when nothing changed. Found by the T163 review, reproduced on 9f9dd1e4 without T163.
+- [x] F162.12 (SAVE) The page can freeze for good: two tasks each have a save on its way, a parent edit waits on the first, she opens another tab and comes back, a parent edit waits on the second. The two `waitForTask` calls in `web/src/today/store.ts` wake each other without end, because `flushTask` publishes even when nothing changed. Found by the T163 review, reproduced on 9f9dd1e4 without T163. (fixed in this branch)
+- [x] F162.13 (SAVE) A parent form that is not saved vanishes when the date moves on by itself (hidden before failure, refused then day advances, or dirty unsent form). (fixed in this branch)
+- [x] F162.14 (SAVE) Typing an open pinyin syllable after a failed save shows 正在保存… for ever, hides 再试一次 and sends nothing; also a recovered 404/409 entry cleared held composition state. (fixed in this branch)
 
 ### Can wait
 
@@ -23,10 +25,12 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.9 A page left open over midnight says 今天 for the old date until it is hidden and shown again.
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
 - [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
+- [ ] F162.15 A time still being composed that is parked and then refused with 404 or 409 is not named (rare).
+- [ ] F162.16 A half-typed syllable is saved when its task disappears, comes back and is tapped (rare; the text is visible and nothing is lost).
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
-The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything below can wait.
+The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything below can wait. One exception, chosen by the parent on 2026-12-29: a reply cut off by the provider counts as failed.
 
 - [x] F160.1 幺 is not treated as a number. (fixed in 2846c55b)
 - [x] F160.2 Roman numerals, two's, twentythree, ○ as zero, 萬 億 兩 參, .5 and 5, 二十 三, superscripts. (fixed in 2846c55b)
@@ -38,16 +42,23 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F160.8 Small words that hold a number together can change: 四分之三 to 四分和三, 三分钟一个 to 三分之一个, one hundred and five to one hundred or five, five oh two to five or two, twenty percent to twenty person. Protect 之, 又, and, oh, percent between or beside numerals in `backend/src/dictation/keep-numbers.ts`.
 - [ ] F160.9 Rare number forms: single-letter Roman numerals (第Ⅴ课, Chapter V), the letter O as zero, 负的三度.
 - [ ] F160.10 An impossible recording length from the provider (1e308 seconds) is used for the cost. Never more than the recording sent.
+- [ ] F160.11 Codex review of 56c5cc64: zeroes can become heroes and five'll can become six'll. `keep-numbers.ts`. The parent accepted this on 2026-12-29.
+- [ ] F160.12 A change of one or two characters can join or split a very short sentence: 玩了。好冷！ to 玩了好久。 and back. `keep-sentence-coverage.ts`. The parent accepted this on 2026-12-29.
+- [ ] F160.13 A WAV whose header claims more sound than the file holds, or half a sample, is accepted. `backend/src/voice/wav.ts`, `backend/src/routes/dictation.ts`.
+- [ ] F160.14 The server accepts 121 seconds, rule V1 says 2 minutes.
+- [ ] F160.15 Tests missing: `never` as a negation, the request still waits just before 8 s and 30 s, heard text in `grade_cache` is not noticed by the privacy test.
+- [ ] F160.16 The correction helps little so far: in the three real samples it changed nothing in one run, and fixed 3 of 10 wrong characters in a second run. Measure with more recordings before trusting or paying for this step.
 
 ## T163 worksheet photos (independent review of 799b5141, 2026-12-29)
 
 ### Must fix before merging
 
-- [ ] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`.
-- [ ] F163.2 (SAFE) An upload that fails while a parent edit of that task waits is lost without a word: the page says 已保存。 and the photo stays under the old task number. `waitForTask` ignores the failed upload.
-- [ ] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`.
-- [ ] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour.
-- [ ] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads.
+- [x] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`. (fixed in this branch)
+- [x] F163.2 (SAFE) An upload that fails while a parent edit of that task waits is lost without a word: the page says 已保存。 and the photo stays under the old task number. `waitForTask` ignores the failed upload. (fixed in this branch)
+- [x] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`. (fixed in this branch)
+- [x] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour. (fixed in this branch)
+- [x] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads. (fixed in this branch)
+- [x] F163.16 (SAFE) A waiting photo could be silently replaced by picking another photo or deleting another photo of the same task (`pick` and `remove` overwrote `retry`); waiting photos now live in `heldPhotos`, `拍照`/`从相册选` and the store refuse picks while waiting, `不要了` is shown on the card and other-day notice, and only a working retry or `不要了` clears it. (fixed in this branch)
 
 ### Can wait
 
@@ -56,31 +67,32 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F163.8 检查作业正在看另一张 stays on the card after that check has finished.
 - [ ] F163.9 删除 and 不删了 lose keyboard focus; the photo buttons have the same screen-reader name for every photo.
 - [ ] F163.10 The notice for a missing task stays on that day until the app loads again.
-- [ ] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving.
+- [x] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving. (fixed in this branch)
 
 ## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)
 
 ### Must fix before merging
 
-- [ ] F164.1 (DIARY) Merging two devices deletes characters from the other text: after 我 was saved and more was typed, 今天我和妈妈 becomes 今天和妈妈. `web/src/diary/logic.ts` takes the sent text out of the merged text with `replace`.
-- [ ] F164.2 (DIARY) Text typed while a save is running is lost when the page is closed, reloaded or hidden: `sendDay` and `flushAll` in `web/src/diary/store.ts` skip a day with a request on its way. Task notes already do it right (`web/src/today/writes.ts`).
-- [ ] F164.3 (DIARY) Chinese input is not saved while she composes, and hiding or closing drops it, although the page says 正在保存….
-- [ ] F164.4 (DIARY) A merge that arrives while she composes, or a day change then, leaves the day "composing" for ever: nothing is saved any more.
-- [ ] F164.5 (DIARY, the reviewer was unsure) A failed diary save says nothing outside 今天. Same class as F162.4.
-- [ ] F164.6 (VOICE) A finished result that was not used is replaced without a question by a second recording (other task, other day, 重说 that then fails).
-- [ ] F164.7 (VOICE) A waiting result disappears when its task gets a new number (parent edit) or is deleted; the message for it never appears. The same when she taps 放进备注 while a parent edit of that task is being saved: the note is not changed and the result is gone.
-- [ ] F164.8 (ASK) A double tap on 放进日记 starts a new recording (1280 and 820 wide).
-- [ ] F164.9 (ASK) The microphone can stay on with nothing on screen: day change, 收起, 修改.
-- [ ] F164.10 (ASK) 正在听 is shown before the microphone is open, so the first words are lost and the time already runs.
-- [ ] F164.11 Three tests named in `qa/evidence/T164.yaml` do not exist under those names; H1 is missing there and in `qa/evidence/T162.yaml`; `npm run feature-map` was not run after the last change of J26.
-- [ ] F164.12 Tests missing (10 of 34 faults were not caught): save on day change, on `pagehide` and on hiding; no half-composed text; microphone off on hiding, on leaving, and when it is allowed after stop; missing task or full note is not "put in"; late answer of a dropped recording. The random tests must use the real page store with two devices and compare whole texts.
+- [x] F164.1 (DIARY) Merging two devices deletes characters from the other text: after 我 was saved and more was typed, 今天我和妈妈 becomes 今天和妈妈. `web/src/diary/logic.ts` takes the sent text out of the merged text with `replace`.
+- [x] F164.2 (DIARY) Text typed while a save is running is lost when the page is closed, reloaded or hidden: `sendDay` and `flushAll` in `web/src/diary/store.ts` skip a day with a request on its way. Task notes already do it right (`web/src/today/writes.ts`).
+- [x] F164.3 (DIARY) Chinese input is not saved while she composes, and hiding or closing drops it, although the page says 正在保存….
+- [x] F164.4 (DIARY) A merge that arrives while she composes, or a day change then, leaves the day "composing" for ever: nothing is saved any more.
+- [x] F164.5 (DIARY, the reviewer was unsure) A failed diary save says nothing outside 今天. Same class as F162.4.
+- [x] F164.6 (VOICE) A finished result that was not used is replaced without a question by a second recording (other task, other day, 重说 that then fails).
+- [x] F164.7 (VOICE) A waiting result disappears when its task gets a new number (parent edit) or is deleted; the message for it never appears. The same when she taps 放进备注 while a parent edit of that task is being saved: the note is not changed and the result is gone.
+- [x] F164.8 (ASK) A double tap on 放进日记 starts a new recording (1280 and 820 wide).
+- [x] F164.9 (ASK) The microphone can stay on with nothing on screen: day change, 收起, 修改.
+- [x] F164.10 (ASK) 正在听 is shown before the microphone is open, so the first words are lost and the time already runs.
+- [x] F164.11 Three tests named in `qa/evidence/T164.yaml` do not exist under those names; H1 is missing there and in `qa/evidence/T162.yaml`; `npm run feature-map` was not run after the last change of J26.
+- [x] F164.12 Tests missing (10 of 34 faults were not caught): save on day change, on `pagehide` and on hiding; no half-composed text; microphone off on hiding, on leaving, and when it is allowed after stop; missing task or full note is not "put in"; late answer of a dropped recording. The random tests must use the real page store with two devices and compare whole texts.
 
 ### Can wait
 
 - [ ] F164.13 Diary saves have no time limit (same as F162.8).
 - [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
 - [ ] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载.
-
+- [ ] F164.16 When two devices type on the same day at the same time, an earlier part of a text can appear twice (nothing is lost).
+- [ ] F164.17 A finished voice text that was not put anywhere is gone after the app is closed.
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 
@@ -106,3 +118,8 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] F165.13 Keyboard focus is lost after opening a day from 月 and after ＋ from 周.
 - [ ] F165.14 In 周 the name for screen readers leaves out the tasks and the start of the diary, as in the prototype.
 - [ ] F165.15 The feature file names ＋ and dates that J27 does not use.
+
+## Verification rules (asked for by the parent on 2026-12-29)
+
+- [ ] FQA.1 A last commit that only changes `qa/evidence/logs/` may keep the full verify run and the independent grade of its parent commit. Today the grade request, `verify:done`, the pre-push hook, `grade-tutor` and `merge:safe` all bind to the exact commit, so a new speech measurement (T160) meant repeating about 37 minutes of checks and the grade. The rule must still demand: the parent commit has a full passing run and a passing grade, nothing outside `qa/evidence/logs/` differs, and the new log was made on that parent commit. This changes the gate, so the parent commits it (`QA_APPROVED_GATE_CHANGE=1`).
+- [ ] FQA.2 `full-check.sh` and the grade request notice stale evidence only after the long run. Check it first.

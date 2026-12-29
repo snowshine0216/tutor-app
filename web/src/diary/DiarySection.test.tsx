@@ -21,12 +21,13 @@ describe('DiarySection markup and bubble text', () => {
     }
   });
 
-  it('shows other-day failures and disables textarea when load fails', () => {
+  it('disables textarea when load fails and does not repeat other-day failed notices', { meta: { guards: ['R392.23'] } }, () => {
     const html = renderToStaticMarkup(<DiarySection day="2026-12-28" today="2026-12-28" diary={makeDiary({
       weeks: { '2026-12-28': { load: 'failed' } },
       entries: { '2026-12-27': { text: '旧', version: 0, dirty: true, composing: false, status: 'failed', mergedNotice: false } },
     })} />);
-    for (const part of ['12月27日的日记还没保存。', '日记没有加载出来。', 'disabled=""']) expect(html).toContain(part);
+    expect(html).not.toContain('12月27日的日记还没保存。');
+    for (const part of ['日记没有加载出来。', 'disabled=""']) expect(html).toContain(part);
   });
 
   it('shows merge notice, too_long panel and lifts maxLength above 5000', () => {

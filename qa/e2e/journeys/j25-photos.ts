@@ -5,15 +5,15 @@ import { consoleErrors, sheet } from './steps';
 
 export type PhotoRun = { page: Page; day: string; title: string; id: string; width: number };
 
-const library = (page: Page, title: string) =>
+export const library = (page: Page, title: string) =>
   card(page, title).locator('input[type=file]:not([capture])');
 
-const thumb = (page: Page, title: string, count: number) =>
+export const thumb = (page: Page, title: string, count: number) =>
   card(page, title).getByRole('button', { name: `放大做完的练习单 ${count}`, exact: true }).getByAltText(`做完的练习单 ${count}`, { exact: true });
 
-const photoUrl = (id: string, day: string) => `**/api/tasks/${id}/days/${day}/photos`;
+export const photoUrl = (id: string, day: string) => `**/api/tasks/${id}/days/${day}/photos`;
 
-const uploadOne = async (run: PhotoRun, file: string, count: number) => {
+export const uploadOne = async (run: PhotoRun, file: string, count: number) => {
   const saved = run.page.waitForResponse((r) => r.url().includes(`/api/tasks/${run.id}/days/${run.day}/photos`) && r.request().method() === 'POST' && r.ok());
   await library(run.page, run.title).setInputFiles(sheet(file));
   await saved;
@@ -95,8 +95,12 @@ export const refuseAndRetryUpload = async (run: PhotoRun) => {
   await run.page.goto('/today');
   await open(run.page, run.title);
   await library(run.page, run.title).setInputFiles(sheet('sheet-1.png'));
-  await expect(card(run.page, run.title).locator('.today-photo-status')).toHaveText('照片没保存。');
-  await expect(card(run.page, run.title).getByRole('button', { name: '再试一次', exact: true })).toBeVisible();
+  const row = card(run.page, run.title);
+  await expect(row.locator('.today-photo-status')).toHaveText('照片没保存。');
+  await expect(row.getByRole('button', { name: '再试一次', exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: '不要了', exact: true })).toBeVisible();
+  await expect(row.locator('input[type=file][capture="environment"]')).toBeDisabled();
+  await expect(library(run.page, run.title)).toBeDisabled();
 };
 
 export const completeRetryUpload = async (run: PhotoRun) => {

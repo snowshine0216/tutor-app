@@ -128,3 +128,20 @@ it('accepts another write to an emptied off-schedule record but refuses skipped 
     await expectRefused(ctx, 409, 'not_on_day', { method: 'PUT', url: `/api/tasks/${current}/days/${day}`, payload: { done: true } });
     await expectRefused(ctx, 409, 'not_on_day', { method: 'PUT', url: `/api/tasks/${current}/days/2026-12-06`, payload: { done: true } });
   }));
+
+const checkNoDaysCases = async (ctx: Ctx) => {
+  const { id } = (await createTask(ctx.app, { title: '阅读', startDay: '2028-04-10', endDay: '2028-04-16' })).json<{ id: string }>();
+  expect((await ctx.app.inject({ method: 'POST', url: `/api/tasks/${id}/delete`, payload: { day: '2028-04-13', scope: 'day' } })).statusCode).toBe(200);
+  const patchBody = (day: string, endDay: string | null) => ({ day, scope: 'onward', repeat: 'weekly', weekdays: [4], endDay });
+  await expectRefused(ctx, 400, 'no_days', { method: 'PATCH', url: `/api/tasks/${id}`, payload: patchBody('2028-04-12', '2028-04-16') });
+  await expectRefused(ctx, 400, 'no_days', { method: 'PATCH', url: `/api/tasks/${id}`, payload: patchBody('2028-04-10', '2028-04-16') });
+  await expectRefused(ctx, 400, 'no_days', { method: 'POST', url: '/api/tasks', payload: { title: '无日', subject: 'math', repeat: 'weekly', weekdays: [4], startDay: '2028-04-10', endDay: '2028-04-12' } });
+  return (await ctx.app.inject({ method: 'PATCH', url: `/api/tasks/${id}`, payload: patchBody('2028-04-12', null) })).statusCode;
+};
+
+it('refuses edits and new tasks that leave no visible day with 400 no_days without writing',
+  { meta: { guards: ['R387.19'] } }, async () => {
+    const status = { code: 0 };
+    await withApp(async (ctx) => { status.code = await checkNoDaysCases(ctx); });
+    expect(status.code).toBe(200);
+  });

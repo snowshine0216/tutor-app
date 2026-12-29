@@ -5,17 +5,17 @@ import { sentencesSurvive } from './keep-sentence-coverage';
 import { crossesSentence, isNegation, tokenizeCorrection } from './keep-tokens';
 import { numberGroups, protectedToken } from './keep-numbers';
 
-const touchesNumber = (tokens: readonly string[], at: number, count: number): boolean =>
-  tokens.slice(at, at + count).some((_, i) => protectedToken(tokens, at + i));
+const touchesNumber = (tokenized: Tokenized, at: number, count: number): boolean =>
+  tokenized.tokens.slice(at, at + count).some((_, i) => protectedToken(tokenized.tokens, at + i, tokenized.numerals));
 
 type Tokenized = ReturnType<typeof tokenizeCorrection>;
 
 export const allowedHunk = (original: Tokenized, next: Tokenized, h: Hunk): boolean => {
   const { tokens: heard } = original;
   const { tokens: corrected } = next;
-  if (touchesNumber(heard, h.heardAt, h.deleted) || touchesNumber(corrected, h.correctedAt, h.inserted)) return false;
+  if (touchesNumber(original, h.heardAt, h.deleted) || touchesNumber(next, h.correctedAt, h.inserted)) return false;
   if (!h.deleted) return false;
-  if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted, original.sentenceEnds);
+  if (!h.inserted) return removesRepeat(heard, h.heardAt, h.deleted, original.sentenceEnds, original.numerals);
   if (crossesSentence(original.sentenceEnds, h.heardAt, h.deleted)
     || crossesSentence(next.sentenceEnds, h.correctedAt, h.inserted)) return false;
   if (heard.slice(h.heardAt, h.heardAt + h.deleted).some(isNegation)
@@ -51,7 +51,8 @@ export const keepCorrection = (heard: string, corrected: string): boolean => {
   if (!/[^\s\p{P}]/u.test(corrected.normalize('NFKC'))) return false;
   if (next.punctuationCount > next.tokens.length + 3) return false;
   const original = tokenizeCorrection(heard);
-  if (JSON.stringify(numberGroups(original.tokens, original.breaks)) !== JSON.stringify(numberGroups(next.tokens, next.breaks))) return false;
+  if (JSON.stringify(numberGroups(original.tokens, original.breaks, original.numerals))
+    !== JSON.stringify(numberGroups(next.tokens, next.breaks, next.numerals))) return false;
   const hunks = correctionHunks(original.tokens, next.tokens);
   return hunks.every((h) => allowedHunk(original, next, h) && !replacesClause(original, next.tokens, h))
     && changesInRange(hunks, original.tokens.length)

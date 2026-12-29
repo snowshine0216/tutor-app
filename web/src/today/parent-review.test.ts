@@ -7,6 +7,8 @@ it('treats missing edit and delete targets as terminal while other errors stay r
   { meta: { guards: ['R387.3'] } }, () => {
     expect(parentFailure(new TaskRequestError(404), false, task.id)).toEqual({ text: '这个任务这天已经没有了。', error: true, missing: true });
     expect(parentFailure(new TaskRequestError(409), true, task.id)).toMatchObject({ missing: true });
+    expect(parentFailure(new TaskRequestError(400, 'no_days'), false, task.id)).toEqual({ text: '这样改以后没有一天有这个任务，请换一下日子。', error: true });
+    expect(parentFailure(new TaskRequestError(400, 'no_days'), false)).toEqual({ text: '这样改以后没有一天有这个任务，请换一下日子。', error: true });
     expect(parentFailure(new TaskRequestError(404), false)).toEqual({ text: '没有保存好。请再试一次。', error: true });
     expect(parentFailure(new TaskRequestError(500), true, task.id)).toEqual({ text: '没有删掉。请再试一次。', error: true });
   });

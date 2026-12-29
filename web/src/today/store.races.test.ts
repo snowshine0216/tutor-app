@@ -101,3 +101,36 @@ it('keeps newer text across reversed suspension answers and reconciles overlappi
   expect(Object.values(store.snapshot().entries)[0]?.pending.note).toBe('新的');
   expect(put.mock.calls.map(([, , patch]) => patch)).toEqual([{ note: '旧的' }, { note: '新的' }, { note: '新的' }]);
 });
+
+it('records lost values when a 404 or 409 arrives while hidden and shows them the next day',
+  { meta: { guards: ['R387.16'] } }, async () => {
+    const answer = deferred<Task>();
+    const store = createTodayStore({ get: async () => week([]), put: () => answer.promise }, day);
+    store.show(day);
+    store.actions(day, task).set({ done: true, minutes: 20 });
+    store.suspend();
+    expect(store.snapshot().visible).toBe(false);
+    answer.reject(new TaskRequestError(409));
+    await Promise.resolve();
+    expect(store.snapshot().goneNotice).toBeUndefined();
+    expect(store.snapshot().goneRecords).toMatchObject([{
+      day, title: task.title, lost: ['做完了', '20 分钟'],
+    }]);
+    store.show('2026-12-29');
+    expect(store.snapshot().day).toBe('2026-12-29');
+    expect(store.snapshot().goneRecords).toMatchObject([{
+      day, title: task.title, lost: ['做完了', '20 分钟'],
+    }]);
+  });
+
+it('keeps a same-day gone notice across hide and resume until the day actually changes', async () => {
+  const store = createTodayStore({ get: async () => week([]), put: async () => { throw new TaskRequestError(404); } }, day);
+  store.show(day);
+  store.actions(day, task).set({ done: true });
+  await Promise.resolve();
+  expect(store.snapshot().goneNotice).toBe(day);
+  store.suspend();
+  expect(store.snapshot().goneNotice).toBe(day);
+  store.show(day);
+  expect(store.snapshot().goneNotice).toBe(day);
+});

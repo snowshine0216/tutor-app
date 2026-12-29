@@ -4,6 +4,7 @@ import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOn
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20-parent-save';
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j20-unsaved';
+import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice } from './j20-review2';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -86,14 +87,12 @@ test('J20 adds a one-off and a bounded weekly task', async ({ page }, info) => {
     await viewportStep(page, info, 2, 'parent-added-tasks-after-reload', () => verifyAdded(run));
   });
 });
-
 test('J20 edits one occurrence then edits onward without changing earlier work', async ({ page }, info) => {
   await atParentWidths(page, 7, async (run) => {
     await viewportStep(page, info, 1, 'parent-edit-one-day', () => editOne(run));
     await viewportStep(page, info, 2, 'parent-edit-onward', () => editOnward(run));
   });
 });
-
 test('J20 cancels and confirms day, onward and one-off deletion', async ({ page }, info) => {
   await atParentWidths(page, 10, async (run) => {
     await viewportStep(page, info, 1, 'parent-delete-one-day', () => deleteOne(run));
@@ -101,21 +100,18 @@ test('J20 cancels and confirms day, onward and one-off deletion', async ({ page 
     await viewportStep(page, info, 3, 'parent-delete-onward-and-one-off', () => deleteRest(run));
   });
 });
-
 test('J20 keeps a refused form and saves on retry', async ({ page }, info) => {
   await atParentWidths(page, 13, async (run) => {
     await viewportStep(page, info, 1, 'parent-save-refused', () => refusedForm(run));
     await viewportStep(page, info, 2, 'parent-form-retry', () => retryForm(run));
   }, true);
 });
-
 test('J20 saves a pending note before renaming onward', async ({ page }, info) => {
   await atParentWidths(page, 16, async (run) => {
     await viewportStep(page, info, 1, 'parent-waits-for-note', () => renameWithNote(run));
     await viewportStep(page, info, 2, 'parent-note-after-rename', () => verifyRenamedNote(run));
   });
 });
-
 test('J20 keeps a draft when another device removes the task', async ({ page }, info) => {
   await atParentWidths(page, 19, async (run) => {
     await viewportStep(page, info, 1, 'parent-missing-edit', () => keepMissingForm(run, false));
@@ -179,4 +175,21 @@ test('J20 shows a failed save of another day with retry and view', async ({ page
       'console: Failed to load resource: net::ERR_FAILED',
     ]);
   }
+});
+
+test('J20 saves chosen Chinese text while the next syllable stays open', async ({ page }, info) => {
+  await atParentWidths(page, 39, async (run) => {
+    await viewportStep(page, info, 1, 'ime-chosen-saved', () => imeChosenSaved(run));
+  });
+});
+
+test('J20 reopens a kept edit draft on fresh 修改 without replacing the notice', async ({ page }, info) => {
+  await atParentWidths(page, 42, async (run) => {
+    await viewportStep(page, info, 1, 'reopen-edit-notice', () => reopenEditNotice(run));
+  }, true);
+});
+test('J20 keeps a hidden refused add form as a notice the next day', async ({ page }, info) => {
+  await atParentWidths(page, 45, async (run) => {
+    await viewportStep(page, info, 1, 'hidden-parent-refused-next-day', () => hiddenParentRefusedNextDay(run));
+  }, true);
 });

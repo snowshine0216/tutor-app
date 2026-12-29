@@ -1,7 +1,18 @@
 import type { Patch, Task } from './api';
 
 export type Result = { patch: Patch; task: Task } | { patch: Patch; code: number };
-export type Flight = { patches: Patch[]; results: Map<Patch, Result> };
+export type BatchFlight<P, R> = { items: P[]; results: Map<P, R> };
+
+export const appendBatch = <P, R>(prev: BatchFlight<P, R> | undefined, item: P): BatchFlight<P, R> => ({
+  items: [...(prev?.items ?? []), item],
+  results: prev?.results ?? new Map<P, R>(),
+});
+
+export const settleBatch = <P, R>(flight: BatchFlight<P, R>, item: P, result: R): R[] | undefined => {
+  flight.results.set(item, result);
+  if (flight.results.size !== flight.items.length) return undefined;
+  return flight.items.map((entry) => flight.results.get(entry)!);
+};
 
 const fields = (patch: Patch) => Object.keys(patch) as (keyof Patch)[];
 export const unsentFields = (patch: Patch, sent?: Patch): Patch =>

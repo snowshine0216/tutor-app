@@ -5,7 +5,7 @@ import { createDiaryStore } from './store';
 
 type Store = ReturnType<typeof createDiaryStore>;
 
-const attach = (store: Store) => {
+export const attachDiaryListeners = (store: Store) => {
   const show = () => { if (document.visibilityState === 'visible') store.show(localDay(new Date())); };
   const visibility = () => { if (document.visibilityState === 'hidden') store.suspend(); else show(); };
   show();
@@ -28,6 +28,6 @@ export const useDiary = () => {
   useLayoutEffect(() => {
     if (!kept) keep(store);
   }, [keep, kept, store]);
-  useLayoutEffect(() => attach(store), [store]);
+  useLayoutEffect(() => attachDiaryListeners(store), [store]);
   return { state, store };
 };

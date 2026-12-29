@@ -5,7 +5,7 @@ import { createTodayStore } from './store';
 
 type Store = ReturnType<typeof createTodayStore>;
 
-const attach = (store: Store) => {
+export const attachTodayListeners = (store: Store) => {
   const show = () => { if (document.visibilityState === 'visible') store.show(localDay(new Date())); };
   const visibility = () => { if (document.visibilityState === 'hidden') store.suspend(); else show(); };
   show();
@@ -28,6 +28,6 @@ export const useToday = () => {
   useLayoutEffect(() => {
     if (!kept) keep(store);
   }, [keep, kept, store]);
-  useLayoutEffect(() => attach(store), [store]);
+  useLayoutEffect(() => attachTodayListeners(store), [store]);
   return { state, store };
 };

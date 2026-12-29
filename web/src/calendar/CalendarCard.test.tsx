@@ -104,8 +104,10 @@ describe('CalendarCard markup', () => {
     const { todayState, diaryState } = unsavedFixture();
     const html = renderToStaticMarkup(
       <CalendarNotices todayState={todayState} diaryState={diaryState}
-        handlers={{ openParent: noop, dismissParent: noop, dismissGone: noop, retryEntry: noop, viewEntry: noop, openDisabled: false }}
-        onRetryDiary={noop} onViewDiary={noop} />,
+        handlers={{
+          openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop, retryEntry: noop, viewEntry: noop,
+          retryPhoto: noop, dismissPhoto: noop, retryDiary: noop, viewDiary: noop, openDisabled: false,
+        }} />,
     );
     expect(html).toContain('12月28日的「口算练习」还没保存。');
     expect(html).toContain('12月28日的日记还没保存。');

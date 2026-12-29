@@ -32,6 +32,8 @@
 .today-photo-status { margin: 0; color: var(--soft); font-size: 14px; }
 .today-photo-status.today-save-failed { color: var(--red); font-size: inherit; }
 .today-photo-status:empty { display: none; }
+.today-photo-held { display: grid; gap: 6px; justify-items: start; }
+.today-photo-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .today-photo-zoom {
   max-width: min(96vw, 960px);
   width: fit-content;

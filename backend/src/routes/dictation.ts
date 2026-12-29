@@ -16,7 +16,7 @@ const SAMPLE_RATE = 16_000;
 const BYTES_PER_SEC = SAMPLE_RATE * 2;
 const MIN_BYTES = Math.round(0.3 * BYTES_PER_SEC);
 const MAX_BYTES = Math.round(121 * BYTES_PER_SEC);
-const SAFE_CODE_RE = /^speech_(?:timeout|network|bad_reply|http_[1-5]\d{2})$/;
+const SAFE_CODE_RE = /^speech_(?:timeout|network|bad_reply|cut_off|http_[1-5]\d{2})$/;
 
 const configSpeech = (config: Config) => (): SpeechProvider | { missing: string } =>
   config.keys.qwen

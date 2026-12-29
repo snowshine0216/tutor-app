@@ -93,6 +93,18 @@ describe('task photo transitions, limits, safety and rollback', () => {
     expect(logs.join(' ')).not.toContain('秘密标题XYZ');
   });
 
+  it('returns distinct 404 codes for a missing task, off-day task, and already-deleted photo', { meta: { guards: ['R391.14'] } }, async () => {
+    w = await openPhotoWorld();
+    const t = await createTask(w.app, { repeat: 'none', startDay: '2026-12-01' });
+    const missingName = `${'0'.repeat(64)}.jpg`;
+    const noTask = await deleteTaskPhoto(w.app, 'missing', '2026-12-01', missingName);
+    const offDay = await deleteTaskPhoto(w.app, t.id, '2026-12-02', missingName);
+    const noPhoto = await deleteTaskPhoto(w.app, t.id, '2026-12-01', missingName);
+    expect([noTask.statusCode, noTask.json()]).toEqual([404, { code: 'not_found' }]);
+    expect([offDay.statusCode, offDay.json()]).toEqual([404, { code: 'not_on_day' }]);
+    expect([noPhoto.statusCode, noPhoto.json()]).toEqual([404, { code: 'photo_not_found' }]);
+  });
+
   it('keeps task_photos rows across schema_version rollback to 15 and re-migration', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'tutor-t161-photo-'));
     try {

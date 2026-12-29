@@ -83,3 +83,65 @@ it('keeps separate failed add notices across remounts and removes only the one s
     view.unmount();
     expect((store.snapshot().parentNotices ?? []).map((n) => n.draft.title)).toEqual(['第二次添加']);
   });
+
+const failEditAfterLeave = async (store: ReturnType<typeof createTodayStore>, draft: FormDraft, fetchMock: ReturnType<typeof vi.fn>) => {
+  const pending = deferred<Response>();
+  fetchMock.mockReturnValueOnce(pending.promise);
+  const view = mount(store);
+  view.render().open(day, task);
+  const saving = view.render().submit(buildRequest(draft, day, task).request!, false, draft);
+  view.unmount();
+  pending.resolve(response(false));
+  await saving;
+};
+
+const checkSeparateSecondEdit = async (store: ReturnType<typeof createTodayStore>, view: ReturnType<typeof mount>, fetchMock: ReturnType<typeof vi.fn>) => {
+  const secondDraft = { ...formFor(day, task), detail: '另外的改动' };
+  store.addParentNotice({ key: 'other-key', day, title: task.title, deleting: false, missing: false, blocked: false, task, draft: secondDraft });
+  view.render().open(day, task);
+  const active = view.render();
+  fetchMock.mockResolvedValueOnce(response(true, task.id));
+  await active.submit(buildRequest(active.editor!.draft!, day, task).request!, false, active.editor!.draft!);
+  view.unmount();
+  expect(store.snapshot().parentNotices).toHaveLength(1);
+};
+
+it('opens the kept draft on fresh 修改 and never overwrites or removes an unopened notice',
+  { meta: { guards: ['R387.17'] } }, async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const store = makeStore();
+    store.show(day);
+    await Promise.resolve();
+    await failEditAfterLeave(store, { ...formFor(day, task), detail: '第三单元生字' }, fetchMock);
+    expect(store.snapshot().parentNotices).toHaveLength(1);
+    const view = mount(store);
+    view.render().open(day, task);
+    const reopened = view.render();
+    expect(reopened.editor?.draft?.detail).toBe('第三单元生字');
+    expect(reopened.feedback?.text).toBe('上次没保存好的内容还在这里。');
+    reopened.close();
+    expect(store.snapshot().parentNotices).toHaveLength(1);
+    await checkSeparateSecondEdit(store, view, fetchMock);
+  });
+
+it('keeps the notice with the newest text when a reopened draft fails again and is left',
+  { meta: { guards: ['R387.18'] } }, async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const store = makeStore();
+    store.show(day);
+    await Promise.resolve();
+    const first = draftOf('背古诗');
+    await failAddAfterLeave(store, first, fetchMock);
+    const notice = store.snapshot().parentNotices![0]!;
+    fetchMock.mockResolvedValueOnce(response(false));
+    const view = mount(store);
+    view.render().openNotice(notice);
+    const newest = draftOf('背古诗两首');
+    await view.render().submit(reqOf(newest), false, newest);
+    expect(view.render().feedback?.text).toBe('没有保存好。请再试一次。');
+    view.unmount();
+    expect(store.snapshot().parentNotices).toHaveLength(1);
+    expect(store.snapshot().parentNotices![0]?.draft.title).toBe('背古诗两首');
+  });

@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest';
-import { callOnce, type BrainDeps } from '../brain/call';
+import { callCompletion, type BrainDeps } from '../brain/call';
 import { correctHeard } from './correct';
 
 vi.mock('../brain/call', { spy: true });
@@ -13,7 +13,7 @@ it('disables the image and diagnostic callbacks at the correction call boundary'
     keepImage: vi.fn(), diagnostic: vi.fn(),
   };
   expect(await correctHeard(deps, '公圆', 'fixture')).toEqual({ text: '公园', corrected: true });
-  expect(callOnce).toHaveBeenCalledExactlyOnceWith(
+  expect(callCompletion).toHaveBeenCalledExactlyOnceWith(
     expect.objectContaining({ keepImage: undefined, diagnostic: undefined, privateText: true }),
     expect.anything(), expect.anything(), expect.anything(), expect.anything(),
   );
