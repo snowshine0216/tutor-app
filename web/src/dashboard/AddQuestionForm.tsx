@@ -9,7 +9,7 @@ import { reducePhotoDraft } from './attempt-photo';
 import { DayField, ErrorTypeField, KindButtons, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import { DirtyConfirm, useFocusFirst, useLastFieldFocus } from './DirtyConfirm';
-import { applyAddCancelCheck, applyAddPhotoEvent, applyAddSaveResult, matchesPhotoOwner, type PhotoOwner } from './draft-save';
+import { applyAddCancelCheck, applyAddPhotoEvent, applyAddSaveResult, isReadingPhoto, setAddReading, type PhotoOwner } from './draft-save';
 import { ADD_KEPT_KEY, freshAddKept, isAddKeptDirty, SAVED_EVENT_KEY, type AddKeptState } from './draft-store';
 import { TopicTagPicker } from './TopicTagPicker';
 import './management.css';
@@ -28,15 +28,15 @@ const useCloseGuard = (closeSignal: number, requestClose: () => void) => {
 const useAddState = () => {
   const store = useOptionalKeepStore();
   const [kept, setKept] = useKeptOrLocal<AddKeptState>(ADD_KEPT_KEY, freshAddKept(true));
-  const [reading, setReading] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
-  const readKept = () => (store ? keptValue(store.read(), ADD_KEPT_KEY, kept) : kept);
+  const keptRef = useRef(kept); keptRef.current = kept;
+  const readKept = () => (store ? keptValue(store.read(), ADD_KEPT_KEY, keptRef.current) : keptRef.current);
   const updateKept = (fn: (prev: AddKeptState) => AddKeptState) => {
-    if (store) store.update((all) => { const cur = keptValue(all, ADD_KEPT_KEY, kept); const next = fn(cur); return next === cur ? all : { ...all, [ADD_KEPT_KEY]: next }; });
-    else setKept(fn);
+    if (store) store.update((all) => { const cur = keptValue(all, ADD_KEPT_KEY, keptRef.current); const next = fn(cur); return next === cur ? all : { ...all, [ADD_KEPT_KEY]: next }; });
+    else { const next = fn(keptRef.current); keptRef.current = next; setKept(next); }
   };
   const setDraft = (fn: (d: AddDraft) => AddDraft) => updateKept((prev) => ({ ...prev, draft: fn(prev.draft) }));
-  return { store, kept, readKept, updateKept, setDraft, reading, setReading, confirmClose, setConfirmClose };
+  return { store, kept, readKept, updateKept, setDraft, confirmClose, setConfirmClose };
 };
 
 const runAddSave = async (sub: AddKeptState) => {
@@ -73,7 +73,7 @@ const commitAddResult = (
 const useSubmitAdd = (st: ReturnType<typeof useAddState>, saved: Props['saved']) => async (e: FormEvent) => {
   e.preventDefault();
   const sub = st.readKept();
-  if (!sub.open || sub.saving || sub.checking || st.reading) return;
+  if (!sub.open || sub.saving || sub.checking || isReadingPhoto(sub)) return;
   st.setConfirmClose(false);
   st.updateKept((cur) => (cur.open && cur.id === sub.id ? { ...cur, saving: true, error: '' } : cur));
   commitAddResult(st, sub, await runAddSave(sub), saved);
@@ -153,12 +153,12 @@ const useAddPhotoHandlers = (st: ReturnType<typeof useAddState>) => ({
     const cur = st.readKept();
     if (!cur.open) return undefined;
     const pickSeq = cur.photoSeq + 1;
-    st.updateKept((p) => (p.open && p.openId === cur.openId ? { ...p, photoSeq: pickSeq } : p));
+    st.updateKept((p) => (p.open && p.openId === cur.openId ? { ...p, photoSeq: pickSeq, readingPhotoSeq: null } : p));
     return { id: cur.id, openId: cur.openId, pickSeq };
   },
   onChange: (ev: Parameters<typeof reducePhotoDraft>[1], owner?: PhotoOwner) => st.updateKept((p) => applyAddPhotoEvent(p, owner, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) }))),
   onError: (photoError: string, owner?: PhotoOwner) => st.updateKept((p) => applyAddPhotoEvent(p, owner, (c) => ({ ...c, photoError }))),
-  onReading: (r: boolean, owner?: PhotoOwner) => { const cur = st.readKept(); if (cur.open && matchesPhotoOwner(cur, owner)) st.setReading(r); },
+  onReading: (r: boolean, owner?: PhotoOwner) => st.updateKept((p) => setAddReading(p, owner, r)),
 });
 
 export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props) => {
@@ -167,7 +167,8 @@ export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props
   const onSubmit = useSubmitAdd(st, saved);
   const act = useAddActions(st, close, saved);
   const photo = useAddPhotoHandlers(st);
-  const locked = st.kept.saving || st.kept.checking || st.reading;
+  const reading = isReadingPhoto(st.kept);
+  const locked = st.kept.saving || st.kept.checking || reading;
   const restoreField = useLastFieldFocus(formRef);
   useCloseGuard(closeSignal, act.requestClose);
   useFocusFirst(formRef);
@@ -175,7 +176,7 @@ export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props
     <form ref={formRef} className="attempt-editor add-question-form" aria-label="添加题目" onSubmit={(e) => void onSubmit(e)}>
       <h3>添加题目</h3>
       <AddFormFields st={st} textLocked={locked || st.kept.questionSaved} changeSubject={act.changeSubject} />
-      <AttemptPhotoField ownerId={st.kept.id} draft={st.kept.photo} error={st.kept.photoError} disabled={locked} {...photo} />
+      <AttemptPhotoField ownerId={st.kept.id} draft={st.kept.photo} error={st.kept.photoError} disabled={locked} reading={reading} {...photo} />
       <FormFooter locked={locked} saving={st.kept.saving} error={st.kept.error} confirmClose={st.confirmClose} onContinue={() => { st.setConfirmClose(false); restoreField(); onContinue?.(); }} onDiscard={act.finishDiscard} onCancel={act.requestClose} />
     </form>
   );

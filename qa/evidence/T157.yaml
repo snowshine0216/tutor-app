@@ -27,6 +27,7 @@ acs:
       - 'test: web/src/dashboard/t157-repairs3.test.tsx :: renders DashboardDraftGuard and creates server-valid ids when crypto.randomUUID is missing'
       - 'test: web/src/dashboard/t157-repairs3.test.tsx :: drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form'
       - 'test: web/src/dashboard/t157-photo-race.test.ts :: ignores late photo reads and errors from older form openings, older picks, and picks before remove'
+      - 'test: web/src/dashboard/t157-reading-kept.test.ts :: stores readingPhotoSeq on kept forms so return stays locked, two picks end on last, and closing/replacing never locks next'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit
@@ -67,6 +68,7 @@ acs:
       - 'journey: J21 :: 6 keep-draft-and-confirm-switch-1280'
       - 'journey: J21 :: 7 lost-answer-retry-and-cancel-1280'
       - 'journey: J21 :: 8 keep-unload-and-saving-lock-1280'
+      - 'journey: J21 :: 9 slow-photo-read-lock-1280'
       - 'journey: J21 :: 1 add-wrong-photo-topics-390'
       - 'journey: J21 :: 2 add-saved-keeps-kpis-390'
       - 'journey: J21 :: 3 calc-refuses-and-dirty-cancel-390'
@@ -75,6 +77,7 @@ acs:
       - 'journey: J21 :: 6 keep-draft-and-confirm-switch-390'
       - 'journey: J21 :: 7 lost-answer-retry-and-cancel-390'
       - 'journey: J21 :: 8 keep-unload-and-saving-lock-390'
+      - 'journey: J21 :: 9 slow-photo-read-lock-390'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

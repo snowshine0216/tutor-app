@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
 import { keepUnloadAndSavingLock } from './j21-lock';
+import { slowPhotoReadLock } from './j21-reading';
 import { enterTopicPageAndFocus, keepDraftAndConfirmSwitch, lostAnswerAndDoubleTap, seedManyTopics } from './j21-repairs';
 import { consoleErrors, sheet, step } from './steps';
 
@@ -134,6 +135,7 @@ test('J21 add question by hand at 1280px', ({ page }, info) => runJourney(page, 
   await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-1280', () => keepDraftAndConfirmSwitch(page, 1280)), ERR_LIST_NET);
   await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-1280', () => lostAnswerAndDoubleTap(page, 1280)), ERR_LOST);
   await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-1280', () => keepUnloadAndSavingLock(page, 1280)), ERR_CANCEL_LOCK);
+  await log.check(() => step(page, info, 9, 'slow-photo-read-lock-1280', () => slowPhotoReadLock(page, 1280)), []);
 }));
 
 test('J21 add question by hand at 390px', ({ page }, info) => runJourney(page, 390, async (log) => {
@@ -146,4 +148,5 @@ test('J21 add question by hand at 390px', ({ page }, info) => runJourney(page, 3
   await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-390', () => keepDraftAndConfirmSwitch(page, 390)), ERR_LIST_NET);
   await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-390', () => lostAnswerAndDoubleTap(page, 390)), ERR_LOST);
   await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-390', () => keepUnloadAndSavingLock(page, 390)), ERR_CANCEL_LOCK);
+  await log.check(() => step(page, info, 9, 'slow-photo-read-lock-390', () => slowPhotoReadLock(page, 390)), []);
 }));

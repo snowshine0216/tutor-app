@@ -101,3 +101,23 @@ export const applyEditPhotoEvent = (
   owner: PhotoOwner | undefined,
   fn: (p: EditKeptState) => EditKeptState,
 ): EditKeptState | null => (!cur || !matchesPhotoOwner({ id: cur.row.id, openId: cur.openId, photoSeq: cur.photoSeq }, owner) ? cur : fn(cur));
+
+export const isReadingPhoto = (k: { open?: boolean; photoSeq: number; readingPhotoSeq?: number | null } | null): boolean =>
+  Boolean(k && k.open !== false && k.readingPhotoSeq !== null && k.readingPhotoSeq !== undefined && k.readingPhotoSeq === k.photoSeq);
+
+const readingSeqOf = (photoSeq: number, owner: PhotoOwner | undefined, reading: boolean): number | null => {
+  if (!reading) return null;
+  return owner && typeof owner === 'object' ? owner.pickSeq : photoSeq;
+};
+
+export const setAddReading = (cur: AddKeptState, owner: PhotoOwner | undefined, reading: boolean): AddKeptState =>
+  applyAddPhotoEvent(cur, owner, (p) => {
+    const readingPhotoSeq = readingSeqOf(p.photoSeq, owner, reading);
+    return p.readingPhotoSeq === readingPhotoSeq ? p : { ...p, readingPhotoSeq };
+  });
+
+export const setEditReading = (cur: EditKeptState | null, owner: PhotoOwner | undefined, reading: boolean): EditKeptState | null =>
+  applyEditPhotoEvent(cur, owner, (p) => {
+    const readingPhotoSeq = readingSeqOf(p.photoSeq, owner, reading);
+    return p.readingPhotoSeq === readingPhotoSeq ? p : { ...p, readingPhotoSeq };
+  });

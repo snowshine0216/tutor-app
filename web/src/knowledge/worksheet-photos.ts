@@ -180,3 +180,17 @@ export const hasEmbeddedImage = (state: unknown, knownBase64: readonly string[] 
   if (RAW_BASE64_RUN.test(raw)) return true;
   return knownBase64.some((b) => b.length >= 32 && raw.includes(b.slice(0, 48)));
 };
+
+export const incReading = (map: Readonly<Record<string, number>>, draftId: string): Record<string, number> => ({
+  ...map, [draftId]: (map[draftId] ?? 0) + 1,
+});
+
+export const decReading = (map: Readonly<Record<string, number>>, draftId: string): Record<string, number> => {
+  const next = (map[draftId] ?? 0) - 1;
+  if (next > 0) return { ...map, [draftId]: next };
+  const { [draftId]: _drop, ...rest } = map;
+  return rest;
+};
+
+export const isDraftReading = (map: Readonly<Record<string, number>>, draftId: string | undefined): boolean =>
+  Boolean(draftId && (map[draftId] ?? 0) > 0);

@@ -90,7 +90,7 @@ export const WorksheetOptions = ({ entries = [], mistakes, close, allDeleted = t
   const sameSubject = mistakes ? Boolean(source) : entries.length > 0 && entries.every(k => k.subject === entries[0].subject);
   const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
   const submit = () => {
-    if (!valid || !source) return;
+    if (!valid || !source || photos.readingPhotos) return;
     const prepared = photos.prepareSubmit({ count, difficulty, requirements, options });
     navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options, ...(prepared?.photoToken ? { photoToken: prepared.photoToken } : {}), ...(prepared?.draftId ? { draftId: prepared.draftId } : {}) } });
   };

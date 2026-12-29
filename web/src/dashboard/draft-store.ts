@@ -17,6 +17,7 @@ export type AddKeptState = {
   id: string;
   openId: string;
   photoSeq: number;
+  readingPhotoSeq: number | null;
   initialDay: string;
   draft: AddDraft;
   photo: PhotoDraft;
@@ -35,6 +36,7 @@ export type EditKeptState = {
   row: AttemptRow;
   openId: string;
   photoSeq: number;
+  readingPhotoSeq: number | null;
   value: AttemptRow;
   lastSaved: AttemptRow;
   draft: PhotoDraft;
@@ -50,14 +52,14 @@ export const EDIT_KEPT_KEY = 'dashboard.edit';
 export const freshAddKept = (open = false): AddKeptState => {
   const draft = initialAddDraft();
   return {
-    open, id: newQuestionId(), openId: newClientUuid(), photoSeq: 0, initialDay: draft.day, draft, photo: initialPhotoDraft,
+    open, id: newQuestionId(), openId: newClientUuid(), photoSeq: 0, readingPhotoSeq: null, initialDay: draft.day, draft, photo: initialPhotoDraft,
     questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
     saving: false, checking: false, topicNotice: '', error: '', photoError: '',
   };
 };
 
 export const freshEditKept = (row: AttemptRow): EditKeptState => ({
-  row, openId: newClientUuid(), photoSeq: 0, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
+  row, openId: newClientUuid(), photoSeq: 0, readingPhotoSeq: null, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
 });
 
 export const isAddKeptDirty = (k: AddKeptState): boolean =>

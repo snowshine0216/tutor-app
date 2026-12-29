@@ -6,8 +6,9 @@ import { useKept } from '../keep';
 import { shrinkPhoto } from '../photo';
 import { newClientUuid } from '../today/write-meta';
 import {
-  addUploadFiles, applyWorksheetUploads, buildPracticePhotos, gradingModelName, groupSavedPhotos, MAX_WORKSHEET_PHOTOS,
-  nextTickedUrl, pruneTickedUrls, uploadSummaryMessage, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
+  addUploadFiles, applyWorksheetUploads, buildPracticePhotos, decReading, gradingModelName, groupSavedPhotos, incReading,
+  isDraftReading, MAX_WORKSHEET_PHOTOS, nextTickedUrl, pruneTickedUrls, uploadSummaryMessage,
+  type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
 } from './worksheet-photos';
 
 type DraftMeta = Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>;
@@ -62,18 +63,19 @@ const useDraftUploads = (
   draft: WorksheetDraft | null, setDraft: (fn: (prev: WorksheetDraft | null) => WorksheetDraft | null) => void,
 ) => {
   const [photoError, setPhotoError] = useState('');
-  const [readingPhotos, setReadingPhotos] = useState(false);
+  const [readingMap, setReadingMap] = useKept<Record<string, number>>('worksheet.reading', {});
+  const readingPhotos = isDraftReading(readingMap, draft?.draftId);
   const activeRef = useRef(true);
   useEffect(() => { activeRef.current = true; return () => { activeRef.current = false; }; }, []);
   const uploadFiles = async (files: File[]) => {
     if (!mistakes) return;
     const startedId = draft?.draftId ?? newClientUuid();
     if (!draft) setDraft((p) => p ?? { ...freshDraft(mistakes), draftId: startedId });
-    setReadingPhotos(true);
-    const out = await runDraftUpload(files, startedId, MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length, setDraft);
-    if (!activeRef.current) return;
-    setReadingPhotos(false);
-    if (out.applied) setPhotoError(out.error);
+    setReadingMap((m) => incReading(m, startedId));
+    try {
+      const out = await runDraftUpload(files, startedId, MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length, setDraft);
+      if (activeRef.current && out.applied) setPhotoError(out.error);
+    } finally { setReadingMap((m) => decReading(m, startedId)); }
   };
   const removeUpload = (id: string) => { setPhotoError(''); setDraft((p) => (p ? { ...p, uploads: p.uploads.filter((u) => u.id !== id) } : p)); };
   return { photoError, setPhotoError, readingPhotos, uploadFiles, removeUpload };

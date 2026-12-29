@@ -43,6 +43,7 @@ acs:
       - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: refreshes draft and selection from page 1 and single-row fetch while keeping wishes, uploads and unchanged ticks'
       - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps draft untouched without false delete when the check fails and detects mixed subjects or edited-to-right'
       - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps the kept draft when sent and kept differ only in question text, answer, skill, subject or kind'
+      - 'test: web/src/knowledge/t158-upload-reading.test.ts :: tracks active upload reads per draftId so returning stays locked and new drafts start unlocked'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui

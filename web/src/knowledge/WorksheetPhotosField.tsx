@@ -66,8 +66,9 @@ const PhotoActionsRow = ({ atLimit, busy, onFiles }: { atLimit: boolean; busy: b
   );
 };
 
-const PhotoNotices = ({ total, modelName, error }: { total: number; modelName: string; error: string }) => (
+const PhotoNotices = ({ total, modelName, error, busy }: { total: number; modelName: string; error: string; busy?: boolean }) => (
   <>
+    {busy && <p className="note" role="status">正在读取图片…</p>}
     {total >= MAX_WORKSHEET_PHOTOS && <p className="note" role="status">{PHOTO_LIMIT_TEXT}</p>}
     {total > 0 && <p className="note" role="status">{photoModelNotice(modelName || '看图模型')}</p>}
     {error && <p className="photo-error" role="alert">{error}</p>}
@@ -87,7 +88,7 @@ export const WorksheetPhotosField = ({
       ))}</div>}
       <PhotoActionsRow atLimit={total >= MAX_WORKSHEET_PHOTOS} busy={busy} onFiles={onFiles} />
       {uploads.length > 0 && <div className="wp-uploads">{uploads.map((u, i) => <UploadedItem key={u.id} item={u} index={i} onRemove={onRemove} />)}</div>}
-      <PhotoNotices total={total} modelName={modelName} error={error} />
+      <PhotoNotices total={total} modelName={modelName} error={error} busy={busy} />
     </fieldset>
   );
 };
