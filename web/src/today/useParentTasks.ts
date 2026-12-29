@@ -5,41 +5,88 @@ import type { FormDraft, FormRequest } from './form';
 import { canEditTask, type FocusReturn } from './parent-review';
 import { submitParentSave, type ParentFeedback } from './parent-submit';
 import type { createTodayStore } from './store';
-import type { ParentNotice } from './unsaved';
+import { isFormDirty, type ParentNotice } from './unsaved';
 
 type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number };
 type Store = ReturnType<typeof createTodayStore>;
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
+type KeptDraft = { openId: number; draft: FormDraft };
+type KeptRefused = { openId: number; notice: ParentNotice };
 
 const openIds = { current: 0 };
 const nextId = () => { openIds.current += 1; return openIds.current; };
 const keptFeedback: ParentFeedback = { text: '上次没保存好的内容还在这里。' };
+const editorKey = (editor: Edit) =>
+  editor.noticeKey ?? (editor.task ? `edit/${editor.day}/${editor.task.id}/${editor.openId}` : `add/${editor.day}/${editor.openId}`);
+
+const noticeOnAutoDay = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused): ParentNotice | undefined => {
+  const draft = keptDraft?.openId === editor.openId ? keptDraft.draft : editor.draft;
+  const base = refused?.openId === editor.openId ? refused.notice : undefined;
+  if (base) {
+    const nextDraft = draft ?? base.draft;
+    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title, draft: nextDraft };
+  }
+  if (!draft || !isFormDirty(draft, editor.day, editor.task)) return undefined;
+  return {
+    key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '',
+    deleting: false, missing: false, blocked: false, task: editor.task, draft,
+  };
+};
+
+const useParentRefs = () => {
+  const editorRef = useRef<Edit | undefined>(undefined);
+  const draftRef = useRef<KeptDraft | undefined>(undefined);
+  const refusedRef = useRef<KeptRefused | undefined>(undefined);
+  const reportDraft = useRef((draft: FormDraft) => {
+    if (editorRef.current) draftRef.current = { openId: editorRef.current.openId, draft };
+  }).current;
+  const onRefused = useRef((notice: ParentNotice) => {
+    if (editorRef.current) refusedRef.current = { openId: editorRef.current.openId, notice };
+  }).current;
+  const clear = (editor?: Edit) => { editorRef.current = editor; draftRef.current = undefined; refusedRef.current = undefined; };
+  return { editorRef, draftRef, refusedRef, reportDraft, onRefused, clear };
+};
 
 const useParentPosition = () => {
   const [{ editor, focusReturn }, setPosition] = useState<Position>({});
   const [feedback, setFeedback] = useState<ParentFeedback>();
   const revision = useRef(0);
   const mounted = useRef(true);
-  useEffect(() => {
-    mounted.current = true;
-    return () => { mounted.current = false; revision.current += 1; };
-  }, []);
+  const refs = useParentRefs();
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; revision.current += 1; }; }, []);
   const reset = (position: Position = {}, nextFeedback?: ParentFeedback) => {
-    revision.current += 1; setPosition(position); setFeedback(nextFeedback);
+    revision.current += 1; refs.clear(position.editor); setPosition(position); setFeedback(nextFeedback);
   };
-  const close = (taskId = editor?.task?.id) => {
-    if (editor) reset({ focusReturn: { day: editor.day, taskId } });
+  const close = (taskId = refs.editorRef.current?.task?.id ?? editor?.task?.id) => {
+    const active = refs.editorRef.current ?? editor;
+    if (active) reset({ focusReturn: { day: active.day, taskId } });
   };
-  return { editor, focusReturn, feedback, setFeedback, revision, mounted, nextId, close, reset, clearFocus: () => setPosition({}) };
+  const clearFocus = () => { refs.clear(); setPosition({}); };
+  return { editor, focusReturn, feedback, setFeedback, revision, mounted, nextId, close, reset, clearFocus, ...refs };
+};
+
+const useAutoDayNotice = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }) => {
+  const lastAutoDay = useRef(store.snapshot().autoDay ?? 0);
+  useEffect(() => store.subscribe(() => {
+    const state = store.snapshot();
+    const next = state.autoDay ?? 0;
+    if (next === lastAutoDay.current) return;
+    lastAutoDay.current = next;
+    const editor = view.editorRef.current;
+    if (!editor || editor.day === state.day) return;
+    const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current);
+    if (notice) store.addParentNotice(notice);
+    view.reset();
+  }), [store]);
 };
 
 const makeSubmit = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }, setBusy: (b: boolean) => void) =>
   (request: FormRequest, deleting: boolean, draft: FormDraft) => {
-    const editor = view.editor;
+    const editor = view.editorRef.current ?? view.editor;
     if (!editor) return Promise.resolve();
-    const key = editor.noticeKey ?? (editor.task ? `edit/${editor.day}/${editor.task.id}/${editor.openId}` : `add/${editor.day}/${editor.openId}`);
-    return submitParentSave({ ...view, running, setBusy, store }, {
-      key, day: editor.day, request, deleting, draft, task: editor.task, fromNotice: editor.fromNotice,
+    const access = { ...view, running, setBusy, store, onRefused: view.onRefused, onBackgroundSettle: () => view.reset() };
+    return submitParentSave(access, {
+      key: editorKey(editor), day: editor.day, request, deleting, draft, task: editor.task, fromNotice: editor.fromNotice,
     });
   };
 
@@ -68,6 +115,7 @@ export const useParentTasks = (store: Store) => {
   const [dirty, setDirty] = useState(false);
   const running = useRef(false);
   const view = useParentPosition();
+  useAutoDayNotice(store, view, running);
   const open = (day: string, task?: Task) => {
     if (running.current || (task && !canEditTask(store.snapshot().weeks[mondayOf(day)]?.load))) return;
     openTaskEditor(store, view, day, task);

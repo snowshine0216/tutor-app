@@ -87,7 +87,8 @@ const show = (reader: Reader, today: string) => {
   const state = reader.snapshot();
   const followsToday = state.day === state.today && !Object.values(state.entries).some(hasPending);
   const day = followsToday ? today : state.day;
-  reader.publish({ visible: true, today, day, goneNotice: day === state.day ? state.goneNotice : undefined });
+  const autoDay = day === state.day ? state.autoDay : (state.autoDay ?? 0) + 1;
+  reader.publish({ visible: true, today, day, autoDay, goneNotice: day === state.day ? state.goneNotice : undefined });
   reconcile(reader, wanted(reader.snapshot()));
 };
 

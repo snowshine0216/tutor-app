@@ -1,6 +1,6 @@
 import { competingFields, uncovered, unsentFields, type Flight, type Result } from './flight';
 import { putDay, TaskRequestError, type Patch, type Task } from './api';
-import { acknowledge, begin, edit, entryFor, failed, flush, hold, parkComposition, typeMinutes, type Entry, type TextField } from './saving';
+import { acknowledge, begin, edit, entryFor, failed, flush, hold, parkComposition, preserveNoteForComposition, typeMinutes, type Entry, type TextField } from './saving';
 
 export type Entries = Readonly<Record<string, Entry>>;
 type Writer = {
@@ -101,7 +101,7 @@ const set = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
 
 const startComposition = (writer: Writer, key: string, entry: Entry, field: TextField, blocked: boolean) => {
   if (blocked) return;
-  writer.change(key, hold(entry, field, 'composition'));
+  writer.change(key, preserveNoteForComposition(entry, field));
 };
 
 const actionsFor = (writer: Writer, day: string, task: Task) => {

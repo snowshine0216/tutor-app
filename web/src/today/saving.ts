@@ -98,9 +98,19 @@ export const flush = (entry: Entry, field?: TextField, retry = false): Entry => 
   return { ...base, held, committedNote: readyNote, status };
 };
 
+export const preserveNoteForComposition = (entry: Entry, field: TextField): Entry => {
+  if (field !== 'note' || entry.held.note !== undefined || entry.pending.note === undefined || entry.committedNote) {
+    return hold(entry, field, 'composition');
+  }
+  return { ...hold(entry, field, 'composition'), committedNote: { value: entry.pending.note, ready: true } };
+};
+
 const nextCommitted = (entry: Entry, patch: Patch, mode?: Hold) => {
   if (patch.note === undefined) return entry.committedNote;
   if (mode === 'typing') return { value: patch.note };
+  if (isComposing(mode) && !entry.committedNote && entry.held.note === undefined && entry.pending.note !== undefined) {
+    return { value: entry.pending.note, ready: true };
+  }
   return mode === undefined ? undefined : entry.committedNote;
 };
 
@@ -108,9 +118,10 @@ export const edit = (entry: Entry, patch: Patch, mode?: Hold): Entry => {
   const pending = { ...entry.pending, ...patch };
   if (entry.status === 'gone') return entry;
   if (entry.status === 'gone-note') return { ...entry, pending: { note: pending.note } };
-  const next: Entry = { ...entry, pending, committedNote: nextCommitted(entry, patch, mode), status: 'idle' };
+  const keepFailed = entry.status === 'failed' && isComposing(mode);
+  const next: Entry = { ...entry, pending, committedNote: nextCommitted(entry, patch, mode), status: keepFailed ? 'failed' : 'idle' };
   const held = textFields.reduce((acc, field) => patch[field] === undefined ? acc : hold(acc, field, mode), next);
-  return entry.status === 'failed' ? flush(held) : held;
+  return entry.status === 'failed' && !keepFailed ? flush(held) : held;
 };
 
 const sendableValue = (entry: Entry, key: keyof Fields): [keyof Fields, Fields[keyof Fields]] | undefined => {
@@ -144,8 +155,10 @@ export const acknowledge = (entry: Entry, base: Task): Entry => {
 export const failed = (entry: Entry, code: number): Entry => {
   if (code !== 404 && code !== 409) return { ...entry, sent: undefined, status: 'failed' };
   const { note } = entry.pending;
+  const parked = parkComposition(entry);
   return {
-    ...entry, sent: undefined, held: {}, committedNote: undefined, rawMinutes: undefined,
+    ...entry, sent: undefined, held: note && parked.held.note ? { note: parked.held.note } : {},
+    committedNote: note ? parked.committedNote : undefined, rawMinutes: undefined,
     pending: note ? { note } : {}, status: note ? 'gone-note' : 'gone',
   };
 };

@@ -13,6 +13,8 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.4 (SAVE, the reviewer was unsure) A failed save is shown only on the card of its own day. On another day nothing says that something is not saved, and closing the app then loses it. (fixed in 54ba7730)
 
 - [x] F162.12 (SAVE) The page can freeze for good: two tasks each have a save on its way, a parent edit waits on the first, she opens another tab and comes back, a parent edit waits on the second. The two `waitForTask` calls in `web/src/today/store.ts` wake each other without end, because `flushTask` publishes even when nothing changed. Found by the T163 review, reproduced on 9f9dd1e4 without T163. (fixed in this branch)
+- [x] F162.13 (SAVE) A parent form that is not saved vanishes when the date moves on by itself (hidden before failure, refused then day advances, or dirty unsent form). (fixed in this branch)
+- [x] F162.14 (SAVE) Typing an open pinyin syllable after a failed save shows 正在保存… for ever, hides 再试一次 and sends nothing; also a recovered 404/409 entry cleared held composition state. (fixed in this branch)
 
 ### Can wait
 
@@ -23,6 +25,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.9 A page left open over midnight says 今天 for the old date until it is hidden and shown again.
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
 - [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
+- [ ] F162.15 A time still being composed that is parked and then refused with 404 or 409 is not named (rare).
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 

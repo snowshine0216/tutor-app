@@ -15,12 +15,14 @@ type ParentSaveJob = {
   fromNotice?: boolean;
 };
 type ParentSaveStore = {
+  snapshot: () => { day: string; visible: boolean };
   lockTask: (id: string) => (() => void) | undefined;
   waitForTask: (id: string) => Promise<boolean>;
   refresh: (affected?: { id: string; day: string; scope: 'day' | 'onward' }) => void;
   addParentNotice: (notice: ParentNotice) => void;
   dismissParentNotice: (key: string) => void;
 };
+type StillHere = { here: boolean; same: boolean };
 export type ParentSaveAccess = {
   running: { current: boolean };
   revision: { current: number };
@@ -28,6 +30,8 @@ export type ParentSaveAccess = {
   setBusy: (busy: boolean) => void;
   setFeedback: (status: ParentFeedback) => void;
   close: (taskId?: string) => void;
+  onRefused?: (notice: ParentNotice) => void;
+  onBackgroundSettle?: () => void;
   store: ParentSaveStore;
 };
 
@@ -54,39 +58,52 @@ const sendWhenSaved = async (store: ParentSaveStore, request: FormRequest, send:
   return { result, editedId: response.editedId };
 };
 
+const onScreen = (store: ParentSaveStore, day: string) => {
+  const state = store.snapshot();
+  return state.visible && state.day === day;
+};
+
 const reportResult = (
-  access: ParentSaveAccess, job: ParentSaveJob, stillHere: boolean, result: 'saved' | 'blocked', editedId?: string,
+  access: ParentSaveAccess, job: ParentSaveJob, stay: StillHere, result: 'saved' | 'blocked', editedId?: string,
 ) => {
   if (result === 'blocked') {
-    if (stillHere) access.setFeedback({ text: '先把没保存的内容保存好。', error: true });
-    if (!stillHere || job.fromNotice) access.store.addParentNotice(noticeFor(job, { blocked: true }));
+    const notice = noticeFor(job, { blocked: true });
+    if (stay.here) { access.setFeedback({ text: '先把没保存的内容保存好。', error: true }); access.onRefused?.(notice); }
+    else if (stay.same) access.onBackgroundSettle?.();
+    if (!stay.here || job.fromNotice) access.store.addParentNotice(notice);
     return;
   }
   access.store.dismissParentNotice(job.key);
-  if (!stillHere) return;
+  if (!stay.here) { if (stay.same) access.onBackgroundSettle?.(); return; }
   access.close(editedId);
   access.setFeedback({ text: job.deleting ? '已删除，以前的记录还在。' : '已保存。' });
 };
 
-const reportError = (access: ParentSaveAccess, job: ParentSaveJob, stillHere: boolean, error: unknown) => {
+const reportError = (access: ParentSaveAccess, job: ParentSaveJob, stay: StillHere, error: unknown) => {
   const failure = parentFailure(error, job.deleting, job.task?.id);
+  const notice = noticeFor(job, { missing: Boolean(failure.missing) });
   if (failure.missing) refreshAfterForm(access.store, job.request, job.task?.id);
-  if (stillHere) access.setFeedback(failure);
-  if (!stillHere || job.fromNotice) access.store.addParentNotice(noticeFor(job, { missing: Boolean(failure.missing) }));
+  if (stay.here) { access.setFeedback(failure); access.onRefused?.(notice); }
+  else if (stay.same) access.onBackgroundSettle?.();
+  if (!stay.here || job.fromNotice) access.store.addParentNotice(notice);
+};
+
+const stayOf = (access: ParentSaveAccess, revision: number, day: string): StillHere => {
+  const same = revision === access.revision.current;
+  return { here: same && onScreen(access.store, day), same };
 };
 
 const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeof sendForm) => {
   const revision = access.revision.current;
-  const stillHere = () => revision === access.revision.current;
   access.running.current = true;
   access.setBusy(true);
   access.setFeedback({ text: job.deleting ? '正在删除…' : '正在保存…' });
   try {
     const { result, editedId } = await sendWhenSaved(access.store, job.request, send, job.task?.id);
     if (result === 'saved') refreshAfterForm(access.store, job.request, job.task?.id);
-    reportResult(access, job, stillHere(), result, editedId);
+    reportResult(access, job, stayOf(access, revision, job.day), result, editedId);
   } catch (error) {
-    reportError(access, job, stillHere(), error);
+    reportError(access, job, stayOf(access, revision, job.day), error);
   } finally {
     access.running.current = false;
     if (access.mounted.current) access.setBusy(false);

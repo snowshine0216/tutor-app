@@ -14,7 +14,7 @@ export type TodaySnapshot = {
   entries: Entries;
   weeks: Readonly<Record<string, WeekState>>;
   epoch: number;
-  visible: boolean;
+  visible: boolean; autoDay?: number;
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   photos?: PhotoStates;
