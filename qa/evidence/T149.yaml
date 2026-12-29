@@ -40,7 +40,7 @@ acs:
       - 'test: shared/src/teach/engine-closing.test.ts :: FIND: end names a knowledge point only if a line named it or a step used it before the end'
       - 'test: qa/src/evals/teach/teach.test.ts :: FIND: loads 14 questions with per-case note sets (m4 has no 破十法) and exact note counts'
   - id: PLAN
-    text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON.'
+    text: 'A plan with a false calculation, a wrong end, an early answer or an over-limit spoken turn never reaches her. Planner and speaker requests specify JSON. Known limit, accepted by the parent on 30 December 2026: plus or minus is judged only in sure wordings, so in other wordings a true calculation of the wrong kind can pass (spec section 6).'
     kind: unit
     evidence:
       - 'test: backend/src/teach/planner.test.ts :: PLAN: bad clues use the one rewrite and only the unsafe clue is dropped'
