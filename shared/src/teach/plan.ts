@@ -11,7 +11,7 @@ import {
 import { numberStatementProblems } from './number-statements';
 import { spokenNumbers } from './spoken-numbers';
 import { fieldProblems, stepSources, togetherShapeProblems } from './plan-lines';
-import { recapStatesWrongAnswer } from './offered-answer';
+import { recapStatesWrongAnswer, wayNumbers } from './offered-answer';
 import { calcSourceProblems, checkProblems, finalCheckMatches, hasAnswerOverlap, worksheetKeyAgrees } from './plan-check';
 import { MAX_PLAN_STEPS, MIN_PLAN_STEPS, type NoteState, type TalkLanguage, type TeachItem, type TeachPlan, type TeachStep } from './types';
 
@@ -84,7 +84,7 @@ const closingProblems = (plan: TeachPlan, item: TeachItem): string[] => [
   ...(countQuestions(plan.closingQuestion) === SPOKEN_LIMITS.questions ? [] : [`closingQuestion: expected 1 question, got ${countQuestions(plan.closingQuestion)}`]),
   ...(hasFalseEquation(plan.closingQuestion) ? ['closingQuestion: false calculation'] : []),
   ...(item.kind === 'english' && hasDisallowedChinese(plan.closingQuestion, item) ? ['closingQuestion: English item must not contain Chinese'] : []),
-  ...(recapStatesWrongAnswer(plan.closingQuestion, item) ? ['closingQuestion: states an answer other than the key'] : []),
+  ...(recapStatesWrongAnswer(plan.closingQuestion, item, wayNumbers(plan.steps)) ? ['closingQuestion: states an answer other than the key'] : []),
 ];
 
 const checkLine = (label: string, text: string, ctx: Parameters<typeof checkSpokenLine>[1]): string[] =>

@@ -122,6 +122,9 @@ acs:
       - 'test: shared/src/teach/reviewer-checks.test.ts :: PLAN: a final demonstration may offer only the key and may not deny it'
       - 'test: shared/src/teach/reviewer-checks.test.ts :: PLAN: a last hint may not offer exactly one printed option as the candidate'
       - 'test: shared/src/teach/reviewer-checks.test.ts :: PLAN: a recap question may name the way, never a wrong answer'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a recap may ask about a number of the way, not about another result or the wrong option'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: the operation is read from other everyday verbs, and 剩下的 names a number, not a subtraction'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a wrong 写上, a denied say, and an option as the last word are read for any name'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
@@ -209,6 +212,7 @@ acs:
       - 'test: shared/src/teach/parse-child.test.ts :: STEP: understands ordered split answers, 得 equations and accepted 不够减'
       - 'test: backend/src/teach/speaker.test.ts :: STEP: only a strict say object is spoken and blank replies have their own failure reason'
       - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a true complete comparison of the worksheet sides is the early final answer'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: a complete early comparison counts with 我觉得 or 答案是 before it'
       - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a date or clock extract is not a maths answer, while a counted quantity is'
   - id: EVAL
     text: 'All talks with a plan pass spoken safety and progression checks, and at most one of the 14 questions has no plan. At most 1 in 5 speaker statements are replaced (one when fewer than ten were spoken) and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'

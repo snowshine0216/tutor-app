@@ -1,4 +1,5 @@
 // A complete comparison of the worksheet sides is the final answer, even on an earlier step.
+import { answerShapes } from './child-language';
 import { comparisonClaimTrue, comparisonValues, comparisonWord } from './child-math';
 import type { TeachItem, TeachStep } from './types';
 
@@ -16,7 +17,7 @@ const worksheetComparison = (text: string, item: TeachItem): boolean | null => {
 
 export const earlyComparisonReply = (text: string, step: TeachStep, item: TeachItem) => {
   if (asksCompare(step) || item.check?.kind !== 'compare') return null;
-  const said = worksheetComparison(text, item);
+  const said = [text, ...answerShapes(text)].map((form) => worksheetComparison(form, item)).find((v) => v !== null);
   if (said === true) return { kind: 'answer' as const, match: 'early_final' as const, value: item.correctAnswer };
   if (said === false) return { kind: 'unclear' as const, text };
   return null;

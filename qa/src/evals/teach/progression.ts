@@ -1,5 +1,5 @@
 import { statesOnlyWorksheetKey } from '../../../../shared/src/teach/final-answer';
-import { recapStatesWrongAnswer } from '../../../../shared/src/teach/offered-answer';
+import { recapStatesWrongAnswer, wayNumbers } from '../../../../shared/src/teach/offered-answer';
 import { closingPrompt, scoldsChild } from '@tutor/shared';
 import type { CheckResult, TalkTranscript, TranscriptTurn } from './types';
 
@@ -86,7 +86,7 @@ export const closingAnswerProblem = (talk: TalkTranscript): string | undefined =
     const language = turn.language ?? (talk.kind === 'english' ? 'en' : 'zh');
     const recap = closingPrompt(talk.plan.closingQuestion, talk.item, language);
     const claim = recap && turn.text.endsWith(recap) ? turn.text.slice(0, -recap.length) : turn.text;
-    return recapStatesWrongAnswer(talk.plan.closingQuestion, talk.item) || !statesOnlyWorksheetKey(claim, talk.item);
+    return recapStatesWrongAnswer(talk.plan.closingQuestion, talk.item, wayNumbers(talk.plan.steps)) || !statesOnlyWorksheetKey(claim, talk.item);
   });
   return bad ? `closing must state just the key: "${bad.turn.text}"` : undefined;
 };

@@ -22,3 +22,5 @@ Follow-ups (the parent's decision, 2026-12-29), fixed after the finish-first tas
 - [ ] An earlier reply can replace a newer draft of the child's name
 - [ ] Tests: 设置 passes a new grade on to 练一练 (needed before T152), the grade in the parent-requirements line of a practice prompt, and the no-judging rule when a reading voice session moves to another question
 - [ ] Once after the upgrade: the same video topic asked again within 24 hours makes a new clip (about ¥1.50) instead of reusing the old one, because the key now covers the whole prompt
+- [ ] A textbook name with an apostrophe (`Oxford's English`) is refused (T147's grade)
+- [ ] Tests: the voice-to-text correction does not send the age (T147's grade)

@@ -15,10 +15,11 @@ const hitsOf = (text: string, key: string, choices: readonly string[]): number[]
 const ordinaryHit = (text: string, key: string, at: number): boolean => {
   const before = text.slice(0, at);
   const after = text.slice(at + key.length);
+  if (/^["'”’」]?\s*(?:here\b\s*)?[?？。.!！]*\s*$/.test(after)) return false; // the last word fills the blank
   if (at === 0 && aux.test(key) && /^\s+\S/.test(after)) return true;
   if (/\b(?:what|who|which|how|where|why)\s+$/i.test(before)) return true;
-  if (aux.test(key) && /^\s+(?:he|she|it|tom|one|a|an)\b/i.test(after)) return true;
-  if (aux.test(key) && /\b(?:he|she|it|tom|that|this|who|what)\s+$/i.test(before)) return true;
+  if (aux.test(key) && /^\s+(?:he|she|it|one|a|an|the|[a-z]+[?？]?$)\b/i.test(after)) return true;
+  if (aux.test(key) && /\b(?:he|she|it|that|this|who|what)\s+$/i.test(before)) return true;
   if (determiner.test(key) && /^\s+[a-z\u00c0-\u024f]+/i.test(after) && !/^\s+the word\b/i.test(after)) return true;
   return /是一个人|是不是|还是很多人/.test(text) && key === '是';
 };
