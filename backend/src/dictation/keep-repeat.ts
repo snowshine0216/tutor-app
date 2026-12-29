@@ -19,7 +19,9 @@ const repeatedAt = (heard: readonly string[], at: number, length: number, ends: 
 const wholeSentence = (ends: ReadonlySet<number>, at: number, end: number, length: number): boolean =>
   (at === 0 || ends.has(at)) && (end === length || ends.has(end));
 
-export const removesRepeat = (heard: readonly string[], start: number, length: number, ends: ReadonlySet<number>): boolean => {
+export const removesRepeat = (
+  heard: readonly string[], start: number, length: number, ends: ReadonlySet<number>, numerals?: readonly boolean[],
+): boolean => {
   let left = start;
   while (left > 0 && heard[left - 1] === heard[left + length - 1]) left -= 1;
   let matched = false;
@@ -28,7 +30,7 @@ export const removesRepeat = (heard: readonly string[], start: number, length: n
     const end = at + length;
     if (crossesSentence(ends, at, length) || wholeSentence(ends, at, end, heard.length)) return false;
     if (repeatedAt(heard, at, length, ends)
-      && !heard.slice(at, end).some((_, i) => protectedToken(heard, at + i))) matched = true;
+      && !heard.slice(at, end).some((_, i) => protectedToken(heard, at + i, numerals))) matched = true;
     if (heard[at] !== heard[end]) return matched;
   }
 };

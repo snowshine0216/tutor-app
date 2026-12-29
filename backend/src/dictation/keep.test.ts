@@ -19,8 +19,10 @@ const sprinklePunctuation = (text: string, rng: () => number): string =>
   (text.match(/\d+|[a-z]+|[^\s]/gi) ?? []).map((token, i, tokens) => {
     const withinNumber = protectedToken(tokens, i) && protectedToken(tokens, i + 1);
     const punctuation = rng() < 0.7 ? PUNCT[Math.floor(rng() * PUNCT.length)] : '';
-    // Whitespace keeps neighboring words and numeric punctuation from joining a token.
-    return `${token} ${withinNumber ? '' : punctuation}`;
+    // Whitespace keeps neighboring words and numeric punctuation from joining a token,
+    // except between Chinese numerals where a space splits the number group.
+    const joinedChinese = withinNumber && !/^[0-9a-z]+$/i.test(token) && !/^[0-9a-z]+$/i.test(tokens[i + 1]);
+    return joinedChinese ? token : `${token} ${withinNumber ? '' : punctuation}`;
   }).join('');
 
 const replaceOneNumber = (text: string, rng: () => number): string => {
