@@ -6,7 +6,8 @@ import { initialPhotoDraft, isTextChanged, type PhotoDraft } from './attempt-pho
 
 export type DashboardSavedEvent =
   | { kind: 'add'; id: string; info: AddedInfo }
-  | { kind: 'edit'; id: string };
+  | { kind: 'edit'; id: string }
+  | { kind: 'cancel'; id: string; refresh: boolean; message: string };
 
 export const SAVED_EVENT_KEY = 'dashboard.savedEvent';
 
@@ -21,6 +22,7 @@ export type AddKeptState = {
   answerLost: boolean;
   serverExists: boolean | null;
   saving: boolean;
+  checking: boolean;
   topicNotice: string;
   error: string;
   photoError: string;
@@ -45,7 +47,7 @@ export const freshAddKept = (open = false): AddKeptState => {
   return {
     open, id: newQuestionId(), initialDay: draft.day, draft, photo: initialPhotoDraft,
     questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
-    saving: false, topicNotice: '', error: '', photoError: '',
+    saving: false, checking: false, topicNotice: '', error: '', photoError: '',
   };
 };
 

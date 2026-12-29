@@ -69,3 +69,24 @@ export const applyEditSaveResult = (
     closed: false,
   };
 };
+
+export const applyAddCancelCheck = (
+  cur: AddKeptState,
+  submitted: AddKeptState,
+): { next: AddKeptState; closed: boolean } => {
+  if (!cur.open || cur.id !== submitted.id) return { next: cur, closed: false };
+  if (!sameAddContent(cur, submitted)) return { next: { ...cur, checking: false }, closed: false };
+  return { next: freshAddKept(false), closed: true };
+};
+
+export const applyAddPhotoEvent = (
+  cur: AddKeptState,
+  startedId: string | undefined,
+  fn: (p: AddKeptState) => AddKeptState,
+): AddKeptState => (!cur.open || (startedId !== undefined && cur.id !== startedId) ? cur : fn(cur));
+
+export const applyEditPhotoEvent = (
+  cur: EditKeptState | null,
+  startedId: string | undefined,
+  fn: (p: EditKeptState) => EditKeptState,
+): EditKeptState | null => (!cur || (startedId !== undefined && cur.row.id !== startedId) ? cur : fn(cur));

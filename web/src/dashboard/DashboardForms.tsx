@@ -28,24 +28,26 @@ const makeEditStore = (store: ReturnType<typeof useOptionalKeepStore>): EditStor
   }),
 } : undefined);
 
-const openAddAction = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () => void) => {
-  if ((f.addKept.open && f.addKept.saving) || f.editKept?.saving) return;
+const isAddBusy = (a: AddKeptState) => a.open && (a.saving || a.checking);
+
+const openAddAction = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () => void, clearStatus: () => void) => {
+  if (isAddBusy(f.addKept) || f.editKept?.saving) return;
   const el = document.activeElement as HTMLElement | null;
   if (f.addKept.open) { f.pendingRef.current = null; f.setAddSignal((n) => n + 1); return; }
   f.openerRef.current = el;
-  if (f.editKept) { f.pendingRef.current = () => { clearHiddenAdded(); f.setAddKept(freshAddKept(true)); }; f.setEditSignal((n) => n + 1); return; }
-  clearHiddenAdded(); f.setAddKept(freshAddKept(true));
+  if (f.editKept) { f.pendingRef.current = () => { clearHiddenAdded(); clearStatus(); f.setAddKept(freshAddKept(true)); }; f.setEditSignal((n) => n + 1); return; }
+  clearHiddenAdded(); clearStatus(); f.setAddKept(freshAddKept(true));
 };
 
-const openEditAction = (f: ReturnType<typeof useFormsState>, row: AttemptRow) => {
-  if ((f.addKept.open && f.addKept.saving) || f.editKept?.saving) return;
+const openEditAction = (f: ReturnType<typeof useFormsState>, row: AttemptRow, clearStatus: () => void) => {
+  if (isAddBusy(f.addKept) || f.editKept?.saving) return;
   const el = document.activeElement as HTMLElement | null;
   if (f.editKept?.row.id === row.id) { f.pendingRef.current = null; f.setEditSignal((n) => n + 1); return; }
   f.openerRef.current = el;
-  f.pendingRef.current = (f.addKept.open || f.editKept) ? () => f.setEditKept(freshEditKept(row)) : null;
+  f.pendingRef.current = (f.addKept.open || f.editKept) ? () => { clearStatus(); f.setEditKept(freshEditKept(row)); } : null;
   if (f.addKept.open) f.setAddSignal((n) => n + 1);
   else if (f.editKept) f.setEditSignal((n) => n + 1);
-  else f.setEditKept(freshEditKept(row));
+  else { clearStatus(); f.setEditKept(freshEditKept(row)); }
 };
 
 const useFormsState = () => {
@@ -67,14 +69,15 @@ const useSavedEvent = (f: ReturnType<typeof useFormsState>, props: Props) => {
     f.pendingRef.current = null;
     restoreEl(f.openerRef.current);
     if (savedEvent.kind === 'add') props.onAdded(savedEvent.info);
-    else props.onEdited();
+    else if (savedEvent.kind === 'edit') props.onEdited();
+    else { if (savedEvent.refresh) props.refresh(); props.show(savedEvent.message); }
   }, [savedEvent]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!f.addKept.open && !f.editKept) f.pendingRef.current = null; }, [f.addKept.open, f.editKept]);
 };
 
-const makeHandle = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () => void): DashboardFormsHandle => ({
-  openAdd: () => openAddAction(f, clearHiddenAdded),
-  openEdit: (row) => openEditAction(f, row),
+const makeHandle = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () => void, clearStatus: () => void): DashboardFormsHandle => ({
+  openAdd: () => openAddAction(f, clearHiddenAdded, clearStatus),
+  openEdit: (row) => openEditAction(f, row, clearStatus),
   clearWorksheetDraft: () => f.setWorksheetDraft(null),
   pruneWorksheetDraft: (ids) => { if (ids.length) f.setWorksheetDraft((cur) => (cur ? removeIdsFromDraft(cur, new Set(ids)) : cur)); },
 });
@@ -82,7 +85,7 @@ const makeHandle = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () =>
 export const DashboardForms = forwardRef<DashboardFormsHandle, Props>((props, ref) => {
   const f = useFormsState();
   useSavedEvent(f, props);
-  useImperativeHandle(ref, () => makeHandle(f, props.clearHiddenAdded));
+  useImperativeHandle(ref, () => makeHandle(f, props.clearHiddenAdded, () => props.show('')));
   const finish = (clear: () => void, opts?: { refresh?: boolean; message?: string }) => {
     clear(); if (opts?.refresh) props.refresh(); if (opts?.message !== undefined) props.show(opts.message);
     const next = f.pendingRef.current; f.pendingRef.current = null;

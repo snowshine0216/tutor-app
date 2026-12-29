@@ -5,7 +5,7 @@ import { cancelAction, initialPhotoDraft, isTextChanged, reducePhotoDraft, saveA
 import { DayField, ErrorTypeField, KindButtons, RightSelectField, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import { DirtyConfirm, useFocusFirst, useLastFieldFocus } from './DirtyConfirm';
-import { applyEditSaveResult } from './draft-save';
+import { applyEditPhotoEvent, applyEditSaveResult } from './draft-save';
 import { freshEditKept, isEditKeptDirty, type EditKeptState } from './draft-store';
 import './management.css';
 
@@ -123,12 +123,14 @@ export const AttemptEditor = ({ row, close, saved, refresh, closeSignal = 0, onC
   const restoreField = useLastFieldFocus(editor);
   useFocusFirst(editor);
   useCloseSignal(closeSignal, ed.requestClose);
-  const onPhoto = (ev: Parameters<typeof reducePhotoDraft>[1]) => ed.patch((cur) => ({ ...cur, draft: reducePhotoDraft(cur.draft ?? initialPhotoDraft, ev) }));
+  const onPhoto = (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => ed.patch((cur) => applyEditPhotoEvent(cur, id, (p) => ({ ...p, draft: reducePhotoDraft(p.draft ?? initialPhotoDraft, ev) })) ?? cur);
+  const onPhotoError = (photoError: string, id?: string) => ed.patch((cur) => applyEditPhotoEvent(cur, id, (p) => ({ ...p, photoError })) ?? cur);
+  const onReading = (r: boolean, id?: string) => { const cur = ed.read(); if (cur && (id === undefined || cur.row.id === id)) ed.setReading(r); };
   return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={(e) => void ed.onSubmit(e)}>
     <h3>编辑答题记录</h3>
     <EditorFields initial={row} value={ed.state.value} disabled={ed.locked} onChange={(value) => ed.patch((cur) => ({ ...cur, value }))} />
-    <AttemptPhotoField existingUrl={row.photo?.url} draft={ed.state.draft} error={ed.state.photoError} disabled={ed.locked}
-      onChange={onPhoto} onError={(photoError) => ed.patch((cur) => ({ ...cur, photoError }))} onReading={ed.setReading} />
+    <AttemptPhotoField ownerId={row.id} existingUrl={row.photo?.url} draft={ed.state.draft} error={ed.state.photoError} disabled={ed.locked}
+      onChange={onPhoto} onError={onPhotoError} onReading={onReading} />
     <EditorFooter ed={ed} onContinue={() => { ed.setConfirmClose(false); restoreField(); onContinue?.(); }} />
   </form>;
 };

@@ -94,46 +94,56 @@ const photoRetrySendsOnlyPhoto = async (page: Page, width: number) => {
 };
 
 type ExpectedErr = string | ReturnType<typeof expect.stringMatching>;
-const checkedStep = async (errors: string[], run: () => Promise<void>, expected: ExpectedErr[]) => {
-  const from = errors.length; await run(); expect(errors.slice(from)).toEqual(expected);
+const makeErrorLog = (page: Page) => {
+  const errors = consoleErrors(page);
+  let expected: ExpectedErr[] = [];
+  const check = async (run: () => Promise<void>, stepExpected: ExpectedErr[]) => {
+    const from = errors.length;
+    expected = [...expected, ...stepExpected];
+    await run();
+    expect(errors.slice(from)).toEqual(stepExpected);
+  };
+  return { check, verifyAll: () => expect(errors).toEqual(expected) };
 };
 const ERR_400 = ['HTTP 400 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*400/)];
 const ERR_PHOTO_500 = [expect.stringMatching(/^HTTP 500 \/api\/attempts\/[^/]+\/photo$/), expect.stringMatching(/^console: Failed to load resource:.*500/)];
 const ERR_LIST_NET = [expect.stringMatching(/^requestfailed: .*\/api\/attempts net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
 const FAILED_ADDED = [expect.stringMatching(/^requestfailed: .*\/api\/attempts\/added net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
 const ERR_LOST = [...FAILED_ADDED, ...FAILED_ADDED, 'HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/), expect.stringMatching(/^HTTP 400 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*400/)];
+const ERR_CANCEL_LOCK = ['HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/), expect.stringMatching(/^HTTP 404 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*404/)];
 
-const runJourney = async (page: Page, width: number, runSteps: (errors: string[]) => Promise<void>) => {
+const runJourney = async (page: Page, width: number, runSteps: (log: ReturnType<typeof makeErrorLog>) => Promise<void>) => {
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 844 });
-    const errors = consoleErrors(page);
+    const log = makeErrorLog(page);
     await clearAttempts(page, world.url); await seedTopics(page, world.url);
     await page.goto(`${world.url}/parent/dashboard`);
-    await runSteps(errors);
+    await runSteps(log);
+    log.verifyAll();
   } finally { await world.close(); }
 };
 
-test('J21 add question by hand at 1280px', ({ page }, info) => runJourney(page, 1280, async (errors) => {
-  await checkedStep(errors, () => step(page, info, 1, 'add-wrong-photo-topics-1280', () => addWrongWithPhotoAndTopics(page, 1280)), []);
-  await checkedStep(errors, () => step(page, info, 2, 'add-saved-keeps-kpis-1280', () => addSavedKeepsKpis(page, 1280)), []);
-  await checkedStep(errors, () => step(page, info, 3, 'calc-refuses-and-dirty-cancel-1280', () => calculatorRefusesAndDirtyConfirm(page)), ERR_400);
-  await checkedStep(errors, () => step(page, info, 4, 'photo-retry-only-photo-1280', () => photoRetrySendsOnlyPhoto(page, 1280)), ERR_PHOTO_500);
+test('J21 add question by hand at 1280px', ({ page }, info) => runJourney(page, 1280, async (log) => {
+  await log.check(() => step(page, info, 1, 'add-wrong-photo-topics-1280', () => addWrongWithPhotoAndTopics(page, 1280)), []);
+  await log.check(() => step(page, info, 2, 'add-saved-keeps-kpis-1280', () => addSavedKeepsKpis(page, 1280)), []);
+  await log.check(() => step(page, info, 3, 'calc-refuses-and-dirty-cancel-1280', () => calculatorRefusesAndDirtyConfirm(page)), ERR_400);
+  await log.check(() => step(page, info, 4, 'photo-retry-only-photo-1280', () => photoRetrySendsOnlyPhoto(page, 1280)), ERR_PHOTO_500);
   await seedManyTopics(page, new URL(page.url()).origin); await page.reload();
-  await checkedStep(errors, () => step(page, info, 5, 'enter-topic-page-and-focus-1280', () => enterTopicPageAndFocus(page, 1280)), []);
-  await checkedStep(errors, () => step(page, info, 6, 'keep-draft-and-confirm-switch-1280', () => keepDraftAndConfirmSwitch(page, 1280)), ERR_LIST_NET);
-  await checkedStep(errors, () => step(page, info, 7, 'lost-answer-retry-and-cancel-1280', () => lostAnswerAndDoubleTap(page, 1280)), ERR_LOST);
-  await checkedStep(errors, () => step(page, info, 8, 'keep-unload-and-saving-lock-1280', () => keepUnloadAndSavingLock(page, 1280)), []);
+  await log.check(() => step(page, info, 5, 'enter-topic-page-and-focus-1280', () => enterTopicPageAndFocus(page, 1280)), []);
+  await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-1280', () => keepDraftAndConfirmSwitch(page, 1280)), ERR_LIST_NET);
+  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-1280', () => lostAnswerAndDoubleTap(page, 1280)), ERR_LOST);
+  await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-1280', () => keepUnloadAndSavingLock(page, 1280)), ERR_CANCEL_LOCK);
 }));
 
-test('J21 add question by hand at 390px', ({ page }, info) => runJourney(page, 390, async (errors) => {
-  await checkedStep(errors, () => step(page, info, 1, 'add-wrong-photo-topics-390', () => addWrongWithPhotoAndTopics(page, 390)), []);
-  await checkedStep(errors, () => step(page, info, 2, 'add-saved-keeps-kpis-390', () => addSavedKeepsKpis(page, 390)), []);
-  await checkedStep(errors, () => step(page, info, 3, 'calc-refuses-and-dirty-cancel-390', () => calculatorRefusesAndDirtyConfirm(page)), ERR_400);
-  await checkedStep(errors, () => step(page, info, 4, 'photo-retry-only-photo-390', () => photoRetrySendsOnlyPhoto(page, 390)), ERR_PHOTO_500);
+test('J21 add question by hand at 390px', ({ page }, info) => runJourney(page, 390, async (log) => {
+  await log.check(() => step(page, info, 1, 'add-wrong-photo-topics-390', () => addWrongWithPhotoAndTopics(page, 390)), []);
+  await log.check(() => step(page, info, 2, 'add-saved-keeps-kpis-390', () => addSavedKeepsKpis(page, 390)), []);
+  await log.check(() => step(page, info, 3, 'calc-refuses-and-dirty-cancel-390', () => calculatorRefusesAndDirtyConfirm(page)), ERR_400);
+  await log.check(() => step(page, info, 4, 'photo-retry-only-photo-390', () => photoRetrySendsOnlyPhoto(page, 390)), ERR_PHOTO_500);
   await seedManyTopics(page, new URL(page.url()).origin); await page.reload();
-  await checkedStep(errors, () => step(page, info, 5, 'enter-topic-page-and-focus-390', () => enterTopicPageAndFocus(page, 390)), []);
-  await checkedStep(errors, () => step(page, info, 6, 'keep-draft-and-confirm-switch-390', () => keepDraftAndConfirmSwitch(page, 390)), ERR_LIST_NET);
-  await checkedStep(errors, () => step(page, info, 7, 'lost-answer-retry-and-cancel-390', () => lostAnswerAndDoubleTap(page, 390)), ERR_LOST);
-  await checkedStep(errors, () => step(page, info, 8, 'keep-unload-and-saving-lock-390', () => keepUnloadAndSavingLock(page, 390)), []);
+  await log.check(() => step(page, info, 5, 'enter-topic-page-and-focus-390', () => enterTopicPageAndFocus(page, 390)), []);
+  await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-390', () => keepDraftAndConfirmSwitch(page, 390)), ERR_LIST_NET);
+  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-390', () => lostAnswerAndDoubleTap(page, 390)), ERR_LOST);
+  await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-390', () => keepUnloadAndSavingLock(page, 390)), ERR_CANCEL_LOCK);
 }));

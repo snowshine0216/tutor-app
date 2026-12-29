@@ -5,16 +5,25 @@ import { photoDraftView, pickPhotoFile, type PhotoDraft, type PhotoDraftEvent } 
 import './photo.css';
 
 type Props = {
-  existingUrl?: string; draft: PhotoDraft; error: string; disabled: boolean;
-  onChange: (event: PhotoDraftEvent) => void; onError: (message: string) => void; onReading: (reading: boolean) => void;
+  ownerId?: string; existingUrl?: string; draft: PhotoDraft; error: string; disabled: boolean;
+  onChange: (event: PhotoDraftEvent, ownerId?: string) => void;
+  onError: (message: string, ownerId?: string) => void;
+  onReading: (reading: boolean, ownerId?: string) => void;
 };
 
-const handlePickedFile = async (file: File, onChange: Props['onChange'], onError: Props['onError'], onReading: Props['onReading']) => {
-  onReading(true);
-  const res = await pickPhotoFile(file, shrinkPhoto);
-  onReading(false);
-  if (res.ok) { onError(''); onChange({ type: 'replace', photo: res.photo }); }
-  else onError(res.message);
+export const handlePickedFile = async (
+  file: File,
+  ownerId: string | undefined,
+  onChange: Props['onChange'],
+  onError: Props['onError'],
+  onReading: Props['onReading'],
+  shrink: typeof shrinkPhoto = shrinkPhoto,
+) => {
+  onReading(true, ownerId);
+  const res = await pickPhotoFile(file, shrink);
+  onReading(false, ownerId);
+  if (res.ok) { onError('', ownerId); onChange({ type: 'replace', photo: res.photo }, ownerId); }
+  else onError(res.message, ownerId);
 };
 
 const PhotoActions = ({ pickLabel, canRemove, canUndo, disabled, onFile, onRemove, onUndo }: {
@@ -30,15 +39,15 @@ const PhotoActions = ({ pickLabel, canRemove, canUndo, disabled, onFile, onRemov
   </div>
 );
 
-export const AttemptPhotoField = ({ existingUrl, draft, error, disabled, onChange, onError, onReading }: Props) => {
+export const AttemptPhotoField = ({ ownerId, existingUrl, draft, error, disabled, onChange, onError, onReading }: Props) => {
   const view = photoDraftView(existingUrl, draft);
   const onFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (file) void handlePickedFile(file, onChange, onError, onReading);
+    if (file) void handlePickedFile(file, ownerId, onChange, onError, onReading);
   };
-  const onRemove = () => { onError(''); onChange(existingUrl ? { type: 'remove' } : { type: 'undo' }); };
-  const onUndo = () => { onError(''); onChange({ type: 'undo' }); };
+  const onRemove = () => { onError('', ownerId); onChange(existingUrl ? { type: 'remove' } : { type: 'undo' }, ownerId); };
+  const onUndo = () => { onError('', ownerId); onChange({ type: 'undo' }, ownerId); };
   return (
     <div className="attempt-photo-field" role="group" aria-label="配图">
       <span>配图</span>

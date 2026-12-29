@@ -156,34 +156,45 @@ const withoutPhotosUsesPracticeModel = async (page: Page, url: string, q2: strin
   await checkWidth(page, width);
 };
 
-const unexpectedErrors = (errors: string[]) =>
-  errors.filter((e) => !e.includes('HTTP 400 /api/practice') && !e.includes('status of 400'));
+type ExpectedErr = string | ReturnType<typeof expect.stringMatching>;
+const makeErrorLog = (page: Page) => {
+  const errors = consoleErrors(page);
+  let expected: ExpectedErr[] = [];
+  const check = async (run: () => Promise<void>, stepExpected: ExpectedErr[]) => {
+    const from = errors.length;
+    expected = [...expected, ...stepExpected];
+    await run();
+    expect(errors.slice(from)).toEqual(stepExpected);
+  };
+  return { check, verifyAll: () => expect(errors).toEqual(expected) };
+};
+const ERR_PRACTICE_400: ExpectedErr[] = ['HTTP 400 /api/practice', expect.stringMatching(/^console: Failed to load resource:.*400/)];
 
-const runAt = async (page: Page, width: number, run: (url: string) => Promise<void>) => {
+const runAt = async (page: Page, width: number, run: (url: string, log: ReturnType<typeof makeErrorLog>) => Promise<void>) => {
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 844 });
-    const errors = consoleErrors(page);
+    const log = makeErrorLog(page);
     await clearAttempts(page, world.url);
-    await run(world.url);
-    expect(unexpectedErrors(errors)).toEqual([]);
+    await run(world.url, log);
+    log.verifyAll();
   } finally { await world.close(); }
 };
 
-test('J22 worksheet photos at 1280px', ({ page }, info) => runAt(page, 1280, async (url) => {
+test('J22 worksheet photos at 1280px', ({ page }, info) => runAt(page, 1280, async (url, log) => {
   const [q1, q2] = ['J22第一题 5+3=?', 'J22第二题 6+4=?'];
-  await step(page, info, 1, 'shared-tick-upload-two-1280', () => pickSharedAndUploadTwo(page, url, q1, q2, 1280));
-  await step(page, info, 2, 'refused-keeps-choices-1280', () => refusedKeepsChoices(page, url, q1, q2, 1280));
-  await step(page, info, 3, 'without-photos-1280', () => withoutPhotosUsesPracticeModel(page, url, q2, 1280));
-  await step(page, info, 4, 'shared-upload-msg-and-draft-keep-1280', () => sharedUploadMsgAndDraftKeep(page, url, 1280));
-  await step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-1280', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 1280));
+  await log.check(() => step(page, info, 1, 'shared-tick-upload-two-1280', () => pickSharedAndUploadTwo(page, url, q1, q2, 1280)), []);
+  await log.check(() => step(page, info, 2, 'refused-keeps-choices-1280', () => refusedKeepsChoices(page, url, q1, q2, 1280)), ERR_PRACTICE_400);
+  await log.check(() => step(page, info, 3, 'without-photos-1280', () => withoutPhotosUsesPracticeModel(page, url, q2, 1280)), []);
+  await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-1280', () => sharedUploadMsgAndDraftKeep(page, url, 1280)), []);
+  await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-1280', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 1280)), []);
 }));
 
-test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async (url) => {
+test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async (url, log) => {
   const [q1, q2] = ['J22手机第一题 5+3=?', 'J22手机第二题 6+4=?'];
-  await step(page, info, 1, 'shared-tick-upload-two-390', () => pickSharedAndUploadTwo(page, url, q1, q2, 390));
-  await step(page, info, 2, 'refused-keeps-choices-390', () => refusedKeepsChoices(page, url, q1, q2, 390));
-  await step(page, info, 3, 'without-photos-390', () => withoutPhotosUsesPracticeModel(page, url, q2, 390));
-  await step(page, info, 4, 'shared-upload-msg-and-draft-keep-390', () => sharedUploadMsgAndDraftKeep(page, url, 390));
-  await step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-390', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 390));
+  await log.check(() => step(page, info, 1, 'shared-tick-upload-two-390', () => pickSharedAndUploadTwo(page, url, q1, q2, 390)), []);
+  await log.check(() => step(page, info, 2, 'refused-keeps-choices-390', () => refusedKeepsChoices(page, url, q1, q2, 390)), ERR_PRACTICE_400);
+  await log.check(() => step(page, info, 3, 'without-photos-390', () => withoutPhotosUsesPracticeModel(page, url, q2, 390)), []);
+  await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-390', () => sharedUploadMsgAndDraftKeep(page, url, 390)), []);
+  await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-390', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 390)), []);
 }));

@@ -9,7 +9,7 @@ import { reducePhotoDraft } from './attempt-photo';
 import { DayField, ErrorTypeField, KindButtons, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import { DirtyConfirm, useFocusFirst, useLastFieldFocus } from './DirtyConfirm';
-import { applyAddSaveResult } from './draft-save';
+import { applyAddCancelCheck, applyAddPhotoEvent, applyAddSaveResult } from './draft-save';
 import { ADD_KEPT_KEY, freshAddKept, isAddKeptDirty, SAVED_EVENT_KEY, type AddKeptState } from './draft-store';
 import { TopicTagPicker } from './TopicTagPicker';
 import './management.css';
@@ -28,7 +28,6 @@ const useCloseGuard = (closeSignal: number, requestClose: () => void) => {
 const useAddState = () => {
   const store = useOptionalKeepStore();
   const [kept, setKept] = useKeptOrLocal<AddKeptState>(ADD_KEPT_KEY, freshAddKept(true));
-  const [checking, setChecking] = useState(false);
   const [reading, setReading] = useState(false);
   const [confirmClose, setConfirmClose] = useState(false);
   const readKept = () => (store ? keptValue(store.read(), ADD_KEPT_KEY, kept) : kept);
@@ -37,7 +36,7 @@ const useAddState = () => {
     else setKept(fn);
   };
   const setDraft = (fn: (d: AddDraft) => AddDraft) => updateKept((prev) => ({ ...prev, draft: fn(prev.draft) }));
-  return { store, kept, readKept, updateKept, setDraft, checking, setChecking, reading, setReading, confirmClose, setConfirmClose };
+  return { store, kept, readKept, updateKept, setDraft, reading, setReading, confirmClose, setConfirmClose };
 };
 
 const runAddSave = async (sub: AddKeptState) => {
@@ -74,7 +73,7 @@ const commitAddResult = (
 const useSubmitAdd = (st: ReturnType<typeof useAddState>, saved: Props['saved']) => async (e: FormEvent) => {
   e.preventDefault();
   const sub = st.readKept();
-  if (!sub.open || sub.saving || st.reading || st.checking) return;
+  if (!sub.open || sub.saving || sub.checking || st.reading) return;
   st.setConfirmClose(false);
   st.updateKept((cur) => (cur.open && cur.id === sub.id ? { ...cur, saving: true, error: '' } : cur));
   commitAddResult(st, sub, await runAddSave(sub), saved);
@@ -109,19 +108,31 @@ const FormFooter = ({ locked, saving, error, confirmClose, onContinue, onDiscard
 
 const discardAdd = async (st: ReturnType<typeof useAddState>, close: Props['close']) => {
   st.setConfirmClose(false);
-  const cur = st.readKept();
-  if (!cur.answerLost) { close(); return; }
-  st.setChecking(true);
-  const check = await cancelAfterLostAnswer(cur.id, getAttempt, cur.draft);
-  st.setChecking(false);
-  close({ refresh: true, message: check.message });
+  const sub = st.readKept();
+  if (!sub.open || sub.saving || sub.checking) return;
+  if (!sub.answerLost) { close(); return; }
+  st.updateKept((cur) => (cur.open && cur.id === sub.id ? { ...cur, checking: true } : cur));
+  const check = await cancelAfterLostAnswer(sub.id, getAttempt, sub.draft);
+  if (st.store) {
+    st.store.update((all) => {
+      const cur = keptValue(all, ADD_KEPT_KEY, sub);
+      const res = applyAddCancelCheck(cur, sub);
+      if (res.next === cur) return all;
+      const base = { ...all, [ADD_KEPT_KEY]: res.next };
+      return res.closed ? { ...base, [SAVED_EVENT_KEY]: { kind: 'cancel', id: sub.id, refresh: true, message: check.message } } : base;
+    });
+    return;
+  }
+  let closed = false;
+  st.updateKept((cur) => { const res = applyAddCancelCheck(cur, sub); closed = res.closed; return res.next; });
+  if (closed) close({ refresh: true, message: check.message });
 };
 
 const useAddActions = (st: ReturnType<typeof useAddState>, close: Props['close'], saved: Props['saved']) => {
   const dirty = isAddKeptDirty(st.kept);
   const finishDiscard = () => void discardAdd(st, close);
   const requestClose = () => {
-    if (st.kept.saving || st.checking) return;
+    if (st.kept.saving || st.kept.checking) return;
     if (st.kept.questionSaved) saved(infoOf(st.kept.draft, st.kept.savedSkill), st.kept.id);
     else if (dirty) st.setConfirmClose(true);
     else finishDiscard();
@@ -138,16 +149,18 @@ export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props
   const formRef = useRef<HTMLFormElement>(null);
   const onSubmit = useSubmitAdd(st, saved);
   const act = useAddActions(st, close, saved);
-  const locked = st.kept.saving || st.reading || st.checking;
+  const locked = st.kept.saving || st.kept.checking || st.reading;
   const restoreField = useLastFieldFocus(formRef);
   useCloseGuard(closeSignal, act.requestClose);
   useFocusFirst(formRef);
-  const setPhoto = (ev: Parameters<typeof reducePhotoDraft>[1]) => st.updateKept((p) => ({ ...p, photo: reducePhotoDraft(p.photo, ev) }));
+  const setPhoto = (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) })));
+  const setPhotoError = (photoError: string, id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photoError })));
+  const setReading = (r: boolean, id?: string) => { const cur = st.readKept(); if (cur.open && (id === undefined || cur.id === id)) st.setReading(r); };
   return (
     <form ref={formRef} className="attempt-editor add-question-form" aria-label="添加题目" onSubmit={(e) => void onSubmit(e)}>
       <h3>添加题目</h3>
       <AddFormFields st={st} textLocked={locked || st.kept.questionSaved} changeSubject={act.changeSubject} />
-      <AttemptPhotoField draft={st.kept.photo} error={st.kept.photoError} disabled={locked} onChange={setPhoto} onError={(photoError) => st.updateKept((p) => ({ ...p, photoError }))} onReading={st.setReading} />
+      <AttemptPhotoField ownerId={st.kept.id} draft={st.kept.photo} error={st.kept.photoError} disabled={locked} onChange={setPhoto} onError={setPhotoError} onReading={setReading} />
       <FormFooter locked={locked} saving={st.kept.saving} error={st.kept.error} confirmClose={st.confirmClose} onContinue={() => { st.setConfirmClose(false); restoreField(); onContinue?.(); }} onDiscard={act.finishDiscard} onCancel={act.requestClose} />
     </form>
   );

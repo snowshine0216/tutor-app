@@ -137,6 +137,15 @@ export const resolvePracticePhotos = (
 export const shouldClearDraft = (current: WorksheetDraft | null, madeDraftId: string | undefined): boolean =>
   Boolean(current && madeDraftId && current.draftId === madeDraftId);
 
+export const applyWorksheetUploads = (
+  cur: WorksheetDraft | null,
+  startedId: string,
+  added: readonly UploadedWorksheetPhoto[],
+): { next: WorksheetDraft | null; applied: boolean } => {
+  if (!cur || cur.draftId !== startedId) return { next: cur, applied: false };
+  return { next: added.length ? { ...cur, uploads: [...cur.uploads, ...added] } : cur, applied: true };
+};
+
 export const removeIdsFromDraft = (draft: WorksheetDraft, deletedIds: ReadonlySet<string>): WorksheetDraft => {
   const selected = draft.selected.filter((r) => !deletedIds.has(r.id));
   if (selected.length === draft.selected.length) return draft;
