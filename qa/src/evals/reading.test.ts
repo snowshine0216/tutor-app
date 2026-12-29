@@ -27,11 +27,12 @@ it('rejects premature hints, solution leaks, repetitions, skipped turns and miss
   expect(checkTurns(script.slice(1))).toContain('turn-order');
 });
 
-it('passes all photos through production paths, stages both hints, and checks 6q worksheet + concise explanation', async () => {
+it('passes all photos through production paths, stages both hints, and checks the six-question worksheet and neutral acknowledgment', async () => {
   const provider = scripted();
   const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort:'low' });
   expect(result.failures).toEqual({ reading:[],talk:[],math:[],worksheet:[],explanation:[] });
-  expect(provider.calls).toHaveLength(12);
+  expect(provider.calls).toHaveLength(11);
+  expect(result.explanation).toBe("Okay, write it down! We'll check when the page is done.");
   expect(result.turns[3].reply).toContain('画');
   expect(result.turns[4].reply).toContain('划掉');
 });

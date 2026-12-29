@@ -17,7 +17,7 @@ const open = async () => {
   const f = fakeVoice({ silent: true });
   const gate = defer<ChosenNotes>();
   const sent: { type?: string; text?: string }[] = []; const heard: number[] = [];
-  const kit = readingKit(lesson, { focus: () => 1, notes: () => gate.promise });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, notes: () => gate.promise });
   const relay = await startRelay({
     socket: { sendJson: (m) => sent.push(m), sendBinary: (b) => heard.push(b[0]), close: () => undefined },
     provider: f.provider, settings: { tutorName: '喵老师', childName: '小雨', voice: 'v', speed: 0 }, record: () => undefined, now: () => new Date(0), initialFocus: 1, kit,

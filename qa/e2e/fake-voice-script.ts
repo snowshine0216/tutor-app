@@ -108,22 +108,34 @@ export const photoSheet = (instructions: string): Out | null =>
 
 type Live = { seg: Seg; script?: Script; turn: number; calls: number; waiting?: { callId: string; reply: Turn['reply'] } };
 
-export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvider => ({
-  id: 'doubao', model: 'fake-seeduplex',
-  open: async (opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
-    const sheet = photoSheet(opts.instructions);
-    // Reading journey: scripted final transcripts without any provider tool call.
-    const reading = opts.tools?.some(t => t.name === 'check_answer');
-    const pool: readonly Script[] = reading && opts.instructions.includes('Amy likes oranges very much') ? actionScripts(opts.instructions) : reading ? [
+const READING_SCRIPTS: readonly Script[] = [
       { name: 'reading-first-answer', minFirstMs: 0, turns: [
         { child: 'apple', reply: () => 'Try again. Which one is a pet?' },
         { child: 'cat', reply: () => 'Cat is a pet. Shall we try another one?' },
+      ] },
+      { name: 'reading-no-judging', minFirstMs: 950, turns: [
+        { child: 'cat', reply: () => 'Provider fallback.' },
+        { child: '这个答案对吗', reply: () => 'Provider fallback.' },
+        { child: '下一题', reply: () => 'Provider fallback.' },
       ] },
       { name: 'reading-yes-advance', minFirstMs: 2500, turns: [
         { child: 'cat', reply: () => 'Great job!' },
         { child: 'Yes.', reply: () => 'Moving on.' },
       ] },
-    ] : scripts.filter((x) => Boolean(x.afterPhoto) === Boolean(sheet));
+    ];
+
+const sessionScripts = (opts: Parameters<VoiceProvider['open']>[0], scripts: readonly Script[], sheet: boolean) => {
+  const reading = opts.tools?.some(t => t.name === 'check_answer' ||
+    (t.name === 'get_method' && Object.hasOwn(t.parameters.properties ?? {}, 'n')));
+  if (!reading) return scripts.filter(x => Boolean(x.afterPhoto) === sheet);
+  return opts.instructions.includes('Amy likes oranges very much') ? actionScripts(opts.instructions) : READING_SCRIPTS;
+};
+
+export const scriptedVoice = (scripts: readonly Script[] = SCRIPTS): VoiceProvider => ({
+  id: 'doubao', model: 'fake-seeduplex',
+  open: async (opts, on: Partial<VoiceEvents>): Promise<VoiceSession> => {
+    const sheet = photoSheet(opts.instructions);
+    const pool = sessionScripts(opts, scripts, Boolean(sheet));
     const live: Live = { seg: SEG0, turn: 0, calls: 0 }; // I/O edge: one conversation's state
     let responseEpoch = 0;
     const speak = (text: string) => {

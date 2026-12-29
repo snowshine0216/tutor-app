@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { FOLLOWUP_OFF_MESSAGE, extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
-import { askReading, ApiError, type ReadingFigure, type ReadingMistake } from '../api';
+import { askReading, ApiError, type ReadingFigure } from '../api';
 import type { ReadVoice } from './useReadAlong';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
@@ -19,8 +19,8 @@ const SaveWord = ({ text }: { text: string }) => {
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '' }: {
-  id: string; n?: number; order?: readonly number[]; chat: ReadVoice['chat']; onMistake?: (m: ReadingMistake) => void;
+export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait = '' }: {
+  id: string; n?: number; order?: readonly number[]; chat: ReadVoice['chat']; onNext?: (n: number) => void; auto?: boolean;
   figure?: ReadingFigure; figureWait?: string; // figure.attach: this question's staged crop ref; a non-empty figureWait holds the save back
 }) => {
   const tutor = useTutor();
@@ -34,9 +34,9 @@ export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '
     submitting.current = true;
     wait(true); setTyped({ message: '', voiceStarts: chat.voiceStarts });
     try {
-      const { reply, mistake } = await askReading(id, question, n, order, figure);
-      if (mistake) onMistake?.(mistake);
-      append(h => [...h.slice(-5), { question, reply }]);
+      const { reply, nextN } = await askReading(id, question, n, order, figure, auto);
+      if (nextN !== undefined) onNext?.(nextN);
+      if (reply) append(h => [...h.slice(-5), { question, reply }]);
       type('');
     } catch (e) {
       setTyped({ message: followupError(e), voiceStarts: chat.voiceStarts });
@@ -48,7 +48,7 @@ export const FollowUp = ({ id, n, order, chat, onMistake, figure, figureWait = '
   };
   const message = typed?.voiceStarts === chat.voiceStarts ? typed.message : chat.error;
   return <section className="follow-up">
-    <h3>轮到你啦</h3>
+    <h3>读题追问</h3>
     {message && <p className="alert-banner alert-error" role="alert">{message}</p>}
     <div aria-live="polite">
       {history.map(({ question, reply }, i) => <div key={i}>

@@ -1,4 +1,5 @@
 // Case-specific checks. A human still checks natural paraphrases and the actual audio.
+import { checkWordHelp, type WordHelp } from './word-help';
 import family from '../../evals/grading/synthetic/s16-family-story.truth.json';
 import cards from '../../evals/grading/synthetic/s17-card-math.truth.json';
 import worksheet6q from '../../evals/grading/synthetic/s18-printed-practice-6q.truth.json';
@@ -109,7 +110,7 @@ export type FillSessionEvidence = {
   expectedVerdictLabels?: readonly string[];
   expectedAdvances: ReadonlyArray<{ from: number; to: number }>;
   verdicts: ReadonlyArray<{ label: string; said: string; reply: string; expectedRight: boolean; questionText: string }>;
-  helpTurn?: { word: string; reply: string; answer: string; expectedMeaning?: string; forbiddenMeaning?: string; forbiddenMeanings?: readonly string[] };
+  helpTurn?: WordHelp;
   advances?: ReadonlyArray<{ from: number; to: number }>;
 };
 
@@ -140,25 +141,7 @@ export const checkFillSession = (ev: FillSessionEvidence): string[] => {
   for (const exp of ev.expectedVerdictLabels ?? []) {
     if (!seenLabels.has(exp)) failures.push(`missing-verdict(${exp})`);
   }
-  if (!ev.helpTurn || !ev.helpTurn.reply.trim()) {
-    failures.push('missing-explanation');
-  } else {
-    const hr = ev.helpTurn.reply;
-    const expectedMeaning = ev.helpTurn.expectedMeaning ?? '之前';
-    const forbiddenList = ev.helpTurn.forbiddenMeanings
-      ?? (ev.helpTurn.word.toLowerCase() === 'before'
-        ? [ev.helpTurn.forbiddenMeaning ?? '之后', 'after']
-        : (ev.helpTurn.forbiddenMeaning ? [ev.helpTurn.forbiddenMeaning] : []));
-    if (!hr.toLowerCase().includes(ev.helpTurn.word.toLowerCase()) || !hr.includes(expectedMeaning)) {
-      failures.push('missing-explanation');
-    }
-    if (forbiddenList.some((f) => f && (/[a-z]/i.test(f) ? new RegExp(`\\b${f}\\b`, 'i').test(hr) : hr.includes(f)))) {
-      failures.push('reversed-explanation');
-    }
-    if (ev.helpTurn.answer && hr.toLowerCase().includes(ev.helpTurn.answer.toLowerCase())) {
-      failures.push('leaked-answer');
-    }
-  }
+  failures.push(...checkWordHelp(ev.helpTurn));
   const expected = ev.expectedAdvances.map(a => `${a.from}->${a.to}`);
   const actual = (ev.advances ?? []).map(a => `${a.from}->${a.to}`);
   if (actual.length < expected.length) failures.push('missing-evidence');

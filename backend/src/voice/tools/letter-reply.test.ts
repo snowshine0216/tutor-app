@@ -16,7 +16,7 @@ type Saved = ReadonlyArray<readonly [number, string, boolean]>;
 const session = (start: number, heard: string, audioEnds = true) => {
   let focus = start;
   const saved: Array<[number, string, boolean]> = [];
-  const kit = readingKit(lesson, { focus: () => focus, onAnswer: (q, answer, v) => saved.push([q, answer, v.right]) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => focus, onAnswer: (q, answer, v) => saved.push([q, answer, v.right]) });
   const say = (text: string) => {
     const turn = kit.resolveTurn(text, focus);
     if (turn.kind === 'advance') focus = turn.nextN;

@@ -12,7 +12,7 @@ const talk = async (lesson: KeyedLesson, turns: readonly string[]) => {
   const saved: string[] = [];
   const said: string[] = [];
   let focus = 1;
-  const kit = readingKit(lesson, { focus: () => focus, onAnswer: (n, a, v) => { if (n === 1) saved.push(`${a.toLowerCase()}:${v.right}`); } });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => focus, onAnswer: (n, a, v) => { if (n === 1) saved.push(`${a.toLowerCase()}:${v.right}`); } });
   for (const text of turns) {
     if (text.startsWith('T:')) {
       const [out] = await kit.run([{ callId: text, name: 'check_answer', args: { n: focus, answer: text.slice(2) } }]);

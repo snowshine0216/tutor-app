@@ -129,12 +129,12 @@ it('B12 reading transcripts arrive without check_answer tool calls', async () =>
   const got: string[] = [];
   const tools: unknown[] = [];
   const session = await scriptedVoice().open({ instructions: '', voice: 'v', speed: 0,
-    tools: [{ name: 'check_answer', description: '', parameters: {} }] }, {
+    tools: [{ name: 'get_method', description: '', parameters: { properties: { n: { type: 'integer' } } } }] }, {
     userText: text => got.push(text), toolCalls: calls => tools.push(...calls),
   });
   const loud = Buffer.alloc(32000); loud.fill(100);
-  for (let i = 0; i < 2; i++) { session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000)); }
-  expect(got).toEqual(['apple', 'cat']);
+  for (let i = 0; i < 3; i++) { session.sendAudio(loud); session.sendAudio(Buffer.alloc(24000)); }
+  expect(got).toEqual(['cat', '这个答案对吗', '下一题']);
   expect(tools).toEqual([]);
   await session.close();
 });

@@ -97,5 +97,6 @@ T143: [READ:unit, LONG:unit, PROMPT:unit, PAGE:unit, ASK:unit, TALK:unit, JOURNE
 T144: [TYPES:unit, SHEET:unit, ROUTE:unit, REPLAY:eval, H1:human]
 # T145 One switch for follow-up questions, off by default. Criteria from docs/SPEC-followup-switch.md; the parent agreed 2026-12-27.
 T145: [FLAG:unit, SERVER:unit, PAGE:unit, ON:unit, OFF:ui, REPLAY:eval, H1:human]
+T150: [TYPED:unit, VOICE:unit, KEY:unit, SAVE:unit, HELP:unit, PAGE:ui, REPLAY:eval, GUARDS:human]
 # T161 Tasks of the 今天 tab: data and rules. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28.
 T161: [REPEAT:unit, SPLIT:unit, RECORD:unit, ROUTE:unit, PHOTO:unit, H1:human]

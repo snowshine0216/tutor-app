@@ -18,7 +18,7 @@ const lesson: KeyedLesson = { id: 'invariants', ...parseLesson(JSON.stringify({ 
 
 const session = (n: number) => {
   const saved: Array<[string, boolean]> = [];
-  const kit = readingKit(lesson, { focus: () => n, onAnswer: (_q, answer, v) => saved.push([answer.toLowerCase(), v.right]) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => n, onAnswer: (_q, answer, v) => saved.push([answer.toLowerCase(), v.right]) });
   let asked = '';
   const hear = (output: string) => { asked = askedAfter(asked, output); };
   const say = (text: string) => { hear(JSON.stringify(kit.resolveTurn(text, n)).replace(/\\"/g, '"')); kit.noteAudioDone(); };

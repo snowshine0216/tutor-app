@@ -1,3 +1,6 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
+import { chatNotes } from './note-lookup';
+import { OFF } from '../figures/feature';
 // T128 (READ, VOICE, ONCE, SAFE): /ws/voice route tests for no-notes reading, get_method, wrong answers and shared caches.
 import { describe, expect, it } from 'vitest';
 import { fakeProvider } from '../brain/fake';
@@ -31,19 +34,26 @@ const open = async (gradingReplies: string[], pickTopic: string | null | 'throw'
   const picks: CompleteRequest[] = [];
   const ids = new Map<string, number>();
   const practice = makePicker(pickTopic, ids, picks);
-  const app = await buildServer({
+  const deps = {
     db, voice: () => voice.provider, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
-    brainFor: (slot) => (slot === 'grading' ? { provider: grading, effort: 'off' } : practice ? { provider: practice, effort: 'low' } : { missing: 'DEEPSEEK_API_KEY' }),
-  });
+    brainFor: (slot: string) => (slot === 'grading' ? { provider: grading, effort: 'off' as const } : practice ? { provider: practice, effort: 'low' as const } : { missing: 'DEEPSEEK_API_KEY' }),
+  };
+  const app = await buildServer(deps);
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
   for (const k of ALL) ids.set(k.topic, (await post('/api/knowledge', k)).json().id);
-  return { db, app, grading, voice, picks, post };
+  return { db, app, grading, voice, picks, post, deps };
+};
+
+const legacy = (ctx: Awaited<ReturnType<typeof open>>, sheet: object, id: string, autoNext = false) => {
+  const page = judgingPage(sheet, id);
+  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page);
+  return openJudgingRelay(ctx.db, ctx.voice, page, { notes, autoNext });
 };
 
 const checkWrongSubject = async (pageJson: object, topic: string, answer: string, expected: string | null) => {
   const ctx = await open([JSON.stringify(pageJson)], topic);
   const { id } = (await ctx.post('/api/read', { image: topic })).json();
-  const ws = await listen(ctx.app, `/ws/voice?reading=${id}&q=1`);
+  const relay = await legacy(ctx, pageJson, id);
   try {
     await waitFor(() => ctx.voice.opened.length > 0);
     ctx.voice.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer } }]);
@@ -51,7 +61,7 @@ const checkWrongSubject = async (pageJson: object, topic: string, answer: string
     const raw = JSON.stringify(ctx.voice.raw);
     if (expected) expect(raw).toContain(expected);
     else { expect(raw).not.toContain('"notes"'); expect(ctx.picks).toHaveLength(0); }
-  } finally { ws.socket.terminate(); await done(ctx.app, ctx.db); }
+  } finally { await relay.onClose(); await done(ctx.app, ctx.db); }
 };
 
 describe('/ws/voice notes only when explaining', () => {
@@ -75,7 +85,7 @@ describe('/ws/voice notes only when explaining', () => {
   it('READ: a real next_question moves on without a pick call or a note', { meta: { guards: ['R331.19'] } }, async () => {
     const ctx = await open([JSON.stringify(ENGLISH)], beVerb.topic);
     const { id } = (await ctx.post('/api/read', { image: 'photo' })).json();
-    const { socket } = await listen(ctx.app, `/ws/voice?reading=${id}&q=1&auto=1`);
+    const relay = await legacy(ctx, ENGLISH, id, true);
     try {
       await waitFor(() => ctx.voice.opened.length > 0);
       ctx.voice.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'b. is' } }]);
@@ -86,7 +96,7 @@ describe('/ws/voice notes only when explaining', () => {
       expect(sent).toContain('Who is your father?');
       expect(ALL.filter((k) => sent.includes(k.note))).toEqual([]);
       expect(ctx.picks).toHaveLength(0);
-    } finally { socket.terminate(); await done(ctx.app, ctx.db); }
+    } finally { await relay.onClose(); await done(ctx.app, ctx.db); }
   });
 
   it('READ: opening Talk /ws/voice carries no notes and makes no pick call', { meta: { guards: ['R330.43'] } }, async () => {
@@ -165,7 +175,7 @@ describe('/ws/voice notes only when explaining', () => {
   it('SAFE: /ws/voice wrong check_answer with throwing pick still saves the mistake and sends result', { meta: { guards: ['R330.49'] } }, async () => {
     const ctx = await open([JSON.stringify(ENGLISH)], 'throw');
     const { id } = (await ctx.post('/api/read', { image: 'en' })).json();
-    const { socket } = await listen(ctx.app, `/ws/voice?reading=${id}&q=1`);
+    const relay = await legacy(ctx, ENGLISH, id);
     try {
       await waitFor(() => ctx.voice.opened.length > 0);
       ctx.voice.emit().toolCalls?.([{ callId: 'e1', name: 'check_answer', args: { n: 1, answer: 'a. am' } }]);
@@ -174,6 +184,6 @@ describe('/ws/voice notes only when explaining', () => {
       expect(saved.total).toBe(1);
       const payload = ctx.voice.raw[0] as { items: [{ content: [{ text: string }] }] };
       expect(JSON.parse(payload.items[0].content[0].text)).toMatchObject({ checked: true, right: false });
-    } finally { socket.terminate(); await done(ctx.app, ctx.db); }
+    } finally { await relay.onClose(); await done(ctx.app, ctx.db); }
   });
 });

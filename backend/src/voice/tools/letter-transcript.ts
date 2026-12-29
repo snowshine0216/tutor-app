@@ -50,7 +50,7 @@ export const relayToolAsk = (kit: Pick<Kit, 'noteBotTurn'>, output: unknown, foc
 export const transcript = (input: BlankInput) => {
   const state: State = { saved: [], lines: [], current: 1 };
   const onAnswer = (n: number, answer: string, v: { right: boolean }) => { state.saved = [...state.saved, { n, answer, right: v.right }]; };
-  const kit = readingKit(makeLesson(input), { focus: () => state.current, onAnswer });
+  const kit = readingKit(makeLesson(input), { judgeAnswers: true, focus: () => state.current, onAnswer });
   const noteBotTurn = (text: string) => { kit.noteBotTurn(text, state.current); state.lines = [...state.lines, text]; };
   return { say: sayWith(kit, state), check: checkWith(kit, state), noteBotTurn, saved: () => state.saved, lines: () => state.lines, focus: () => state.current };
 };

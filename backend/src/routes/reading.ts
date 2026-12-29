@@ -1,9 +1,8 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isVisual } from '@tutor/shared';
-import { askLesson, assessTurn, notesOnlyReply, publicLesson, findQuestion, readLesson, type Conversation } from '../brain/reading';
+import { askLesson, notesOnlyReply, publicLesson, findQuestion, readLesson, type Conversation } from '../brain/reading';
 import type { ServerDeps } from '../figures/feature';
-import { needsHelp } from '../brain/reading-intent';
 import { figuresOf, recordTurn } from '../memory/reading';
 import { followupContext } from '../memory/note-prompt';
 import { readingNoteItem } from '../voice/tools/reading-method';
@@ -65,19 +64,15 @@ const review = (deps: ServerDeps, conversations: Pages): Handler => async (req, 
 const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, reply) => {
   if (!allowsFollowup(deps.config, 'reading')) return reply.code(403).send({ code: 'followup_off' });
   try {
-    const { id, question, n, order, figure } = deps.figures.schemas.followup.parse(req.body);
+    const { id, question, n, order, auto } = deps.figures.schemas.followup.parse(req.body);
     const context = conversations.get(id);
     if (!context) return reply.code(404).send({ code: 'expired' });
     const current = findQuestion(context.lesson, n);
     if (!current) return { reply: notesOnlyReply(context.lesson), features: { figures: deps.figures.enabled } };
-    const assessment = assessTurn(context, question, n);
-    const mistake = recordTurn(deps.db, figuresOf(deps), context, current.n, assessment.kind === 'verdict'
-      ? { kind: 'answer', ...assessment.verdict } : { kind: needsHelp(question) ? 'help' : 'ignore' }, new Date(), figure);
-    if (mistake) tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => req.log.warn(f, m), deps.figures);
-    const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, assessment);
+    const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, auto);
     const latest = conversations.get(id) ?? context;
-    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: current.n, question, ...result }] });
-    return { ...result, features: { figures: deps.figures.enabled }, ...(mistake ? { mistake } : {}) };
+    conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: current.n, question, reply: result.reply }] });
+    return { ...result, features: { figures: deps.figures.enabled } };
   } catch (e) { return unavailable(reply, e); }
 };
 

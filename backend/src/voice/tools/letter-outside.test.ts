@@ -34,7 +34,7 @@ const runRow = async ([qi, replies]: Row) => {
   const saved: unknown[] = [];
   const out: unknown[] = [];
   let focus = 1;
-  const kit = readingKit(lesson, {
+  const kit = readingKit(lesson, { judgeAnswers: true,
     focus: () => focus,
     onAnswer: (n, a, v) => saved.push([n, a, v.right]),
     onHelp: (n) => saved.push([n, 'HELP']),

@@ -9,7 +9,7 @@ const nothing = () => undefined;
 
 const notesKit = (lesson: KeyedLesson): Kit => ({
   setAutoNext: nothing, setFocus: nothing, noteBotTurn: nothing, noteAudioDone: nothing,
-  resolveTurn: () => ({ kind: 'continue' }),
+  resolveTurn: () => ({ kind: 'continue' as const }),
   guide: nothing, autoAdvance: nothing, directAnswer: nothing,
   specs: [],
   run: async (calls: readonly ToolCall[]): Promise<ToolOutput[]> =>

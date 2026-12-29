@@ -109,7 +109,7 @@ describe('T112b part 2: check_answer read-only rules and resets', () => {
       { kind: 'fill', sentence: HOUSE.sentence, answer: HOUSE.answer, accepted: HOUSE.accepted, options: [], meaning: '补全', prompt: '缺哪个字母？' },
       { kind: 'fill', sentence: CAT.sentence, answer: CAT.answer, accepted: CAT.accepted, options: [], meaning: '补全', prompt: '缺哪个字母？' },
     ] })) };
-    const kit = readingKit(lesson, { focus: () => 1 });
+    const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1 });
     kit.resolveTurn('o', 1); kit.resolveTurn('good', 1); kit.setFocus(1);
     const out = kit.resolveTurn('good', 1);
     expect(out.kind === 'reply' && out.speak).toBe(LINE1_AT('first'));
@@ -121,7 +121,7 @@ describe('T112b part 2: check_answer read-only rules and resets', () => {
     const lesson: KeyedLesson = { id: 'finished-part', ...parseLesson(JSON.stringify({ subject: 'english', questions: [q1, q2] })) };
     const run = (l: KeyedLesson, setup: (k: ReturnType<typeof readingKit>) => void, expected: Array<[string, boolean]>) => {
       const saved: Array<[string, boolean]> = [];
-      const kit = readingKit(l, { focus: () => 1, onAnswer: (_q, answer, v) => saved.push([answer, v.right]) });
+      const kit = readingKit(l, { judgeAnswers: true, focus: () => 1, onAnswer: (_q, answer, v) => saved.push([answer, v.right]) });
       setup(kit);
       expect([kit.resolveTurn('o', 1).kind, kit.resolveTurn('oh', 1).kind, saved]).toEqual(['continue', 'continue', expected]);
     };
