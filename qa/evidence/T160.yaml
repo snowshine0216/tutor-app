@@ -47,6 +47,12 @@ acs:
       - 'test: backend/src/routes/dictation-review-faults.test.ts :: chooses Qwen with effort off for correction'
       - 'test: backend/src/routes/dictation-review-faults.test.ts :: rejects base64 junk that a permissive decoder would ignore'
       - 'test: backend/src/routes/dictation-review-faults.test.ts :: accepts 121 seconds of PCM and refuses one sample more'
+      - 'test: backend/src/dictation/speech.test.ts :: throws speech_cut_off with billed seconds when finish_reason is length or content_filter'
+      - 'test: backend/src/dictation/speech.test.ts :: accepts speech replies when finish_reason is stop, missing, or null'
+      - 'test: backend/src/dictation/correct.test.ts :: falls back to heard with cut_off usage row when finish_reason is length or content_filter'
+      - 'test: backend/src/dictation/correct.test.ts :: accepts correction replies when finish_reason is stop, missing, or null'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: returns 502 without calling correction when real speech adapter receives length or content_filter'
+      - 'test: backend/src/routes/dictation-review-faults.test.ts :: returns heard text and marks correction row failed when real brain adapter receives length or content_filter'
   - id: FIX
     text: 'Rule V4 holds.'
     kind: unit
@@ -158,3 +164,4 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-29 replied "the speech measurement is done. Sign off T160" in session after reading a summary of the loosened number rule, that the recording is not kept, that a failed correction gives the heard text, and that code cannot catch one ordinary word swapped for another'
+      - 'parent: 2026-12-29 replied "A" in session to: a reply cut off by the provider is fixed, and changed rare English number words and very short joined or split sentences become accepted exceptions of rule V4'

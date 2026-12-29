@@ -2,7 +2,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import type { Socket } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { qwenSpeechProvider } from './speech';
+import { BadSpeechReply, qwenSpeechProvider } from './speech';
 
 afterEach(() => vi.useRealTimers());
 
@@ -97,11 +97,37 @@ describe('qwenSpeechProvider', () => {
     });
   });
 
+const replyWithReason = (finishReason: unknown, seconds?: number) => new Response(JSON.stringify({
+  choices: [{ ...(finishReason === undefined ? {} : { finish_reason: finishReason }), message: { content: '今天去公园' } }],
+  usage: { prompt_tokens: 175, prompt_tokens_details: { audio_tokens: 175 }, completion_tokens: 30, ...(seconds === undefined ? {} : { seconds }) },
+}), { status: 200, headers: { 'content-type': 'application/json' } });
+
   it('throws speech_bad_reply when server closes mid-body with broken JSON', { timeout: 2000 }, async () => {
     await withHalfBodyServer(true, async (baseURL) => {
       const provider = qwenSpeechProvider({ apiKey: 'k', baseURL, timeoutMs: 500 });
       const err = await provider.listen(Buffer.from('wav')).catch((e: Error) => e);
       expect((err as Error).message).toBe('speech_bad_reply');
     });
+  });
+
+  it('throws speech_cut_off with billed seconds when finish_reason is length or content_filter', { meta: { guards: ['R383.79'] } }, async () => {
+    for (const reason of ['length', 'content_filter']) {
+      const billed = await qwenSpeechProvider({ apiKey: 'k', fetch: async () => replyWithReason(reason, 7) })
+        .listen(Buffer.from('wav')).catch((e: unknown) => e);
+      expect(billed).toBeInstanceOf(BadSpeechReply);
+      expect([(billed as BadSpeechReply).message, (billed as BadSpeechReply).seconds]).toEqual(['speech_cut_off', 7]);
+      const unpriced = await qwenSpeechProvider({ apiKey: 'k', fetch: async () => replyWithReason(reason) })
+        .listen(Buffer.from('wav')).catch((e: unknown) => e);
+      expect(unpriced).toBeInstanceOf(BadSpeechReply);
+      expect([(unpriced as BadSpeechReply).message, (unpriced as BadSpeechReply).seconds]).toEqual(['speech_cut_off', undefined]);
+    }
+  });
+
+  it('accepts speech replies when finish_reason is stop, missing, or null', { meta: { guards: ['R383.80'] } }, async () => {
+    for (const reason of ['stop', undefined, null]) {
+      const res = await qwenSpeechProvider({ apiKey: 'k', fetch: async () => replyWithReason(reason, 7) })
+        .listen(Buffer.from('wav'));
+      expect(res).toMatchObject({ text: '今天去公园', seconds: 7, audioTokens: 175, outputTokens: 30 });
+    }
   });
 });

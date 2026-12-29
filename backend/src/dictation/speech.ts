@@ -15,8 +15,12 @@ export type SpeechProvider = {
   listen: (wav: Buffer) => Promise<SpeechResult>;
 };
 
+type BadSpeechCode = 'speech_bad_reply' | 'speech_timeout' | 'speech_cut_off';
+
+export const isCutOff = (reason: unknown): boolean => reason === 'length' || reason === 'content_filter';
+
 export class BadSpeechReply extends Error {
-  constructor(readonly seconds: number | undefined, code: 'speech_bad_reply' | 'speech_timeout' = 'speech_bad_reply') { super(code); }
+  constructor(readonly seconds: number | undefined, code: BadSpeechCode = 'speech_bad_reply') { super(code); }
 }
 
 type QwenSpeechOptions = {
@@ -30,7 +34,7 @@ const QWEN_SPEECH_MODEL = 'qwen3-asr-flash';
 const SPEECH_TIMEOUT_MS = 30_000;
 
 type AsrResponse = {
-  choices?: Array<{ message?: { content?: unknown } }>;
+  choices?: Array<{ finish_reason?: unknown; message?: { content?: unknown } }>;
   usage?: {
     prompt_tokens?: number;
     prompt_tokens_details?: { audio_tokens?: number };
@@ -56,9 +60,11 @@ const speechBody = (wav: Buffer): string => JSON.stringify({
 
 const parseReply = (raw: unknown, latencyMs: number): SpeechResult => {
   const data = raw as AsrResponse;
-  const content = data?.choices?.[0]?.message?.content;
+  const choice = data?.choices?.[0];
   const u = data?.usage;
   const seconds = optNonNegNumber(u?.seconds);
+  if (isCutOff(choice?.finish_reason)) throw new BadSpeechReply(seconds, 'speech_cut_off');
+  const content = choice?.message?.content;
   if (typeof content !== 'string') throw new BadSpeechReply(seconds);
   return {
     text: content,
