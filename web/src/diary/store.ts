@@ -92,6 +92,7 @@ const received = (env: StoreEnv, day: string, result: DiaryFlightResult) => {
   const { next, sendAgain } = resolveDiaryFlight(entryOf(env, day), ordered);
   setEntry(env, day, next, true);
   if (sendAgain) sendDay(env, day, false);
+  else clearTimer(env, day);
 };
 
 function sendDay(env: StoreEnv, day: string, keepalive: boolean, allowOverlap = false) {
@@ -156,8 +157,8 @@ const switchDay = (env: StoreEnv, day: string) => {
 
 const retryDay = (env: StoreEnv, day: string) => {
   const cur = applyPendingMerges(entryOf(env, day));
-  if (cur.status === 'too_long') { setEntry(env, day, cur); return; }
-  setEntry(env, day, { ...cur, status: 'idle', hold: undefined, composing: false, dirty: true });
+  if (cur.status === 'too_long') { setEntry(env, day, { ...cur, committed: undefined }); return; }
+  setEntry(env, day, { ...cur, committed: undefined, status: 'idle', hold: undefined, composing: false, dirty: true });
   sendDay(env, day, false);
 };
 

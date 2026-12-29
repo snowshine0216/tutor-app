@@ -21,12 +21,12 @@ export const applyPendingMerges = (cur: DiaryDayState, extra: readonly PendingMe
   const pruned = queue.filter((m, idx) => !queue.slice(idx + 1).some((later) => later.merged.includes(m.merged)));
   const out = pruned.reduce<FoldAcc>(foldOneMerge, { text: cur.text });
   if (out.tooLongOther !== undefined) {
-    return { ...cur, pendingMerges: undefined, tooLongOther: out.tooLongOther, status: 'too_long', dirty: true };
+    return { ...cur, committed: undefined, pendingMerges: undefined, tooLongOther: out.tooLongOther, status: 'too_long', dirty: true };
   }
   const latest = pruned.at(-1)!;
   return {
     ...cur, text: out.text, serverText: latest.merged, version: latest.version,
-    pendingMerges: undefined, mergedNotice: true, tooLongOther: undefined,
+    committed: undefined, pendingMerges: undefined, mergedNotice: true, tooLongOther: undefined,
     dirty: out.text !== latest.merged, status: out.text !== latest.merged ? 'idle' : 'saved',
   };
 };
@@ -78,7 +78,7 @@ export const resolveDiaryFlight = (
     status: merged.text !== reply.text || hasDeferred ? 'idle' : 'saved',
     mergedNotice: reply.merged || merged.mergedNotice, tooLongOther: undefined,
   };
-  return { next, sendAgain: next.dirty && !isDiaryComposing(next) && next.hold !== 'draft' };
+  return { next, sendAgain: !hasDeferred && sendableDiaryText(next) !== undefined };
 };
 
 export const sendableDiaryText = (cur: DiaryDayState): string | undefined => {
@@ -96,10 +96,10 @@ export const parkDiaryComposition = (cur: DiaryDayState): DiaryDayState => {
 };
 
 export const nextComposeStart = (cur: DiaryDayState): DiaryDayState => {
-  const promote = !cur.committed && cur.hold !== 'draft' && cur.text !== (cur.serverText ?? '');
-  const committed = promote ? { value: cur.text, ready: true }
-    : cur.committed && !cur.committed.ready ? { ...cur.committed, ready: true } : cur.committed;
   const hold = cur.hold === 'composition-flush' ? 'composition-flush' : 'composition';
+  if (cur.hold === 'draft') return { ...cur, composing: true, hold, committed: undefined };
+  if (isDiaryComposing(cur)) return { ...cur, composing: true, hold };
+  const committed = cur.text !== (cur.serverText ?? '') ? { value: cur.text, ready: true } : undefined;
   return { ...cur, composing: true, hold, committed };
 };
 

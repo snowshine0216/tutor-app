@@ -1,11 +1,11 @@
 # J26 Diary and voice dictation
 
-The child can write a daily diary on 今天, keep both texts when two devices edit the same day (including overlapping edits), compose Chinese text without sending half pinyin, retry failed saves from any day (and in the unsaved notices of 今天), and speak into the diary or a task note with editable correction marks, safe switching, task-rename tracking, and double-tap protection.
+The child can write a daily diary on 今天, keep both texts when two devices edit the same day (including overlapping edits), compose Chinese text without sending half pinyin, retry failed saves from any day (once in the unsaved notices of 今天), and speak into the diary or a task note with editable correction marks, safe switching, task-rename tracking, and double-tap protection.
 
 ## Sub-features
 
 - `j26-diary-save` types a diary entry, reloads the page to confirm persistence, and switches to another day with its own separate entry.
-- `j26-diary-retry` aborts one save, navigates to the next day, confirms the warning names the failed day both in the unsaved notices of 今天 and above the diary box, taps 再试一次, and verifies the text after reload.
+- `j26-diary-retry` aborts one save, navigates to the next day, confirms the warning names the failed day once in the unsaved notices of 今天 (and not again above the diary box), taps 再试一次, and verifies the text after reload.
 - `j26-diary-merge` writes the same day from two browser contexts, shows the merge notice, and keeps both texts after reload.
 - `j26-diary-overlap-merge` holds a delayed save on device B while typing more after `我` while device A has saved `今天我和妈妈去公园玩了。`, confirming both texts stay whole with no dropped characters at 1280 and 390 px.
 - `j26-diary-ime` composes Chinese phrases via CDP, leaves an open syllable, confirms the status does not say `正在保存…`, reloads, and verifies only chosen text was saved at 1280 and 390 px.

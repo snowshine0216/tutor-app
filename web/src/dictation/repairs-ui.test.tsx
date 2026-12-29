@@ -105,6 +105,39 @@ const checkVoiceAndDiaryMarkup = () => {
   checkDiaryUnsavedNotice();
 };
 
+const checkWaitLoadFailed = async () => {
+  let failLoad = false;
+  const today = createTodayStore({
+    get: async () => { if (failLoad) throw new Error('offline'); return { days: [{ day: DAY, tasks: [{ ...task, note: '' }] }] }; },
+    put: async (id, _d, patch) => ({ ...task, id, ...patch }),
+  }, DAY);
+  today.show(DAY); await flush();
+  const release = today.lockTask(task.id)!;
+  const recDict = await seedResult(NOTE, '保留这段话');
+  recDict.applyInsert((t, txt) => insertIntoNote(today, recDict, t.day, t.kind === 'note' ? t.taskId : '', txt));
+  expect(recDict.snapshot()).toMatchObject({ phase: 'result', inserting: true });
+  failLoad = true; today.refresh(); release(); await flush();
+  expect(recDict.snapshot()).toMatchObject({ phase: 'result', inserting: false, text: '保留这段话', notice: '没能放进去，请再试一次。' });
+};
+
+const checkWaitTimeout = async () => {
+  vi.useFakeTimers();
+  try {
+    const today = createTodayStore({
+      get: async () => ({ days: [{ day: DAY, tasks: [{ ...task, note: '' }] }] }),
+      put: async (id, _d, patch) => ({ ...task, id, ...patch }),
+    }, DAY);
+    today.show(DAY); await flush();
+    const release = today.lockTask(task.id)!;
+    const recDict = await seedResult(NOTE, '超时保留');
+    recDict.applyInsert((t, txt) => insertIntoNote(today, recDict, t.day, t.kind === 'note' ? t.taskId : '', txt));
+    expect(recDict.snapshot()).toMatchObject({ phase: 'result', inserting: true });
+    await vi.advanceTimersByTimeAsync(20_000); await flush();
+    expect(recDict.snapshot()).toMatchObject({ phase: 'result', inserting: false, text: '超时保留', notice: '没能放进去，请再试一次。' });
+    release();
+  } finally { vi.useRealTimers(); }
+};
+
 describe('F164 voice integration, lifecycle and UI notices', () => {
   afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -130,6 +163,11 @@ describe('F164 voice integration, lifecycle and UI notices', () => {
   });
 
   it('waits during parent edit before inserting into note and follows the renamed task', { meta: { guards: ['R392.15'] } }, () => checkWaitForRename());
+
+  it('stops waiting to insert into a note on failed load or after 20 seconds and keeps the text', { meta: { guards: ['R392.24'] } }, async () => {
+    await checkWaitLoadFailed();
+    await checkWaitTimeout();
+  });
 
   it('renders opening message, switch prompt, missing task copy/drop, cooldown, banner and diary unsaved notice', { meta: { guards: ['R392.12'] } }, () => checkVoiceAndDiaryMarkup());
 });

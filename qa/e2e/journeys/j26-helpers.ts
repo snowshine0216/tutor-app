@@ -60,13 +60,15 @@ export const checkOtherDayDiary = async (page: Page) => {
 };
 
 export const verifyDiaryRetry = async (page: Page, day: string) => {
+  const notice = page.locator('.today-unsaved');
   await button(page, '后一天 ›').click();
-  await expect(diarySection(page).getByRole('alert')).toContainText(`${shortLabel(day)}的日记还没保存。`);
-  await expect(page.locator('.today-unsaved')).toContainText(`${shortLabel(day)}的日记还没保存。`);
+  await expect(notice).toContainText(`${shortLabel(day)}的日记还没保存。`);
+  await expect(diarySection(page).getByRole('alert')).toHaveCount(0);
   await noHorizontalScroll(page, 390);
   const saved = page.waitForResponse((r) => r.url().endsWith(`/api/diary/${day}`) && r.request().method() === 'PUT' && r.status() === 200);
-  await diarySection(page).getByRole('alert').getByRole('button', { name: '再试一次' }).click();
+  await notice.getByRole('button', { name: '再试一次' }).click();
   await saved;
+  await expect(notice).toHaveCount(0);
   await expect(diarySection(page).getByRole('alert')).toHaveCount(0);
   await page.reload();
   await expect(diaryBox(page)).toHaveValue('没网时写的话。');

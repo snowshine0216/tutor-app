@@ -91,6 +91,8 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.13 Diary saves have no time limit (same as F162.8).
 - [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
 - [ ] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载.
+- [ ] F164.16 When two devices type on the same day at the same time, an earlier part of a text can appear twice (nothing is lost).
+- [ ] F164.17 A finished voice text that was not put anywhere is gone after the app is closed.
 
 ## Verification rules (asked for by the parent on 2026-12-29)
 

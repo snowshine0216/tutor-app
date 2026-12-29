@@ -37,10 +37,15 @@ export const diaryCanRetry = (entry?: DiaryDayState): boolean =>
 
 const diaryHasSaveable = (entry?: DiaryDayState): boolean => {
   if (!entry || entry.status === 'failed' || entry.status === 'too_long' || entry.hold === 'draft') return false;
+  if (entry.pendingMerges?.length) return false;
   if (isDiaryComposing(entry)) {
-    return Boolean(entry.committed?.ready && entry.committed.value !== (entry.serverText ?? ''));
+    return Boolean(
+      entry.committed?.ready
+      && entry.committed.value !== (entry.serverText ?? '')
+      && entry.committed.value.length <= MAX_DIARY_LENGTH,
+    );
   }
-  return entry.dirty;
+  return entry.dirty && entry.text.length <= MAX_DIARY_LENGTH;
 };
 
 const safeBoundaryOther = (sent: string, merged: string): string | undefined => {
@@ -80,12 +85,6 @@ export const diaryStatusMessage = (entry?: DiaryDayState): string => {
   if (entry.status === 'saved') return '已保存';
   return '';
 };
-
-export const otherFailedDays = (entries: Readonly<Record<string, DiaryDayState>>, currentDay: string): string[] =>
-  Object.entries(entries)
-    .filter(([day, entry]) => day !== currentDay && (entry.status === 'failed' || entry.status === 'too_long' || isDiaryDraft(entry)))
-    .map(([day]) => day)
-    .sort();
 
 export const joinAppendedText = (
   current: string, added: string, limit: number,
