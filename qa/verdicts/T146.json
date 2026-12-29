@@ -1,0 +1,120 @@
+{
+  "statement": {
+    "task": "T146",
+    "candidate": "7dcbfe41abaab49fc3efdf7c3b08238bd1441ce1",
+    "builderId": "agent-builder",
+    "runId": "20261229-052507-7dcbfe4",
+    "policyDigest": "ab738747644a29a7d0637a3ad3fc8308a3bb80b53d06e95e2949c2565eaa2fc7",
+    "criteria": [
+      "COUNT",
+      "APART",
+      "SAME",
+      "ROUTE",
+      "STORE",
+      "QUIET",
+      "SHOW",
+      "PAGE",
+      "H1"
+    ],
+    "evidenceDigest": "8e69a1ac0469475f9437b2265a49ad398888cd7a56960f0c2e8f6dc1ade76517",
+    "runStartedAt": "2026-12-29T05:25:07.503Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-reviewer-t146",
+      "sessionId": "claude-code-agent/claude-reviewer-t146",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T06:02:43.000Z",
+    "counterexample": "In a real browser on the fake server, a two-question page was read while /api/read/explained first hung, then returned 500, then worked. I opened the meaning of question 1, played it, went back, reopened it, moved to question 2, came back to the meaning of question 1, then opened question 2. I expected a blocked step, a wrong question number or an inflated count. The step and sound never waited, the requests carried n=1 four times and then n=2 once, and /api/explained showed each question with count 1.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "COUNT",
+        "status": "MET",
+        "evidence": [
+          "10 cited tests, each once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "own browser probe with two questions",
+          "own two-connection database probe",
+          "web/src/reading/ReadParts.tsx, ReadAlong.tsx; backend/src/memory/explained.ts"
+        ],
+        "finding": "Every row of section 1 holds. In the browser, opening the meaning, 听讲解 and going back onto a meaning step sent the right question number; a knowledge point and 下一题 sent nothing. Repeats, and the same reading on two connections, left each count at 1. Faults removing the receipt, the same-reading guard, or the peer positions were caught. Follow-up tests: no unit test catches a later question reporting n=1, a knowledge-point step counting, or removal of the check that a peer already matches another row; the code is correct today."
+      },
+      {
+        "id": "APART",
+        "status": "MET",
+        "evidence": [
+          "1 cited test, once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "diff of backend/src/memory and backend/src/routes",
+          "J20 step 5 at both sizes"
+        ],
+        "finding": "The write path touches only the two new tables. Attempts, attempt_stats, summary and voice learner text are compared before and after a tap, and an injected attempt_stats write was caught. J20 compares the whole summary after two readings."
+      },
+      {
+        "id": "SAME",
+        "status": "MET",
+        "evidence": [
+          "12 cited tests, each once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "own script of question pairs run on explainedIdentity and sameExplainedItem"
+        ],
+        "finding": "Reworded questions match; other numbers, signs, blank places and pictures stay apart; 语文 and English need equal cleaned text. Follow-ups: 小红比小明多3支 and 少3支 in the same story count as one question, so on one page the second adds no row (the numbers are equal and this is the 80 percent wording rule already used for mistakes; listed in tasks/todo-explain-taps.md). These equal questions split: 3+4 and 3+4=; 9 - [ ] = 4 and 9 - □ = 4; (3)+5= and 3+5=; 5○7 and 5 ( ) 7; numbering prefixes （1） and （2） or 1. and 2.; 看图列式计算 and 看图列算式. While figures are off, two pictures with one sentence count as one, a limit the spec says the parent accepted."
+      },
+      {
+        "id": "ROUTE",
+        "status": "MET",
+        "evidence": [
+          "3 cited tests, each once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "backend/src/routes/explained.ts"
+        ],
+        "finding": "Unknown or expired reading and absent question give 404, a notes-only page 422, a bad body or id 400. The text comes from the server copy, with follow-up on or off, and no provider is called. Faults in the 422, the question check, the text source and the id check were caught."
+      },
+      {
+        "id": "STORE",
+        "status": "MET",
+        "evidence": [
+          "1 cited test, once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "backend/src/store/migrations.ts entry 17"
+        ],
+        "finding": "The migration is appended after 16, only creates tables and indexes if absent, and a second run after setting the version back keeps attempts, explanations and receipts. A fault dropping the tables on a rerun was caught."
+      },
+      {
+        "id": "QUIET",
+        "status": "MET",
+        "evidence": [
+          "1 cited test, once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "own browser probe with a hanging request, then a 500"
+        ],
+        "finding": "With the request hanging the step opened; with a 500 the sound played and the button became ready again; the page showed no error text, and the next tap saved. The tap is not awaited and its rejection is swallowed."
+      },
+      {
+        "id": "SHOW",
+        "status": "MET",
+        "evidence": [
+          "10 cited tests, each once and passed in qa/runs/20261229-052507-7dcbfe4/tests.json",
+          "own browser probe with 21 answers and 21 explained questions",
+          "J20 steps 3 to 8"
+        ],
+        "finding": "Tag, list, filters, separate pages of 20, practice, confirmed delete and empty text work. Two out-of-range pages were both corrected to 2, deleting the last row of page 2 returned to page 1, and a subject filter reset explainedPage. Follow-ups: the old guidance sentence for an empty 学习情况 is gone, so a new parent sees zeros and the two empty texts; browser Back after a filter change can drop page=2 of 答题记录 (from reading, the page correction effect that this diff does not change); no unit test covers the filter reset, page correction, the guard for two corrections at once, or newest-first without a subject filter, all of which are right in the code."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "12 cited J20 steps, each once, both journeys passed in qa/runs/20261229-052507-7dcbfe4/report.json",
+          "screenshots 5 count-two-same-accuracy-1280 and 7 delete-390 viewed",
+          "own J20 run passed at both sizes"
+        ],
+        "finding": "J20 passed at 1280 and 390 pixels with no console errors. The screenshots show 听过讲解 2 次 with 正确率 58% and, after deletion, 还没有听过讲解的题。 with the numbers unchanged."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T146.yaml H1 entries dated 2026-12-26 and 2026-12-27",
+          "docs/SPEC-explain-taps.md introduction"
+        ],
+        "finding": "The dated agreement to count explain taps apart from mistakes is recorded in the spec and the evidence and they agree. It is relayed by the coordinating agent; I could not confirm it with the parent directly."
+      }
+    ]
+  }
+}
