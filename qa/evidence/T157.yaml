@@ -26,6 +26,7 @@ acs:
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: PATCH stores a changed topic list, clears it when empty, and refuses another subject topic without changing DB'
       - 'test: web/src/dashboard/t157-repairs3.test.tsx :: renders DashboardDraftGuard and creates server-valid ids when crypto.randomUUID is missing'
       - 'test: web/src/dashboard/t157-repairs3.test.tsx :: drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form'
+      - 'test: web/src/dashboard/t157-photo-race.test.ts :: ignores late photo reads and errors from older form openings, older picks, and picks before remove'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit

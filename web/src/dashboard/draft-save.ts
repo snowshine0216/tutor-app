@@ -79,14 +79,25 @@ export const applyAddCancelCheck = (
   return { next: freshAddKept(false), closed: true };
 };
 
+export type PhotoOwner = string | { id: string; openId: string; pickSeq: number };
+
+export const matchesPhotoOwner = (
+  cur: { id: string; openId: string; photoSeq: number },
+  owner: PhotoOwner | undefined,
+): boolean => {
+  if (owner === undefined) return true;
+  if (typeof owner === 'string') return cur.id === owner;
+  return cur.id === owner.id && cur.openId === owner.openId && cur.photoSeq === owner.pickSeq;
+};
+
 export const applyAddPhotoEvent = (
   cur: AddKeptState,
-  startedId: string | undefined,
+  owner: PhotoOwner | undefined,
   fn: (p: AddKeptState) => AddKeptState,
-): AddKeptState => (!cur.open || (startedId !== undefined && cur.id !== startedId) ? cur : fn(cur));
+): AddKeptState => (!cur.open || !matchesPhotoOwner(cur, owner) ? cur : fn(cur));
 
 export const applyEditPhotoEvent = (
   cur: EditKeptState | null,
-  startedId: string | undefined,
+  owner: PhotoOwner | undefined,
   fn: (p: EditKeptState) => EditKeptState,
-): EditKeptState | null => (!cur || (startedId !== undefined && cur.row.id !== startedId) ? cur : fn(cur));
+): EditKeptState | null => (!cur || !matchesPhotoOwner({ id: cur.row.id, openId: cur.openId, photoSeq: cur.photoSeq }, owner) ? cur : fn(cur));

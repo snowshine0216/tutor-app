@@ -5,7 +5,7 @@ import { cancelAction, initialPhotoDraft, isTextChanged, reducePhotoDraft, saveA
 import { DayField, ErrorTypeField, KindButtons, RightSelectField, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import { DirtyConfirm, useFocusFirst, useLastFieldFocus } from './DirtyConfirm';
-import { applyEditPhotoEvent, applyEditSaveResult } from './draft-save';
+import { applyEditPhotoEvent, applyEditSaveResult, matchesPhotoOwner, type PhotoOwner } from './draft-save';
 import { freshEditKept, isEditKeptDirty, type EditKeptState } from './draft-store';
 import './management.css';
 
@@ -64,11 +64,13 @@ const useLocalEdit = (row: AttemptRow, initialDraft?: EditKeptState) => {
 };
 
 const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, editStore: EditStore | undefined, local: EditKeptState, setLocal: React.Dispatch<React.SetStateAction<EditKeptState>>) => {
+  const localRef = useRef(local);
+  localRef.current = local;
   const state = editStore && editKept ? editKept : local;
-  const read = () => (editStore ? editStore.read() : state);
+  const read = () => (editStore ? editStore.read() : localRef.current);
   const patch = (fn: (cur: EditKeptState) => EditKeptState) => {
     if (editStore) editStore.update((cur) => (cur && cur.row.id === row.id ? fn(cur) : cur));
-    else setLocal(fn);
+    else { const next = fn(localRef.current); localRef.current = next; setLocal(next); }
   };
   const applySave = (sub: EditKeptState, outcome: Awaited<ReturnType<typeof submitAttempt>>) => {
     if (editStore) {
@@ -117,20 +119,30 @@ const EditorFooter = ({ ed, onContinue }: { ed: ReturnType<typeof useAttemptEdit
   </div>
 </>;
 
+const useEditPhotoHandlers = (ed: ReturnType<typeof useAttemptEditor>) => ({
+  onStartPick: (): PhotoOwner | undefined => {
+    const cur = ed.read();
+    if (!cur) return undefined;
+    const pickSeq = cur.photoSeq + 1;
+    ed.patch((p) => (p.openId === cur.openId ? { ...p, photoSeq: pickSeq } : p));
+    return { id: cur.row.id, openId: cur.openId, pickSeq };
+  },
+  onChange: (ev: Parameters<typeof reducePhotoDraft>[1], owner?: PhotoOwner) => ed.patch((cur) => applyEditPhotoEvent(cur, owner, (p) => ({ ...p, draft: reducePhotoDraft(p.draft ?? initialPhotoDraft, ev) })) ?? cur),
+  onError: (photoError: string, owner?: PhotoOwner) => ed.patch((cur) => applyEditPhotoEvent(cur, owner, (p) => ({ ...p, photoError })) ?? cur),
+  onReading: (r: boolean, owner?: PhotoOwner) => { const cur = ed.read(); if (cur && matchesPhotoOwner({ id: cur.row.id, openId: cur.openId, photoSeq: cur.photoSeq }, owner)) ed.setReading(r); },
+});
+
 export const AttemptEditor = ({ row, close, saved, refresh, closeSignal = 0, onContinue, editKept, editStore }: EditorProps) => {
   const ed = useAttemptEditor(row, close, saved, refresh, editKept, editStore);
   const editor = useRef<HTMLFormElement>(null);
   const restoreField = useLastFieldFocus(editor);
   useFocusFirst(editor);
   useCloseSignal(closeSignal, ed.requestClose);
-  const onPhoto = (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => ed.patch((cur) => applyEditPhotoEvent(cur, id, (p) => ({ ...p, draft: reducePhotoDraft(p.draft ?? initialPhotoDraft, ev) })) ?? cur);
-  const onPhotoError = (photoError: string, id?: string) => ed.patch((cur) => applyEditPhotoEvent(cur, id, (p) => ({ ...p, photoError })) ?? cur);
-  const onReading = (r: boolean, id?: string) => { const cur = ed.read(); if (cur && (id === undefined || cur.row.id === id)) ed.setReading(r); };
+  const photo = useEditPhotoHandlers(ed);
   return <form ref={editor} className="attempt-editor" aria-label="编辑答题记录" onSubmit={(e) => void ed.onSubmit(e)}>
     <h3>编辑答题记录</h3>
     <EditorFields initial={row} value={ed.state.value} disabled={ed.locked} onChange={(value) => ed.patch((cur) => ({ ...cur, value }))} />
-    <AttemptPhotoField ownerId={row.id} existingUrl={row.photo?.url} draft={ed.state.draft} error={ed.state.photoError} disabled={ed.locked}
-      onChange={onPhoto} onError={onPhotoError} onReading={onReading} />
+    <AttemptPhotoField ownerId={row.id} existingUrl={row.photo?.url} draft={ed.state.draft} error={ed.state.photoError} disabled={ed.locked} {...photo} />
     <EditorFooter ed={ed} onContinue={() => { ed.setConfirmClose(false); restoreField(); onContinue?.(); }} />
   </form>;
 };

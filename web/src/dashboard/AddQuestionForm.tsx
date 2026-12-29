@@ -9,7 +9,7 @@ import { reducePhotoDraft } from './attempt-photo';
 import { DayField, ErrorTypeField, KindButtons, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
 import { DirtyConfirm, useFocusFirst, useLastFieldFocus } from './DirtyConfirm';
-import { applyAddCancelCheck, applyAddPhotoEvent, applyAddSaveResult } from './draft-save';
+import { applyAddCancelCheck, applyAddPhotoEvent, applyAddSaveResult, matchesPhotoOwner, type PhotoOwner } from './draft-save';
 import { ADD_KEPT_KEY, freshAddKept, isAddKeptDirty, SAVED_EVENT_KEY, type AddKeptState } from './draft-store';
 import { TopicTagPicker } from './TopicTagPicker';
 import './management.css';
@@ -149,9 +149,16 @@ const useAddActions = (st: ReturnType<typeof useAddState>, close: Props['close']
 };
 
 const useAddPhotoHandlers = (st: ReturnType<typeof useAddState>) => ({
-  onChange: (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) }))),
-  onError: (photoError: string, id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photoError }))),
-  onReading: (r: boolean, id?: string) => { const cur = st.readKept(); if (cur.open && (id === undefined || cur.id === id)) st.setReading(r); },
+  onStartPick: (): PhotoOwner | undefined => {
+    const cur = st.readKept();
+    if (!cur.open) return undefined;
+    const pickSeq = cur.photoSeq + 1;
+    st.updateKept((p) => (p.open && p.openId === cur.openId ? { ...p, photoSeq: pickSeq } : p));
+    return { id: cur.id, openId: cur.openId, pickSeq };
+  },
+  onChange: (ev: Parameters<typeof reducePhotoDraft>[1], owner?: PhotoOwner) => st.updateKept((p) => applyAddPhotoEvent(p, owner, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) }))),
+  onError: (photoError: string, owner?: PhotoOwner) => st.updateKept((p) => applyAddPhotoEvent(p, owner, (c) => ({ ...c, photoError }))),
+  onReading: (r: boolean, owner?: PhotoOwner) => { const cur = st.readKept(); if (cur.open && matchesPhotoOwner(cur, owner)) st.setReading(r); },
 });
 
 export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props) => {

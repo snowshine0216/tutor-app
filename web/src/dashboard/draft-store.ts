@@ -1,6 +1,7 @@
 import type { AttemptRow } from '../api';
 import { keptValue, type Store } from '../keep';
 import type { AddedInfo } from '../list/attempts';
+import { newClientUuid } from '../today/write-meta';
 import { initialAddDraft, isAddDirty, newQuestionId, type AddDraft } from './add-question';
 import { initialPhotoDraft, isTextChanged, type PhotoDraft } from './attempt-photo';
 
@@ -14,6 +15,8 @@ export const SAVED_EVENT_KEY = 'dashboard.savedEvent';
 export type AddKeptState = {
   open: boolean;
   id: string;
+  openId: string;
+  photoSeq: number;
   initialDay: string;
   draft: AddDraft;
   photo: PhotoDraft;
@@ -30,6 +33,8 @@ export type AddKeptState = {
 
 export type EditKeptState = {
   row: AttemptRow;
+  openId: string;
+  photoSeq: number;
   value: AttemptRow;
   lastSaved: AttemptRow;
   draft: PhotoDraft;
@@ -45,14 +50,14 @@ export const EDIT_KEPT_KEY = 'dashboard.edit';
 export const freshAddKept = (open = false): AddKeptState => {
   const draft = initialAddDraft();
   return {
-    open, id: newQuestionId(), initialDay: draft.day, draft, photo: initialPhotoDraft,
+    open, id: newQuestionId(), openId: newClientUuid(), photoSeq: 0, initialDay: draft.day, draft, photo: initialPhotoDraft,
     questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
     saving: false, checking: false, topicNotice: '', error: '', photoError: '',
   };
 };
 
 export const freshEditKept = (row: AttemptRow): EditKeptState => ({
-  row, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
+  row, openId: newClientUuid(), photoSeq: 0, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
 });
 
 export const isAddKeptDirty = (k: AddKeptState): boolean =>

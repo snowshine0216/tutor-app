@@ -95,6 +95,6 @@ export const DashboardForms = forwardRef<DashboardFormsHandle, Props>((props, re
   const onEditSaved = (id: string) => { f.editStore?.update((c) => (c && editorAfterSave(c.row, id) ? c : null)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onEdited(); };
   return <>
     {f.addKept.open && <AddQuestionForm close={(opts) => finish(() => f.setAddKept(freshAddKept(false)), opts)} closeSignal={f.addSignal} onContinue={onContinue} saved={(info) => { f.setAddKept(freshAddKept(false)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onAdded(info); }} />}
-    {!f.addKept.open && f.editKept && <AttemptEditor key={f.editKept.row.id} row={f.editKept.row} editKept={f.editKept} editStore={f.editStore} close={() => finish(() => f.setEditKept(null))} closeSignal={f.editSignal} onContinue={onContinue} refresh={props.refresh} saved={() => onEditSaved(f.editKept!.row.id)} />}
+    {!f.addKept.open && f.editKept && <AttemptEditor key={`${f.editKept.row.id}:${f.editKept.openId}`} row={f.editKept.row} editKept={f.editKept} editStore={f.editStore} close={() => finish(() => f.setEditKept(null))} closeSignal={f.editSignal} onContinue={onContinue} refresh={props.refresh} saved={() => onEditSaved(f.editKept!.row.id)} />}
   </>;
 });
