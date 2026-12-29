@@ -1,5 +1,7 @@
 // Pinyin helpers for 语文 (D31, D32), pure. 人教版 一年级 rules: 23 声母 (incl. y, w), tone mark placement
 // "有 a 不放过，没 a 找 o e，i u 并列标在后", ü loses its dots after j q x y, 16 整体认读音节.
+import { toAscii } from './width';
+
 const MARKS: Record<string, string> = { a: 'āáǎà', o: 'ōóǒò', e: 'ēéěè', i: 'īíǐì', u: 'ūúǔù', ü: 'ǖǘǚǜ' };
 const UNMARK = new Map(Object.entries(MARKS).flatMap(([v, ms]) => [...ms].map((m, k) => [m, { v, tone: k + 1 }] as const)));
 const INITIALS = ['zh', 'ch', 'sh', 'b', 'p', 'm', 'f', 'd', 't', 'n', 'l', 'g', 'k', 'h', 'j', 'q', 'x', 'r', 'z', 'c', 's', 'y', 'w'];
@@ -43,7 +45,7 @@ export const markTone = (base: string, tone: number): string => {
 
 // One spelling for comparing: NFC, lower case, v / u: → ü, tone numbers → marks, no spaces.
 export const normPinyin = (s: string): string =>
-  s.normalize('NFC').toLowerCase().trim().replace(/u:/g, 'ü').replace(/v/g, 'ü')
+  toAscii(s).normalize('NFC').toLowerCase().trim().replace(/u:/g, 'ü').replace(/v/g, 'ü')
     .replace(/([a-zü]+)([0-5])/g, (_m, b: string, t: string) => markTone(b, Number(t)))
     .replace(/([jqxy])([üǖǘǚǜ])/g, (_m, i: string, v: string) => i + ({ ü: 'u', ǖ: 'ū', ǘ: 'ú', ǚ: 'ǔ', ǜ: 'ù' } as Record<string, string>)[v]) // typed jv → ju
     .replace(/\s+/g, '');

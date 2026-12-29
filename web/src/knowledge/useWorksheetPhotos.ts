@@ -1,8 +1,9 @@
 // State hook for reference photos and continuous draft persistence in 生成练习单 (T158).
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getSettings, type AttemptRow } from '../api';
 import { useKept } from '../keep';
 import { shrinkPhoto } from '../photo';
+import { newClientUuid } from '../today/write-meta';
 import {
   addUploadFiles, buildPracticePhotos, gradingModelName, groupSavedPhotos, MAX_WORKSHEET_PHOTOS,
   nextTickedUrl, pruneTickedUrls, uploadSummaryMessage, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
@@ -10,7 +11,7 @@ import {
 
 type DraftMeta = Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>;
 const DEFAULT_OPTIONS = { includeSummary: true, includeHints: true, includeExamples: false, usePitfalls: true, useMistakes: true, useMethods: true };
-const newToken = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `wp-${Date.now()}-${Math.random()}`);
+const newToken = () => newClientUuid();
 
 const freshDraft = (selected: AttemptRow[]): WorksheetDraft => ({
   draftId: newToken(), selected, count: Math.max(6, selected.length), difficulty: 'progressive', requirements: '', options: DEFAULT_OPTIONS,
@@ -51,12 +52,11 @@ const useDraftUploads = (
 ) => {
   const [photoError, setPhotoError] = useState('');
   const [readingPhotos, setReadingPhotos] = useState(false);
-  const uploadSeq = useRef(0);
   const uploadFiles = async (files: File[]) => {
     if (!mistakes) return;
     setReadingPhotos(true);
     const room = MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length;
-    const res = await addUploadFiles(files, room, shrinkPhoto, () => `up-${Date.now()}-${++uploadSeq.current}`);
+    const res = await addUploadFiles(files, room, shrinkPhoto, newClientUuid);
     setReadingPhotos(false);
     if (res.added.length) updateDraft((d) => ({ ...d, uploads: [...d.uploads, ...res.added] }));
     setPhotoError(uploadSummaryMessage(res));

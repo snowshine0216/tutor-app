@@ -1,5 +1,6 @@
 import type { Subject } from '@tutor/shared';
 import { ApiError, type AddedKind, type AttemptRow } from '../api';
+import { newClientUuid } from '../today/write-meta';
 import { friendlyError } from './attempt-api';
 import { PHOTO_SAVE_ERROR, type PhotoDraft } from './attempt-photo';
 
@@ -13,7 +14,7 @@ const pad = (n: number) => String(n).padStart(2, '0');
 export const localToday = (d = new Date()): string =>
   `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 
-export const newQuestionId = (): string => crypto.randomUUID();
+export const newQuestionId = (): string => newClientUuid();
 
 export const initialAddDraft = (day = localToday()): AddDraft => ({
   kind: 'wrong', subject: 'math', day, question: '', student: '', correct: '', err: '', topics: [],

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanExpr, equationTrue, evalExpr, normCmp, rightAnswer, toNum, truthOf, verifyItem } from './verify';
+import { samePinyin } from './pinyin';
 import { displayedAnswerAgrees } from './practice-question';
 import { exampleTrue } from './tip';
 import type { GradedItem } from './types';
@@ -8,7 +9,7 @@ const FW: Record<string, string> = {
   '.': '．', '+': '＋', '-': '－', '*': '＊', '/': '／',
   '(': '（', ')': '）', '<': '＜', '>': '＞', '=': '＝', ' ': '\u3000',
 };
-const toFW = (s: string) => s.replace(/[0-9]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xFEE0))
+const toFW = (s: string) => s.replace(/[0-9A-Za-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0xFEE0))
   .replace(/[.+\-*/()<>=\s]/g, (c) => FW[c] ?? c);
 const verdict = (it: GradedItem) => {
   const out = verifyItem(it);
@@ -72,6 +73,31 @@ const checkOtherWidthHelpers = () => {
   expect([exampleTrue('３＋４＝７'), exampleTrue('３＋４＝８')]).toEqual([true, false]);
 };
 
+const assertChoiceRow = ([opts, key, okAns, badAns]: [string[], string, string, string]) => {
+  const baseOk = verifyItem({ question: '', student_answer: okAns, correct_answer: key, is_correct: false, options: opts }).is_correct;
+  const baseBad = verifyItem({ question: '', student_answer: badAns, correct_answer: key, is_correct: true, options: opts }).is_correct;
+  expect([baseOk, baseBad], `${opts.join('/')} base`).toEqual([true, false]);
+  const optSets = [opts, opts.map(toFW), opts.map((o) => o.replace(')', '）').replace(/[0-9]/g, toFW))];
+  for (const oSet of optSets) {
+    for (const k of [key, toFW(key)]) {
+      for (const a of [okAns, toFW(okAns)]) expect(verifyItem({ question: '', student_answer: a, correct_answer: k, is_correct: false, options: oSet }).is_correct, `${oSet.join('/')} ${k} ${a}`).toBe(true);
+      for (const a of [badAns, toFW(badAns)]) expect(verifyItem({ question: '', student_answer: a, correct_answer: k, is_correct: true, options: oSet }).is_correct, `${oSet.join('/')} ${k} ${a}`).toBe(false);
+    }
+  }
+};
+
+const checkChoiceAndPinyinWidth = () => {
+  const cases: Array<[string[], string, string, string]> = [
+    [['A) 7', 'B) 8'], '7', 'A)', 'B)'], [['A) 7', 'B) 8'], '7', 'A', 'B'],
+    [['A) 7', 'B) 8'], '7', 'A）', 'B）'], [['A. 7', 'B. 8'], '7', 'A.', 'B.'],
+    [['1) 7', '2) 8'], '7', '1)', '2)'], [['1. 7', '2. 8'], '7', '1.', '2.'],
+    [['sū', 'shū'], 'shū', 'shu1', 'su1'], [['sū', 'shù'], 'shù', 'shu4', 'su1'],
+  ];
+  cases.forEach(assertChoiceRow);
+  expect([samePinyin('shu４', 'shù'), samePinyin('ｓｈｕ４', 'shù'), samePinyin('shu２', 'shù'), samePinyin('su１', 'shù')])
+    .toEqual([true, true, false, false]);
+};
+
 describe('T157 F157.4 full-width signs in cleanExpr', () => {
   it('converts full-width digits, operators, brackets, comparison signs and spaces to ASCII', { meta: { guards: ['R394.17'] } }, () => {
     const pairs: Array<[string, string]> = [
@@ -106,5 +132,9 @@ describe('T157 F157.4 full-width signs in cleanExpr', () => {
     checkCmpWidth();
     checkEqAndReprWidth();
     checkOtherWidthHelpers();
+  });
+
+  it('gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits', { meta: { guards: ['R394.38'] } }, () => {
+    checkChoiceAndPinyinWidth();
   });
 });

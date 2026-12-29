@@ -59,6 +59,8 @@ export const isAddKeptDirty = (k: AddKeptState): boolean =>
 export const isEditKeptDirty = (k: EditKeptState | null): boolean =>
   Boolean(k && (isTextChanged(k.lastSaved, k.value) || k.draft.kind !== 'keep'));
 
-export const hasUnsavedDashboardDraft = (store: Store): boolean =>
-  isAddKeptDirty(keptValue(store, ADD_KEPT_KEY, freshAddKept(false)))
-  || isEditKeptDirty(keptValue(store, EDIT_KEPT_KEY, null));
+export const hasUnsavedDashboardDraft = (store: Store): boolean => {
+  const add = keptValue<AddKeptState | null>(store, ADD_KEPT_KEY, null);
+  return Boolean(add && isAddKeptDirty(add))
+    || isEditKeptDirty(keptValue(store, EDIT_KEPT_KEY, null));
+};
