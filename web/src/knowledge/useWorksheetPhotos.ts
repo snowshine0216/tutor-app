@@ -1,6 +1,7 @@
 // State hook for reference photos and continuous draft persistence in 生成练习单 (T158).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getSettings, type AttemptRow } from '../api';
+import { canPickForPractice } from '../dashboard/selection';
 import { useKept } from '../keep';
 import { shrinkPhoto } from '../photo';
 import { newClientUuid } from '../today/write-meta';
@@ -88,8 +89,10 @@ const useSyncDraftSelection = (
     setDraft((prev) => {
       if (!prev) return prev;
       const pruned = pruneTickedUrls(prev.tickedUrls, photoGroups);
-      const sameSel = prev.selected.length === mistakes.length && prev.selected.every((x, i) => x === mistakes[i]);
-      return sameSel && pruned.length === prev.tickedUrls.length ? prev : { ...prev, selected: mistakes, tickedUrls: pruned };
+      const eligiblePrev = prev.selected.filter(canPickForPractice);
+      const sameSel = eligiblePrev.length === mistakes.length && eligiblePrev.every((x, i) => x === mistakes[i]);
+      const nextSelected = sameSel ? prev.selected : mistakes;
+      return sameSel && pruned.length === prev.tickedUrls.length ? prev : { ...prev, selected: nextSelected, tickedUrls: pruned };
     });
   }, [mistakes, photoGroups, setDraft]);
 };

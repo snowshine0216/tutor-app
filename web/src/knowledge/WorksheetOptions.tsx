@@ -14,7 +14,7 @@ const labels: Record<keyof typeof initial, string> = {
   usePitfalls: '结合知识库中的易错点', useMistakes: '参考孩子以前的错题', useMethods: '使用孩子熟悉的方法',
 };
 
-type Props = { close: () => void } & ({ entries: Entry[]; mistakes?: never } | { mistakes: AttemptRow[]; entries?: never });
+type Props = { close: () => void; allDeleted?: boolean } & ({ entries: Entry[]; mistakes?: never } | { mistakes: AttemptRow[]; entries?: never });
 
 const SavedPromptsBar = ({ list, onApply, onDelete }: { list: SavedPrompt[]; onApply: (p: string) => void; onDelete: (id: string) => void }) => (
   list.length > 0 ? <div className="saved-prompts" aria-label="已保存的出题要求">
@@ -69,7 +69,7 @@ const useSavedPrompts = (subject: string | undefined, requirements: string) => {
   return { savedList, promptName, setPromptName, savingPrompt, promptStatus, save, remove };
 };
 
-export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
+export const WorksheetOptions = ({ entries = [], mistakes, close, allDeleted = true }: Props) => {
   const source = mistakes ? practiceForSelection(mistakes) : { subject: entries[0]?.subject, skill: '知识库综合练习', knowledgeIds: entries.map(k => k.id) };
   const labelsList = mistakes?.map(m => ({ id: m.id, topic: m.question })) ?? entries;
   const navigate = useNavigate();
@@ -114,7 +114,7 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
       {saved.promptStatus && <p className="note" role="status">{saved.promptStatus}</p>}
       {count > 50 && <p role="alert">每张练习单最多 50 道题。</p>}
       {!sameSubject && !(mistakes && !mistakes.length) && <p role="alert">请选择同一科目的知识点。</p>}
-      {mistakes && !mistakes.length && <p role="alert">选中的题目已被删除，没有剩下的题目。你的难度、要求和上传图片都还在，再选题目就能继续出练习。</p>}
+      {mistakes && !mistakes.length && <p role="alert">{allDeleted ? '选中的题目已被删除，没有剩下的题目。你的难度、要求和上传图片都还在，再选题目就能继续出练习。' : '选中的题目已改成做对了，没有剩下的错题或收藏题。你的难度、要求和上传图片都还在，再选题目就能继续出练习。'}</p>}
       {count < entries.length && <p role="alert">题目数至少等于知识点数。</p>}
       <div className="row"><button type="button" className="btn" onClick={() => { photos.clearDraft(); close(); }}>取消</button><button className="btn pri" disabled={!valid || photos.readingPhotos}>生成练习单</button></div>
     </form>

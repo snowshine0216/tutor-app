@@ -42,6 +42,31 @@ const editAndAssertNoFalseDelete = async (page: Page, q: string, edited: string)
   await expect(page.locator('body')).not.toContainText('选中的题目已被删除');
 };
 
+const patchFromAnotherDevice = async (page: Page, url: string, question: string, next: { question: string; student: string; correct: string; skill: string }) => {
+  const rows = ((await (await page.request.get(`${url}/api/attempts?size=30`)).json()) as { rows: Array<{ id: string; question: string; day: string; subject: string; err: string; added?: string }> }).rows;
+  const hit = rows.find((r) => r.question === question);
+  if (!hit) throw new Error(`missing row ${question}`);
+  const res = await page.request.patch(`${url}/api/attempts/${hit.id}`, {
+    data: { subject: hit.subject, day: hit.day, skill: next.skill, question: next.question, student: next.student, correct: next.correct, right: false, err: hit.err, ...(hit.added ? { kind: hit.added } : {}) },
+  });
+  expect(res.status()).toBe(200);
+};
+
+const verifyFreshPracticeRequest = async (page: Page, url: string, edited: string, width: number) => {
+  const remote = { question: `F158他端新题-${width} 7+8=?`, student: '14', correct: '15', skill: '进位加法新技能' };
+  await page.getByRole('tab', { name: '知识库' }).click();
+  await patchFromAnotherDevice(page, url, edited, remote);
+  await page.getByRole('tab', { name: '学习情况' }).click();
+  await expect(page.locator('.worksheet-options ul')).toContainText(remote.question);
+  await expect(page.locator('body')).not.toContainText('选中的题目已被删除');
+  const reqPromise = page.waitForRequest((r) => r.url().endsWith('/api/practice'));
+  await page.getByRole('button', { name: '生成练习单', exact: true }).click();
+  const body = (await reqPromise).postDataJSON() as { skill: string; mistakes: Array<{ question: string; student: string; correct: string }> };
+  expect(body.skill).toBe(remote.skill);
+  expect(body.mistakes[0]).toMatchObject({ question: remote.question, student: remote.student, correct: remote.correct });
+  await expect(page.getByRole('button', { name: '打印练习卷' })).toBeVisible();
+};
+
 export const editAfterRestoreKeepsDraft = async (page: Page, url: string, width: number) => {
   const q = `F158编辑原题-${width} 5+2=?`, edited = `F158编辑已修改-${width} 5+2=?`;
   await page.goto(`${url}/parent/dashboard`);
@@ -57,6 +82,7 @@ export const editAfterRestoreKeepsDraft = async (page: Page, url: string, width:
   await expect(group.getByRole('checkbox').first()).toBeChecked();
   await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
   await expect(page.locator('body')).not.toContainText('选中的题目已被删除');
+  await verifyFreshPracticeRequest(page, url, edited, width);
   await checkWidth(page, width);
 };
 

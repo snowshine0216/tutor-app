@@ -19,6 +19,7 @@ acs:
       - 'test: backend/src/routes/practice-photos.test.ts :: keeps uploaded photos only in trace, never in attempts or photos/, and survives keepImage failure'
       - 'test: backend/src/routes/practice-photos-repairs.test.ts :: routes a shared page file to every chosen question group and allows it when first question is deleted'
       - 'test: backend/src/routes/practice-photos-repairs.test.ts :: never exports a practice photo name to Phoenix even when export is enabled (P11)'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: includes photo url in GET /api/attempts/:id and omits it after removal'
   - id: LIMIT
     text: 'More than 6 photos, a photo of a question that was not selected and a deleted photo are refused before any call.'
     kind: unit
@@ -39,6 +40,9 @@ acs:
       - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet success or failure across remount and after a pre-send refusal'
       - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet seed from before an applySeed pre-send refusal'
       - 'test: web/src/practice/t158-practice-flow.test.tsx :: keeps a modified draft with the same draftId when the worksheet finishes through Practice'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: refreshes draft and selection from page 1 and single-row fetch while keeping wishes, uploads and unchanged ticks'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps draft untouched without false delete when the check fails and detects mixed subjects or edited-to-right'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps the kept draft when sent and kept differ only in question text, answer, skill, subject or kind'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui

@@ -13,7 +13,8 @@ import { DashboardForms, type DashboardFormsHandle } from '../dashboard/Dashboar
 import { canPickForPractice } from '../dashboard/selection';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
 import { WorksheetDraftSync } from '../knowledge/WorksheetDraftSync';
-import { removeIdsFromDraft, type WorksheetDraft } from '../knowledge/worksheet-photos';
+import { applyRowSync, syncWorksheetDraft } from '../knowledge/draft-rows';
+import type { WorksheetDraft } from '../knowledge/worksheet-photos';
 import { ExplainedQuestions } from '../dashboard/ExplainedQuestions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -105,13 +106,13 @@ export const Dashboard = () => {
   const loadError = summary.failed || history.failed;
   return (
     <section className="card dash">
-      <WorksheetDraftSync revision={revision} onRestore={(d) => { setSelected(d.selected); setRestored(d); configure(true); }} onPrune={(ids) => { const gone = new Set(ids); setSelected(s => s.filter(r => !gone.has(r.id))); setRestored(r => (r ? removeIdsFromDraft(r, gone) : r)); }} />
+      <WorksheetDraftSync revision={revision} onRestore={(d) => { setSelected(d.selected); setRestored(d); configure(true); }} onSync={(ids, updated) => { const gone = new Set(ids); setSelected(s => applyRowSync(s, gone, updated)); setRestored(r => (r ? syncWorksheetDraft(r, gone, updated) : r)); }} />
       {head}
       {loadError && <p className="bad" role="alert">连不上后端</p>}
       {!loadError && !s && <p className="note">加载中…</p>}
       {s && <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />}
       {s && <PracticeSelection selected={eligible} valid={canPractise} clear={clearSelection} practise={() => configure(true)} />}
-      {s && (settings || Boolean(restored)) && canPractise && (eligible.length > 0 || Boolean(restored)) && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
+      {s && (settings || Boolean(restored)) && canPractise && (eligible.length > 0 || Boolean(restored)) && <WorksheetOptions mistakes={eligible} allDeleted={restored ? restored.selected.length === 0 : false} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
       <DashboardForms ref={formsRef} refresh={() => refresh(r => r + 1)} show={show} onAdded={onAdded} onEdited={() => { setRestored(null); configure(false); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} clearHiddenAdded={() => setHiddenAdded(null)} />

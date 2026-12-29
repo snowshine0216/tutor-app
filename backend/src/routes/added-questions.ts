@@ -5,6 +5,7 @@ import type { ServerDeps } from '../figures/feature';
 import { localDay, markReview, saveAttempts } from '../memory/attempts';
 import { calculatorConflict, type AddedKind } from '../memory/calculator';
 import { setLink } from '../memory/links';
+import { attachPhotos } from '../photos/read';
 import type { Db } from '../store/db';
 
 const addedBody = z.object({
@@ -112,13 +113,13 @@ const readAttemptById = (db: Db, id: string) => {
     WHERE a.id = ? AND NOT EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`).get(id) as Record<string, string | number | null> | undefined;
   if (!row) return null;
   const topics = (db.prepare('SELECT knowledgeId FROM knowledge_links WHERE attemptId = ? AND linked = 1 ORDER BY knowledgeId').all(id) as { knowledgeId: number }[]).map((r) => r.knowledgeId);
-  return {
+  return attachPhotos(db, [{
     id: String(row.id), ts: Number(row.ts), day: String(row.day), source: String(row.source),
     ...(row.added_kind == null ? {} : { added: String(row.added_kind) as AddedKind }),
     subject: String(row.subject), skill: String(row.skill), question: String(row.question),
     student: String(row.student), correct: String(row.correct), right: Number(row.is_right) === 1,
     err: String(row.err ?? ''), topics,
-  };
+  }])[0];
 };
 
 const handleAddPost = (deps: ServerDeps) => async (req: { body: unknown }, reply: { code: (s: number) => { send: (b: object) => unknown } }) => {

@@ -134,9 +134,13 @@ export const resolvePracticePhotos = (
   return { ok: true, photos: kept.photos };
 };
 
+const rowKey = (r: AttemptRow) => [
+  r.id, r.subject, r.day, r.skill, r.question, r.student, r.correct, r.right, r.err, r.added ?? '', r.photo?.url ?? '',
+];
+
 const draftKey = (d: WorksheetDraft): string => JSON.stringify({
   draftId: d.draftId ?? '',
-  selected: d.selected.map((r) => [r.id, r.photo?.url ?? '']),
+  selected: d.selected.map(rowKey),
   count: d.count,
   difficulty: d.difficulty,
   requirements: d.requirements,

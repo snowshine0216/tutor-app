@@ -151,4 +151,18 @@ describe('T157 review repair backend tests', () => {
     const w = await makeWorld();
     try { await checkPatchTopics(w); } finally { await w.close(); }
   });
+
+  it('includes photo url in GET /api/attempts/:id and omits it after removal', { meta: { guards: ['R395.37'] } }, async () => {
+    const w = await makeWorld();
+    try {
+      const item = basePayload();
+      await postAdded(w, item);
+      const up = await w.app.inject({ method: 'PUT', url: `/api/attempts/${item.id}/photo`, payload: { image: b64(jpeg(16, 16)), mime: 'image/jpeg' } });
+      expect(up.statusCode).toBe(200);
+      const photoUrl = up.json().photo.url as string;
+      expect((await w.app.inject(`/api/attempts/${item.id}`)).json().photo).toEqual({ url: photoUrl });
+      await w.app.inject({ method: 'DELETE', url: `/api/attempts/${item.id}/photo` });
+      expect((await w.app.inject(`/api/attempts/${item.id}`)).json().photo).toBeUndefined();
+    } finally { await w.close(); }
+  });
 });

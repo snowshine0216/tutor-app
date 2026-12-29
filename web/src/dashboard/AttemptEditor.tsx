@@ -14,17 +14,26 @@ export const deleteAttempts = (ids: string[]) => post<{ deleted: number }>('/api
 export type EditStore = {
   read: () => EditKeptState | null;
   update: (fn: (cur: EditKeptState | null) => EditKeptState | null) => void;
-  finishSave: (id: string, fn: (cur: EditKeptState | null) => { next: EditKeptState | null; closed: boolean }) => void;
+  finishSave: (id: string, fn: (cur: EditKeptState | null) => { next: EditKeptState | null; closed: boolean }, savedRow?: AttemptRow) => void;
+};
+
+const withSavedPhoto = (row: AttemptRow, draft: PhotoDraft, uploaded?: { url: string }): AttemptRow => {
+  if (draft.kind === 'replace' && uploaded) return { ...row, photo: uploaded };
+  if (draft.kind === 'remove') { const { photo: _p, ...rest } = row; return rest; }
+  return row;
 };
 
 const submitAttempt = async (initial: AttemptRow, value: AttemptRow, draft: PhotoDraft) => {
+  let uploaded: { url: string } | undefined;
   try {
-    return await saveAttemptWithPhoto(initial.id, value, draft, {
+    const outcome = await saveAttemptWithPhoto(initial.id, value, draft, {
       patchAttempt: (rowId, body) => call(`/api/attempts/${encodeURIComponent(rowId)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-      putPhoto: putAttemptPhoto, deletePhoto: deleteAttemptPhoto,
+      putPhoto: async (rowId, image) => { const res = await putAttemptPhoto(rowId, image); uploaded = res?.photo; return res; },
+      deletePhoto: deleteAttemptPhoto,
     }, initial);
+    return { outcome, savedRow: outcome.ok ? withSavedPhoto(value, draft, uploaded) : undefined };
   } catch (err) {
-    return { ok: false as const, stage: 'text' as const, message: friendlyError(err, '保存失败，请重试。') };
+    return { outcome: { ok: false as const, stage: 'text' as const, message: friendlyError(err, '保存失败，请重试。') }, savedRow: undefined };
   }
 };
 
@@ -70,9 +79,10 @@ const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, edi
     if (editStore) editStore.update((cur) => (cur && cur.row.id === row.id ? fn(cur) : cur));
     else { const next = fn(localRef.current); localRef.current = next; setLocal(next); }
   };
-  const applySave = (sub: EditKeptState, outcome: Awaited<ReturnType<typeof submitAttempt>>) => {
+  const applySave = (sub: EditKeptState, result: Awaited<ReturnType<typeof submitAttempt>>) => {
+    const { outcome, savedRow } = result;
     if (editStore) {
-      if (outcome.ok) editStore.finishSave(sub.row.id, (cur) => applyEditSaveResult(cur, sub, outcome));
+      if (outcome.ok) editStore.finishSave(sub.row.id, (cur) => applyEditSaveResult(cur, sub, outcome), savedRow);
       else editStore.update((cur) => applyEditSaveResult(cur, sub, outcome).next);
       return false;
     }
@@ -83,12 +93,12 @@ const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, edi
   return { state, read, patch, applySave };
 };
 
-const useAttemptEditor = (row: AttemptRow, close: () => void, saved: () => void, refresh?: () => void, editKept?: EditKeptState, editStore?: EditStore) => {
+const useAttemptEditor = (row: AttemptRow, close: (savedText?: AttemptRow) => void, saved: (savedRow?: AttemptRow) => void, refresh?: () => void, editKept?: EditKeptState, editStore?: EditStore) => {
   const loc = useLocalEdit(row, editKept);
   const acc = useEditAccess(row, editKept, editStore, loc.local, loc.setLocal);
   const dirty = isEditKeptDirty(acc.state);
   const textDirty = isTextChanged(acc.state.lastSaved, acc.state.value);
-  const finishClose = () => { loc.setConfirmClose(false); close(); if (cancelAction(acc.state.textSaved).refresh) refresh?.(); };
+  const finishClose = () => { loc.setConfirmClose(false); close(acc.state.textSaved ? acc.state.lastSaved : undefined); if (cancelAction(acc.state.textSaved).refresh) refresh?.(); };
   const requestClose = () => { if (acc.state.saving) return; if (textDirty || (!acc.state.textSaved && acc.state.draft.kind !== 'keep')) loc.setConfirmClose(true); else finishClose(); };
   const onSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -97,14 +107,14 @@ const useAttemptEditor = (row: AttemptRow, close: () => void, saved: () => void,
     if (!isEditKeptDirty(sub)) { finishClose(); return; }
     loc.setConfirmClose(false);
     acc.patch((cur) => ({ ...cur, saving: true, error: '' }));
-    const outcome = await submitAttempt(sub.lastSaved, sub.value, sub.draft);
-    if (acc.applySave(sub, outcome) && outcome.ok) saved();
+    const result = await submitAttempt(sub.lastSaved, sub.value, sub.draft);
+    if (acc.applySave(sub, result) && result.outcome.ok) saved(result.savedRow);
   };
   return { ...loc, ...acc, dirty, locked: acc.state.saving || loc.reading, finishClose, requestClose, onSubmit };
 };
 
 type EditorProps = {
-  row: AttemptRow; close: () => void; saved: () => void; refresh?: () => void;
+  row: AttemptRow; close: (savedText?: AttemptRow) => void; saved: (savedRow?: AttemptRow) => void; refresh?: () => void;
   closeSignal?: number; onContinue?: () => void; editKept?: EditKeptState; editStore?: EditStore;
 };
 

@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState }
 import type { AttemptRow } from '../api';
 import { keptValue, useKeptOrLocal, useOptionalKept, useOptionalKeepStore } from '../keep';
 import type { AddedInfo } from '../list/attempts';
+import { replaceRowInDraft } from '../knowledge/draft-rows';
 import { removeIdsFromDraft, type WorksheetDraft } from '../knowledge/worksheet-photos';
 import { AddQuestionForm } from './AddQuestionForm';
 import { AttemptEditor, type EditStore } from './AttemptEditor';
@@ -17,14 +18,23 @@ type Props = { refresh: () => void; show: (msg: string) => void; onAdded: (info:
 
 const restoreEl = (el: HTMLElement | null) => requestAnimationFrame(() => { if (el?.isConnected) el.focus(); });
 
+const updateDraftRow = (all: Readonly<Record<string, unknown>>, row?: AttemptRow) => {
+  if (!row) return all;
+  const ws = keptValue<WorksheetDraft | null>(all, 'worksheet.draft', null);
+  if (!ws) return all;
+  const nextWs = replaceRowInDraft(ws, row);
+  return nextWs === ws ? all : { ...all, 'worksheet.draft': nextWs };
+};
+
 const makeEditStore = (store: ReturnType<typeof useOptionalKeepStore>): EditStore | undefined => (store ? {
   read: () => keptValue(store.read(), EDIT_KEPT_KEY, null),
   update: (fn) => store.update((all) => { const cur = keptValue(all, EDIT_KEPT_KEY, null); const next = fn(cur); return next === cur ? all : { ...all, [EDIT_KEPT_KEY]: next }; }),
-  finishSave: (id, fn) => store.update((all) => {
+  finishSave: (id, fn, savedRow) => store.update((all) => {
     const cur = keptValue(all, EDIT_KEPT_KEY, null);
     const res = fn(cur);
     if (res.next === cur && !res.closed) return all;
-    return res.closed ? { ...all, [EDIT_KEPT_KEY]: res.next, [SAVED_EVENT_KEY]: { kind: 'edit', id } } : { ...all, [EDIT_KEPT_KEY]: res.next };
+    const base = { ...all, [EDIT_KEPT_KEY]: res.next };
+    return res.closed ? { ...updateDraftRow(base, savedRow), [SAVED_EVENT_KEY]: { kind: 'edit', id, ...(savedRow ? { row: savedRow } : {}) } } : base;
   }),
 } : undefined);
 
@@ -92,9 +102,17 @@ export const DashboardForms = forwardRef<DashboardFormsHandle, Props>((props, re
     if (next) next(); else restoreEl(f.openerRef.current);
   };
   const onContinue = () => { f.pendingRef.current = null; };
-  const onEditSaved = (id: string) => { f.editStore?.update((c) => (c && editorAfterSave(c.row, id) ? c : null)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onEdited(); };
+  const onEditSaved = (id: string, savedRow?: AttemptRow) => {
+    if (savedRow) f.setWorksheetDraft((cur) => (cur ? replaceRowInDraft(cur, savedRow) : cur));
+    f.editStore?.update((c) => (c && editorAfterSave(c.row, id) ? c : null));
+    f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onEdited();
+  };
+  const onEditClose = (savedText?: AttemptRow) => finish(() => {
+    if (savedText) f.setWorksheetDraft((cur) => (cur ? replaceRowInDraft(cur, savedText) : cur));
+    f.setEditKept(null);
+  });
   return <>
     {f.addKept.open && <AddQuestionForm close={(opts) => finish(() => f.setAddKept(freshAddKept(false)), opts)} closeSignal={f.addSignal} onContinue={onContinue} saved={(info) => { f.setAddKept(freshAddKept(false)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onAdded(info); }} />}
-    {!f.addKept.open && f.editKept && <AttemptEditor key={`${f.editKept.row.id}:${f.editKept.openId}`} row={f.editKept.row} editKept={f.editKept} editStore={f.editStore} close={() => finish(() => f.setEditKept(null))} closeSignal={f.editSignal} onContinue={onContinue} refresh={props.refresh} saved={() => onEditSaved(f.editKept!.row.id)} />}
+    {!f.addKept.open && f.editKept && <AttemptEditor key={`${f.editKept.row.id}:${f.editKept.openId}`} row={f.editKept.row} editKept={f.editKept} editStore={f.editStore} close={onEditClose} closeSignal={f.editSignal} onContinue={onContinue} refresh={props.refresh} saved={(savedRow) => onEditSaved(f.editKept!.row.id, savedRow)} />}
   </>;
 });

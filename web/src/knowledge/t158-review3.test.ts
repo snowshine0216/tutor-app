@@ -62,6 +62,6 @@ describe('F158.19 WorksheetDraftSync mount-only restore', () => {
     await runSync(1, onRestore, onPrune);
     expect(onRestore).not.toHaveBeenCalled();
     expect(onPrune).not.toHaveBeenCalled();
-    expect(rt.store.all['worksheet.draft']).toEqual(draftOf());
+    expect(rt.store.all['worksheet.draft']).toEqual({ ...draftOf(), selected: [row('a1', '改后的题')] });
   });
 });

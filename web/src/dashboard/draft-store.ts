@@ -7,7 +7,7 @@ import { initialPhotoDraft, isTextChanged, type PhotoDraft } from './attempt-pho
 
 export type DashboardSavedEvent =
   | { kind: 'add'; id: string; info: AddedInfo }
-  | { kind: 'edit'; id: string }
+  | { kind: 'edit'; id: string; row?: AttemptRow }
   | { kind: 'cancel'; id: string; refresh: boolean; message: string };
 
 export const SAVED_EVENT_KEY = 'dashboard.savedEvent';
