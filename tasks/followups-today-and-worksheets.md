@@ -31,6 +31,8 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.18 (B3) `保存` in 修改 retries a failed save of that task first and proceeds on success, stays blocked with the form kept if retry fails again, and never sends a half-typed syllable. (fixed in this branch)
 - [x] F162.19 (B5) Days after `2099-12-31` are refused by the parent form at the field and by the create and edit routes with 400. (fixed in this branch)
 - [x] F162.20 Test gaps from T162 review: `ParentForm` calling `reportDraft` on mount/edits, and `reportResult`/`reportError` treating `visible === false` as background even when `revision` is unchanged and `day` matches. (added and guarded on this branch)
+- [x] F162.21 A copied browser tab sharing `sessionStorage` writer and counter got silent `stale` drops while showing 已保存, or overwrote the other tab's note on higher `seq`; server now returns `stale` and `noteOther` (and merges unless incoming extends own note), and the page keeps rejected values, rotates writer id and resends with its last known `baseNote`. (R397.15, R397.17)
+- [x] F162.22 Switching 只改这一天 / 这天和以后 after a lost edit answer dropped the scope in `buildFollowupPatch`; `day -> onward` now updates later days too, `onward -> day` refuses with `上次的修改已经保存到以后的每一天了，请关掉再打开看看。` and refreshes, and same scope is preserved. (R397.16)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
@@ -99,10 +101,22 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 ### Can wait
 
 - [ ] F164.13 Diary saves have no time limit (same as F162.8).
-- [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
-- [x] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载. (fixed with T165 F165.3)
+- [x] F164.14 Keyboard focus is lost after 说日记, 说完了, 放进日记 and 取消; `useVoiceFocus` now moves focus to the next sensible control of the same panel on every transition.
+- [x] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载. (fixed with T165 F165.3; confirmed by B12 test R392.31)
 - [ ] F164.16 When two devices type on the same day at the same time, an earlier part of a text can appear twice (nothing is lost).
 - [x] F164.17 A finished voice text that was not put anywhere is gone after the app is closed. (accepted by the parent on 2026-12-29, together with text that could not be saved; see "Data safety" in the spec)
+- [x] F164.18 (B4) Merging or containing identical paragraphs guessed ownership via `safeBoundaryOther` and deleted the other device's paragraph; server now returns exact `other` on every merge and client keeps its newest text plus `other` unless already contained. (R392.26, R392.27)
+- [x] F164.19 (B1) An ordinary diary save in flight used `keepalive: false` and was cancelled by a reload; small diary writes now always use `keepalive`, and larger bodies resend on hiding. (R392.28)
+- [x] F164.20 (B9) Text over 20,000 characters said 已保存 without sending; it now stays uncut, shows `太长了，请删短一点再保存。`, and counts as unsaved everywhere including notices. (R392.29)
+- [x] F164.21 (B10) After `too_long`, shortening text returned early and never sent; edits now clear `too_long` and schedule saving again. (R392.30, R392.33)
+- [x] F164.22 (B6) A task renamed or deleted while waiting for the speech reply restored the stale task id; completion now keeps `r.get().target` and syncs `missingTask` immediately on entering `result`. (R392.34)
+- [x] F164.23 (B7) A task card disappearing during recording left the mic live; `VoiceBox` unmount now stops the mic immediately via `leaveIfTarget` and handles what was said until then. (R392.35, R392.43)
+- [x] F164.24 (B11) Cancelling while `openMic` was initializing waited for setup to finish and had no deadline; `openMic` now accepts `AbortSignal` to stop tracks at once and setup times out after 10 s. (R392.36)
+- [x] F164.25 (B8) `说日记` stayed enabled when the diary day failed to load; it is now disabled like the textarea. (R392.37)
+- [x] F164.26 Deletion-only corrections said `改好的字用黄色标出来了` with nothing yellow; now says `去掉了重复的字。`. (R392.39)
+- [x] F164.27 Both the banner and switch prompt showed `去放好` and `不要了` together; `ActiveVoiceBanner` now hides while `SwitchPrompt` is visible. (R392.40)
+- [x] F164.28 Route comment and R392.2 test title clarified that 409 `too_long` returns stored text on purpose while no text enters logs, usage, traces or spans.
+- [x] F164.29 Strengthened `diary-sync` (identical paragraphs, writer deletions, mid-save reload, strict settled invariants) and added fault checks for 1:59 recording, nonzero PCM frames, day-change stop, append refusal, and non-fixed date. (R392.25, R392.32, R392.41–R392.44)
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 

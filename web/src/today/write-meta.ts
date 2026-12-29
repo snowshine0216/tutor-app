@@ -1,5 +1,5 @@
-export type WriteMeta = { writer: string; seq: number; baseNote?: string };
-export type MetaProvider = (baseNote?: string) => WriteMeta;
+export type WriteMeta = { writer: string; seq: number; baseNote?: string; ownNotes?: string[] };
+export type MetaProvider = ((baseNote?: string) => WriteMeta) & { rotate?: () => void };
 
 const WRITER_KEY = 'miao.today.writer';
 const SEQ_KEY = 'miao.today.seq';
@@ -38,8 +38,18 @@ const nextSessionSeq = (): number => {
   return next;
 };
 
-export const sessionWriteMeta: MetaProvider = (baseNote?: string): WriteMeta => ({
-  writer: sessionWriter(),
-  seq: nextSessionSeq(),
-  ...(baseNote !== undefined ? { baseNote } : {}),
-});
+const rotateSessionWriter = (): void => {
+  fallback.writer = newClientUuid();
+  fallback.seq = 0;
+  writeStorage(WRITER_KEY, fallback.writer);
+  writeStorage(SEQ_KEY, '0');
+};
+
+export const sessionWriteMeta: MetaProvider = Object.assign(
+  (baseNote?: string): WriteMeta => ({
+    writer: sessionWriter(),
+    seq: nextSessionSeq(),
+    ...(baseNote !== undefined ? { baseNote } : {}),
+  }),
+  { rotate: rotateSessionWriter },
+);

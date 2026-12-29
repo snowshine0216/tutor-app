@@ -56,19 +56,15 @@ export const hasParkedDraft = (entry?: Entry): boolean => {
 
 export const isUnsaved = (entry?: Entry): boolean =>
   Boolean(entry && (entry.status === 'failed' || entry.status === 'too_long' || hasParkedDraft(entry)));
-
 export const hasSaveableChanges = (entry: Entry) => fields(entry.pending).some((key) => {
   if (key === 'note') return isComposing(entry.held.note) || entry.held.note === 'draft' ? noteCommittedUnsent(entry) : true;
   if (key === 'minutes') return entry.held.minutes !== 'draft' && !isComposing(entry.held.minutes);
   return true;
 });
-
 const keepFields = (patch: Patch, keep: (field: keyof Fields) => boolean): Patch =>
   Object.fromEntries(fields(patch).filter(keep).map((field) => [field, patch[field]]));
-
 export const hold = (entry: Entry, field: TextField, mode?: Hold): Entry =>
   ({ ...entry, held: { ...entry.held, [field]: mode } });
-
 export const parkComposition = (entry: Entry): Entry =>
   textFields.reduce((next, field) => {
     const mode = entry.held[field];
@@ -160,13 +156,19 @@ export const begin = (entry: Entry): Entry => {
   return fields(sent).length ? { ...entry, sent, status: 'idle' } : entry;
 };
 
-export const acknowledge = (entry: Entry, base: TaskPutReply): Entry => {
-  const pending = keepFields(entry.pending, (key) => entry.pending[key] !== entry.sent?.[key]);
-  const committedNote = entry.committedNote && (entry.committedNote.value === entry.sent?.note || entry.committedNote.value === base.note)
+export const acknowledge = (entry: Entry, base: TaskPutReply, staleFields: readonly (keyof Fields)[] = []): Entry => {
+  const staleSet = new Set(staleFields);
+  const pending = keepFields(entry.pending, (key) => entry.pending[key] !== entry.sent?.[key] || staleSet.has(key));
+  const committedNote = entry.committedNote && !staleSet.has('note')
+    && (entry.committedNote.value === entry.sent?.note || entry.committedNote.value === base.note)
     ? undefined : entry.committedNote;
   if (base.noteMerged) return acknowledgeNote({ ...entry, committedNote }, base);
-  const keptBase = entry.pending.note !== undefined && entry.sent?.note === undefined ? { ...base, note: entry.base.note } : base;
-  return { ...entry, base: keptBase, pending, committedNote, sent: undefined, status: 'saved', tooLongOther: undefined };
+  const keptBase = staleFields.reduce<TaskPutReply>(
+    (acc, f) => ({ ...acc, [f]: entry.base[f] }),
+    entry.pending.note !== undefined && entry.sent?.note === undefined ? { ...base, note: entry.base.note } : base,
+  );
+  const status = staleFields.length ? 'idle' : 'saved';
+  return { ...entry, base: keptBase, pending, committedNote, sent: undefined, status, tooLongOther: undefined };
 };
 
 export const failed = (entry: Entry, code: number, errorCode?: string, serverNote?: string): Entry => {

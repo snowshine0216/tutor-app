@@ -99,6 +99,8 @@ acs:
       - 'test: web/src/today/t162-forms.test.tsx :: treats hidden page (visible false) as background in reportResult and reportError'
       - 'test: qa/e2e/task-sync.test.ts :: keeps every note mark without loss and never reverts device fields across 250 two-device seeds'
       - 'test: qa/e2e/task-sync.test.ts :: never doubles a device own overlapping, lost, failed, repeated or late-after-reload note across 250 seeds'
+      - 'test: qa/e2e/task-sync.test.ts :: recovers a copied browser tab with a new writer id and keeps both notes matching server'
+      - 'test: backend/src/routes/tasks-t162.test.ts :: reports stale fields and noteOther including containment merges'
       - 'journey: J20 :: 1 two-devices-note-merge-1280'
       - 'journey: J20 :: 1 two-devices-note-merge-390'
   - id: EDIT
@@ -133,6 +135,7 @@ acs:
       - 'test: web/src/today/t162-forms.test.tsx :: refuses dates after 2099-12-31 at the form field'
       - 'test: web/src/today/t162-forms.test.tsx :: keeps a client UUID across retries and updates the single task when changed after a lost answer'
       - 'test: qa/e2e/task-idempotency.test.ts :: never creates duplicate tasks and stores the newest text across 80 seeded histories'
+      - 'test: qa/e2e/task-scope.test.ts :: propagates day->onward, refuses onward->day with OnwardAlreadySavedError, and keeps same scope'
       - 'journey: J20 :: 1 lost-add-answer-retry-1280'
       - 'journey: J20 :: 1 lost-add-answer-retry-390'
   - id: H1

@@ -73,6 +73,7 @@ const putDaySchema = z.object({
   writer: z.string().min(1).max(128).optional(),
   seq: z.number().int().min(1).max(Number.MAX_SAFE_INTEGER).optional(),
   baseNote: z.string().max(1000).optional(),
+  ownNotes: z.array(z.string().max(1000)).max(5).optional(),
 }).strict().refine((b) =>
   ['done', 'minutes', 'difficulty', 'note'].some((k) => b[k as keyof typeof b] !== undefined)
   && (b.writer === undefined) === (b.seq === undefined));
@@ -133,8 +134,8 @@ const registerMutate = (app: FastifyInstance, deps: ServerDeps) => {
     if (!isDay(req.params.day)) return badRequest(reply);
     const parsed = putDaySchema.safeParse(req.body);
     if (!parsed.success) return badRequest(reply);
-    const { writer, seq, baseNote, ...patch } = parsed.data;
-    return sendOutcome(reply, putTaskDay(deps.db, req.params.id, req.params.day, patch, { writer, seq, baseNote }));
+    const { writer, seq, baseNote, ownNotes, ...patch } = parsed.data;
+    return sendOutcome(reply, putTaskDay(deps.db, req.params.id, req.params.day, patch, { writer, seq, baseNote, ownNotes }));
   });
 };
 

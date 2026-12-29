@@ -73,9 +73,10 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: TaskPutReply)
   const week = mondayOf(entry.day);
   const view = state.weeks[week];
   const rawSent = view?.overlapsSave ? state.entries[key]?.sent : undefined;
-  const sent = task?.noteMerged && rawSent ? { ...rawSent, note: undefined } : rawSent;
+  const sent = task?.noteMerged && rawSent ? { ...rawSent, note: task.note } : rawSent;
   const cleanSent = sent ? Object.fromEntries(Object.entries(sent).filter(([, v]) => v !== undefined)) : undefined;
-  const weeks = task && view?.data ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, cleanSent) } } : state.weeks;
+  const patchForWeek = cleanSent && Object.keys(cleanSent).length ? cleanSent : undefined;
+  const weeks = task && view?.data ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, patchForWeek) } } : state.weeks;
   const goneNotice = entry.status === 'gone' && isDayShown(state, entry.day) ? state.day : state.goneNotice;
   const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible && state.dayShown !== false, state.day));
   bumpWeek(reader.weekEpochs, week);

@@ -1,6 +1,6 @@
-import type { Patch, Task } from './api';
+import type { Patch, TaskPutReply } from './api';
 
-export type Result = { patch: Patch; task: Task & { noteMerged?: boolean } } | { patch: Patch; code: number; errorCode?: string; note?: string };
+export type Result = { patch: Patch; task: TaskPutReply; gen?: number } | { patch: Patch; code: number; errorCode?: string; note?: string };
 export type BatchFlight<P, R> = { items: P[]; results: Map<P, R> };
 
 export const appendBatch = <P, R>(prev: BatchFlight<P, R> | undefined, item: P): BatchFlight<P, R> => ({

@@ -1,23 +1,38 @@
 import { TaskRequestError, type sendForm } from './api';
+import { addDays } from './days';
 import type { FormRequest } from './form';
 import { newClientUuid } from './write-meta';
+
+export const ONWARD_ALREADY_SAVED_MSG = '上次的修改已经保存到以后的每一天了，请关掉再打开看看。';
+
+export class OnwardAlreadySavedError extends Error {
+  constructor() { super(ONWARD_ALREADY_SAVED_MSG); }
+}
 
 export type LastSubmittedForm = {
   request: FormRequest;
   resolvedId?: string;
   patchKey?: string;
   patchNewId?: string;
+  onwardStarted?: boolean;
+  laterDay?: string;
+  laterNewId?: string;
+  laterKey?: string;
+  laterRequest?: FormRequest;
+  laterResolvedId?: string;
+  laterPatchKey?: string;
+  laterPatchNewId?: string;
 };
+
+const ALL_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'startDay', 'endDay'] as const;
+const NON_SCHEDULE_KEYS = ['title', 'subject', 'detail'] as const;
+const ONWARD_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'endDay'] as const;
 
 const isAddUrl = (req: FormRequest) => req.method === 'POST' && req.url === '/api/tasks';
 
 const attachClientId = (request: FormRequest, clientId: string): FormRequest => {
-  if (isAddUrl(request)) {
-    return { ...request, payload: { ...request.payload, id: clientId } } as FormRequest;
-  }
-  if (request.method === 'PATCH') {
-    return { ...request, payload: { ...request.payload, newId: clientId } } as FormRequest;
-  }
+  if (isAddUrl(request)) return { ...request, payload: { ...request.payload, id: clientId } } as FormRequest;
+  if (request.method === 'PATCH') return { ...request, payload: { ...request.payload, newId: clientId } } as FormRequest;
   return request;
 };
 
@@ -26,23 +41,21 @@ const requestKey = (request: FormRequest): string =>
 
 const basePayload = (req: FormRequest) => req.payload as Record<string, unknown>;
 
-const diffFields = (prev: Record<string, unknown>, next: Record<string, unknown>) => {
-  const keys = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'startDay', 'endDay'] as const;
-  return Object.fromEntries(keys.flatMap((k) => {
+const diffFields = (prev: Record<string, unknown>, next: Record<string, unknown>, keys: readonly string[]) =>
+  Object.fromEntries(keys.flatMap((k) => {
     if (next[k] === undefined) return [];
     return JSON.stringify(prev[k]) === JSON.stringify(next[k]) ? [] : [[k, next[k]]];
   }));
-};
 
 const buildFollowupPatch = (
-  first: FormRequest, latest: FormRequest, resolvedId: string, patchNewId: string,
+  last: LastSubmittedForm, latest: FormRequest, resolvedId: string, patchNewId: string, keys: readonly string[] = ALL_KEYS,
 ): FormRequest | undefined => {
-  const prev = basePayload(first);
-  const next = basePayload(latest);
-  const changed = diffFields(prev, next);
+  const first = last.request;
+  const firstBody = basePayload(first);
+  const changed = diffFields(last.patchKey ? {} : firstBody, basePayload(latest), keys);
   if (!Object.keys(changed).length) return undefined;
-  const day = typeof prev.startDay === 'string' ? prev.startDay : String(prev.day);
-  const scope = isAddUrl(first) || prev.scope === 'onward' ? 'onward' : 'onward';
+  const day = typeof firstBody.startDay === 'string' ? firstBody.startDay : String(firstBody.day);
+  const scope = isAddUrl(first) ? 'onward' : (firstBody.scope as 'day' | 'onward');
   return {
     method: 'PATCH',
     url: `/api/tasks/${encodeURIComponent(resolvedId)}`,
@@ -50,19 +63,97 @@ const buildFollowupPatch = (
   } as FormRequest;
 };
 
-const sendFollowup = async (
-  send: typeof sendForm,
-  last: LastSubmittedForm,
-  latest: FormRequest,
-  resolvedId: string,
-  record: (next: LastSubmittedForm) => void,
+const isNotOnDay = (err: unknown) => err instanceof TaskRequestError && err.status === 409 && err.code === 'not_on_day';
+
+const scanLaterDays = async (
+  send: typeof sendForm, first: FormRequest, changed: Record<string, unknown>, changedKey: string,
+  state: LastSubmittedForm, startOffset: number, record: (next: LastSubmittedForm) => void,
+): Promise<LastSubmittedForm | undefined> => {
+  const baseDay = String(basePayload(first).day);
+  const newId = state.laterNewId ?? newClientUuid();
+  for (let i = startOffset; i < 7; i += 1) {
+    const day = addDays(baseDay, i + 1);
+    const laterReq = { method: 'PATCH', url: first.url, payload: { day, scope: 'onward', ...changed, newId } } as FormRequest;
+    const tried: LastSubmittedForm = { ...state, onwardStarted: true, laterDay: day, laterNewId: newId, laterKey: changedKey, laterRequest: laterReq };
+    record(tried);
+    try {
+      const res = await send(laterReq);
+      const done: LastSubmittedForm = { ...tried, laterResolvedId: res.id };
+      record(done);
+      return done;
+    } catch (err) {
+      if (!isNotOnDay(err)) throw err;
+    }
+  }
+  return undefined;
+};
+
+const resolveLaterSeries = async (
+  send: typeof sendForm, first: FormRequest, changed: Record<string, unknown>, changedKey: string,
+  state: LastSubmittedForm, record: (next: LastSubmittedForm) => void,
+): Promise<{ state: LastSubmittedForm; alreadyLatest: boolean } | undefined> => {
+  if (!state.laterRequest) {
+    const found = await scanLaterDays(send, first, changed, changedKey, state, 0, record);
+    return found ? { state: found, alreadyLatest: true } : undefined;
+  }
+  try {
+    const res = await send(state.laterRequest);
+    const resolved: LastSubmittedForm = { ...state, laterResolvedId: res.id };
+    record(resolved);
+    return { state: resolved, alreadyLatest: state.laterKey === changedKey };
+  } catch (err) {
+    if (!isNotOnDay(err)) throw err;
+    const baseDay = String(basePayload(first).day);
+    const offset = state.laterDay ? Math.max(0, Math.round((Date.parse(state.laterDay) - Date.parse(baseDay)) / 86_400_000)) : 0;
+    const found = await scanLaterDays(send, first, changed, changedKey, state, offset, record);
+    return found ? { state: found, alreadyLatest: true } : undefined;
+  }
+};
+
+const patchLaterSeries = async (
+  send: typeof sendForm, first: FormRequest, latest: FormRequest,
+  state: LastSubmittedForm, probeKey: string, record: (next: LastSubmittedForm) => void,
 ) => {
+  const changed = diffFields({}, basePayload(latest), ONWARD_KEYS);
+  if (!Object.keys(changed).length) return;
+  const changedKey = JSON.stringify(changed);
+  let cur = state;
+  if (!cur.laterResolvedId) {
+    const resolved = await resolveLaterSeries(send, first, changed, changedKey, cur, record);
+    if (!resolved || resolved.alreadyLatest) return;
+    cur = resolved.state;
+  }
+  if (!cur.laterResolvedId || !cur.laterDay) return;
+  const patchNewId = cur.laterPatchKey === probeKey && cur.laterPatchNewId ? cur.laterPatchNewId : newClientUuid();
+  record({ ...cur, laterPatchKey: probeKey, laterPatchNewId: patchNewId });
+  await send({
+    method: 'PATCH', url: `/api/tasks/${encodeURIComponent(cur.laterResolvedId)}`,
+    payload: { day: cur.laterDay, scope: 'onward', ...changed, newId: patchNewId },
+  } as FormRequest);
+};
+
+const scopeOf = (req: FormRequest) => (req.method === 'PATCH' ? String(basePayload(req).scope) : undefined);
+
+const sendFollowup = async (
+  send: typeof sendForm, last: LastSubmittedForm, latest: FormRequest,
+  resolvedId: string, record: (next: LastSubmittedForm) => void,
+) => {
+  const firstScope = scopeOf(last.request);
+  const nextScope = scopeOf(latest);
+  if ((firstScope === 'onward' || last.onwardStarted || last.laterNewId || last.laterDay) && nextScope === 'day') {
+    throw new OnwardAlreadySavedError();
+  }
   const probeKey = requestKey(latest);
   const patchNewId = last.patchKey === probeKey && last.patchNewId ? last.patchNewId : newClientUuid();
-  record({ ...last, resolvedId, patchKey: probeKey, patchNewId });
-  const patch = buildFollowupPatch(last.request, latest, resolvedId, patchNewId);
-  if (!patch) return { id: resolvedId };
-  const res = await send(patch);
+  const expanding = firstScope === 'day' && nextScope === 'onward';
+  const patch = buildFollowupPatch(last, latest, resolvedId, patchNewId, expanding ? NON_SCHEDULE_KEYS : ALL_KEYS);
+  const nextLast: LastSubmittedForm = {
+    ...last, resolvedId,
+    ...(patch ? { patchKey: probeKey, patchNewId } : {}),
+  };
+  record(nextLast);
+  const res = patch ? await send(patch) : { id: resolvedId };
+  if (expanding) await patchLaterSeries(send, last.request, latest, nextLast, probeKey, record);
   return { id: res.id ?? resolvedId };
 };
 

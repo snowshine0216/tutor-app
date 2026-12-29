@@ -10,9 +10,8 @@ const MAX_WRITERS = 32;
 type SimpleField = 'done' | 'minutes' | 'difficulty';
 type FieldKey = SimpleField | 'note';
 type DayFields = { done?: boolean; minutes?: number | null; difficulty?: TaskDifficulty | null; note?: string };
-export type DayWriteMeta = { writer?: string; seq?: number; baseNote?: string };
-type Stamp = { writer: string; seq: number };
-type DayState = { owners: Partial<Record<FieldKey, Stamp>>; seqs: Map<string, Partial<Record<FieldKey, number>>> };
+export type DayWriteMeta = { writer?: string; seq?: number; baseNote?: string; ownNotes?: string[] };
+type DayState = { seqs: Map<string, Partial<Record<FieldKey, number>>> };
 
 const dbStates = new WeakMap<Db, Map<string, DayState>>();
 const stateMap = (db: Db): Map<string, DayState> => {
@@ -27,7 +26,7 @@ const touchDay = (map: Map<string, DayState>, key: string): DayState => {
   const existing = map.get(key);
   if (existing) { map.delete(key); map.set(key, existing); return existing; }
   if (map.size >= MAX_DAYS) map.delete(map.keys().next().value!);
-  const fresh: DayState = { owners: {}, seqs: new Map() };
+  const fresh: DayState = { seqs: new Map() };
   map.set(key, fresh);
   return fresh;
 };
@@ -51,16 +50,15 @@ type Planned =
   | { ok: true; applied: DayFields; noteMerged: boolean; noteOther?: string; stale: FieldKey[]; changed: boolean; commit: () => void };
 
 const planNote = (
-  state: DayState, existingNote: string, incoming: string, meta: DayWriteMeta,
-): { ok: false; code: 'too_long'; note: string } | { ok: true; note: string; merged: boolean; other?: string; clearOwner: boolean } => {
-  const sameOwner = Boolean(meta.writer && state.owners.note?.writer === meta.writer);
-  const extendsOwn = sameOwner && incoming.includes(existingNote);
-  if (!meta.writer || meta.baseNote === undefined || meta.baseNote === existingNote || extendsOwn || !existingNote) {
-    return { ok: true, note: incoming, merged: false, clearOwner: false };
+  existingNote: string, incoming: string, meta: DayWriteMeta,
+): { ok: false; code: 'too_long'; note: string } | { ok: true; note: string; merged: boolean; other?: string } => {
+  const knownOwn = meta.baseNote === existingNote || Boolean(meta.ownNotes?.includes(existingNote));
+  if (!meta.writer || meta.baseNote === undefined || knownOwn || !existingNote) {
+    return { ok: true, note: incoming, merged: false };
   }
   const merged = mergeDiaryText(existingNote, incoming);
   if (merged.length > NOTE_LIMIT) return { ok: false, code: 'too_long', note: existingNote };
-  return { ok: true, note: merged, merged: true, other: existingNote, clearOwner: true };
+  return { ok: true, note: merged, merged: true, other: existingNote };
 };
 
 const simpleFields: readonly SimpleField[] = ['done', 'minutes', 'difficulty'];
@@ -73,17 +71,11 @@ const collectSimple = (state: DayState, patch: DayFields, writer?: string, seq?:
   return { applied, kept, stale };
 };
 
-const commitFields = (state: DayState, kept: readonly SimpleField[], notePlan: { clearOwner: boolean } | undefined, meta: DayWriteMeta) => {
-  const stamp = meta.writer && meta.seq !== undefined ? { writer: meta.writer, seq: meta.seq } : undefined;
-  const seqs = stamp ? touchWriter(state, stamp.writer) : undefined;
-  kept.forEach((f) => {
-    if (stamp && seqs) { state.owners[f] = stamp; seqs[f] = stamp.seq; }
-    else delete state.owners[f];
-  });
-  if (!notePlan) return;
-  if (notePlan.clearOwner || !stamp) delete state.owners.note;
-  else state.owners.note = stamp;
-  if (stamp && seqs) seqs.note = stamp.seq;
+const commitFields = (state: DayState, kept: readonly SimpleField[], hasNote: boolean, meta: DayWriteMeta) => {
+  if (!meta.writer || meta.seq === undefined) return;
+  const seqs = touchWriter(state, meta.writer);
+  kept.forEach((f) => { seqs[f] = meta.seq; });
+  if (hasNote) seqs.note = meta.seq;
 };
 
 export const planDayWrite = (
@@ -91,12 +83,12 @@ export const planDayWrite = (
 ): Planned => {
   const map = stateMap(db);
   const key = `${id}:${day}`;
-  const state = map.get(key) ?? { owners: {}, seqs: new Map() };
+  const state = map.get(key) ?? { seqs: new Map() };
   const { applied, kept, stale } = collectSimple(state, patch, meta.writer, meta.seq);
   const noteStale = Boolean(patch.note !== undefined && meta.writer && meta.seq !== undefined && isStale(state, meta.writer, meta.seq, 'note'));
   const staleFields: FieldKey[] = noteStale ? [...stale, 'note'] : stale;
   const checkNote = patch.note !== undefined && !noteStale;
-  const notePlan = checkNote ? planNote(state, existingNote, patch.note!, meta) : undefined;
+  const notePlan = checkNote ? planNote(existingNote, patch.note!, meta) : undefined;
   if (notePlan && !notePlan.ok) return notePlan;
   if (notePlan) applied.note = notePlan.note;
   const changed = kept.length > 0 || Boolean(notePlan);
@@ -104,6 +96,6 @@ export const planDayWrite = (
     ok: true, applied, noteMerged: Boolean(notePlan?.merged),
     noteOther: notePlan?.ok ? notePlan.other : undefined,
     stale: staleFields, changed,
-    commit: () => { if (changed) commitFields(touchDay(map, key), kept, notePlan, meta); },
+    commit: () => { if (changed) commitFields(touchDay(map, key), kept, Boolean(notePlan), meta); },
   };
 };
