@@ -78,8 +78,7 @@ const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, edi
     if (editStore) editStore.update((cur) => (cur && cur.row.id === row.id ? fn(cur) : cur));
     else { const next = fn(localRef.current); localRef.current = next; setLocal(next); }
   };
-  const applySave = (sub: EditKeptState, result: Awaited<ReturnType<typeof submitAttempt>>) => {
-    const { outcome, savedRow } = result;
+  const applySave = (sub: EditKeptState, { outcome, savedRow }: Awaited<ReturnType<typeof submitAttempt>>) => {
     if (editStore) {
       if (outcome.ok) editStore.finishSave(sub.row.id, (cur) => applyEditSaveResult(cur, sub, outcome), savedRow);
       else editStore.update((cur) => applyEditSaveResult(cur, sub, outcome).next);
@@ -93,10 +92,8 @@ const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, edi
 };
 
 const useAttemptEditor = (row: AttemptRow, close: (savedText?: AttemptRow) => void, saved: (savedRow?: AttemptRow) => void, refresh?: () => void, editKept?: EditKeptState, editStore?: EditStore) => {
-  const loc = useLocalEdit(row, editKept);
-  const acc = useEditAccess(row, editKept, editStore, loc.local, loc.setLocal);
-  const dirty = isEditKeptDirty(acc.state);
-  const textDirty = isTextChanged(acc.state.lastSaved, acc.state.value);
+  const loc = useLocalEdit(row, editKept), acc = useEditAccess(row, editKept, editStore, loc.local, loc.setLocal);
+  const dirty = isEditKeptDirty(acc.state), textDirty = isTextChanged(acc.state.lastSaved, acc.state.value);
   const finishClose = () => { loc.setConfirmClose(false); close(acc.state.textSaved ? acc.state.lastSaved : undefined); if (cancelAction(acc.state.textSaved).refresh) refresh?.(); };
   const requestClose = () => { if (acc.state.saving) return; if (textDirty || (!acc.state.textSaved && acc.state.draft.kind !== 'keep')) loc.setConfirmClose(true); else finishClose(); };
   const onSubmit = async (e: FormEvent) => {

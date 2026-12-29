@@ -162,13 +162,9 @@ const useAddPhotoHandlers = (st: ReturnType<typeof useAddState>) => ({
 });
 
 export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props) => {
-  const st = useAddState();
-  const formRef = useRef<HTMLFormElement>(null);
-  const onSubmit = useSubmitAdd(st, saved);
-  const act = useAddActions(st, close, saved);
-  const photo = useAddPhotoHandlers(st);
-  const reading = isReadingPhoto(st.kept);
-  const locked = st.kept.saving || st.kept.checking || reading;
+  const st = useAddState(), formRef = useRef<HTMLFormElement>(null);
+  const onSubmit = useSubmitAdd(st, saved), act = useAddActions(st, close, saved), photo = useAddPhotoHandlers(st);
+  const reading = isReadingPhoto(st.kept), locked = st.kept.saving || st.kept.checking || reading;
   const restoreField = useLastFieldFocus(formRef);
   useCloseGuard(closeSignal, act.requestClose);
   useFocusFirst(formRef);

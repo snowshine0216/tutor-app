@@ -3,7 +3,7 @@ import type { AttemptRow } from '../api';
 import { canPickForPractice } from '../dashboard/selection';
 import { groupSavedPhotos, pruneTickedUrls, type WorksheetDraft } from './worksheet-photos';
 
-export const rowSignature = (r: AttemptRow): string => JSON.stringify([
+const rowSignature = (r: AttemptRow): string => JSON.stringify([
   r.id, r.subject, r.day, r.skill, r.question, r.student, r.correct, r.right, r.err, r.added ?? '', r.photo?.url ?? '',
 ]);
 

@@ -92,6 +92,10 @@ const makeHandle = (f: ReturnType<typeof useFormsState>, clearHiddenAdded: () =>
   pruneWorksheetDraft: (ids) => { if (ids.length) f.setWorksheetDraft((cur) => (cur ? removeIdsFromDraft(cur, new Set(ids)) : cur)); },
 });
 
+const syncDraftRow = (f: ReturnType<typeof useFormsState>, row?: AttemptRow) => {
+  if (row) f.setWorksheetDraft((cur) => (cur ? replaceRowInDraft(cur, row) : cur));
+};
+
 export const DashboardForms = forwardRef<DashboardFormsHandle, Props>((props, ref) => {
   const f = useFormsState();
   useSavedEvent(f, props);
@@ -102,15 +106,8 @@ export const DashboardForms = forwardRef<DashboardFormsHandle, Props>((props, re
     if (next) next(); else restoreEl(f.openerRef.current);
   };
   const onContinue = () => { f.pendingRef.current = null; };
-  const onEditSaved = (id: string, savedRow?: AttemptRow) => {
-    if (savedRow) f.setWorksheetDraft((cur) => (cur ? replaceRowInDraft(cur, savedRow) : cur));
-    f.editStore?.update((c) => (c && editorAfterSave(c.row, id) ? c : null));
-    f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onEdited();
-  };
-  const onEditClose = (savedText?: AttemptRow) => finish(() => {
-    if (savedText) f.setWorksheetDraft((cur) => (cur ? replaceRowInDraft(cur, savedText) : cur));
-    f.setEditKept(null);
-  });
+  const onEditSaved = (id: string, row?: AttemptRow) => { syncDraftRow(f, row); f.editStore?.update((c) => (c && editorAfterSave(c.row, id) ? c : null)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onEdited(); };
+  const onEditClose = (savedText?: AttemptRow) => finish(() => { syncDraftRow(f, savedText); f.setEditKept(null); });
   return <>
     {f.addKept.open && <AddQuestionForm close={(opts) => finish(() => f.setAddKept(freshAddKept(false)), opts)} closeSignal={f.addSignal} onContinue={onContinue} saved={(info) => { f.setAddKept(freshAddKept(false)); f.pendingRef.current = null; restoreEl(f.openerRef.current); props.onAdded(info); }} />}
     {!f.addKept.open && f.editKept && <AttemptEditor key={`${f.editKept.row.id}:${f.editKept.openId}`} row={f.editKept.row} editKept={f.editKept} editStore={f.editStore} close={onEditClose} closeSignal={f.editSignal} onContinue={onContinue} refresh={props.refresh} saved={(savedRow) => onEditSaved(f.editKept!.row.id, savedRow)} />}
