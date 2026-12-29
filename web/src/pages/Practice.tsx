@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { SKILLS, SUBJECTS, type Subject } from '@tutor/shared';
+import { gradePack, SUBJECTS } from '@tutor/shared';
 import { makePractice, saveAttempts, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
@@ -134,7 +134,7 @@ export const Practice = () => {
         <summary className="disp">{t(lang, 'practiceSkill')}</summary>
         {SUBJECTS.map((subject) => (
           <div key={subject} className="skills">
-            {SKILLS[subject].map((skill) => <button key={skill} className="btn sm" onClick={() => make({ subject, skill })}>{skill}</button>)}
+            {gradePack(tutor.grade).skills[subject].map((skill) => <button key={skill} className="btn sm" onClick={() => make({ subject, skill })}>{skill}</button>)}
           </div>
         ))}
       </details>

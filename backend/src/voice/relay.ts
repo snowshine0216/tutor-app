@@ -147,7 +147,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     ...d.tools, askBrowser: browserAsker(pending, d.toolTimeoutMs ?? TOOL_TIMEOUT_MS), show: (m) => { if (!lifecycle.closed) socket.sendJson(m); }, heard: () => heard,
   });
   const persona = personaFor(d.settings);
-  const runner: ToolKit | undefined = tools ? { specs: toolSpecsFor({ video: Boolean(d.tools?.video) }), run: tools.run } : d.kit;
+  const runner: ToolKit | undefined = tools ? { specs: toolSpecsFor({ video: Boolean(d.tools?.video), gradePack: d.tools?.gradePack }), run: tools.run } : d.kit;
 
   const onToolCalls = (calls: ToolCall[], g: number) => {
     if (!runner || lifecycle.closed) return; // the page has left: no paid tool calls, no new photo wait

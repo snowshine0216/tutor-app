@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { GRADE_1, type GradePack } from '@tutor/shared';
 import { TOOL_SPECS, toolSpecsFor } from './specs';
 
 describe('voice tool declarations (session.tools)', () => {
@@ -22,6 +23,20 @@ describe('voice tool declarations (session.tools)', () => {
   });
   it('show_writing needs text and kind', () => {
     expect(TOOL_SPECS.find((t) => t.name === 'show_writing')?.parameters.required).toEqual(['text', 'kind']);
+  });
+  it('reads make_practice skill examples and practice maths rule from the active grade pack', { meta: { guards: ['R364.13'] } }, () => {
+    const pack: GradePack = {
+      ...GRADE_1,
+      id: 'g-test',
+      mathAnswerRule: 'TEST_MATH_ANSWER_RULE',
+      practiceSkillExamples: ['测试技能甲', '测试技能乙'],
+    };
+    const specs = toolSpecsFor({ video: false, gradePack: pack });
+    const desc = (specs.find((t) => t.name === 'make_practice')?.parameters.properties as Record<string, { description?: string }>).skill?.description ?? '';
+    expect(desc).toContain('测试技能甲');
+    expect(desc).toContain('测试技能乙');
+    expect(desc).not.toContain('移多补少');
+    expect((GRADE_1 as GradePack).mathAnswerRule).toBe('Maths answers are whole numbers, or >, < or = for comparisons.');
   });
 });
 

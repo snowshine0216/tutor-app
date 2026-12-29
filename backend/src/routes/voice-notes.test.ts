@@ -1,3 +1,4 @@
+import { resolveProfile } from '@tutor/shared';
 import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { chatNotes } from './note-lookup';
 import { OFF } from '../figures/feature';
@@ -46,7 +47,7 @@ const open = async (gradingReplies: string[], pickTopic: string | null | 'throw'
 
 const legacy = (ctx: Awaited<ReturnType<typeof open>>, sheet: object, id: string, autoNext = false) => {
   const page = judgingPage(sheet, id);
-  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page);
+  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page, resolveProfile({}));
   return openJudgingRelay(ctx.db, ctx.voice, page, { notes, autoNext });
 };
 

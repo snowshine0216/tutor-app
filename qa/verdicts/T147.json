@@ -1,0 +1,146 @@
+{
+  "statement": {
+    "task": "T147",
+    "candidate": "444e0bad755d73a477bb14a9c5df2ca56946f92a",
+    "builderId": "agent-builder",
+    "runId": "20261229-085743-444e0ba",
+    "policyDigest": "3845fa5e2b787570af124cd8dcd7a35281229904c7fdc300df5b04efb10cbc27",
+    "criteria": [
+      "SAME",
+      "PACK",
+      "FLOW",
+      "NOTE",
+      "SAVE",
+      "PAGE",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "acf2f5c314a5345b6ccb0feb09b37a83f40f28dbb5734d6bbba5b108d40eb64b",
+    "runStartedAt": "2026-12-29T08:57:43.392Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "astra-reviewer-t147",
+      "sessionId": "01a2c141-de79-7820-b9c5-8a66fad0eaef",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T10:07:45.163Z",
+    "counterexample": "I saved g-test with a quoted multiline note, then attempted g99 and dictated Cat, 狗 7? through Fastify with fake providers. The invalid grade returned 400. Dictation returned 200 with the original words, corrected false and the complete test-grade-only prompt. Switching back to g1 immediately restored 一年级.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "SAME",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json backend/src/brain/profile-same.test.ts :: SAME: every prompt builder and voice instruction matches the merge base byte for byte",
+          "@run/tests.json backend/src/brain/profile-same.test.ts :: SAME: default voice tool specs match the merge base byte for byte",
+          "@run/tests.json backend/src/routes/lab-figures.test.ts :: Lab prompt and counting with FIGURES_ENABLED SAME: Lab keeps the merge-base grading prompt when figures are on and still counts those runs"
+        ],
+        "finding": "Run: all three cited cases passed once, including Lab with figures enabled. Own comparison: I generated the same 48 prompt samples, voice tool variants and three dictation inputs (empty, Chinese and mixed English/Chinese) from 19ec665d and 444e0bad. cmp found identical 184678-byte outputs. The reading persona retains the no-judging instructions."
+      },
+      {
+        "id": "PACK",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json qa/src/grade-text.test.ts :: grade pack static boundary (PACK) PACK: no hardcoded grade, age or textbook outside grade packs, tests and comments",
+          "@run/tests.json shared/src/grades/grade-pack.test.ts :: grade packs uses the pack number rule for plausible answers and falls back on unknown grade ids",
+          "@run/tests.json backend/src/brain/prompts-pack.test.ts :: practice prompt grade pack rule reads the practice maths answer rule from the active grade pack",
+          "@run/tests.json backend/src/voice/relay-pack.test.ts :: relay voice tool grade pack wiring passes gradePack to toolSpecsFor when declaring relay voice tools"
+        ],
+        "finding": "Run: four cited cases passed once. qa/src/grade-text.test.ts checks real source and positive and negative samples. Grade 1 skills, methods and the nonnegative integer rule match the base. The default calculator wiring is explicitly reserved for T152 in spec §2. The remaining examples naming skills in backend/src/brain/prompts.ts:33 are already tracked at tasks/todo-learner-profile.md:21."
+      },
+      {
+        "id": "FLOW",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json backend/src/routes/learner-profile.test.ts :: learner profile flow and privacy across real routes FLOW: another age, textbook and test pack reach every listed prompt through the real routes",
+          "@run/tests.json backend/src/routes/learner-profile.test.ts :: learner profile flow and privacy across real routes FLOW: the kept checker of a reading answer uses the custom grade pack",
+          "@run/tests.json backend/src/routes/learner-profile-voice.test.ts :: voice session profile isolation and real-route wiring an open talk keeps the profile it started with across practice, sheet explain, note picking, get_method and video",
+          "@run/tests.json backend/src/routes/learner-profile-voice.test.ts :: voice session profile isolation and real-route wiring FLOW covers talk/reading get_method, /api/read/ask notes, sheet explainer notes, voice make_video and reading persona update",
+          "@run/tests.json backend/src/routes/learner-profile-voice.test.ts :: voice session profile isolation and real-route wiring reading voice make_video keeps the session profile after settings change",
+          "@run/tests.json backend/src/routes/learner-profile-dictation.test.ts :: FLOW: the voice-to-text correction names the grade set in 设置, and only the grade",
+          "@run/tests.json backend/src/routes/learner-profile-dictation.test.ts :: FLOW: unreadable settings do not lose what she said",
+          "@run/tests.json backend/src/routes/lab.test.ts :: Lab fixtures and accuracy (T11) uses the active learner profile prompt and isolates fixture stats by profile",
+          "@run/tests.json backend/src/lab/store.test.ts :: lab run store keys lab runs by learner facts instead of prompt wording and ignores learnerNote",
+          "@run/tests.json backend/src/lab/store.test.ts :: lab run store counts unstamped fixture runs as the default profile",
+          "@run/tests.json web/src/pages/Practice.test.tsx :: Practice skill chips takes skill chips from the active grade pack",
+          "@run/tests.json web/src/tutor.test.tsx :: TutorProvider no-sound bubble language FLOW: 练一练 skill list uses the grade saved in settings"
+        ],
+        "finding": "Run: all 12 cited cases passed once. Own focused runs: 10/10 before and after probes. The typed 怎么做 route checks both teacher and notes text (learner-profile-voice.test.ts:104-108). The retained English checker is tested directly with dog (learner-profile.test.ts:131-141). Session focus changes keep the original profile. Renaming settings to settings_away returned HTTP 200 with 今天去公圆 corrected to 今天去公园. Removing the fallback gave 500 and dropping the pack gave 一年级 instead of 测试年级. Follow-up: learner-profile-dictation.test.ts:13-17 checks only the prefix and three exclusions, omitting age. Appending d.profile?.age or d.profile?.learnerNote at backend/src/dictation/correct.ts:60 passed 2/2 each. Both probes appended undefined because the values are nested (shared/src/grades/index.ts:34), so neither tested actual disclosure. My unmodified route probe matched the complete expected prompt. Cross-device photo grading and the video cache transition remain the accepted follow-ups at tasks/todo-learner-profile.md:20,24."
+      },
+      {
+        "id": "NOTE",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json backend/src/routes/learner-profile.test.ts :: learner profile flow and privacy across real routes NOTE: learner note reaches only voice, explain and practice prompts as JSON data"
+        ],
+        "finding": "Run and own focused rerun: learner-profile.test.ts:48-100 verifies quoted multiline data, allowed destinations, excluded prompts and redaction. Own route sequence: 200 emoji saved, 201 returned HTTP 400. Neither the note nor age nor textbook appeared in the full dictation prompt after switching profiles."
+      },
+      {
+        "id": "SAVE",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json backend/src/settings/profile-save.test.ts :: learner profile settings validation (SAVE) SAVE: saves valid fields, rejects out-of-range/non-int/string age, empty textbook, and >200 note, and recovers from old/broken/newer stored values",
+          "@run/tests.json web/src/tutor.test.tsx :: TutorProvider no-sound bubble language applySettings merges only provided keys and keeps unrelated prefs",
+          "@run/tests.json web/src/settings/field-save.test.ts :: settings field save retry SAVE: after a failed or unanswered save the next blur always sends until one save is confirmed",
+          "@run/tests.json web/src/settings/save-error.test.ts :: settings save error text PAGE: profile Chinese save errors stay as they are and other server text uses the old sentence"
+        ],
+        "finding": "Run: all four cited cases passed once, including stored-value recovery, partial updates and failed saves. Own route probes confirmed rejection of g99 without losing the previous grade, note boundaries and clearing. Rare wording follow-up: PUT /api/settings with textbook set to Oxford's English returned 400 with 教材不能包含换行或引号. The 16-character value meets docs/SPEC-learner-profile.md:17 but the apostrophe is rejected at backend/src/settings/schema.ts:31-34 and web/src/settings/profile-form.ts:39-44. Timing and future grade issues remain deferred by §7 and tasks/todo-learner-profile.md:17-22."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-1280px/attachments/1-profile-before-1280-dc9789ed000f4fd029b711b0561cc04510bc89a3.png",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-1280px/attachments/2-profile-saved-1280-dac915bc95aa3318dcdc487674ee47c2c6cb360f.png",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-1280px/attachments/3-profile-reloaded-1280-907930382c22849aed70e654df5b17ea2e4750af.png",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-390px/attachments/1-profile-before-390-18cc754393b4f23c93ed1cfa145b44fcfdea6b70.png",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-390px/attachments/2-profile-saved-390-8cb1ed5027f2fec7f2959b2bb82cb193cfd209a5.png",
+          "@run/e2e/journeys/j7-model-switch-J7-learner-profile-saves-at-390px/attachments/3-profile-reloaded-390-f29e41aaed77eed702f5e77395f66ccc63503f91.png",
+          "@run/e2e/journeys/j7-model-switch-J7-keeps-a-18a29-while-its-save-is-in-flight/attachments/1-age-save-in-flight-6cfbfd3eba60d38752fdc76738fe0ecec54af7f6.png",
+          "@run/e2e/journeys/j7-model-switch-J7-a-faile-21051-es-not-count-as-a-typed-age/attachments/1-failed-age-uses-grade-default-3e1590301af8aab9ad1c0a656477170d6d928b50.png",
+          "@run/e2e/journeys/j7-model-switch-J7-shows-f-d64a2--field-and-keeps-typed-text/attachments/1-profile-save-failure-ccf16ab355c8929ffec0e1c41655dafebc1c3757.png",
+          "@run/e2e/journeys/j7-model-switch-J7-clears--415fb--profile-field-is-corrected/attachments/1-profile-error-corrected-3b5617959a14ce0558b266f156b0a4ba46bc246e.png",
+          "@run/e2e/journeys/j7-model-switch-J7-reload--4841d-usual-age-was-typed-by-hand/attachments/1-usual-age-after-reload-897cb19edd4a4aff9a796bfaa830654141a9ffa2.png",
+          "@run/e2e/journeys/j7-model-switch-J7-keeps-n-cc661-hen-an-earlier-save-replies/attachments/1-profile-draft-after-reply-de92fa5645d15dfe5284d3f1787cf5cf04e60199.png",
+          "@run/e2e/journeys/j7-model-switch-J7-only-sh-c721e--latest-age-and-grade-saves/attachments/1-profile-latest-save-message-7c4fa849d24c9402fe8b1824dd30366fe38ea786.png",
+          "@run/e2e/journeys/j7-model-switch-J7-shows-a-a7d45-an-unrelated-settings-error/attachments/1-profile-saved-with-other-error-c35b75151c6f5a991e86185541643b63baa4d349.png",
+          "@run/e2e/journeys/j7-model-switch-J7-keeps-n-7c5a5-s-across-out-of-order-saves/attachments/1-settings-out-of-order-f96f7192f89b7289c230caa47594503167875229.png",
+          "@run/e2e/journeys/j7-model-switch-J7-keeps-a-194af-ge-error-when-grade-changes/attachments/1-refused-age-grade-change-8dd658ae18220e3176316f39cd741344073ab047.png",
+          "@run/e2e/journeys/j7-model-switch-J7-shows-a-e55e6--on-an-invalid-grade-select/attachments/1-select-invalid-border-d4811e32ab1669f9cc7a102122040ff534ac27a8.png",
+          "@run/e2e/e2e.json",
+          "@run/corrections.json",
+          "@run/checks.json"
+        ],
+        "finding": "Supplied run only: 17 cited screenshots across 13 profile journeys, each step once and each journey passed on one attempt. Reviewed 1280 and 390 images showing age 8, 北师大版 and 看图比看字快，害怕计时。 after reload, the privacy hint and error states. All 11 annotation removals preserve the tests and assertions. No corresponding base guards existed. qa/src/guards/prove.ts:38 cannot prove journey annotations. The original model-switch case also passed."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "eval: @run/grading.json",
+          "eval: @run/practice.json",
+          "eval: @run/reading.json"
+        ],
+        "finding": "Supplied run: zero spend, 90 grading replays (each model 196/198 correct, zero failed runs), 27 practice/explanation replays (0/3 and 16/24 clean), scripted reading passed with empty failure lists. Parity is supported by unchanged replay inputs, scoring code, equivalent default plausible rule and my byte comparison. No separate merge-base run was supplied. Older December 14 snapshots are not the merge base: Qwen extra 2 versus 6 and DeepSeek costPerSheet 0.0014801968 versus 0.0007400984. No new replay scoring or pricing change in this diff. Live voice remains unverified."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "parent: 2026-12-26 asked for the learner profile in 设置 instead of a fixed Grade 1; 2026-12-27 asked for grade presets and replied \"agree all\" to splitting it into T147 (profile and Grade 1) and T152 (Grade 2) (relayed by the coordinating agent)",
+          "docs/SPEC-learner-profile.md:3-7",
+          "qa/evidence/T147.yaml:80"
+        ],
+        "finding": "Documentary evidence: the dated parent request and relayed agreement in qa/evidence/T147.yaml:80 match docs/SPEC-learner-profile.md:3-7 and tasks/acceptance.yaml. T147 supplies the saved Grade 1 preset. Grade 2 awaits the textbook review in T152."
+      }
+    ]
+  }
+}

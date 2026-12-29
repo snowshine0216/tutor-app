@@ -1,0 +1,87 @@
+{
+  "statement": {
+    "task": "T165",
+    "candidate": "d73f07536d5aae1142dde7f5baa673701d157e74",
+    "builderId": "agent-builder",
+    "runId": "20261229-123425-d73f075",
+    "policyDigest": "fedcc41294014b633d5160dc6f03173f0a767d455d18e80bc1aaf96392b4cb10",
+    "criteria": [
+      "ZOOM",
+      "OPEN",
+      "NOW",
+      "H1"
+    ],
+    "evidenceDigest": "599f5eadc066daefb6b0bbffdf11d45b026702499a494ad42e886350a587d96b",
+    "runStartedAt": "2026-12-29T12:34:25.186Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "gemini-neon-reviewer-t165",
+      "sessionId": "e3a57987-ed9b-44ba-8dfe-956f940f4784",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T13:13:15.000Z",
+    "counterexample": "Tried (1) a 57.5 s two-device seeded random test against real SQLite, Fastify task/diary routes, createTodayStore and createDiaryStore across repeating-task add/edit/delete, child updates, failed/reordered/lost answers, view switches and midnight crossings, verifying week/month totals against direct SQLite queries (passed); (2) real SQLite migrations from schema_version 17 and 18 to 19 (existing data kept, lab_run_profiles and diary tables present); (3) three fault injections in a throwaway clone: removing d <= today in web/src/calendar/dates.ts countedDays (killed by web/src/calendar/totals.test.ts), passing state.day to diaryUnsavedItems in web/src/today/unsaved.ts (killed by web/src/calendar/CalendarCard.test.tsx), and dropping failedDiaryWeeks in web/src/calendar/totals.ts rangeLoadStatus (survived web/src/calendar/totals.test.ts because it never tests a diary-only failed week, but killed by qa/e2e/calendar-parity.test.ts); (4) probing invalid minutes (601) on a task deleted by another device then switching to month (leaves an undismissable notice for a vanished card; rare, non-blocking).",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ZOOM",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T165.yaml",
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "web/src/calendar/dates.ts",
+          "web/src/calendar/totals.ts",
+          "web/src/calendar/CalendarCard.tsx",
+          "web/src/today/midnight.ts",
+          "qa/e2e/calendar-parity.test.ts",
+          "backend/src/store/migrations.ts"
+        ],
+        "finding": "All 25 cited ZOOM tests in qa/evidence/T165.yaml passed in @run/tests.json for clean commit d73f0753 (7,083 unit tests passed, 0 failures, all 10 static checks and 347 correction guards clean). Commit d73f0753 only widens timeouts in two unrelated tests (backend/src/tracing/client.test.ts and qa/src/review-codex-cli.test.ts) with no weakened assertions. Independent verification confirmed a 57.5 s seeded random run matched direct SQLite totals across day/week/month and midnight crossings, Chrome testing verified totals after task/diary edits and midnight advance on an open page, and T147 merge checks confirmed migrations 17/18 to 19, web/src/tutor.tsx, tasks/acceptance.yaml and qa/feature-map.yaml keep both T147 and 今天 intact."
+      },
+      {
+        "id": "OPEN",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T165.yaml",
+          "@run/report.json",
+          "@run/report.md",
+          "@run/e2e/e2e.json",
+          "web/src/App.tsx",
+          "web/src/nav.ts",
+          "web/src/nav.test.ts",
+          "qa/e2e/journeys/j27-calendar.spec.ts"
+        ],
+        "finding": "All 32 cited J27 OPEN steps across 11 J27 tests ran, passed, and produced screenshots in @run/e2e/e2e.json and @run/e2e/journeys/ (all 129 e2e tests in the run passed). Independent Chrome testing in a clone confirmed / redirects to /today with 今天 as the first tab and no horizontal overflow at 1280, 820, and 390 px, －/＋ zoom works, 检查这张 opens /check with zero /api/grade calls and returns cleanly to 今天, and other child and parent routes including T147 learner-profile fields in /parent/settings remain intact."
+      },
+      {
+        "id": "NOW",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T165.yaml",
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/e2e/e2e.json",
+          "web/src/calendar/totals.ts",
+          "web/src/calendar/totals.test.ts",
+          "web/src/calendar/useTodayView.ts",
+          "web/src/today/unsaved.ts",
+          "web/src/today/useParentTasks.ts",
+          "qa/e2e/calendar-parity.test.ts"
+        ],
+        "finding": "All 23 cited NOW tests passed in @run/tests.json, and J27 browser checks passed in @run/e2e/e2e.json verifying immediate optimistic totals, failed weeks never counted as zero, unsaved notices for diary/photos/minutes/parent forms across views, and parent form preservation across zoom and tab switches. Known issues explicitly deferred by the parent on 2026-12-29 to the next small PR that touch NOW (and related parent-form retries): F162.36 (an opened notice and a slow running save share one key, so a late reply can drop newer text after tab switch), F165.31 (reverting a lost-answer title then tapping 打开 on another notice closes the form without a notice because openNoticeEditor does not call leaveEditor), and F162.33 (double dropped connection on day/onward/day parent edits). Non-blocking rare follow-ups observed during review: (1) invalid minutes (601) left on a task deleted by another device leaves an undismissable notice in week/month (web/src/today/unsaved.ts:111-113); (2) onZoom calls diary.store.flush(day) without parking an un-ended IME composition (web/src/calendar/useTodayView.ts:41); (3) unit test gap in web/src/calendar/totals.test.ts:57-66, which does not test a diary-only failed week without a failed task week (covered by qa/e2e/calendar-parity.test.ts)."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T165.yaml"
+        ],
+        "finding": "Graded only on whether the parent's sign-off is recorded in qa/evidence/T165.yaml: a dated 2026-12-29 parent acceptance entry quoting the sign-off after trying the 今天 tab with synthetic data and real speech is present under H1."
+      }
+    ]
+  }
+}

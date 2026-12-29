@@ -1,5 +1,6 @@
 import { collectJudgingRelay, judgingPage } from '../routes/reading-judging-fixture';
 import { join } from 'node:path';
+import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
@@ -58,7 +59,7 @@ describe('photo linking', () => {
   it('LINK: links a voice homework row saved through voiceTools', { meta: { guards: ['R320.3'] } }, async () => {
     w = await openPhotoWorld();
     writeTrace(w.dataDir, `${imgHash}.jpg`, jpeg(16, 16));
-    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS);
+    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS, resolveProfile());
     tools.save!([attemptOf({ worksheetId: wsId })]);
     const [row] = (await w.app.inject('/api/attempts')).json().rows;
     expect(row.photo).toEqual({ url: `/api/photos/${imgHash}.jpg` });

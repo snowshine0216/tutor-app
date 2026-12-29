@@ -1,3 +1,4 @@
+import { resolveProfile } from '@tutor/shared';
 import { describe, expect, it } from 'vitest';
 import { cpSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +7,7 @@ import { testConfig } from '../../../backend/src/test-config';
 import { openDb } from '../../../backend/src/store/db';
 import { saveFixture } from '../../../backend/src/lab/fixtures';
 import { runLab } from '../../../backend/src/lab/run';
-import { saveLabRuns } from '../../../backend/src/lab/store';
+import { labProfileKey, saveLabRuns } from '../../../backend/src/lab/store';
 import { recordUsage } from '../../../backend/src/usage/ledger';
 import { imageName } from '../../../backend/src/trace/images';
 import { fakeProvider } from '../../../backend/src/brain/fake';
@@ -50,9 +51,9 @@ const makeLab = async () => {
     const picks = { qwen: qwen(['oops', reply(['2', '8'])]), deepseek: fakeProvider([reply(['2', '3'])]) };
     return runLab(
       { pick: (c) => ({ provider: picks[c.provider], effort: c.effort }), record: (r) => recordUsage(db, r), now: () => new Date(ts),
-        keepImage: opts.keep === false ? undefined : imageName },
+        keepImage: opts.keep === false ? undefined : imageName, profile: resolveProfile() },
       { runId, image: { mime: 'image/jpeg', base64 }, subject: 'math', choices: [{ provider: 'qwen', effort: 'low' }, { provider: 'deepseek', effort: 'off' }] },
-    ).then((columns) => saveLabRuns(db, { runId, ts, fixtureId: opts.fixtureId ?? null, columns }));
+    ).then((columns) => saveLabRuns(db, { runId, ts, fixtureId: opts.fixtureId ?? null, columns, profileKey: labProfileKey(resolveProfile()) }));
   };
   const photo = Buffer.from('photo').toString('base64');
   await lab('run-a', photo, 10); // the same photo, compared in the Lab before she labelled it

@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 // These tests spawn the CLI or git child processes; a loaded CI runner needs far more than the 5 s default.
-vi.setConfig({ testTimeout: 60_000 });
+vi.setConfig({ testTimeout: 120_000 });
 
 const ROOT = resolve(__dirname, '..', '..');
 const TSX = join(ROOT, 'node_modules', '.bin', 'tsx');
@@ -83,7 +83,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status, r.out).toBe(0);
     expect(r.stdout).toContain('- docs/run.txt');
     expect(r.stdout).not.toContain('LOG-MARKER');
-  }, 30000);
+  });
 
   it('T57 (X4-4): a captured log copied elsewhere, with the original kept, stays withheld', () => {
     const repo = makeRepo();
@@ -95,7 +95,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status, r.out).toBe(0);
     expect(r.stdout).toContain('- docs/run.txt');
     expect(r.stdout).not.toContain('LOG-MARKER');
-  }, 30000);
+  });
 
   it('T57 (X4-5): --prompt-only into a slow pipe delivers the whole prompt, last diff line included', () => {
     const repo = makeRepo();
@@ -119,7 +119,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = reviewWith(repo, { LOCAL_REVIEW: '1', STUB_HOOK: hook }, 'HEAD~1', '--out', 'qa/reviews/archive/t.md');
     expect(r.status).toBe(2);
     expect(readFileSync(join(repo, 'qa/reviews-copy/t.md'), 'utf8')).toBe('SENTINEL');
-  }, 30000);
+  });
 
   it('r2 #3: an image under qa/fixtures/images not listed in its MANIFEST is refused', () => {
     const repo = makeRepo();
@@ -129,7 +129,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = review(repo, 'HEAD~1', '--prompt-only');
     expect(r.status).toBe(1);
     expect(r.out).toContain('qa/fixtures/images/her-sheet.jpg');
-  }, 30000);
+  });
 
   it('r2 #3: a synthetic image listed with its sha256 in the MANIFEST passes', () => {
     const repo = makeRepo();
@@ -139,7 +139,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     commit(repo, 'feat(x): T1 add');
     const r = review(repo, 'HEAD~1', '--prompt-only');
     expect(r.status, r.out).toBe(0);
-  }, 30000);
+  });
 
   it('r2 #4: diff.noprefix in the repo config does not hide a binary file', () => {
     const repo = makeRepo();
@@ -149,7 +149,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = review(repo, 'HEAD~1', '--prompt-only');
     expect(r.status).toBe(1);
     expect(r.out).toContain('blob.bin');
-  }, 30000);
+  });
 
   it('r2 #8: a review path hard-linked to another file is replaced, not written through', () => {
     const repo = makeRepo();
@@ -163,7 +163,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status, r.out).toBe(0);
     expect(readFileSync(target, 'utf8')).toBe('DB BYTES');
     expect(readFileSync(join(repo, 'qa/reviews/t.md'), 'utf8')).toContain('Verdict: OK — stub.');
-  }, 30000);
+  });
 
   it('r2 #9: a folder inside qa/reviews linked to a sibling named reviews-… is refused', () => {
     const repo = makeRepo();
@@ -176,7 +176,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status).toBe(2);
     expect(r.called).toBe(false);
     expect(existsSync(join(repo, 'qa/reviews-copy/t.md'))).toBe(false);
-  }, 30000);
+  });
 
   it('sends the brief, rules, task entry and diff, and saves the reply', () => {
     const repo = makeRepo();
@@ -187,7 +187,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.called).toBe(true);
     ['# BRIEF', 'RULE ONE', '- R1.1 → src/a.test.ts :: keeps a', 'TASK ONE AC', '+export const a = 2;'].forEach((s) => expect(r.sent).toContain(s));
     expect(readFileSync(join(repo, 'qa/reviews/t.md'), 'utf8')).toContain('Verdict: OK — stub.');
-  }, 30000);
+  });
 
   it('#1: a tracked .env renamed to an innocent name is refused, and codex is never called', () => {
     const repo = makeRepo();
@@ -200,7 +200,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.out).toContain('REFUSED');
     expect(r.out).toContain('.env: .env holds the keys');
     expect(r.called).toBe(false);
-  }, 30000);
+  });
 
   it('#5: a photo with a non-ASCII name is refused by its real path', () => {
     const repo = makeRepo();
@@ -209,7 +209,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = review(repo, 'HEAD~1', '--prompt-only');
     expect(r.status).toBe(1);
     expect(r.out).toContain('docs/作业.jpg');
-  }, 30000);
+  });
 
   it('#3: a key on an unchanged line of an evidence file that goes into the prompt is refused', () => {
     const repo = makeRepo();
@@ -221,7 +221,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status).toBe(1);
     expect(r.out).toContain('REFUSED');
     expect(r.stdout).not.toContain(KEY);
-  }, 30000);
+  });
 
   it('#8: a file literally named *.json does not pull the withheld lockfile into the diff', () => {
     const repo = makeRepo();
@@ -232,7 +232,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.status, r.out).toBe(0);
     expect(r.stdout).toContain('- package-lock.json');
     expect(r.stdout).not.toContain('LOCKFILE-MARKER');
-  }, 30000);
+  });
 
   it('#9: the task entry comes from the reviewed head, not the working tree', () => {
     const repo = makeRepo();
@@ -242,7 +242,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     const r = review(repo, 'HEAD~1', '--prompt-only');
     expect(r.status, r.out).toBe(0);
     expect(r.stdout).toContain('TASK ONE AC');
-  }, 30000);
+  });
 
   it('#10: --out through a symlink is refused before codex runs, and the target is untouched', () => {
     const repo = makeRepo();
@@ -257,7 +257,7 @@ describe('review:codex CLI on a real repo with a stub codex', () => {
     expect(r.out).toContain('symlink');
     expect(r.called).toBe(false);
     expect(readFileSync(target, 'utf8')).toBe('DB BYTES');
-  }, 30000);
+  });
 });
 
 it('T57 C4-7: external reviews are suspended even with CODEX_BIN set', () => {

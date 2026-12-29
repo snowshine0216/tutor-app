@@ -1,5 +1,8 @@
 // Parent settings (SPEC §4.3): schema, defaults, validated patching. Pure.
 import { z } from 'zod';
+import {
+  AGE_MAX, AGE_MIN, charCount, DEFAULT_LEARNER_PROFILE, GRADE_PACKS, LEARNER_NOTE_MAX, TEXTBOOK_FORBIDDEN, TEXTBOOK_MAX, type GradePack,
+} from '@tutor/shared';
 import { DEFAULT_BRAIN } from '../brain/defaults';
 
 // Curated Seeduplex voices (docs/6561/1257544, S2S full-duplex); no cartoon characters (CLAUDE.md).
@@ -20,13 +23,30 @@ export const VOICES = [
 const VOICE_IDS = VOICES.map((v) => v.id) as [string, ...string[]];
 const brainChoice = z.strictObject({ provider: z.enum(['deepseek', 'qwen']), effort: z.enum(['off', 'low', 'medium', 'high']) });
 
-const FIELDS = {
+const gradeField = (packs: readonly GradePack[]) => {
+  const ids = new Set(packs.map((p) => p.id));
+  return z.string().refine((id) => ids.has(id), { message: 'unknown grade' });
+};
+
+const textbookField = z.string().trim()
+  .min(1, { message: '教材不能为空' })
+  .refine((s) => charCount(s) <= TEXTBOOK_MAX, { message: `教材最多 ${TEXTBOOK_MAX} 个字` })
+  .refine((s) => !TEXTBOOK_FORBIDDEN.test(s), { message: '教材不能包含换行或引号' });
+
+const learnerNoteField = z.string().trim()
+  .refine((s) => charCount(s) <= LEARNER_NOTE_MAX, { message: `老师要知道的事最多 ${LEARNER_NOTE_MAX} 个字` });
+
+const fieldsFor = (packs: readonly GradePack[]) => ({
   grading: brainChoice,
   practice: brainChoice,
   voice: z.enum(VOICE_IDS),
   speed: z.number().int().min(-50).max(100),
   childName: z.string().trim().max(20),
   tutorName: z.string().trim().min(1).max(20),
+  grade: gradeField(packs),
+  age: z.number().int().min(AGE_MIN).max(AGE_MAX),
+  textbook: textbookField,
+  learnerNote: learnerNoteField,
   uiLang: z.enum(['zh', 'en']),
   dailyLimitMin: z.number().int().min(0).max(600),
   fxRate: z.number().gt(0).max(100),
@@ -34,7 +54,9 @@ const FIELDS = {
   cacheGrading: z.boolean(),
   videoDemos: z.boolean(), // 视频小演示: priced 5 s clips may be made on a tap or when asked by voice (B2)
   readAloud: z.enum(['doubao', 'browser']), // 豆包 voice (≈¥0.05–0.10 per new sentence, cached) or the free browser voice
-};
+});
+
+const FIELDS = fieldsFor(GRADE_PACKS);
 
 export const settingsSchema = z.strictObject(FIELDS);
 export type Settings = z.infer<typeof settingsSchema>;
@@ -42,7 +64,9 @@ export type Settings = z.infer<typeof settingsSchema>;
 export const DEFAULT_SETTINGS: Settings = {
   grading: DEFAULT_BRAIN.grading, practice: DEFAULT_BRAIN.practice,
   voice: 'zh_female_vv_uranus_bigtts', speed: -10,
-  childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
+  childName: '', tutorName: '喵老师',
+  ...DEFAULT_LEARNER_PROFILE,
+  uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
   cacheGrading: false, readAloud: 'doubao', videoDemos: false,
 };
 
@@ -51,16 +75,18 @@ export type PatchResult = { ok: true; settings: Settings } | { ok: false; fields
 const fieldErrors = (issues: readonly z.core.$ZodIssue[]): Record<string, string> =>
   Object.fromEntries(issues.map((i) => [String(i.path[0] ?? (i.code === 'unrecognized_keys' ? i.keys.join(',') : '_')), i.message]));
 
-export const applyPatch = (current: Settings, patch: unknown): PatchResult => {
-  const parsed = settingsSchema.partial().safeParse(patch);
+export const applyPatch = (current: Settings, patch: unknown, packs: readonly GradePack[] = GRADE_PACKS): PatchResult => {
+  const schema = packs === GRADE_PACKS ? settingsSchema : z.strictObject(fieldsFor(packs));
+  const parsed = schema.partial().safeParse(patch);
   return parsed.success ? { ok: true, settings: { ...current, ...parsed.data } } : { ok: false, fields: fieldErrors(parsed.error.issues) };
 };
 
 // Stored JSON may be old or partly invalid: keep each field that still validates, default the rest.
-export const fromStored = (stored: unknown): Settings => {
+export const fromStored = (stored: unknown, packs: readonly GradePack[] = GRADE_PACKS): Settings => {
+  const fields = packs === GRADE_PACKS ? FIELDS : fieldsFor(packs);
   const obj = stored && typeof stored === 'object' ? (stored as Record<string, unknown>) : {};
-  const keep = (Object.keys(FIELDS) as Array<keyof Settings>).flatMap((k) => {
-    const r = FIELDS[k].safeParse(obj[k]);
+  const keep = (Object.keys(fields) as Array<keyof Settings>).flatMap((k) => {
+    const r = fields[k].safeParse(obj[k]);
     return r.success ? [[k, r.data] as const] : [];
   });
   return { ...DEFAULT_SETTINGS, ...Object.fromEntries(keep) };

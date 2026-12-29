@@ -14,3 +14,10 @@ Follow-ups from the early review (2026-12-29), fixed after the finish-first task
 - [ ] `小红多3支` and `小红少3支` in the same story count as one question; so may other word problems that differ in one word with the same numbers
 - [ ] `12‐5` with the rare hyphen U+2010, `one of the balls` / `a ball`, and `比一比` / `比比` count as two questions
 - [ ] Tests: the explain tap of a later question on the page, statistics after a second explanation, and photos counted in another order than their dates
+
+From the independent grade (2026-12-29):
+
+- [ ] Equal maths questions written differently count as two: `3+4` / `3+4=`, `[ ]` / `□`, `(3)+5=` / `3+5=`, `○` / `( )`, `（1）5+3=` / `（2）5+3=`, `看图列式计算` / `看图列算式`
+- [ ] An empty 学习情况 lost the text that tells a new parent what to do first (`还没有记录。检查一次作业或做一组练习后…`)
+- [ ] The browser's Back button can drop `page=2` of 答题记录 after a filter change (seems older than T146)
+- [ ] Tests: leaving a knowledge point is not a tap, a filter change resets `explainedPage`, an out-of-range `explainedPage`, two page corrections at once, the order without a subject filter, a position that already matches another question
