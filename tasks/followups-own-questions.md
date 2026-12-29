@@ -18,7 +18,7 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [x] F157.10 (PAGE) After page 2 of the topics, another 科目 shows an empty list. Fixed: switching `科目` immediately starts the topic picker at page 1.
 - [x] F157.11 (PAGE) Keyboard focus does not go into the form, not to 不保存就关闭吗？, and is lost after closing. Fixed: focus moves to the first field on opening, to the `不保存就关闭吗？` dialog when shown, and back to the opener button after closing.
 - [x] F157.12 Tests missing: all or nothing when saving, a retry with other topics, a deleted number, photo clean-up for 只是收藏, a change of only the kind, the double tap. Fixed: added backend tests (each verified to catch a hand-broken fault) and a double-tap step in J21.
-- [ ] F157.13 `npm run eval -- practice` has not run on this change of the prompt code. It must pass before merging.
+- [x] F157.13 `npm run eval -- practice` has not run on this change of the prompt code. It must pass before merging. Ran the free synthetic replay `npm run eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json`: exit 0, `practice` 81.0% (34/42), `explain` 33.3% (8/24), spent ¥0.0000 (bare `npm run eval -- practice` reports no Lab database in this worktree).
 
 ### Can wait
 

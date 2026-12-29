@@ -9,10 +9,7 @@ import { verifyChoice } from './choice';
 import { verifyMatch } from './match';
 
 export const cleanExpr = (src: string) =>
-  src.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0))
-    .replace(/．/g, '.').replace(/[×xX*＊]/g, '*').replace(/[÷/／]/g, '/')
-    .replace(/[−－]/g, '-').replace(/＋/g, '+').replace(/（/g, '(').replace(/）/g, ')')
-    .replace(/＜/g, '<').replace(/＞/g, '>').replace(/＝/g, '=').replace(/[\s\u3000]+/g, '');
+  src.replace(/[\uFF10-\uFF19]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/．/g, '.').replace(/[×xX*＊]/g, '*').replace(/[÷/／]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+').replace(/（/g, '(').replace(/）/g, ')').replace(/＜/g, '<').replace(/＞/g, '>').replace(/＝/g, '=').replace(/[\s\u3000]+/g, '');
 
 const parse = (s: string): number => {
   let i = 0; // parser cursor, local to this call

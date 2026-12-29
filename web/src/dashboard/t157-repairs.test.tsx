@@ -13,6 +13,34 @@ const rowOf = (over: Partial<AttemptRow>): AttemptRow => ({
   question: '1+1=', student: '3', correct: '2', right: false, err: 'careless', ...over,
 });
 
+const checkLostRetry = async () => {
+  const foundRow = rowOf({ id: 'lost-1', added: 'wrong', question: 'first' });
+  const calls: string[] = [];
+  const depsWithFound: AddDeps = {
+    postAdded: vi.fn(async () => { calls.push('post'); throw new TypeError('Failed to fetch'); }),
+    putPhoto: vi.fn(async () => undefined),
+    getAttempt: vi.fn(async () => { calls.push('get'); return foundRow; }),
+    patchAttempt: vi.fn(async (_id, body) => { calls.push(`patch:${body.question}`); return { saved: 1 as const }; }),
+  };
+  const draft = { ...initialAddDraft('2026-12-29'), question: 'second' };
+  expect(await saveAddedQuestion('lost-1', draft, { kind: 'keep' }, false, depsWithFound)).toMatchObject({ ok: false, stage: 'text', answerLost: true });
+  expect(await saveAddedQuestion('lost-1', draft, { kind: 'keep' }, false, depsWithFound, '未分类', { answerLost: true, serverExists: null })).toEqual({ ok: true, id: 'lost-1', skill: '口算', serverExists: true });
+  expect(calls).toEqual(['post', 'get', 'patch:second']);
+};
+
+const checkLostMissing = async () => {
+  const missingCalls: string[] = [];
+  const depsMissing: AddDeps = {
+    postAdded: vi.fn(async (body) => { missingCalls.push(`post:${body.question}`); return { id: body.id, saved: 1 as const, skill: '口算' }; }),
+    putPhoto: vi.fn(async () => undefined),
+    getAttempt: vi.fn(async () => { missingCalls.push('get'); throw new ApiError(404, { code: 'not_found' }); }),
+    patchAttempt: vi.fn(async () => { missingCalls.push('patch'); return { saved: 1 as const }; }),
+  };
+  const draft = { ...initialAddDraft('2026-12-29'), question: 'second' };
+  expect(await saveAddedQuestion('lost-2', draft, { kind: 'keep' }, false, depsMissing, '未分类', { answerLost: true, serverExists: null })).toEqual({ ok: true, id: 'lost-2', skill: '口算', serverExists: true });
+  expect(missingCalls).toEqual(['get', 'post:second']);
+};
+
 describe('T157 review repair web unit tests', () => {
   it('names saved questions and mixed selections accurately while keeping mistakes-only text unchanged', { meta: { guards: ['R394.26'] } }, () => {
     const w1 = rowOf({ id: 'w1', skill: '加法', question: '2+3=' });
@@ -47,31 +75,8 @@ describe('T157 review repair web unit tests', () => {
   });
 
   it('checks the server after a lost add answer and patches if stored or posts if missing', { meta: { guards: ['R394.28'] } }, async () => {
-    const foundRow = rowOf({ id: 'lost-1', added: 'wrong', question: 'first' });
-    const calls: string[] = [];
-    const depsWithFound: AddDeps = {
-      postAdded: vi.fn(async () => { calls.push('post'); throw new TypeError('Failed to fetch'); }),
-      putPhoto: vi.fn(async () => undefined),
-      getAttempt: vi.fn(async () => { calls.push('get'); return foundRow; }),
-      patchAttempt: vi.fn(async (_id, body) => { calls.push(`patch:${body.question}`); return { saved: 1 as const }; }),
-    };
-    const draft = { ...initialAddDraft('2026-12-29'), question: 'second' };
-    const first = await saveAddedQuestion('lost-1', draft, { kind: 'keep' }, false, depsWithFound);
-    expect(first).toMatchObject({ ok: false, stage: 'text', answerLost: true });
-    const second = await saveAddedQuestion('lost-1', draft, { kind: 'keep' }, false, depsWithFound, '未分类', { answerLost: true, serverExists: null });
-    expect(second).toEqual({ ok: true, id: 'lost-1', skill: '口算', serverExists: true });
-    expect(calls).toEqual(['post', 'get', 'patch:second']);
-
-    const missingCalls: string[] = [];
-    const depsMissing: AddDeps = {
-      postAdded: vi.fn(async (body) => { missingCalls.push(`post:${body.question}`); return { id: body.id, saved: 1 as const, skill: '口算' }; }),
-      putPhoto: vi.fn(async () => undefined),
-      getAttempt: vi.fn(async () => { missingCalls.push('get'); throw new ApiError(404, { code: 'not_found' }); }),
-      patchAttempt: vi.fn(async () => { missingCalls.push('patch'); return { saved: 1 as const }; }),
-    };
-    const third = await saveAddedQuestion('lost-2', draft, { kind: 'keep' }, false, depsMissing, '未分类', { answerLost: true, serverExists: null });
-    expect(third).toEqual({ ok: true, id: 'lost-2', skill: '口算', serverExists: true });
-    expect(missingCalls).toEqual(['get', 'post:second']);
+    await checkLostRetry();
+    await checkLostMissing();
   });
 
   it('reports what is stored when cancelling after a lost answer', { meta: { guards: ['R394.29'] } }, async () => {

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Subject } from '@tutor/shared';
-import { getAttempt, patchAttempt, postAddedQuestion, putAttemptPhoto } from '../api';
+import { postAddedQuestion, putAttemptPhoto } from '../api';
 import { useKeptOrLocal } from '../keep';
 import type { AddedInfo } from '../list/attempts';
 import { cancelAfterLostAnswer, isAddDirty, saveAddedQuestion, type AddDraft } from './add-question';
+import { getAttempt, patchAttempt } from './attempt-api';
 import { reducePhotoDraft } from './attempt-photo';
 import { DayField, ErrorTypeField, KindButtons, SubjectField, TextAreaField } from './AttemptFields';
 import { AttemptPhotoField } from './AttemptPhotoField';
@@ -32,6 +33,15 @@ const useAddState = () => {
   return { kept, setKept, setDraft, busy, setBusy, reading, setReading, confirmClose, setConfirmClose };
 };
 
+const applyOutcome = (st: ReturnType<typeof useAddState>, outcome: Extract<Awaited<ReturnType<typeof saveAddedQuestion>>, { ok: false }>) => {
+  st.setKept((prev) => ({
+    ...prev, questionSaved: outcome.questionSaved, savedSkill: outcome.skill ?? prev.savedSkill,
+    answerLost: outcome.answerLost ?? (outcome.serverExists === true ? false : prev.answerLost),
+    serverExists: outcome.serverExists !== undefined ? outcome.serverExists : prev.serverExists,
+    error: outcome.message,
+  }));
+};
+
 const useSubmitAdd = (st: ReturnType<typeof useAddState>, saved: Props['saved']) => {
   const savingRef = useRef(false);
   return async (e: FormEvent) => {
@@ -40,16 +50,10 @@ const useSubmitAdd = (st: ReturnType<typeof useAddState>, saved: Props['saved'])
     savingRef.current = true; st.setBusy(true); st.setConfirmClose(false);
     st.setKept((prev) => ({ ...prev, error: '' }));
     const { id, draft, photo, questionSaved, savedSkill, answerLost, serverExists } = st.kept;
-    const outcome = await saveAddedQuestion(id, draft, photo, questionSaved,
-      { postAdded: postAddedQuestion, putPhoto: putAttemptPhoto, getAttempt, patchAttempt }, savedSkill, { answerLost, serverExists });
+    const outcome = await saveAddedQuestion(id, draft, photo, questionSaved, { postAdded: postAddedQuestion, putPhoto: putAttemptPhoto, getAttempt, patchAttempt }, savedSkill, { answerLost, serverExists });
     savingRef.current = false; st.setBusy(false);
-    if (outcome.ok) { saved(infoOf(draft, outcome.skill), outcome.id); return; }
-    st.setKept((prev) => ({
-      ...prev, questionSaved: outcome.questionSaved, savedSkill: outcome.skill ?? prev.savedSkill,
-      answerLost: outcome.answerLost ?? (outcome.serverExists === true ? false : prev.answerLost),
-      serverExists: outcome.serverExists !== undefined ? outcome.serverExists : prev.serverExists,
-      error: outcome.message,
-    }));
+    if (outcome.ok) saved(infoOf(draft, outcome.skill), outcome.id);
+    else applyOutcome(st, outcome);
   };
 };
 
@@ -80,29 +84,29 @@ const FormFooter = ({ locked, error, confirmClose, onContinue, onDiscard, onCanc
   </div>
 </>;
 
+const isKeptDirty = (k: AddKeptState) =>
+  (!k.questionSaved && isAddDirty(k.draft, k.photo, k.initialDay)) || (k.questionSaved && k.photo.kind !== 'keep');
+
+const discardAdd = async (st: ReturnType<typeof useAddState>, close: Props['close']) => {
+  st.setConfirmClose(false);
+  if (!st.kept.answerLost) { close(); return; }
+  st.setBusy(true);
+  const check = await cancelAfterLostAnswer(st.kept.id, getAttempt);
+  st.setBusy(false);
+  close({ refresh: true, message: check.message });
+};
+
 const useAddActions = (st: ReturnType<typeof useAddState>, close: Props['close'], saved: Props['saved']) => {
-  const { draft, photo, initialDay, questionSaved, savedSkill, id, answerLost } = st.kept;
-  const dirty = (!questionSaved && isAddDirty(draft, photo, initialDay)) || (questionSaved && photo.kind !== 'keep');
-  const finishDiscard = async () => {
-    st.setConfirmClose(false);
-    if (!answerLost) { close(); return; }
-    st.setBusy(true);
-    const check = await cancelAfterLostAnswer(id, getAttempt);
-    st.setBusy(false);
-    close({ refresh: true, message: check.message });
-  };
+  const dirty = isKeptDirty(st.kept);
+  const finishDiscard = () => void discardAdd(st, close);
   const requestClose = () => {
-    if (questionSaved) saved(infoOf(draft, savedSkill), id);
+    if (st.kept.questionSaved) saved(infoOf(st.kept.draft, st.kept.savedSkill), st.kept.id);
     else if (dirty) st.setConfirmClose(true);
-    else void finishDiscard();
+    else finishDiscard();
   };
   const changeSubject = (subject: Subject) => {
-    if (subject === draft.subject) return;
-    st.setKept((prev) => ({
-      ...prev,
-      topicNotice: prev.draft.topics.length ? '切换科目后已清空原来的知识点。' : '',
-      draft: { ...prev.draft, subject, topics: [] },
-    }));
+    if (subject === st.kept.draft.subject) return;
+    st.setKept((prev) => ({ ...prev, topicNotice: prev.draft.topics.length ? '切换科目后已清空原来的知识点。' : '', draft: { ...prev.draft, subject, topics: [] } }));
   };
   return { dirty, finishDiscard, requestClose, changeSubject };
 };
@@ -111,20 +115,18 @@ export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props
   const st = useAddState();
   const formRef = useRef<HTMLFormElement>(null);
   const onSubmit = useSubmitAdd(st, saved);
-  const { dirty, finishDiscard, requestClose, changeSubject } = useAddActions(st, close, saved);
+  const act = useAddActions(st, close, saved);
   const locked = st.busy || st.reading;
-  useCloseGuard(closeSignal, requestClose);
-  useBeforeUnload(dirty);
+  useCloseGuard(closeSignal, act.requestClose);
+  useBeforeUnload(act.dirty);
   useFocusFirst(formRef);
+  const setPhoto = (ev: Parameters<typeof reducePhotoDraft>[1]) => st.setKept((p) => ({ ...p, photo: reducePhotoDraft(p.photo, ev) }));
   return (
     <form ref={formRef} className="attempt-editor add-question-form" aria-label="添加题目" onSubmit={(e) => void onSubmit(e)}>
       <h3>添加题目</h3>
-      <AddFormFields st={st} textLocked={locked || st.kept.questionSaved} changeSubject={changeSubject} />
-      <AttemptPhotoField draft={st.kept.photo} error={st.kept.photoError} disabled={locked}
-        onChange={(ev) => st.setKept((prev) => ({ ...prev, photo: reducePhotoDraft(prev.photo, ev) }))}
-        onError={(photoError) => st.setKept((prev) => ({ ...prev, photoError }))} onReading={st.setReading} />
-      <FormFooter locked={locked} error={st.kept.error} confirmClose={st.confirmClose}
-        onContinue={() => { st.setConfirmClose(false); onContinue?.(); }} onDiscard={() => void finishDiscard()} onCancel={requestClose} />
+      <AddFormFields st={st} textLocked={locked || st.kept.questionSaved} changeSubject={act.changeSubject} />
+      <AttemptPhotoField draft={st.kept.photo} error={st.kept.photoError} disabled={locked} onChange={setPhoto} onError={(photoError) => st.setKept((p) => ({ ...p, photoError }))} onReading={st.setReading} />
+      <FormFooter locked={locked} error={st.kept.error} confirmClose={st.confirmClose} onContinue={() => { st.setConfirmClose(false); onContinue?.(); }} onDiscard={act.finishDiscard} onCancel={act.requestClose} />
     </form>
   );
 };

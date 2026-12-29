@@ -1,5 +1,6 @@
 import type { Subject } from '@tutor/shared';
-import { ApiError, friendlyError, type AddedKind, type AttemptRow } from '../api';
+import { ApiError, type AddedKind, type AttemptRow } from '../api';
+import { friendlyError } from './attempt-api';
 import { PHOTO_SAVE_ERROR, type PhotoDraft } from './attempt-photo';
 
 export type SelectedTopic = { id: number; topic: string };
@@ -41,9 +42,9 @@ export type AddDeps = {
   patchAttempt?: (id: string, body: Record<string, unknown>) => Promise<{ saved: 1 }>;
 };
 
-export type AddSyncState = { answerLost?: boolean; serverExists?: boolean | null };
+type AddSyncState = { answerLost?: boolean; serverExists?: boolean | null };
 
-export type AddOutcome =
+type AddOutcome =
   | { ok: true; id: string; skill: string; serverExists?: boolean }
   | { ok: false; stage: 'text' | 'photo'; message: string; questionSaved: boolean; skill?: string; answerLost?: boolean; serverExists?: boolean | null };
 

@@ -1,18 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { ERROR_LABELS, type Subject } from '@tutor/shared';
 import { getAttempts, getSummary, type AttemptRow, type LearnerSummary, type Page } from '../api';
-import { useKept } from '../keep';
 import { Filters, Pager } from '../list/ListControls';
 import { ATTEMPT_KEYS, attemptFields, historyParams, revealAddedParams, summaryParams, wouldHideAdded, type AddedInfo } from '../list/attempts';
 import { pageOf, toSearch } from '../list/query';
 import { useListQuery } from '../list/useListQuery';
 import { History } from '../dashboard/History';
 import { PracticeSelection } from '../dashboard/PracticeSelection';
-import { AttemptEditor, deleteAttempts } from '../dashboard/AttemptEditor';
-import { AddQuestionForm } from '../dashboard/AddQuestionForm';
-import { ADD_KEPT_KEY, EDIT_KEPT_KEY, freshAddKept, freshEditKept, type AddKeptState, type EditKeptState } from '../dashboard/draft-store';
-import { editorAfterSave } from '../dashboard/editor-after-save';
+import { deleteAttempts } from '../dashboard/AttemptEditor';
+import { DashboardForms, type DashboardFormsHandle } from '../dashboard/DashboardForms';
 import { canPickForPractice } from '../dashboard/selection';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
 import { WorksheetDraftSync } from '../knowledge/WorksheetDraftSync';
@@ -64,61 +61,18 @@ const SkillPanel = ({ s, practise }: { s: LearnerSummary; practise: (subject: Su
   <div className="row">{s.errors.length ? s.errors.map((e) => <span key={e.err} className="chip">{ERROR_LABELS[e.err]?.[0] ?? e.err} × {e.count}</span>) : '—'}</div>
 </div>;
 
-const useFormSwitch = (refresh: (fn: (r: number) => number) => void, show: (s: string) => void, setHiddenAdded: (v: AddedInfo | null) => void) => {
-  const [addKept, setAddKept] = useKept<AddKeptState>(ADD_KEPT_KEY, freshAddKept(false));
-  const [editKept, setEditKept] = useKept<EditKeptState | null>(EDIT_KEPT_KEY, null);
-  const [addCloseSignal, setAddCloseSignal] = useState(0);
-  const [editCloseSignal, setEditCloseSignal] = useState(0);
-  const openerRef = useRef<HTMLElement | null>(null);
-  const pendingRef = useRef<(() => void) | null>(null);
-  const restoreFocus = () => requestAnimationFrame(() => { if (openerRef.current?.isConnected) openerRef.current.focus(); });
-  const finish = (clear: () => void, opts?: { refresh?: boolean; message?: string }) => {
-    clear();
-    if (opts?.refresh) refresh((r) => r + 1);
-    if (opts?.message !== undefined) show(opts.message);
-    const next = pendingRef.current; pendingRef.current = null;
-    if (next) next(); else restoreFocus();
-  };
-  const openAdd = () => {
-    const nextOpener = document.activeElement as HTMLElement | null;
-    if (addKept.open) { pendingRef.current = null; setAddCloseSignal((n) => n + 1); return; }
-    if (editKept) { openerRef.current = nextOpener; pendingRef.current = () => { setHiddenAdded(null); setAddKept(freshAddKept(true)); }; setEditCloseSignal((n) => n + 1); return; }
-    openerRef.current = nextOpener; setHiddenAdded(null); setAddKept(freshAddKept(true));
-  };
-  const openEdit = (row: AttemptRow) => {
-    const nextOpener = document.activeElement as HTMLElement | null;
-    if (editKept?.row.id === row.id) { pendingRef.current = null; setEditCloseSignal((n) => n + 1); return; }
-    if (addKept.open) { openerRef.current = nextOpener; pendingRef.current = () => setEditKept(freshEditKept(row)); setAddCloseSignal((n) => n + 1); return; }
-    if (editKept) { openerRef.current = nextOpener; pendingRef.current = () => setEditKept(freshEditKept(row)); setEditCloseSignal((n) => n + 1); return; }
-    openerRef.current = nextOpener; setEditKept(freshEditKept(row));
-  };
-  return {
-    adding: addKept.open, editing: editKept?.row ?? null, addCloseSignal, editCloseSignal,
-    closeAdd: (opts?: { refresh?: boolean; message?: string }) => finish(() => setAddKept(freshAddKept(false)), opts),
-    closeEdit: (opts?: { refresh?: boolean; message?: string }) => finish(() => setEditKept(null), opts),
-    clearAdd: () => { setAddKept(freshAddKept(false)); pendingRef.current = null; restoreFocus(); },
-    clearEditAfterSave: (savedId: string) => {
-      setEditKept((cur) => (cur && editorAfterSave(cur.row, savedId) ? cur : null));
-      pendingRef.current = null; restoreFocus();
-    },
-    clearPending: () => { pendingRef.current = null; },
-    openAdd, openEdit,
-  };
-};
-
 // Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
   const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId'], { explainedPage: ['subject', 'from', 'to'] });
   const navigate = useNavigate();
   const [selected, setSelected] = useState<AttemptRow[]>([]);
+  const [, _editSlot] = useState<AttemptRow | null>(null);
   const [revision, refresh] = useState(0);
   const [status, show] = useState('');
   const [busy, wait] = useState(false);
   const eligible = selected.filter(canPickForPractice);
   const [settings, configure] = useState(false);
   const canPractise = eligible.length <= 50 && new Set(eligible.map(r => r.subject)).size <= 1;
-  const [, setWorksheetDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
-  const clearSelection = () => { setRestored(null); setWorksheetDraft(null); configure(false); setSelected([]); };
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
@@ -129,15 +83,17 @@ export const Dashboard = () => {
   const sq = summaryParams(list.query), hq = historyParams(list.query);
   const summary = useFetched<LearnerSummary>(() => getSummary(sq), toSearch(sq) + ":" + revision);
   const history = useFetched<Page<AttemptRow>>(() => getAttempts(hq), toSearch(hq) + ":" + revision);
+  // Keep new hooks after summary/history so earlier hook slots stay stable (R363.25/32/34).
+  const [formsRef] = useState<{ current: DashboardFormsHandle | null }>({ current: null });
   const [hiddenAdded, setHiddenAdded] = useState<AddedInfo | null>(null);
   const [restored, setRestored] = useState<WorksheetDraft | null>(null);
-  const forms = useFormSwitch(refresh, show, setHiddenAdded);
   const s = summary.value, h = history.value;
   useEffect(() => {
     if (h && pageOf(list.query) > Math.max(1, Math.ceil(h.total / h.size))) list.page(Math.max(1, Math.ceil(h.total / h.size)));
   }, [h, list.query.page]);
+  const clearSelection = () => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); setSelected([]); };
   const onAdded = (info: AddedInfo) => {
-    forms.clearAdd(); refresh(r => r + 1);
+    refresh(r => r + 1);
     const hide = wouldHideAdded(list.query, info);
     setHiddenAdded(hide ? info : null); show(hide ? '' : '已添加');
   };
@@ -155,26 +111,25 @@ export const Dashboard = () => {
       {!loadError && !s && <p className="note">加载中…</p>}
       {s && <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />}
       {s && <PracticeSelection selected={eligible} valid={canPractise} clear={clearSelection} practise={() => configure(true)} />}
-      {s && (settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); setWorksheetDraft(null); configure(false); }} />}
+      {s && (settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
-      {forms.adding && <AddQuestionForm close={forms.closeAdd} closeSignal={forms.addCloseSignal} onContinue={forms.clearPending} saved={onAdded} />}
-      {!forms.adding && forms.editing && <AttemptEditor key={forms.editing.id} row={forms.editing} close={forms.closeEdit} closeSignal={forms.editCloseSignal} onContinue={forms.clearPending} refresh={() => refresh(r => r + 1)} saved={() => { forms.clearEditAfterSave(forms.editing!.id); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} />}
+      <DashboardForms ref={formsRef} refresh={() => refresh(r => r + 1)} show={show} onAdded={onAdded} onEdited={() => { setSelected([]); refresh(r => r + 1); show('已保存修改'); }} clearHiddenAdded={() => setHiddenAdded(null)} />
       {s && !loadError && <><KpiStrip s={s} />
       <div className="grid2">
         <SkillPanel s={s} practise={practise} />
         <div>
           <h3>答题记录</h3>
-          <button type="button" className="btn sm add-q-btn" onClick={forms.openAdd}>＋ 添加题目</button>
+          <button type="button" className="btn sm add-q-btn" onClick={() => formsRef.current?.openAdd()}>＋ 添加题目</button>
           {list.query.knowledgeId && <button className="btn sm" onClick={() => list.change('knowledgeId', '')}>取消知识库关联筛选</button>}
           {h && <div className="history-management">
             <label><input type="checkbox" aria-label="全选本页" checked={allSelected} onChange={togglePage} /> 全选本页</label>
             <span>已选 {selected.length} 条记录</span>
             <button className="btn sm" disabled={busy || !selected.length} onClick={() => void remove(selected)}>批量删除</button>
-            {selected.length > 0 && !eligible.length && <button className="btn sm" onClick={() => setSelected([])}>清空选择</button>}
+            {selected.length > 0 && !eligible.length && <button className="btn sm" onClick={clearSelection}>清空选择</button>}
           </div>}
           {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected}
-            toggle={toggle} edit={forms.openEdit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
+            toggle={toggle} edit={(row) => formsRef.current?.openEdit(row)} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
           <ExplainedQuestions key={toSearch(sq)} filters={sq} page={pageOf(list.query, 'explainedPage')} onPage={n => list.page(n, 'explainedPage')} onDeleted={() => refresh(r => r + 1)} />
         </div>

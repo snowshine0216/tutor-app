@@ -121,25 +121,22 @@ const readAttemptById = (db: Db, id: string) => {
   };
 };
 
+const handleAddPost = (deps: ServerDeps) => async (req: { body: unknown }, reply: { code: (s: number) => { send: (b: object) => unknown } }) => {
+  const parsed = addedBody.safeParse(req.body);
+  if (!parsed.success) return reply.code(400).send({ code: 'bad_request', message: '请检查填写的内容。' });
+  const now = new Date();
+  if (parsed.data.day > serverTomorrow(now)) return reply.code(400).send({ code: 'bad_day', message: '日期不能晚于明天。' });
+  const item = normalize(parsed.data);
+  if (calculatorConflict(item, item.kind)) return reply.code(400).send({ code: 'calculator_conflict', message: '答案或对错状态与计算器不一致，请检查。' });
+  const result = commitAdded(deps.db, item, now);
+  return result.ok ? result.body : reply.code(result.status).send({ code: result.code, message: result.message });
+};
+
 export const addedQuestionRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
     const found = readAttemptById(deps.db, req.params.id);
     if (!found) return reply.code(404).send({ code: 'not_found' });
     return found;
   });
-  app.post('/api/attempts/added', async (req, reply) => {
-    const parsed = addedBody.safeParse(req.body);
-    if (!parsed.success) return reply.code(400).send({ code: 'bad_request', message: '请检查填写的内容。' });
-    const now = new Date();
-    if (parsed.data.day > serverTomorrow(now)) {
-      return reply.code(400).send({ code: 'bad_day', message: '日期不能晚于明天。' });
-    }
-    const item = normalize(parsed.data);
-    if (calculatorConflict(item, item.kind)) {
-      return reply.code(400).send({ code: 'calculator_conflict', message: '答案或对错状态与计算器不一致，请检查。' });
-    }
-    const result = commitAdded(deps.db, item, now);
-    if (!result.ok) return reply.code(result.status).send({ code: result.code, message: result.message });
-    return result.body;
-  });
+  app.post('/api/attempts/added', handleAddPost(deps));
 };

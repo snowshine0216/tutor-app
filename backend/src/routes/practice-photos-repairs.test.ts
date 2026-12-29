@@ -42,6 +42,21 @@ const seedAttempt = (db: ReturnType<typeof openDb>, id: string, photoFile?: stri
   if (photoFile) db.prepare('INSERT INTO attempt_photos (attempt_id, file, origin) VALUES (?, ?, ?)').run(id, photoFile, 'parent');
 };
 
+const EN_REPAIR_REPLIES = [
+  JSON.stringify({ items: [
+    { level: 1, q_zh: '', q_en: 'Fill in the blank: I eat ___ for breakfast.', answer: 'bread', choices: [], check: { kind: 'none' } },
+    { level: 2, q_zh: '', q_en: 'A: What do you want?\nB: I want ___.', answer: 'salad', choices: ['salad', 'car', 'robot'], check: { kind: 'none' } },
+  ] }),
+  JSON.stringify({ items: [
+    { level: 3, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } },
+    { level: 4, q_zh: '', q_en: 'Write the missing letter: r __ bot', answer: 'o', choices: ['o', 'a', 'e'], check: { kind: 'none' } },
+  ] }),
+  JSON.stringify({ items: [
+    { level: 3, q_zh: '', q_en: 'Ben has a red car. He likes his robot. What color is his car?', answer: 'red', choices: [], check: { kind: 'none' } },
+    { level: 4, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } },
+  ] }),
+];
+
 const payloadOf = (attemptIds: string[], photos: unknown[], count = 6) => ({
   subject: 'math', skill: '加法', count, attemptIds,
   mistakes: attemptIds.map((id) => ({ id, question: `${id} Q`, student: '1', correct: '2' })),
@@ -84,28 +99,14 @@ describe('T158 review repair backend tests', () => {
   });
 
   it('sends zero photos on whole-worksheet repair when no photos are attached', { meta: { guards: ['R395.19'] } }, async () => {
-    const enItems = [
-      { level: 1, q_zh: '', q_en: 'Fill in the blank: I eat ___ for breakfast.', answer: 'bread', choices: [], check: { kind: 'none' } },
-      { level: 2, q_zh: '', q_en: 'A: What do you want?\nB: I want ___.', answer: 'salad', choices: ['salad', 'car', 'robot'], check: { kind: 'none' } },
-      { level: 3, q_zh: '', q_en: 'Ben has a red car. He likes his robot. What color is his car?', answer: 'red', choices: [], check: { kind: 'none' } },
-      { level: 4, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } },
-    ];
-    const provider = fakeProvider([
-      JSON.stringify({ items: [enItems[0], enItems[1]] }),
-      JSON.stringify({ items: [{ level: 3, q_zh: '', q_en: 'Write the missing letter: c __ r', answer: 'a', choices: [], check: { kind: 'none' } }, { level: 4, q_zh: '', q_en: 'Write the missing letter: r __ bot', answer: 'o', choices: ['o', 'a', 'e'], check: { kind: 'none' } }] }),
-      JSON.stringify({ items: [enItems[2], enItems[3]] }),
-    ]);
+    const provider = fakeProvider(EN_REPAIR_REPLIES);
     await makeWorksheet(
       { provider, effort: 'off', record: () => {}, now: () => new Date(0) },
       [{ id: 10, topic: 'Food', note: '', pitfalls: '' }, { id: 11, topic: 'Toys', note: '', pitfalls: '' }],
-      { subject: 'english', count: 4, requirements: 'no Chinese; include fill-in-the-blank (with or without options), dialogue, reading, spelling' },
-      [],
+      { subject: 'english', count: 4, requirements: 'no Chinese; include fill-in-the-blank (with or without options), dialogue, reading, spelling' }, [],
     );
     expect(provider.calls).toHaveLength(3);
-    provider.calls.forEach((c) => {
-      expect('images' in c).toBe(false);
-      expect(c.prompt).not.toContain('whole worksheet page');
-    });
+    provider.calls.forEach((c) => { expect('images' in c).toBe(false); expect(c.prompt).not.toContain('whole worksheet page'); });
   });
 
   it('never exports a practice photo name to Phoenix even when export is enabled (P11)', { meta: { guards: ['R395.20'] } }, () => {

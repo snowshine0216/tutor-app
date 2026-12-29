@@ -132,6 +132,3 @@ export const resolvePracticePhotos = (
   if (!kept || kept.token !== token) return { ok: false, message: PHOTOS_LOST_ERROR };
   return { ok: true, photos: kept.photos };
 };
-
-export const draftMatchesMistakes = (draft: WorksheetDraft | null | undefined, rows: readonly AttemptRow[]): boolean =>
-  Boolean(draft && draft.selected.length === rows.length && draft.selected.every((d, i) => d.id === rows[i]?.id));

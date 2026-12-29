@@ -1665,8 +1665,9 @@ journeys:
   - id: J21
     title: Add a question by hand
     result: adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four
-      figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page, and
-      retries only the photo after an upload failure.
+      figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page,
+      keeps unsaved drafts across tab switches and failed loads, recovers after a lost answer via `GET
+      /api/attempts/:id`, restores keyboard focus, and retries only the photo after an upload failure.
     subFeatures:
       - j21-add-wrong
       - j21-saved-stats
@@ -1677,8 +1678,10 @@ journeys:
       - j21-lost-answer
     routes:
       - /parent/dashboard
+      - /parent/knowledge
       - /api/attempts/added
       - /api/attempts
+      - /api/attempts/:id
       - /api/attempts/:id/photo
       - /api/summary
       - /api/knowledge
@@ -1724,8 +1727,10 @@ journeys:
   - id: J22
     title: Reference photos in 生成练习单
     result: shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280
-      and 390 px, sends ticked and uploaded photos to the vision model without putting base64 in history,
-      preserves choices after a refused photo, and keeps photo-free worksheets on the practice model.
+      and 390 px, sends ticked `{ file }` pages and uploads to the vision model without putting base64 in
+      history, keeps a shared page allowed while any chosen question holds it, reports broken uploads, keeps
+      drafts across adding questions and tab switches, preserves choices after a refused photo, and keeps
+      photo-free worksheets on the practice model.
     subFeatures:
       - j22-shared-upload
       - j22-refused-keeps
@@ -1733,6 +1738,7 @@ journeys:
       - j22-shared-survives-and-draft
     routes:
       - /parent/dashboard
+      - /parent/knowledge
       - /practice
       - /api/practice
       - /api/settings

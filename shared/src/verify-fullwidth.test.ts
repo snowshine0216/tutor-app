@@ -4,26 +4,14 @@ import type { GradedItem } from './types';
 
 describe('T157 F157.4 full-width signs in cleanExpr', () => {
   it('converts full-width digits, operators, brackets, comparison signs and spaces to ASCII', { meta: { guards: ['R394.17'] } }, () => {
-    expect(cleanExpr('０１２３４５６７８９')).toBe('0123456789');
-    expect(cleanExpr('３＋４')).toBe('3+4');
-    expect(cleanExpr('９－２')).toBe('9-2');
-    expect(cleanExpr('９−２')).toBe('9-2');
-    expect(cleanExpr('３＊４')).toBe('3*4');
-    expect(cleanExpr('３×４')).toBe('3*4');
-    expect(cleanExpr('８／２')).toBe('8/2');
-    expect(cleanExpr('８÷２')).toBe('8/2');
-    expect(cleanExpr('３．５')).toBe('3.5');
-    expect(cleanExpr('（３＋４）')).toBe('(3+4)');
-    expect(cleanExpr('３＜４')).toBe('3<4');
-    expect(cleanExpr('５＞４')).toBe('5>4');
-    expect(cleanExpr('３＋４＝７')).toBe('3+4=7');
-    expect(cleanExpr('３\u3000＋\u3000４')).toBe('3+4');
-    expect(evalExpr('３＋４')).toBe(7);
-    expect(evalExpr('７')).toBe(7);
-    expect(evalExpr('９')).toBe(9);
-    expect(evalExpr('（１２÷３）＊２')).toBe(8);
-    expect(evalExpr('３．５＋１．５')).toBe(5);
-    expect(evalExpr('８\u3000／\u3000２')).toBe(4);
+    const pairs: Array<[string, string]> = [
+      ['０１２３４５６７８９', '0123456789'], ['３＋４', '3+4'], ['９－２', '9-2'], ['９−２', '9-2'],
+      ['３＊４', '3*4'], ['３×４', '3*4'], ['８／２', '8/2'], ['８÷２', '8/2'], ['３．５', '3.5'],
+      ['（３＋４）', '(3+4)'], ['３＜４', '3<4'], ['５＞４', '5>4'], ['３＋４＝７', '3+4=7'], ['３\u3000＋\u3000４', '3+4'],
+    ];
+    for (const [src, want] of pairs) expect(cleanExpr(src)).toBe(want);
+    expect([evalExpr('３＋４'), evalExpr('７'), evalExpr('９'), evalExpr('（１２÷３）＊２'), evalExpr('３．５＋１．５'), evalExpr('８\u3000／\u3000２')])
+      .toEqual([7, 7, 9, 8, 5, 4]);
   });
 
   it('keeps ordinary input verdicts unchanged', { meta: { guards: ['R394.18'] } }, () => {

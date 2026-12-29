@@ -20,14 +20,6 @@ export const call = async <T>(path: string, init?: RequestInit): Promise<T> => {
   if (typeof body === 'object' && body !== null && typeof body.failedStatus === 'number') throw new ApiError(body.failedStatus, body);
   return body as T;
 };
-export const NETWORK_ERROR_ZH = '连不上，请再试一次。';
-export const friendlyError = (err: unknown, fallback = '保存失败，请重试。'): string => {
-  if (err instanceof TypeError) return NETWORK_ERROR_ZH;
-  if (err instanceof ApiError) return err.message || fallback;
-  if (err instanceof Error && /failed to fetch|load failed|network\s?error|fetch failed/i.test(err.message)) return NETWORK_ERROR_ZH;
-  return err instanceof Error && err.message ? err.message : fallback;
-};
-
 export const post = <T>(path: string, body: unknown, signal?: AbortSignal) =>
   call<T>(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), ...(signal ? { signal } : {}) });
 
@@ -147,9 +139,6 @@ export const postAddedQuestion = (b: {
   id: string; kind: AddedKind; subject: SheetSubject; day: string;
   question: string; student: string; correct: string; err: string; topics: number[];
 }) => post<{ id: string; saved: 1; skill: string }>('/api/attempts/added', b);
-export const getAttempt = (id: string) => call<AttemptRow & { topics?: number[] }>(`/api/attempts/${encodeURIComponent(id)}`);
-export const patchAttempt = (id: string, body: Record<string, unknown>) =>
-  call<{ saved: 1 }>(`/api/attempts/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

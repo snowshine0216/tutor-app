@@ -6,7 +6,7 @@ const checkWidth = async (page: Page, width: number) => {
 
 export const seedManyTopics = async (page: Page, url: string) => {
   await Promise.all([
-    ...Array.from({ length: 12 }, (_, i) => page.request.post(`${url}/api/knowledge`, {
+    ...Array.from({ length: 22 }, (_, i) => page.request.post(`${url}/api/knowledge`, {
       data: { subject: 'math', state: 'review', topic: `数学分页${String(i + 1).padStart(2, '0')}`, note: '', learnedOn: '2026-12-20' },
     })),
     page.request.post(`${url}/api/knowledge`, {
@@ -15,16 +15,10 @@ export const seedManyTopics = async (page: Page, url: string) => {
   ]);
 };
 
-export const enterTopicPageAndFocus = async (page: Page, width: number) => {
-  const openBtn = page.getByRole('button', { name: '＋ 添加题目', exact: true });
-  await openBtn.click();
+const pickEnglishTopicByEnter = async (page: Page) => {
   const form = page.getByRole('form', { name: '添加题目' });
-  await expect(form).toBeVisible();
-  expect(await form.evaluate("el => el.contains(document.activeElement)")).toBe(true);
   const topics = form.getByRole('group', { name: '知识点' });
-  const nextBtn = topics.getByRole('button', { name: '下一页' });
-  await expect(nextBtn).toBeVisible();
-  await nextBtn.click();
+  await topics.getByRole('button', { name: '下一页' }).click();
   await form.getByLabel('科目').selectOption('english');
   await expect(topics.getByText('EnglishAnimals')).toBeVisible();
   const search = topics.getByRole('searchbox', { name: '查找知识点' });
@@ -33,17 +27,44 @@ export const enterTopicPageAndFocus = async (page: Page, width: number) => {
   await search.press('Enter');
   await expect(form).toBeVisible();
   await expect(topics.getByRole('button', { name: '移除知识点 EnglishAnimals' })).toBeVisible();
+};
+
+const cancelChecksFocus = async (page: Page, openBtn: ReturnType<Page['getByRole']>) => {
+  const form = page.getByRole('form', { name: '添加题目' });
   await form.getByRole('button', { name: '取消', exact: true }).click();
   const dlg = form.getByRole('alertdialog', { name: '确认关闭' });
   await expect(dlg).toBeVisible();
-  expect(await dlg.evaluate("el => el === document.activeElement || el.contains(document.activeElement)")).toBe(true);
+  expect(await page.evaluate("(() => { const d = document.querySelector('.dirty-confirm'); return Boolean(d && (d === document.activeElement || d.contains(document.activeElement))); })()")).toBe(true);
   await form.getByRole('button', { name: '不保存关闭', exact: true }).click();
   await expect(form).toBeHidden();
   await expect(openBtn).toBeFocused();
+};
+
+export const enterTopicPageAndFocus = async (page: Page, width: number) => {
+  const openBtn = page.getByRole('button', { name: '＋ 添加题目', exact: true });
+  await openBtn.click();
+  const form = page.getByRole('form', { name: '添加题目' });
+  await expect(form).toBeVisible();
+  expect(await page.evaluate("Boolean(document.querySelector('.add-question-form')?.contains(document.activeElement))")).toBe(true);
+  await pickEnglishTopicByEnter(page);
+  await cancelChecksFocus(page, openBtn);
   await checkWidth(page, width);
 };
 
+const checkTabAndFailedLoadKeepEdit = async (page: Page, editForm: ReturnType<Page['getByRole']>) => {
+  await page.getByRole('tab', { name: '知识库' }).click();
+  await page.getByRole('tab', { name: '学习情况' }).click();
+  await expect(editForm.getByLabel('题目')).toHaveValue('8 + 5 = 未保存草稿');
+  await page.route(/\/api\/attempts(\?|$)/, (route) => route.request().method() === 'GET' ? route.abort('failed') : route.continue());
+  await page.getByRole('group', { name: '筛选' }).getByRole('combobox', { name: '对错', exact: true }).selectOption('all');
+  await expect(page.getByText('连不上后端')).toBeVisible();
+  await expect(editForm.getByLabel('题目')).toHaveValue('8 + 5 = 未保存草稿');
+  await page.unroute(/\/api\/attempts(\?|$)/);
+  await page.getByRole('group', { name: '筛选' }).getByRole('combobox', { name: '对错', exact: true }).selectOption('');
+};
+
 export const keepDraftAndConfirmSwitch = async (page: Page, width: number) => {
+  await page.getByRole('group', { name: '筛选' }).getByRole('combobox', { name: '对错', exact: true }).selectOption('');
   await page.locator('.mist').filter({ hasText: '8 + 5 =' }).getByRole('button', { name: '编辑', exact: true }).click();
   const editForm = page.getByRole('form', { name: '编辑答题记录' });
   await editForm.getByLabel('题目').fill('8 + 5 = 未保存草稿');
@@ -51,17 +72,7 @@ export const keepDraftAndConfirmSwitch = async (page: Page, width: number) => {
   await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
   await expect(editForm.getByText('不保存就关闭吗？')).toBeVisible();
   await editForm.getByRole('button', { name: '继续编辑', exact: true }).click();
-  await page.getByRole('link', { name: '知识库', exact: true }).click();
-  await page.getByRole('link', { name: '学习情况', exact: true }).click();
-  await expect(editForm.getByLabel('题目')).toHaveValue('8 + 5 = 未保存草稿');
-  await page.route('**/api/attempts?*', async (route) => {
-    await route.abort('failed');
-  });
-  await page.getByRole('group', { name: '筛选' }).getByRole('combobox', { name: '对错', exact: true }).selectOption('all');
-  await expect(page.getByText('连不上后端')).toBeVisible();
-  await expect(editForm.getByLabel('题目')).toHaveValue('8 + 5 = 未保存草稿');
-  await page.unroute('**/api/attempts?*');
-  await page.getByRole('group', { name: '筛选' }).getByRole('combobox', { name: '对错', exact: true }).selectOption('');
+  await checkTabAndFailedLoadKeepEdit(page, editForm);
   await editForm.getByRole('button', { name: '取消编辑', exact: true }).click();
   await editForm.getByRole('button', { name: '不保存关闭', exact: true }).click();
   await expect(editForm).toBeHidden();
@@ -71,25 +82,21 @@ export const keepDraftAndConfirmSwitch = async (page: Page, width: number) => {
 
 const fulfillLostOnce = async (page: Page, counter: { posts: number; patches: number }) => {
   let dropNext = true;
-  await page.route('**/api/attempts/added', async (route) => {
-    if (route.request().method() !== 'POST') { await route.continue(); return; }
-    counter.posts += 1;
-    if (dropNext) {
-      dropNext = false;
-      const body = route.request().postData() ?? '{}';
-      await page.request.post(route.request().url(), { headers: { 'content-type': 'application/json' }, data: body });
-      await route.abort('failed');
-      return;
-    }
-    await route.continue();
-  });
   await page.route('**/api/attempts/*', async (route) => {
     if (route.request().method() === 'PATCH') counter.patches += 1;
     await route.continue();
   });
+  await page.route('**/api/attempts/added', async (route) => {
+    if (route.request().method() !== 'POST') { await route.continue(); return; }
+    counter.posts += 1;
+    if (!dropNext) { await route.continue(); return; }
+    dropNext = false;
+    await page.request.post(route.request().url(), { headers: { 'content-type': 'application/json' }, data: route.request().postData() ?? '{}' });
+    await route.abort('failed');
+  });
 };
 
-export const lostAnswerAndDoubleTap = async (page: Page, width: number) => {
+const retryAfterLost = async (page: Page) => {
   const counts = { posts: 0, patches: 0 };
   await fulfillLostOnce(page, counts);
   await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
@@ -100,15 +107,16 @@ export const lostAnswerAndDoubleTap = async (page: Page, width: number) => {
   await form.getByLabel('题目').fill('丢失答复修改版');
   await form.getByRole('button', { name: '保存', exact: true }).click();
   await expect(form).toBeHidden();
-  expect(counts.posts).toBe(1);
-  expect(counts.patches).toBe(1);
+  expect([counts.posts, counts.patches]).toEqual([1, 1]);
   await expect(page.locator('.mist').filter({ hasText: '丢失答复修改版' })).toBeVisible();
   await page.unroute('**/api/attempts/added');
   await page.unroute('**/api/attempts/*');
-  // Cancel after a lost answer refreshes list and says what is stored.
-  const counts2 = { posts: 0, patches: 0 };
-  await fulfillLostOnce(page, counts2);
+};
+
+const cancelAfterLost = async (page: Page) => {
+  await fulfillLostOnce(page, { posts: 0, patches: 0 });
   await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
+  const form = page.getByRole('form', { name: '添加题目' });
   await form.getByLabel('题目').fill('取消前已保存的题');
   await form.getByRole('button', { name: '保存', exact: true }).click();
   await expect(form.getByRole('alert').first()).toContainText('连不上，请再试一次。');
@@ -119,7 +127,9 @@ export const lostAnswerAndDoubleTap = async (page: Page, width: number) => {
   await expect(page.locator('.mist').filter({ hasText: '取消前已保存的题' })).toBeVisible();
   await page.unroute('**/api/attempts/added');
   await page.unroute('**/api/attempts/*');
-  // Double tap on 保存 sends only one POST.
+};
+
+const checkDoubleTap = async (page: Page) => {
   let doublePosts = 0;
   await page.route('**/api/attempts/added', async (route) => {
     doublePosts += 1;
@@ -127,11 +137,17 @@ export const lostAnswerAndDoubleTap = async (page: Page, width: number) => {
     await route.continue();
   });
   await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
+  const form = page.getByRole('form', { name: '添加题目' });
   await form.getByLabel('题目').fill('防连点测试题');
-  const saveBtn = form.getByRole('button', { name: '保存', exact: true });
-  await Promise.all([saveBtn.click(), saveBtn.click({ force: true })]);
+  await page.evaluate("(() => { const b = document.querySelector('.add-question-form button.pri'); b?.click(); b?.click(); })()");
   await expect(form).toBeHidden();
   expect(doublePosts).toBe(1);
   await page.unroute('**/api/attempts/added');
+};
+
+export const lostAnswerAndDoubleTap = async (page: Page, width: number) => {
+  await retryAfterLost(page);
+  await cancelAfterLost(page);
+  await checkDoubleTap(page);
   await checkWidth(page, width);
 };

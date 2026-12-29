@@ -65,11 +65,8 @@ export const TopicTagPicker = ({ subject, selected, disabled, notice, onChange }
   const [text, setText] = useState('');
   const [pageState, setPageState] = useState({ subject, number: 1 });
   const number = topicPageNumber(pageState, subject);
-  const setNumber = (n: number) => setPageState({ subject, number: n });
   const { page, failed } = useTopics({ subject, q: text, page: String(number) });
-  const add = (topic: SelectedTopic) => {
-    if (selected.length < 10 && !selected.some((t) => t.id === topic.id)) onChange([...selected, topic]);
-  };
+  const add = (t: SelectedTopic) => { if (selected.length < 10 && !selected.some((x) => x.id === t.id)) onChange([...selected, t]); };
   const choices = page?.entries.filter((k) => !selected.some((t) => t.id === k.id)) ?? [];
   return (
     <div className="topic-field" role="group" aria-label="知识点">
@@ -77,7 +74,7 @@ export const TopicTagPicker = ({ subject, selected, disabled, notice, onChange }
       {notice && <p className="note" role="status">{notice}</p>}
       {selected.length > 0 && <SelectedTags selected={selected} disabled={disabled} onRemove={(id) => onChange(selected.filter((t) => t.id !== id))} />}
       <TopicPickerBox text={text} setText={setText} choices={choices} disabled={disabled}
-        full={selected.length >= 10} onAdd={add} page={page} number={number} setNumber={setNumber} failed={failed} />
+        full={selected.length >= 10} onAdd={add} page={page} number={number} setNumber={(n) => setPageState({ subject, number: n })} failed={failed} />
     </div>
   );
 };

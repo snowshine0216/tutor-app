@@ -8,7 +8,7 @@ import {
   nextTickedUrl, pruneTickedUrls, uploadSummaryMessage, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
 } from './worksheet-photos';
 
-export type DraftMeta = Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>;
+type DraftMeta = Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>;
 const DEFAULT_OPTIONS = { includeSummary: true, includeHints: true, includeExamples: false, usePitfalls: true, useMistakes: true, useMethods: true };
 const newToken = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `wp-${Date.now()}-${Math.random()}`);
 
@@ -68,6 +68,22 @@ const useDraftUploads = (
   return { photoError, setPhotoError, readingPhotos, uploadFiles, removeUpload };
 };
 
+const useSyncDraftSelection = (
+  mistakes: AttemptRow[] | undefined,
+  photoGroups: ReturnType<typeof groupSavedPhotos>,
+  setDraft: (fn: (prev: WorksheetDraft | null) => WorksheetDraft | null) => void,
+) => {
+  useEffect(() => {
+    if (!mistakes) return;
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const pruned = pruneTickedUrls(prev.tickedUrls, photoGroups);
+      const sameSel = prev.selected.length === mistakes.length && prev.selected.every((x, i) => x === mistakes[i]);
+      return sameSel && pruned.length === prev.tickedUrls.length ? prev : { ...prev, selected: mistakes, tickedUrls: pruned };
+    });
+  }, [mistakes, photoGroups, setDraft]);
+};
+
 export const useWorksheetPhotos = (mistakes?: AttemptRow[]) => {
   const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
   const [, setKeptPhotos] = useKept<KeptPracticePhotos>('practice.photos', null);
@@ -75,32 +91,14 @@ export const useWorksheetPhotos = (mistakes?: AttemptRow[]) => {
   const photoGroups = useMemo(() => (mistakes ? groupSavedPhotos(mistakes) : []), [mistakes]);
   const liveTicked = useMemo(() => pruneTickedUrls(draft?.tickedUrls ?? [], photoGroups), [draft?.tickedUrls, photoGroups]);
   const uploads = draft?.uploads ?? [];
-  const updateDraft = (fn: (d: WorksheetDraft) => WorksheetDraft) => {
-    if (!mistakes) return;
-    setDraft((prev) => fn(prev ? { ...prev, selected: mistakes } : freshDraft(mistakes)));
-  };
-  // Keep selected and pruned ticks synced to kept draft without resetting uploads or typed text.
-  useEffect(() => {
-    if (!mistakes) return;
-    setDraft((prev) => {
-      if (!prev) return prev;
-      const pruned = pruneTickedUrls(prev.tickedUrls, photoGroups);
-      const sameSel = prev.selected.length === mistakes.length && prev.selected.every((x, i) => x === mistakes[i]);
-      const sameTick = pruned.length === prev.tickedUrls.length;
-      return sameSel && sameTick ? prev : { ...prev, selected: mistakes, tickedUrls: pruned };
-    });
-  }, [mistakes, photoGroups, setDraft]);
+  const updateDraft = (fn: (d: WorksheetDraft) => WorksheetDraft) => { if (mistakes) setDraft((p) => fn(p ? { ...p, selected: mistakes } : freshDraft(mistakes))); };
+  useSyncDraftSelection(mistakes, photoGroups, setDraft);
   const up = useDraftUploads(mistakes, liveTicked, uploads, updateDraft);
-  const togglePhoto = (url: string) => {
-    up.setPhotoError('');
-    updateDraft((d) => ({ ...d, tickedUrls: nextTickedUrl(pruneTickedUrls(d.tickedUrls, photoGroups), url, d.uploads.length) }));
-  };
-  const setMeta = (patch: Partial<DraftMeta>) => updateDraft((d) => ({ ...d, ...patch }));
-  const clearDraft = () => { if (mistakes) setDraft(null); };
-  const prepareSubmit = (meta: DraftMeta) =>
-    (mistakes ? storeSubmit(mistakes, meta, { groups: photoGroups, tickedUrls: liveTicked, uploads }, setDraft, setKeptPhotos) : undefined);
+  const togglePhoto = (url: string) => { up.setPhotoError(''); updateDraft((d) => ({ ...d, tickedUrls: nextTickedUrl(pruneTickedUrls(d.tickedUrls, photoGroups), url, d.uploads.length) })); };
+  const prepareSubmit = (meta: DraftMeta) => (mistakes ? storeSubmit(mistakes, meta, { groups: photoGroups, tickedUrls: liveTicked, uploads }, setDraft, setKeptPhotos) : undefined);
   return {
-    restore: mistakes ? draft : null, photoGroups, tickedUrls: liveTicked, uploads,
-    ...up, gradingModel, togglePhoto, setMeta, clearDraft, prepareSubmit,
+    restore: mistakes ? draft : null, photoGroups, tickedUrls: liveTicked, uploads, ...up, gradingModel,
+    togglePhoto, setMeta: (patch: Partial<DraftMeta>) => updateDraft((d) => ({ ...d, ...patch })),
+    clearDraft: () => { if (mistakes) setDraft(null); }, prepareSubmit,
   };
 };

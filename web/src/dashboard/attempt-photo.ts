@@ -1,6 +1,7 @@
 // Pure state, view model and save sequence for the 配图 field inside AttemptEditor (T127).
-import { friendlyError, type AttemptRow } from '../api';
+import type { AttemptRow } from '../api';
 import type { Photo } from '../photo';
+import { friendlyError } from './attempt-api';
 
 export const PHOTO_READ_ERROR = '这张图片打不开，请换一张';
 export const PHOTO_SAVE_ERROR = '图片没保存，请重试。';
