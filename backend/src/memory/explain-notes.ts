@@ -7,14 +7,14 @@ import type { ExplainInput } from '../brain/prompts';
 import { explainContext } from './note-prompt';
 import { chooseForItems, type ChosenNotes } from './notes';
 
-export type ExplainSheetInput = {
+type ExplainSheetInput = {
   entries: readonly Entry[];
   subject: Subject;
   worksheetId: string;
   items: readonly ExplainInput[];
 };
 
-export type ExplainSheetResult = {
+type ExplainSheetResult = {
   chosen: ChosenNotes[];
   context: string;
   explanations: Explanation[];

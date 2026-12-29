@@ -75,7 +75,14 @@ const runReplay = async (root: string, loaded: LoadedExplainCases, from?: string
   if (problems.length) stop(`explain eval failed (${problems.length} problem(s))`);
 };
 
-const runLive = async (root: string, loaded: LoadedExplainCases, budgetCny: number, estCny: number, model: string) => {
+const liveAllSheets = (loaded: LoadedExplainCases, provider: ReturnType<typeof explainSpend>['provider']) =>
+  loaded.sheets.reduce<Promise<{ sheets: RecordedSheet[]; cases: CheckedExplainCase[] }>>(async (accP, sheet) => {
+    const acc = await accP;
+    const r = await runSheetLive(sheet, loaded.notes, provider, DEFAULT_BRAIN.practice.effort, () => new Date());
+    return { sheets: [...acc.sheets, r.recorded], cases: [...acc.cases, ...r.checked] };
+  }, Promise.resolve({ sheets: [], cases: [] }));
+
+const approveAndLoadEnv = (root: string, loaded: LoadedExplainCases, budgetCny: number, estCny: number, model: string): string => {
   // Check approval and budget before touching .env.
   const approval = liveRefusal({ env: process.env, envFileText: '', estimateCny: estCny, budgetCny });
   if (approval) stop(approval);
@@ -84,14 +91,15 @@ const runLive = async (root: string, loaded: LoadedExplainCases, budgetCny: numb
   console.log(`live: ${loaded.cases.length} questions, ${loaded.sheets.length} sheets (${model}), estimated ¥${estCny.toFixed(2)} (budget ¥${budgetCny})`);
   const refusal = liveRefusal({ env: process.env, envFileText, estimateCny: estCny, budgetCny });
   if (refusal) stop(refusal);
+  return envFileText;
+};
+
+const runLive = async (root: string, loaded: LoadedExplainCases, budgetCny: number, estCny: number, model: string) => {
+  const envFileText = approveAndLoadEnv(root, loaded, budgetCny, estCny, model);
   const pick = pickBrain(loadConfig({ ...parseEnv(envFileText), ...process.env }), DEFAULT_BRAIN.practice);
   if ('missing' in pick) return stop(`${DEFAULT_BRAIN.practice.provider} needs ${pick.missing} in .env`);
   const tracked = explainSpend(pick.provider, budgetCny, DEFAULT_SETTINGS.fxRate, () => new Date());
-  const out = await loaded.sheets.reduce<Promise<{ sheets: RecordedSheet[]; cases: CheckedExplainCase[] }>>(async (accP, sheet) => {
-    const acc = await accP;
-    const r = await runSheetLive(sheet, loaded.notes, tracked.provider, DEFAULT_BRAIN.practice.effort, () => new Date());
-    return { sheets: [...acc.sheets, r.recorded], cases: [...acc.cases, ...r.checked] };
-  }, Promise.resolve({ sheets: [], cases: [] }));
+  const out = await liveAllSheets(loaded, tracked.provider);
   const problems = explainExitProblems(out.cases);
   const rec: ExplainRecording = { suite: 'explain', model: pick.provider.model, effort: DEFAULT_BRAIN.practice.effort, sheets: out.sheets };
   const md = formatExplainReport(out.cases, { mode: 'live', spentCny: tracked.spentCny(), problems, cutOffCalls: tracked.cutOffCalls() });

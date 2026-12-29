@@ -39,42 +39,39 @@ const callWithRecord = async (p: BrainProvider, req: CompleteRequest, bucket: Re
   }
 };
 
+const capturingProvider = (
+  provider: BrainProvider,
+  pickMap: ReadonlyMap<string, { itemIndex: number; caseId: string }>,
+  pickByDigest: Map<string, PickCallRecord>,
+  explainState: { digest: string; calls: RecordedCall[] },
+): BrainProvider => ({
+  id: provider.id, model: provider.model,
+  complete: (req) => {
+    const digest = digestOf(req.prompt);
+    const hit = pickMap.get(digest);
+    if (!hit) { explainState.digest = digest; return callWithRecord(provider, req, explainState.calls); }
+    const existing = pickByDigest.get(digest) ?? { itemIndex: hit.itemIndex, caseId: hit.caseId, promptDigest: digest, calls: [] };
+    pickByDigest.set(digest, existing);
+    return callWithRecord(provider, req, existing.calls);
+  },
+});
+
 export const runSheetLive = async (
   sheet: ExplainSheetDef, notes: readonly ExplainNoteDef[], provider: BrainProvider,
   effort: Effort, now: () => Date, profile: ResolvedProfile = resolveProfile(),
 ): Promise<{ recorded: RecordedSheet; checked: CheckedExplainCase[]; usage: UsageRow[] }> => {
   const entries = entriesForSheet(notes, sheet);
-  const pickMap = pickDigestMap(sheet, entries, profile);
   const pickByDigest = new Map<string, PickCallRecord>();
   const explainState = { digest: '', calls: [] as RecordedCall[] };
   const usage: UsageRow[] = [];
-
-  const capturing: BrainProvider = {
-    id: provider.id, model: provider.model,
-    complete: (req) => {
-      const digest = digestOf(req.prompt);
-      const hit = pickMap.get(digest);
-      if (!hit) {
-        explainState.digest = digest;
-        return callWithRecord(provider, req, explainState.calls);
-      }
-      const existing = pickByDigest.get(digest) ?? { itemIndex: hit.itemIndex, caseId: hit.caseId, promptDigest: digest, calls: [] };
-      pickByDigest.set(digest, existing);
-      return callWithRecord(provider, req, existing.calls);
-    },
-  };
-
+  const capturing = capturingProvider(provider, pickDigestMap(sheet, entries, profile), pickByDigest, explainState);
   const out = await explainSheet(
     { provider: capturing, effort, record: (r) => { usage.push(r); }, now, profile },
     { entries, subject: sheet.subject, worksheetId: sheet.id, items: explainInputsOf(sheet) },
   );
+  const checked = sheet.cases.map((item, k) => checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] }));
   const pickCalls = [...pickByDigest.values()].sort((a, b) => a.itemIndex - b.itemIndex);
-  const checked = sheet.cases.map((item, k) =>
-    checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] }));
-  const recorded: RecordedSheet = {
-    id: sheet.id, subject: sheet.subject, model: provider.model, effort,
-    pickCalls, explainPromptDigest: explainState.digest, explainCalls: explainState.calls,
-  };
+  const recorded: RecordedSheet = { id: sheet.id, subject: sheet.subject, model: provider.model, effort, pickCalls, explainPromptDigest: explainState.digest, explainCalls: explainState.calls };
   return { recorded, checked, usage };
 };
 
@@ -85,51 +82,48 @@ const playCall = async (calls: readonly RecordedCall[], cursor: { i: number }, l
   return c;
 };
 
+type ReplayCtx = {
+  sheetId: string; rec: RecordedSheet; pickMap: ReadonlyMap<string, { itemIndex: number; caseId: string }>;
+  pickByDigest: ReadonlyMap<string, PickCallRecord>; pickCursors: Map<string, { i: number }>;
+  explainCursor: { i: number }; drift: string[];
+};
+
+const handleReplayCall = (ctx: ReplayCtx, prompt: string): Promise<CompleteResult> => {
+  const digest = digestOf(prompt);
+  const hit = ctx.pickMap.get(digest);
+  if (!hit) {
+    if (digest === ctx.rec.explainPromptDigest) return playCall(ctx.rec.explainCalls, ctx.explainCursor, `explain:${ctx.sheetId}`);
+    const msg = `Recording is out of date: explain prompt changed for ${ctx.sheetId}`;
+    ctx.drift.push(msg);
+    return Promise.reject(new Error(msg));
+  }
+  const saved = ctx.pickByDigest.get(digest);
+  if (!saved) {
+    const msg = `Recording is out of date: pick prompt changed for ${hit.caseId}`;
+    ctx.drift.push(msg);
+    return Promise.reject(new Error(msg));
+  }
+  const cur = ctx.pickCursors.get(digest) ?? { i: 0 };
+  ctx.pickCursors.set(digest, cur);
+  return playCall(saved.calls, cur, `pick:${hit.caseId}`);
+};
+
 export const replaySheet = async (
   sheet: ExplainSheetDef, notes: readonly ExplainNoteDef[], rec: RecordedSheet,
   now: () => Date, profile: ResolvedProfile = resolveProfile(),
 ): Promise<{ checked: CheckedExplainCase[] } | { error: string }> => {
   const entries = entriesForSheet(notes, sheet);
-  const pickMap = pickDigestMap(sheet, entries, profile);
-  const pickByDigest = new Map(rec.pickCalls.map((p) => [p.promptDigest, p]));
-  const pickCursors = new Map<string, { i: number }>();
-  const explainCursor = { i: 0 };
-  const drift: string[] = [];
-
-  const replayer: BrainProvider = {
-    id: rec.model.includes('qwen') ? 'qwen' : 'deepseek', model: rec.model,
-    complete: (req) => {
-      const digest = digestOf(req.prompt);
-      const hit = pickMap.get(digest);
-      if (hit) {
-        const saved = pickByDigest.get(digest);
-        if (!saved) {
-          drift.push(`Recording is out of date: pick prompt changed for ${hit.caseId}`);
-          return Promise.reject(new Error(`Recording is out of date: pick prompt changed for ${hit.caseId}`));
-        }
-        const cur = pickCursors.get(digest) ?? { i: 0 };
-        pickCursors.set(digest, cur);
-        return playCall(saved.calls, cur, `pick:${hit.caseId}`);
-      }
-      if (digest !== rec.explainPromptDigest) {
-        const msg = `Recording is out of date: explain prompt changed for ${sheet.id}`;
-        drift.push(msg);
-        return Promise.reject(new Error(msg));
-      }
-      return playCall(rec.explainCalls, explainCursor, `explain:${sheet.id}`);
-    },
+  const ctx: ReplayCtx = {
+    sheetId: sheet.id, rec, pickMap: pickDigestMap(sheet, entries, profile),
+    pickByDigest: new Map(rec.pickCalls.map((p) => [p.promptDigest, p])),
+    pickCursors: new Map(), explainCursor: { i: 0 }, drift: [],
   };
-
+  const replayer: BrainProvider = { id: rec.model.includes('qwen') ? 'qwen' : 'deepseek', model: rec.model, complete: (req) => handleReplayCall(ctx, req.prompt) };
   try {
-    const out = await explainSheet(
-      { provider: replayer, effort: rec.effort as Effort, record: () => {}, now, profile },
-      { entries, subject: sheet.subject, worksheetId: sheet.id, items: explainInputsOf(sheet) },
-    );
-    if (drift.length) return { error: drift[0] };
-    const checked = sheet.cases.map((item, k) =>
-      checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] }));
-    return { checked };
+    const out = await explainSheet({ provider: replayer, effort: rec.effort as Effort, record: () => {}, now, profile }, { entries, subject: sheet.subject, worksheetId: sheet.id, items: explainInputsOf(sheet) });
+    if (ctx.drift.length) return { error: ctx.drift[0] };
+    return { checked: sheet.cases.map((item, k) => checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] })) };
   } catch (e) {
-    return { error: drift[0] ?? (e as Error).message };
+    return { error: ctx.drift[0] ?? (e as Error).message };
   }
 };

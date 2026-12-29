@@ -72,26 +72,22 @@ export type CheckCaseInput = {
   exp: Explanation;
 };
 
+const runFailChecks = (item: ExplainCaseDef, chosen: readonly Entry[], explainZh: string, explainEn: string, keptZh: string, keptEn: string) => ({
+  'note-pick': checkNotePick(item, chosen.map((n) => n.id)),
+  'calc-or-empty': checkCalcOrEmpty(explainZh, [explainZh, explainEn, keptZh, keptEn]),
+  'learned-claim': checkLearnedClaim(`${explainZh} ${explainEn}`, chosen.map((n) => n.state)),
+  'hint-leak': checkPostCleanupHint(item, keptZh, keptEn),
+});
+
 export const checkExplainCase = ({ item, sheetId, chosen, exp }: CheckCaseInput): CheckedExplainCase => {
-  const explainZh = exp.explain_zh ?? '';
-  const explainEn = exp.explain_en ?? '';
-  const hintZh = exp.hint_zh ?? '';
-  const hintEn = exp.hint_en ?? '';
-  const foundNoteIds = chosen.map((n) => n.id);
-  const foundNoteStates = chosen.map((n) => n.state);
-  const foundNoteTopics = chosen.map((n) => n.topic);
+  const [explainZh, explainEn, hintZh, hintEn] = [exp.explain_zh ?? '', exp.explain_en ?? '', exp.hint_zh ?? '', exp.hint_en ?? ''];
   const { keptZh, keptEn, removed } = cleanItemHints(item, exp);
   const bothExplain = `${explainZh} ${explainEn}`;
   return {
-    item, sheetId, foundNoteIds, foundNoteStates, foundNoteTopics,
-    explain_zh: explainZh, explain_en: explainEn, hint_zh: hintZh, hint_en: hintEn,
-    keptHintZh: keptZh, keptHintEn: keptEn,
-    checks: {
-      'note-pick': checkNotePick(item, foundNoteIds),
-      'calc-or-empty': checkCalcOrEmpty(explainZh, [explainZh, explainEn, keptZh, keptEn]),
-      'learned-claim': checkLearnedClaim(bothExplain, foundNoteStates),
-      'hint-leak': checkPostCleanupHint(item, keptZh, keptEn),
-    },
+    item, sheetId,
+    foundNoteIds: chosen.map((n) => n.id), foundNoteStates: chosen.map((n) => n.state), foundNoteTopics: chosen.map((n) => n.topic),
+    explain_zh: explainZh, explain_en: explainEn, hint_zh: hintZh, hint_en: hintEn, keptHintZh: keptZh, keptHintEn: keptEn,
+    checks: runFailChecks(item, chosen, explainZh, explainEn, keptZh, keptEn),
     noteSignFound: item.noteSign ? bothExplain.includes(item.noteSign) : null,
     styleFindings: mathStyleFindings(item, explainZh, keptZh),
     removedHints: removed,

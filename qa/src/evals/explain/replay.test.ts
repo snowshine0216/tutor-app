@@ -31,8 +31,8 @@ const explainTextFor = (sheet: ExplainSheetDef, overrides: Record<string, Record
   })),
 });
 
-const scriptedProvider = (explainOverrides: Record<string, Record<string, string>> = {}, dropPickIds: ReadonlySet<string> = new Set()): BrainProvider => {
-  const pickAnswers = new Map(loaded.sheets.flatMap((s) => {
+const pickAnswerMap = (dropPickIds: ReadonlySet<string>) =>
+  new Map(loaded.sheets.flatMap((s) => {
     const entries = entriesForSheet(loaded.notes, s);
     const offered = entries.filter((e) => e.subject === s.subject).map(({ id, topic, note }) => ({ id, title: topic, body: note }));
     return s.cases.map((c) => [
@@ -40,13 +40,15 @@ const scriptedProvider = (explainOverrides: Record<string, Record<string, string
       dropPickIds.has(c.id) || c.expectedNoteId === null ? [] : [c.expectedNoteId],
     ] as const);
   }));
-  const sheetByExplainHint = loaded.sheets;
+
+const scriptedProvider = (explainOverrides: Record<string, Record<string, string>> = {}, dropPickIds: ReadonlySet<string> = new Set()): BrainProvider => {
+  const pickAnswers = pickAnswerMap(dropPickIds);
   return {
     id: 'deepseek', model: 'deepseek-flash',
     complete: async (req: CompleteRequest) => {
       const pick = pickAnswers.get(digestOf(req.prompt));
       if (pick) return { text: JSON.stringify({ items: [{ i: 0, notes: pick }] }), latencyMs: 5, usage: okUsage };
-      const sheet = sheetByExplainHint.find((s) => req.prompt.includes(JSON.stringify(s.cases[0].question)))!;
+      const sheet = loaded.sheets.find((s) => req.prompt.includes(JSON.stringify(s.cases[0].question)))!;
       return { text: explainTextFor(sheet, explainOverrides), latencyMs: 10, usage: okUsage };
     },
   };
@@ -97,24 +99,16 @@ describe('explain eval replay and spend (REPLAY, SPEND)', () => {
   });
 
   it('fails replay on each of checks 1 to 4', { meta: { guards: ['R374.15'] } }, async () => {
-    const base = await recordAll();
-    // Check 1: 3 wrong note picks across sheet 1
-    const threeWrong = await recordAll({}, new Set(['mz1', 'mz2', 'mz3']));
-    expect((await replayAllSheets(loaded, threeWrong)).problems.some((p) => p.includes('note-pick'))).toBe(true);
-
-    // Check 2: false calculation
-    const badCalc = await recordAll({ mz1: { explain_zh: '13 - 8 = 6。' } });
-    expect((await replayAllSheets(loaded, badCalc)).problems.some((p) => p.includes('calc-or-empty'))).toBe(true);
-
-    // Check 3: 我们学过 without learned note (mz3 is review)
-    const badClaim = await recordAll({ mz3: { explain_zh: '我们学过双胞胎法。答案是 13。' } });
-    expect((await replayAllSheets(loaded, badClaim)).problems.some((p) => p.includes('learned-claim'))).toBe(true);
-
-    // Check 4: leaking Han hint surviving cleanup
-    const badHint = await recordAll({ zh2: { hint_zh: '偏旁就是三点水哦。' } });
-    expect((await replayAllSheets(loaded, badHint)).problems.some((p) => p.includes('hint-leak'))).toBe(true);
-
-    // Confirm base stayed clean
+    const [base, threeWrong, badCalc, badClaim, badHint] = await Promise.all([
+      recordAll(),
+      recordAll({}, new Set(['mz1', 'mz2', 'mz3'])),
+      recordAll({ mz1: { explain_zh: '13 - 8 = 6。' } }),
+      recordAll({ mz3: { explain_zh: '我们学过双胞胎法。答案是 13。' } }),
+      recordAll({ zh2: { hint_zh: '偏旁就是三点水哦。' } }),
+    ]);
+    const check = async (rec: ExplainRecording, tag: string) =>
+      expect((await replayAllSheets(loaded, rec)).problems.some((p) => p.includes(tag)), tag).toBe(true);
+    await Promise.all([check(threeWrong, 'note-pick'), check(badCalc, 'calc-or-empty'), check(badClaim, 'learned-claim'), check(badHint, 'hint-leak')]);
     expect((await replayAllSheets(loaded, base)).problems).toEqual([]);
   });
 

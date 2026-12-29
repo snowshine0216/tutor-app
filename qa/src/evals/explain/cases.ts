@@ -59,19 +59,21 @@ export const countBy = <T, K extends string>(items: readonly T[], key: (item: T)
     return { ...acc, [k]: (acc[k] ?? 0) + 1 };
   }, {});
 
+const caseNoteProblems = (sheet: ExplainSheetDef, c: ExplainCaseDef, byId: ReadonlyMap<number, ExplainNoteDef>): string[] => {
+  const expected = c.expectedNoteId === null ? undefined : byId.get(c.expectedNoteId);
+  const matching = c.noteExpect === 'learned' || c.noteExpect === 'review';
+  return [
+    ...(matching && !expected ? [`${c.id}: missing expected note ${c.expectedNoteId}`] : []),
+    ...(matching && expected && expected.state !== c.noteExpect ? [`${c.id}: expected state ${c.noteExpect}, got ${expected.state}`] : []),
+    ...(matching && c.expectedNoteId !== null && !sheet.noteIds.includes(c.expectedNoteId) ? [`${c.id}: expected note not in sheet pool`] : []),
+    ...(!matching && c.expectedNoteId !== null ? [`${c.id}: ${c.noteExpect} case must have expectedNoteId null`] : []),
+    ...(c.noteExpect === 'unrelated' && !c.unrelatedNoteIds?.length ? [`${c.id}: unrelated case must name tempting note ids`] : []),
+    ...(c.unrelatedNoteIds?.some((id) => !sheet.noteIds.includes(id)) ? [`${c.id}: unrelated note missing from sheet pool`] : []),
+  ];
+};
+
 const noteProblems = (loaded: LoadedExplainCases, byId: ReadonlyMap<number, ExplainNoteDef>): string[] =>
-  loaded.sheets.flatMap((sheet) => sheet.cases.flatMap((c) => {
-    const expected = c.expectedNoteId === null ? undefined : byId.get(c.expectedNoteId);
-    const matching = c.noteExpect === 'learned' || c.noteExpect === 'review';
-    const out: string[] = [];
-    if (matching && !expected) out.push(`${c.id}: missing expected note ${c.expectedNoteId}`);
-    if (matching && expected && expected.state !== c.noteExpect) out.push(`${c.id}: expected state ${c.noteExpect}, got ${expected.state}`);
-    if (matching && c.expectedNoteId !== null && !sheet.noteIds.includes(c.expectedNoteId)) out.push(`${c.id}: expected note not in sheet pool`);
-    if (!matching && c.expectedNoteId !== null) out.push(`${c.id}: ${c.noteExpect} case must have expectedNoteId null`);
-    if (c.noteExpect === 'unrelated' && !c.unrelatedNoteIds?.length) out.push(`${c.id}: unrelated case must name tempting note ids`);
-    if (c.unrelatedNoteIds?.some((id) => !sheet.noteIds.includes(id))) out.push(`${c.id}: unrelated note missing from sheet pool`);
-    return out;
-  }));
+  loaded.sheets.flatMap((sheet) => sheet.cases.flatMap((c) => caseNoteProblems(sheet, c, byId)));
 
 const tellingProblems = (loaded: LoadedExplainCases): string[] => {
   const rulesBySubject = new Map(SUBJECTS.map((s) => [s, explainPrompt(s, [])]));

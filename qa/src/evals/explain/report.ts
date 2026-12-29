@@ -50,37 +50,27 @@ const rowLine = (c: CheckedExplainCase) => [
 
 export type ReportMeta = { mode: 'replay' | 'live'; spentCny: number; problems: readonly string[]; cutOffCalls?: number };
 
-export const formatExplainReport = (cases: readonly CheckedExplainCase[], meta: ReportMeta): string => {
+const headerLines = (cases: readonly CheckedExplainCase[], meta: ReportMeta) => {
   const pickDiffs = cases.filter((c) => !c.checks['note-pick'].ok).length;
-  const removed = removedLines(cases);
   return [
-    `# Explain eval report (${meta.mode})`,
-    '',
+    `# Explain eval report (${meta.mode})`, '',
     `- Questions: ${cases.length}`,
     `- Note-pick differences: ${pickDiffs}/${cases.length} (limit ${MAX_PICK_DIFF})`,
     `- Spend: ¥${meta.spentCny.toFixed(4)}${meta.cutOffCalls ? ` (cut-off calls: ${meta.cutOffCalls})` : ''}`,
     `- Verdict: ${meta.problems.length ? `FAIL (${meta.problems.length} problem(s))` : 'PASS'}`,
     ...(meta.problems.length ? ['', '## Failures', ...meta.problems.map((p) => `- ${p}`)] : []),
-    '',
-    '## Note sign hits (info only)',
-    ...signSummary(cases),
-    '',
-    '## Totals by subject',
-    '| Subject | Count | Pick OK | Hard fails | Style notes |',
-    '|---|---|---|---|---|',
-    ...KINDS.map((k) => groupStats(k, cases.filter((c) => c.item.kind === k))),
-    '',
-    '## Totals by note kind',
-    '| Note kind | Count | Pick OK | Hard fails | Style notes |',
-    '|---|---|---|---|---|',
-    ...NOTE_KINDS.map((k) => groupStats(k, cases.filter((c) => c.item.noteExpect === k))),
-    '',
-    '## Removed hints (info only)',
-    ...(removed.length ? removed : ['- None']),
-    '',
-    '## All questions',
-    '| ID | Subject | Question | Her answer | Right | Expect | Found | Sign | Explanation | Kept hint | Style | Status |',
-    '|---|---|---|---|---|---|---|---|---|---|---|---|',
-    ...cases.map((c) => `| ${rowLine(c)} |`),
+  ];
+};
+
+const tableSection = (title: string, header: string, rows: readonly string[]) => ['', `## ${title}`, `| ${header} |`, `|${header.split('|').map(() => '---').join('|')}|`, ...rows];
+
+export const formatExplainReport = (cases: readonly CheckedExplainCase[], meta: ReportMeta): string => {
+  const removed = removedLines(cases);
+  return [
+    ...headerLines(cases, meta), '', '## Note sign hits (info only)', ...signSummary(cases),
+    ...tableSection('Totals by subject', 'Subject | Count | Pick OK | Hard fails | Style notes', KINDS.map((k) => groupStats(k, cases.filter((c) => c.item.kind === k)))),
+    ...tableSection('Totals by note kind', 'Note kind | Count | Pick OK | Hard fails | Style notes', NOTE_KINDS.map((k) => groupStats(k, cases.filter((c) => c.item.noteExpect === k)))),
+    '', '## Removed hints (info only)', ...(removed.length ? removed : ['- None']),
+    ...tableSection('All questions', 'ID | Subject | Question | Her answer | Right | Expect | Found | Sign | Explanation | Kept hint | Style | Status', cases.map((c) => `| ${rowLine(c)} |`)),
   ].join('\n');
 };

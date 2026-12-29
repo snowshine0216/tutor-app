@@ -18,22 +18,22 @@ const TOKENS_PER_CHAR = 0.6;
 
 const promptTokens = (text: string) => Math.ceil(text.length * TOKENS_PER_CHAR) + 60;
 
+const estimateSheet = (loaded: LoadedExplainCases, sheet: LoadedExplainCases['sheets'][number], profile: ResolvedProfile) => {
+  const entries = entriesForSheet(loaded.notes, sheet);
+  const offered = entries.filter((e) => e.subject === sheet.subject).map(({ id, topic, note }) => ({ id, title: topic, body: note }));
+  const pickCalls = offered.length ? sheet.cases.length : 0;
+  const pickInput = offered.length
+    ? sheet.cases.reduce((n, c) => n + promptTokens(pickPrompt(sheet.subject, offered, { question: c.question, skill: c.skill }, profile)), 0)
+    : 0;
+  const items = sheet.cases.map((c) => ({ question: c.question, student: c.student, correct: c.correct, ...(c.options ? { options: c.options } : {}) }));
+  const explainInput = promptTokens(explainPrompt(sheet.subject, items, profile) + explainContext(entries.slice(0, 2).map((n) => ({ via: 'pick' as const, notes: [n] })), profile.pack));
+  return { pickCalls, pickInput, explainInput };
+};
+
 export const estimateExplainCny = (
   loaded: LoadedExplainCases, model: string, fx: number, at: Date, profile: ResolvedProfile = resolveProfile(),
 ) => {
-  const sheetUsage = loaded.sheets.map((sheet) => {
-    const entries = entriesForSheet(loaded.notes, sheet);
-    const offered = entries.filter((e) => e.subject === sheet.subject).map(({ id, topic, note }) => ({ id, title: topic, body: note }));
-    const pickCalls = offered.length ? sheet.cases.length : 0;
-    const pickInput = offered.length
-      ? sheet.cases.reduce((n, c) => n + promptTokens(pickPrompt(sheet.subject, offered, { question: c.question, skill: c.skill }, profile)), 0)
-      : 0;
-    const explainInput = promptTokens(
-      explainPrompt(sheet.subject, sheet.cases.map((c) => ({ question: c.question, student: c.student, correct: c.correct, ...(c.options ? { options: c.options } : {}) })), profile)
-      + explainContext(entries.slice(0, 2).map((n) => ({ via: 'pick' as const, notes: [n] })), profile.pack),
-    );
-    return { pickCalls, pickInput, explainInput };
-  });
+  const sheetUsage = loaded.sheets.map((sheet) => estimateSheet(loaded, sheet, profile));
   const pickCalls = sheetUsage.reduce((n, s) => n + s.pickCalls, 0);
   const explainCalls = loaded.sheets.length;
   const pickInput = sheetUsage.reduce((n, s) => n + s.pickInput, 0);

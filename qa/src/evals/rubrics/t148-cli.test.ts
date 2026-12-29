@@ -15,39 +15,31 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 const explainCasesPath = at('../../../evals/explain/cases.json');
 const loaded = loadExplainCases(explainCasesPath);
 
-const makeRecording = (): ExplainRecording => ({
-  suite: 'explain',
-  model: 'deepseek-flash',
-  effort: 'low',
-  sheets: loaded.sheets.map((sheet) => ({
-    id: sheet.id,
-    subject: sheet.subject,
-    model: 'deepseek-flash',
-    effort: 'low',
-    pickCalls: sheet.cases.map((c, itemIndex) => ({
-      itemIndex,
-      caseId: c.id,
-      promptDigest: `pick-${c.id}`,
-      calls: [{
-        text: JSON.stringify({ items: [{ i: 0, notes: c.expectedNoteId === null ? [] : [c.expectedNoteId] }] }),
-        latencyMs: 5,
-        usage: { inputTokens: 10, outputTokens: 10, cachedInputTokens: 0 },
-      }],
-    })),
-    explainPromptDigest: `exp-${sheet.id}`,
-    explainCalls: [{
-      text: JSON.stringify({
-        items: sheet.cases.map((c, i) => ({
-          i,
-          explain_zh: `看看你写的 ${c.student || '空白'}。${c.noteSign ? `用${c.noteSign}方法。` : ''}答案是 ${c.correct}。加油！`,
-          hint_zh: `想想 ${c.question} 的第一步是什么？`,
-          ...(sheet.subject === 'english' ? { hint_en: `Look at the first word in ${c.question}?` } : {}),
-        })),
-      }),
-      latencyMs: 10,
-      usage: { inputTokens: 20, outputTokens: 20, cachedInputTokens: 0 },
-    }],
+const USAGE = { inputTokens: 10, outputTokens: 10, cachedInputTokens: 0 };
+
+const recordSheetFixture = (sheet: (typeof loaded.sheets)[number]) => ({
+  id: sheet.id, subject: sheet.subject, model: 'deepseek-flash', effort: 'low',
+  pickCalls: sheet.cases.map((c, itemIndex) => ({
+    itemIndex, caseId: c.id, promptDigest: `pick-${c.id}`,
+    calls: [{ text: JSON.stringify({ items: [{ i: 0, notes: c.expectedNoteId === null ? [] : [c.expectedNoteId] }] }), latencyMs: 5, usage: USAGE }],
   })),
+  explainPromptDigest: `exp-${sheet.id}`,
+  explainCalls: [{
+    text: JSON.stringify({
+      items: sheet.cases.map((c, i) => ({
+        i,
+        explain_zh: `看看你写的 ${c.student || '空白'}。${c.noteSign ? `用${c.noteSign}方法。` : ''}答案是 ${c.correct}。加油！`,
+        hint_zh: `想想 ${c.question} 的第一步是什么？`,
+        ...(sheet.subject === 'english' ? { hint_en: `Look at the first word in ${c.question}?` } : {}),
+      })),
+    }),
+    latencyMs: 10, usage: USAGE,
+  }],
+});
+
+const makeRecording = (): ExplainRecording => ({
+  suite: 'explain', model: 'deepseek-flash', effort: 'low',
+  sheets: loaded.sheets.map(recordSheetFixture),
 });
 
 const setupPlaces = (name: string): { places: Places; recPath: string } => {
