@@ -12,7 +12,7 @@ type DiaryPutOutcome =
 
 type RawRow = { day: string; text: string; version: number; writer: string; seq: number; updated: number };
 
-const mergeDiaryText = (stored: string, incoming: string): string => {
+export const mergeDiaryText = (stored: string, incoming: string): string => {
   if (stored.includes(incoming)) return stored;
   if (incoming.includes(stored)) return incoming;
   return `${incoming}\n\n${stored}`;

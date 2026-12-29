@@ -57,6 +57,7 @@ export const missingPhotoNotice = (state: TodaySnapshot, day: string): string | 
 };
 
 export const saveMessage = (entry?: Entry) => {
+  if (entry?.status === 'too_long') return '';
   if (entry?.status === 'gone-note') return entry.pending.note ? '这个任务这天已经没有了，你写的字还在这里。' : goneMessage;
   if (entry?.status === 'failed') return '没保存。';
   if (entry && (entry.sent || hasSaveableChanges(entry))) return '正在保存…';

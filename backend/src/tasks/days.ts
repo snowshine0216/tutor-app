@@ -33,6 +33,7 @@ export type TaskDayRecord = {
 };
 
 const MS_PER_DAY = 86_400_000;
+export const MAX_TASK_DAY = '2099-12-31';
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ALL_WEEKDAYS_MASK = 0b1111111;
 

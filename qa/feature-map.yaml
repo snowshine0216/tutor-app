@@ -1129,6 +1129,8 @@ journeys:
       - J20 saves chosen Chinese text while the next syllable stays open
       - J20 reopens a kept edit draft on fresh 修改 without replacing the notice
       - J20 keeps a hidden refused add form as a notice the next day
+      - J20 merges competing task notes from two devices
+      - J20 keeps one task when retrying a lost add response
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1194,6 +1196,10 @@ journeys:
       - 1 reopen-edit-notice-390
       - 1 hidden-parent-refused-next-day-1280
       - 1 hidden-parent-refused-next-day-390
+      - 1 two-devices-note-merge-1280
+      - 1 two-devices-note-merge-390
+      - 1 lost-add-answer-retry-1280
+      - 1 lost-add-answer-retry-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1278,6 +1284,12 @@ journeys:
       J20 keeps a hidden refused add form as a notice the next day:
         - 1 hidden-parent-refused-next-day-1280
         - 1 hidden-parent-refused-next-day-390
+      J20 merges competing task notes from two devices:
+        - 1 two-devices-note-merge-1280
+        - 1 two-devices-note-merge-390
+      J20 keeps one task when retrying a lost add response:
+        - 1 lost-add-answer-retry-1280
+        - 1 lost-add-answer-retry-390
     acIds:
       - T162.DO
       - T162.SAVE

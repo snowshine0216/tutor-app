@@ -2,7 +2,8 @@ import type { Patch, Task } from './api';
 import { mondayOf, shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
 import { isPhotoBusy } from './photo-state';
-import { isUnsaved, type Entry } from './saving';
+import { isUnsaved, minutesValue, type Entry } from './saving';
+import type { LastSubmittedForm } from './parent-idempotency';
 import type { TodaySnapshot } from './store';
 import type { DiaryDayState } from '../diary/logic';
 import { diaryUnsavedItems, type DiaryUnsavedItem } from './unsaved-diary';
@@ -18,6 +19,8 @@ export type ParentNotice = {
   blocked: boolean;
   task?: Task;
   draft: FormDraft;
+  clientId?: string;
+  lastSubmitted?: LastSubmittedForm;
 };
 
 export type GoneRecord = {
@@ -39,18 +42,22 @@ const doneLabel = (done: boolean) => done ? '做完了' : '没做完';
 const minutesLabel = (minutes: number | null) => minutes === null ? '清空了用时' : `${minutes} 分钟`;
 const difficultyLabel = (difficulty: Task['difficulty']) => difficulty === null ? '清空了难度' : difficulties[difficulty];
 
-export const lostLabels = (pending: Patch): string[] => [
-  ...(pending.done !== undefined ? [doneLabel(pending.done)] : []),
-  ...(pending.minutes !== undefined ? [minutesLabel(pending.minutes)] : []),
-  ...(pending.difficulty !== undefined ? [difficultyLabel(pending.difficulty)] : []),
-];
+export const lostLabels = (pending: Patch, rawMinutes?: string): string[] => {
+  const parked = rawMinutes !== undefined && pending.minutes === undefined ? minutesValue(rawMinutes) : undefined;
+  const minutes = pending.minutes !== undefined ? pending.minutes : parked;
+  return [
+    ...(pending.done !== undefined ? [doneLabel(pending.done)] : []),
+    ...(minutes !== undefined ? [minutesLabel(minutes)] : []),
+    ...(pending.difficulty !== undefined ? [difficultyLabel(pending.difficulty)] : []),
+  ];
+};
 
 export const goneRecordFor = (
   previous: Entry | undefined, next: Entry, visible: boolean, shownDay: string,
 ): GoneRecord | undefined => {
   if (!previous || (next.status !== 'gone' && next.status !== 'gone-note')) return undefined;
   if (visible && shownDay === next.day) return undefined;
-  const lost = lostLabels(previous.pending);
+  const lost = lostLabels(previous.pending, previous.rawMinutes);
   if (!lost.length) return undefined;
   return { key: taskKey(next.day, next.base.id), day: next.day, title: next.base.title, lost };
 };
@@ -98,6 +105,9 @@ const entryItem = (entry: Entry): UnsavedItem[] => {
   const when = shortDayLabel(entry.day);
   if (entry.status === 'gone-note') {
     return entry.pending.note ? [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }] : [];
+  }
+  if (entry.status === 'too_long') {
+    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的备注放不下，请删短一点再保存。` }];
   }
   if (isUnsaved(entry)) {
     return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];

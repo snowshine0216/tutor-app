@@ -1,8 +1,10 @@
 import { sendForm, type Task } from './api';
 import type { FormDraft, FormRequest } from './form';
+import { sendIdempotentForm, type LastSubmittedForm } from './parent-idempotency';
 import { parentFailure } from './parent-review';
 import { persistForm } from './parent-save';
 import type { ParentNotice } from './unsaved';
+import { newClientUuid } from './write-meta';
 
 export type ParentFeedback = { text: string; error?: boolean; missing?: boolean };
 type ParentSaveJob = {
@@ -13,6 +15,8 @@ type ParentSaveJob = {
   draft: FormDraft;
   task?: Task;
   fromNotice?: boolean;
+  clientId?: string;
+  lastSubmitted?: LastSubmittedForm;
 };
 type ParentSaveStore = {
   snapshot: () => { day: string; visible: boolean; dayShown?: boolean };
@@ -32,6 +36,7 @@ export type ParentSaveAccess = {
   setFeedback: (status: ParentFeedback) => void;
   close: (taskId?: string) => void;
   onRefused?: (notice: ParentNotice) => void;
+  onSubmitted?: (info: LastSubmittedForm) => void;
   onBackgroundSettle?: () => void;
   store: ParentSaveStore;
 };
@@ -45,17 +50,21 @@ const noticeFor = (job: ParentSaveJob, flags: { missing?: boolean; blocked?: boo
   blocked: Boolean(flags.blocked),
   task: job.task,
   draft: job.draft,
+  clientId: job.clientId,
+  lastSubmitted: job.lastSubmitted,
 });
 
 const refreshAfterForm = (store: ParentSaveStore, { payload }: FormRequest, id?: string) =>
   store.refresh(id && 'day' in payload ? { id, day: payload.day, scope: payload.scope } : undefined);
 
-const sendWhenSaved = async (store: ParentSaveStore, request: FormRequest, send: typeof sendForm, id?: string) => {
+const sendWhenSaved = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeof sendForm) => {
   const response: { editedId?: string } = {};
-  const result = await persistForm(store.waitForTask, async (form) => {
-    const saved = await send(form);
+  const clientId = job.clientId ?? newClientUuid();
+  const record = (next: LastSubmittedForm) => { job.lastSubmitted = next; access.onSubmitted?.(next); };
+  const result = await persistForm(access.store.waitForTask, async (form) => {
+    const saved = job.deleting ? await send(form) : await sendIdempotentForm(send, form, clientId, job.lastSubmitted, record);
     if (form.method === 'PATCH') response.editedId = saved.id;
-  }, request, id);
+  }, job.request, job.task?.id);
   return { result, editedId: response.editedId };
 };
 
@@ -109,7 +118,7 @@ const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeo
   access.setBusy(true);
   access.setFeedback({ text: job.deleting ? '正在删除…' : '正在保存…' });
   try {
-    const { result, editedId } = await sendWhenSaved(access.store, job.request, send, job.task?.id);
+    const { result, editedId } = await sendWhenSaved(access, job, send);
     if (result === 'saved') applySavedEffects(access, job, editedId);
     reportResult(access, job, stayOf(access, revision, job.day), result, editedId);
   } catch (error) {

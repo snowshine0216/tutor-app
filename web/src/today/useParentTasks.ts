@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import type { Task } from './api';
 import { mondayOf } from './days';
 import type { FormDraft, FormRequest } from './form';
+import type { LastSubmittedForm } from './parent-idempotency';
 import { canEditTask, type FocusReturn } from './parent-review';
 import { submitParentSave, type ParentFeedback } from './parent-submit';
 import type { createTodayStore } from './store';
 import { isFormDirty, type ParentNotice } from './unsaved';
+import { newClientUuid } from './write-meta';
 
-type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number };
+type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number; clientId: string; lastSubmitted?: LastSubmittedForm };
 type Store = ReturnType<typeof createTodayStore>;
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
 type KeptDraft = { openId: number; draft: FormDraft };
@@ -19,17 +21,20 @@ const keptFeedback: ParentFeedback = { text: '上次没保存好的内容还在�
 const editorKey = (editor: Edit) =>
   editor.noticeKey ?? (editor.task ? `edit/${editor.day}/${editor.task.id}/${editor.openId}` : `add/${editor.day}/${editor.openId}`);
 
-const noticeOnAutoDay = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused): ParentNotice | undefined => {
+type KeptSubmitted = { openId: number; info: LastSubmittedForm };
+
+const noticeOnAutoDay = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused, keptSub?: KeptSubmitted): ParentNotice | undefined => {
   const draft = keptDraft?.openId === editor.openId ? keptDraft.draft : editor.draft;
   const base = refused?.openId === editor.openId ? refused.notice : undefined;
+  const lastSubmitted = keptSub?.openId === editor.openId ? keptSub.info : editor.lastSubmitted;
   if (base) {
     const nextDraft = draft ?? base.draft;
-    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title || '新任务', draft: nextDraft };
+    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title || '新任务', draft: nextDraft, clientId: editor.clientId, lastSubmitted };
   }
   if (!draft || !isFormDirty(draft, editor.day, editor.task)) return undefined;
   return {
     key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '新任务',
-    deleting: false, missing: false, blocked: false, task: editor.task, draft,
+    deleting: false, missing: false, blocked: false, task: editor.task, draft, clientId: editor.clientId, lastSubmitted,
   };
 };
 
@@ -37,14 +42,18 @@ const useParentRefs = () => {
   const editorRef = useRef<Edit | undefined>(undefined);
   const draftRef = useRef<KeptDraft | undefined>(undefined);
   const refusedRef = useRef<KeptRefused | undefined>(undefined);
+  const submittedRef = useRef<KeptSubmitted | undefined>(undefined);
   const reportDraft = useRef((draft: FormDraft) => {
     if (editorRef.current) draftRef.current = { openId: editorRef.current.openId, draft };
   }).current;
   const onRefused = useRef((notice: ParentNotice) => {
     if (editorRef.current) refusedRef.current = { openId: editorRef.current.openId, notice };
   }).current;
-  const clear = (editor?: Edit) => { editorRef.current = editor; draftRef.current = undefined; refusedRef.current = undefined; };
-  return { editorRef, draftRef, refusedRef, reportDraft, onRefused, clear };
+  const onSubmitted = useRef((info: LastSubmittedForm) => {
+    if (editorRef.current) submittedRef.current = { openId: editorRef.current.openId, info };
+  }).current;
+  const clear = (editor?: Edit) => { editorRef.current = editor; draftRef.current = undefined; refusedRef.current = undefined; submittedRef.current = undefined; };
+  return { editorRef, draftRef, refusedRef, submittedRef, reportDraft, onRefused, onSubmitted, clear };
 };
 
 const useParentPosition = () => {
@@ -72,7 +81,7 @@ const leaveEditorForDay = (
   const editor = view.editorRef.current;
   if (editor?.day === nextDay) return;
   if (!editor) { if (resetWhenEmpty) view.reset(); return; }
-  const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current);
+  const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current, view.submittedRef.current);
   if (notice) store.addParentNotice(notice);
   view.reset();
 };
@@ -92,9 +101,11 @@ const makeSubmit = (store: Store, view: ReturnType<typeof useParentPosition>, ru
   (request: FormRequest, deleting: boolean, draft: FormDraft) => {
     const editor = view.editorRef.current ?? view.editor;
     if (!editor) return Promise.resolve();
-    const access = { ...view, running, setBusy, store, onRefused: view.onRefused, onBackgroundSettle: () => view.reset() };
+    const lastSubmitted = view.submittedRef.current?.openId === editor.openId ? view.submittedRef.current.info : editor.lastSubmitted;
+    const access = { ...view, running, setBusy, store, onRefused: view.onRefused, onSubmitted: view.onSubmitted, onBackgroundSettle: () => view.reset() };
     return submitParentSave(access, {
-      key: editorKey(editor), day: editor.day, request, deleting, draft, task: editor.task, fromNotice: editor.fromNotice,
+      key: editorKey(editor), day: editor.day, request, deleting, draft, task: editor.task,
+      fromNotice: editor.fromNotice, clientId: editor.clientId, lastSubmitted,
     });
   };
 
@@ -103,18 +114,24 @@ const openNoticeEditor = (
 ) => (notice: ParentNotice) => {
   if (running.current || dirty) return;
   enable(true);
-  view.reset({ editor: { day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key, fromNotice: true, openId: view.nextId() } });
+  view.reset({ editor: {
+    day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key,
+    fromNotice: true, openId: view.nextId(), clientId: notice.clientId ?? newClientUuid(), lastSubmitted: notice.lastSubmitted,
+  } });
 };
 
 const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>, day: string, task?: Task) => {
-  if (!task) { view.reset({ editor: { day, openId: view.nextId() } }); return; }
+  if (!task) { view.reset({ editor: { day, openId: view.nextId(), clientId: newClientUuid() } }); return; }
   store.actions(day, task).close();
   const kept = store.snapshot().parentNotices?.findLast((n) => n.day === day && n.task?.id === task.id);
   if (kept) {
-    view.reset({ editor: { day, task: kept.task ?? task, draft: kept.draft, noticeKey: kept.key, fromNotice: true, openId: view.nextId() } }, keptFeedback);
+    view.reset({ editor: {
+      day, task: kept.task ?? task, draft: kept.draft, noticeKey: kept.key,
+      fromNotice: true, openId: view.nextId(), clientId: kept.clientId ?? newClientUuid(), lastSubmitted: kept.lastSubmitted,
+    } }, keptFeedback);
     return;
   }
-  view.reset({ editor: { day, task, openId: view.nextId() } });
+  view.reset({ editor: { day, task, openId: view.nextId(), clientId: newClientUuid() } });
 };
 
 export const useParentTasks = (store: Store) => {

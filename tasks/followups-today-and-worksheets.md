@@ -18,15 +18,19 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 
 ### Can wait
 
-- [ ] F162.5 The answer to a stored 添加 is lost: 再试一次 makes a second task. With an edit that splits a task the retry says 这个任务这天已经没有了 although it was saved.
-- [ ] F162.6 Two devices edit the same task note: the last one wins without a warning.
+- [x] F162.5 The answer to a stored 添加 is lost: 再试一次 makes a second task. With an edit that splits a task the retry says 这个任务这天已经没有了 although it was saved. (fixed in this branch: client-chosen UUIDs on POST/PATCH with bounded server idempotency and follow-up diff PATCH when changed)
+- [x] F162.6 Two devices edit the same task note: the last one wins without a warning. (fixed in this branch: reuses `mergeDiaryText` and shows the diary-style merge notice or 409 `too_long` keeping text unsaved)
 - [x] F162.7 A half-filled parent form is dropped without a question when another day is chosen (as in the prototype). (fixed with T165 F165.16)
 - [ ] F162.8 A request that never answers shows 正在保存… for ever: saves have no time limit.
 - [x] F162.9 A page left open over midnight says 今天 for the old date until it is hidden and shown again. (fixed with T165 F165.10)
-- [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
+- [x] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced). (fixed in this branch: `writer` and `seq` persisting across reload via `sessionStorage`, bounded server-side field ordering)
 - [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
-- [ ] F162.15 A time still being composed that is parked and then refused with 404 or 409 is not named (rare).
-- [ ] F162.16 A half-typed syllable is saved when its task disappears, comes back and is tapped (rare; the text is visible and nothing is lost).
+- [x] F162.15 A time still being composed that is parked and then refused with 404 or 409 is not named (rare). (fixed in this branch: `lostLabels` reads `previous.rawMinutes`)
+- [ ] F162.16 A half-typed syllable is saved when its task disappears, comes back and is tapped (rare; the text is visible and nothing is lost). Kept open: Chrome itself ends composition on button tap and puts the visible letters into the box; what is in the box is saved (B1 and B10 are not changed).
+- [x] F162.17 (B2) A refused parent form (HTTP 500) followed by a manual day change (`后一天` / `leaveDay`) keeps the notice with the newest text and `打开` brings it back. (verified and guarded on this branch)
+- [x] F162.18 (B3) `保存` in 修改 retries a failed save of that task first and proceeds on success, stays blocked with the form kept if retry fails again, and never sends a half-typed syllable. (fixed in this branch)
+- [x] F162.19 (B5) Days after `2099-12-31` are refused by the parent form at the field and by the create and edit routes with 400. (fixed in this branch)
+- [x] F162.20 Test gaps from T162 review: `ParentForm` calling `reportDraft` on mount/edits, and `reportResult`/`reportError` treating `visible === false` as background even when `revision` is unchanged and `day` matches. (added and guarded on this branch)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 

@@ -43,16 +43,28 @@ const TaskControls = ({ task, entry, actions, open, photo, edit, locked }: Props
   </fieldset>
 );
 
+const MergeNotices = ({ entry }: { entry?: Entry }) => (
+  <>
+    {entry?.mergedNotice && <p className="today-save-status" role="status">另一台设备也写了这里的备注，两段都放在这里了。</p>}
+    {entry?.status === 'too_long' && entry.tooLongOther !== undefined && <div>
+      <p className="today-save-status today-save-failed" role="alert">两台设备都写了很多，放不下。请删短一点再保存。</p>
+      <div className="diary-other-box" aria-label="另一台设备的备注">{entry.tooLongOther}</div>
+    </div>}
+  </>
+);
+
 export const TaskCard = (props: Props) => {
   const message = saveMessage(props.entry);
   const photoError = !props.open && props.photo?.state?.error ? props.photo.state.message : undefined;
   const heldError = !props.open ? props.photo?.held?.message : undefined;
   const checkError = !props.open ? props.photo?.checkMessage : undefined;
   const statusClass = message === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status';
+  const canRetry = isUnsaved(props.entry) && props.entry?.status !== 'too_long';
   return <article className={props.task.done ? 'today-task today-task-done' : 'today-task'}>
     <TaskControls {...props} />
+    <MergeNotices entry={props.entry} />
     <p className={statusClass} role="status">{message}</p>
-    {isUnsaved(props.entry) && <button type="button" className="today-button" disabled={props.locked}
+    {canRetry && <button type="button" className="today-button" disabled={props.locked}
       onClick={props.actions.retry}>再试一次</button>}
     {photoError && <p className="today-save-status today-save-failed" role="status">{photoError}</p>}
     {heldError && <p className="today-save-status today-save-failed" role="status">{heldError}</p>}

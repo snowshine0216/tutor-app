@@ -25,7 +25,7 @@ const errorProps = (id: string, error?: string) => ({
 const StartDate = ({ day, draft, task, update, errors }: FieldProps & { day?: string }) => {
   const shownDay = task && task.repeat !== 'none' && draft.repeat === 'none' && day ? day : draft.startDay;
   return <Field name={draft.repeat === 'none' ? '哪一天' : '从哪天起'} error={errors.startDay}>{(id) =>
-    <input id={id} {...errorProps(id, errors.startDay)} type="date" disabled={Boolean(task)}
+    <input id={id} {...errorProps(id, errors.startDay)} type="date" max="2099-12-31" disabled={Boolean(task)}
       value={shownDay} onChange={(e) => {
         const startDay = e.target.value;
         update({ startDay, ...(startDay && draft.repeat !== 'weekly' ? { weekdays: [weekdayIndex(startDay) + 1] } : {}) });
@@ -97,7 +97,7 @@ export const ScheduleFields = (props: FieldProps) => (
     </fieldset>
     {props.draft.repeat === 'weekly' && <Weekday {...props} />}
     {props.draft.repeat !== 'none' && <Field name="到哪天为止（可不填）" error={props.errors.endDay}>{(id) =>
-      <input id={id} {...errorProps(id, props.errors.endDay)} type="date" value={props.draft.endDay}
+      <input id={id} {...errorProps(id, props.errors.endDay)} type="date" max="2099-12-31" value={props.draft.endDay}
         onChange={(e) => props.update({ endDay: e.target.value })} />}
     </Field>}
   </>

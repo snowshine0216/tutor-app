@@ -4,9 +4,9 @@ import { addDays, weekdayIndex } from './days';
 type Scope = 'day' | 'onward';
 type TextFields = Pick<Task, 'title' | 'detail' | 'subject'>;
 type Schedule = Pick<Task, 'repeat' | 'weekdays' | 'endDay'>;
-type AddFields = TextFields & Schedule & { startDay: string };
+type AddFields = TextFields & Schedule & { startDay: string; id?: string };
 type DeleteFields = { day: string; scope: Scope };
-type EditFields = DeleteFields & Partial<TextFields & Schedule>;
+type EditFields = DeleteFields & Partial<TextFields & Schedule> & { newId?: string };
 
 export type FormDraft = Omit<AddFields, 'endDay'> & { endDay: string; scope: Scope };
 export type FormErrors = Partial<Record<keyof FormDraft, string>>;
@@ -26,7 +26,9 @@ export const formFor = (day: string, task?: Task): FormDraft => ({
   scope: task && task.repeat !== 'none' ? 'day' : 'onward',
 });
 
-const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day;
+const MAX_DAY = '2099-12-31';
+const validDay = (day: string) => /^\d{4}-\d{2}-\d{2}$/.test(day) && addDays(day, 0) === day && day <= MAX_DAY;
+const dayError = (day: string, fallback: string) => day && day > MAX_DAY ? '日期不能晚于 2099-12-31。' : fallback;
 
 const normalizeSchedule = (draft: FormDraft): Schedule => ({
   repeat: draft.repeat,
@@ -46,10 +48,10 @@ const reachesWeekday = (start: string, end: string, weekdays: number[]) =>
   weekdays.some((day) => addDays(start, (day - 1 - weekdayIndex(start) + 7) % 7) <= end);
 
 const scheduleErrors = (start: string, { repeat, weekdays, endDay }: Schedule): FormErrors => {
-  if (!validDay(start)) return { startDay: '请选择日期。' };
+  if (!validDay(start)) return { startDay: dayError(start, '请选择日期。') };
   if (repeat === 'weekly' && !weekdays.length) return { weekdays: '请至少选一天。' };
   if (endDay === null) return {};
-  if (!validDay(endDay) || endDay < start) return { endDay: '请选开始当天或以后的日期。' };
+  if (!validDay(endDay) || endDay < start) return { endDay: dayError(endDay, '请选开始当天或以后的日期。') };
   const allowed = repeat === 'weekdays' ? [1, 2, 3, 4, 5] : weekdays;
   if ((repeat === 'weekly' || repeat === 'weekdays') && !reachesWeekday(start, endDay, allowed)) {
     return { endDay: repeat === 'weekdays' ? '请让日期范围包含至少一个工作日。' : '请选一个包含所选星期的结束日期。' };

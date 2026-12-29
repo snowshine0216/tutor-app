@@ -1,8 +1,9 @@
-import type { Fields, Patch, Task } from './api';
+import type { Fields, Patch, Task, TaskPutReply } from './api';
+import { acknowledgeNote, applyNoteMerges, type PendingNoteMerge } from './note-merge';
 
 export type TextField = 'minutes' | 'note';
 type Hold = 'typing' | 'composition' | 'composition-flush' | 'composition-preset' | 'draft';
-type SaveStatus = 'idle' | 'saved' | 'failed' | 'gone' | 'gone-note';
+type SaveStatus = 'idle' | 'saved' | 'failed' | 'too_long' | 'gone' | 'gone-note';
 export type Entry = {
   day: string;
   base: Task;
@@ -12,6 +13,9 @@ export type Entry = {
   sent?: Patch;
   rawMinutes?: string;
   status: SaveStatus;
+  mergedNotice?: boolean;
+  tooLongOther?: string;
+  pendingMerges?: readonly PendingNoteMerge[];
 };
 
 const fields = (patch: Patch) => Object.keys(patch) as (keyof Fields)[];
@@ -51,7 +55,7 @@ export const hasParkedDraft = (entry?: Entry): boolean => {
 };
 
 export const isUnsaved = (entry?: Entry): boolean =>
-  Boolean(entry && (entry.status === 'failed' || hasParkedDraft(entry)));
+  Boolean(entry && (entry.status === 'failed' || entry.status === 'too_long' || hasParkedDraft(entry)));
 
 export const hasSaveableChanges = (entry: Entry) => fields(entry.pending).some((key) => {
   if (key === 'note') return isComposing(entry.held.note) || entry.held.note === 'draft' ? noteCommittedUnsent(entry) : true;
@@ -83,19 +87,28 @@ const releaseMinutesDraft = (entry: Entry, field: TextField | undefined, retry: 
   return value === undefined ? entry : { ...entry, pending: { ...entry.pending, minutes: value } };
 };
 
+const readyEntry = (entry: Entry, field?: TextField) => {
+  const readyNote = (!field || field === 'note') && entry.committedNote && !entry.committedNote.ready
+    ? { ...entry.committedNote, ready: true } : entry.committedNote;
+  return readyNote !== entry.committedNote ? { ...entry, committedNote: readyNote } : entry;
+};
+
+export const clearFailedForParent = (entry: Entry): Entry =>
+  entry.status !== 'failed' ? entry : { ...readyEntry(entry), status: 'idle' };
+
 export const flush = (entry: Entry, field?: TextField, retry = false): Entry => {
-  if (terminal(entry)) return entry;
+  if (terminal(entry) || entry.status === 'too_long') return entry;
   const status = retry && entry.status === 'failed' ? 'idle' : entry.status;
   const base = releaseMinutesDraft(entry, field, retry);
-  const readyNote = (!field || field === 'note') && base.committedNote && !base.committedNote.ready
-    ? { ...base.committedNote, ready: true } : base.committedNote;
-  const changed = readyNote !== base.committedNote || status !== entry.status || base !== entry
+  const readied = readyEntry(base, field);
+  const changed = readied !== base || status !== entry.status || base !== entry
     || textFields.some((key) => (!field || key === field) && release(base.held[key], retry) !== base.held[key]);
-  if (!changed) return entry;
+  if (!changed && !entry.pendingMerges?.length) return entry;
   const held = textFields.reduce((next, key) => ({
     ...next, [key]: !field || key === field ? release(base.held[key], retry) : base.held[key],
   }), base.held);
-  return { ...base, held, committedNote: readyNote, status };
+  const next: Entry = { ...readied, held, status };
+  return retry && next.pendingMerges?.length ? applyNoteMerges(next) : next;
 };
 
 export const preserveNoteForComposition = (entry: Entry, field: TextField): Entry => {
@@ -119,7 +132,9 @@ export const edit = (entry: Entry, patch: Patch, mode?: Hold): Entry => {
   if (entry.status === 'gone') return entry;
   if (entry.status === 'gone-note') return { ...entry, pending: { note: pending.note } };
   const keepFailed = entry.status === 'failed' && isComposing(mode);
-  const next: Entry = { ...entry, pending, committedNote: nextCommitted(entry, patch, mode), status: keepFailed ? 'failed' : 'idle' };
+  const tooLongOther = patch.note !== undefined && !isComposing(mode) ? undefined : entry.tooLongOther;
+  const status = keepFailed ? 'failed' : (entry.status === 'too_long' && patch.note === undefined ? 'too_long' : 'idle');
+  const next: Entry = { ...entry, pending, committedNote: nextCommitted(entry, patch, mode), status, tooLongOther };
   const held = textFields.reduce((acc, field) => patch[field] === undefined ? acc : hold(acc, field, mode), next);
   return entry.status === 'failed' && !keepFailed ? flush(held) : held;
 };
@@ -136,7 +151,7 @@ const sendableValue = (entry: Entry, key: keyof Fields): [keyof Fields, Fields[k
 };
 
 export const begin = (entry: Entry): Entry => {
-  if (entry.sent || terminal(entry) || entry.status === 'failed') return entry;
+  if (entry.sent || terminal(entry) || entry.status === 'failed' || entry.status === 'too_long') return entry;
   const pairs = fields(entry.pending).flatMap((key) => {
     const pair = sendableValue(entry, key);
     return pair ? [pair] : [];
@@ -145,14 +160,19 @@ export const begin = (entry: Entry): Entry => {
   return fields(sent).length ? { ...entry, sent, status: 'idle' } : entry;
 };
 
-export const acknowledge = (entry: Entry, base: Task): Entry => {
+export const acknowledge = (entry: Entry, base: TaskPutReply): Entry => {
   const pending = keepFields(entry.pending, (key) => entry.pending[key] !== entry.sent?.[key]);
   const committedNote = entry.committedNote && (entry.committedNote.value === entry.sent?.note || entry.committedNote.value === base.note)
     ? undefined : entry.committedNote;
-  return { ...entry, base, pending, committedNote, sent: undefined, status: 'saved' };
+  if (base.noteMerged) return acknowledgeNote({ ...entry, committedNote }, base);
+  const keptBase = entry.pending.note !== undefined && entry.sent?.note === undefined ? { ...base, note: entry.base.note } : base;
+  return { ...entry, base: keptBase, pending, committedNote, sent: undefined, status: 'saved', tooLongOther: undefined };
 };
 
-export const failed = (entry: Entry, code: number): Entry => {
+export const failed = (entry: Entry, code: number, errorCode?: string, serverNote?: string): Entry => {
+  if (code === 409 && errorCode === 'too_long') {
+    return { ...entry, sent: undefined, status: 'too_long', tooLongOther: serverNote ?? entry.base.note };
+  }
   if (code !== 404 && code !== 409) return { ...entry, sent: undefined, status: 'failed' };
   const { note } = entry.pending;
   const parked = parkComposition(entry);

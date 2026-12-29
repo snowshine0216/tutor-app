@@ -5,6 +5,7 @@ import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j20
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j20-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j20-unsaved';
 import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice } from './j20-review2';
+import { runLostAddAnswerRetry, runTwoDevicesNoteMerge } from './j20-sync';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j20-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -26,7 +27,6 @@ test('J20 saves done, time, difficulty and note through reload and undo', async 
   await step(page, info, 4, 'undo-and-reload', () => undo(page, baseline.today));
   expect(errors).toEqual([]);
 });
-
 test('J20 visits last week and next week with separate daily records', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await add(page, travel, 'daily', '2026-12-21', '2027-01-04');
@@ -46,7 +46,6 @@ test('J20 visits last week and next week with separate daily records', async ({ 
   await step(page, info, 3, 'next-week-and-back', () => nextWeek(page, bubble));
   expect(errors).toEqual([]);
 });
-
 test('J20 keeps a failed note and saves it on retry', async ({ page }, info) => {
   const errors = consoleErrors(page);
   const id = await add(page, retryTitle);
@@ -120,14 +119,12 @@ test('J20 keeps a draft when another device removes the task', async ({ page }, 
     await closeMissingByDay(run);
   }, [404, 409]);
 });
-
 test('J20 returns focus after the parent form closes', async ({ page }, info) => {
   await atParentWidths(page, 22, async (run) => {
     await viewportStep(page, info, 1, 'parent-focus-after-cancel', () => focusAfterCancel(run));
     await viewportStep(page, info, 2, 'parent-focus-after-save-delete', () => focusAfterMutation(run));
   });
 });
-
 test('J20 waits for fresh task data before allowing another edit', async ({ page }, info) => {
   await atParentWidths(page, 25, async (run) => {
     const held: { release?: () => void } = {};
@@ -139,27 +136,23 @@ test('J20 waits for fresh task data before allowing another edit', async ({ page
     await viewportStep(page, info, 2, 'parent-edit-from-fresh-data', () => inspectFreshEdit(run));
   });
 });
-
 test('J20 keeps later records when deleting a daily task changed to one-off', async ({ page }, info) => {
   await atParentWidths(page, 28, async (run) => {
     await viewportStep(page, info, 1, 'delete-changed-one-off', () => deleteOneOffKeepsLater(run));
   });
 });
-
 test('J20 reports a refused parent save after leaving and reopens the draft', async ({ page }, info) => {
   await atParentWidths(page, 31, async (run) => {
     await viewportStep(page, info, 1, 'left-parent-save-failed', () => leftParentSaveFailed(run));
     await viewportStep(page, info, 2, 'reopen-left-parent-form', () => reopenLeftParentForm(run));
   }, true);
 });
-
 test('J20 keeps lost record details and notes after leaving a removed task', async ({ page }, info) => {
   await atParentWidths(page, 34, async (run) => {
     await viewportStep(page, info, 1, 'gone-record-while-away', () => goneRecordWhileAway(run));
     await viewportStep(page, info, 2, 'gone-note-while-away', () => goneNoteWhileAway(run));
   }, [409, 409]);
 });
-
 test('J20 shows a failed save of another day with retry and view', async ({ page }, info) => {
   for (const width of [1280, 390]) {
     const errors = consoleErrors(page);
@@ -176,13 +169,11 @@ test('J20 shows a failed save of another day with retry and view', async ({ page
     ]);
   }
 });
-
 test('J20 saves chosen Chinese text while the next syllable stays open', async ({ page }, info) => {
   await atParentWidths(page, 39, async (run) => {
     await viewportStep(page, info, 1, 'ime-chosen-saved', () => imeChosenSaved(run));
   });
 });
-
 test('J20 reopens a kept edit draft on fresh 修改 without replacing the notice', async ({ page }, info) => {
   await atParentWidths(page, 42, async (run) => {
     await viewportStep(page, info, 1, 'reopen-edit-notice', () => reopenEditNotice(run));
@@ -192,4 +183,17 @@ test('J20 keeps a hidden refused add form as a notice the next day', async ({ pa
   await atParentWidths(page, 45, async (run) => {
     await viewportStep(page, info, 1, 'hidden-parent-refused-next-day', () => hiddenParentRefusedNextDay(run));
   }, true);
+});
+test('J20 merges competing task notes from two devices', async ({ browser, page }, info) => {
+  for (const [width, day] of [[1280, '2028-02-07'], [390, '2028-02-14']] as const) {
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 }); await page.goto('/today');
+    await viewportStep(page, info, 1, 'two-devices-note-merge', () => runTwoDevicesNoteMerge(browser, day, width));
+  }
+});
+test('J20 keeps one task when retrying a lost add response', async ({ page }, info) => {
+  for (const [width, day] of [[1280, '2028-02-21'], [390, '2028-02-28']] as const) {
+    const errors = consoleErrors(page); const from = errors.length;
+    await viewportStep(page, info, 1, 'lost-add-answer-retry', () => runLostAddAnswerRetry(page, day, width));
+    expect(errors.slice(from)).toEqual([expect.stringMatching(/^HTTP 500 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*500/)]);
+  }
 });

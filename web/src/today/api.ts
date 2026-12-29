@@ -1,4 +1,5 @@
 import type { FormRequest } from './form';
+import type { WriteMeta } from './write-meta';
 
 export type Difficulty = 'easy' | 'right' | 'hard';
 export type TaskPhoto = { name: string; url: string };
@@ -15,32 +16,39 @@ export type Task = Fields & {
   endDay: string | null;
   photos?: readonly TaskPhoto[];
 };
+export type TaskPutReply = Task & { noteMerged?: boolean };
 export type Week = { days: { day: string; tasks: Task[] }[] };
 
-const errorCode = async (response: Response) => {
+const errorBody = async (response: Response) => {
   try {
-    const code = ((await response.json()) as { code?: unknown }).code;
-    return typeof code === 'string' ? code : undefined;
-  } catch { return undefined; }
+    const body = (await response.json()) as { code?: unknown; note?: unknown };
+    return {
+      code: typeof body.code === 'string' ? body.code : undefined,
+      note: typeof body.note === 'string' ? body.note : undefined,
+    };
+  } catch { return {}; }
 };
 
 const json = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) throw new TaskRequestError(response.status, await errorCode(response));
+  if (!response.ok) {
+    const { code, note } = await errorBody(response);
+    throw new TaskRequestError(response.status, code, note);
+  }
   return response.json() as Promise<T>;
 };
 
 export class TaskRequestError extends Error {
-  constructor(readonly status: number, readonly code?: string) { super('Task request failed'); }
+  constructor(readonly status: number, readonly code?: string, readonly note?: string) { super('Task request failed'); }
 }
 
 export const getWeek = async (from: string, to: string) =>
   json<Week>(await fetch(`/api/tasks?${new URLSearchParams({ from, to })}`));
 
-export const putDay = async (id: string, day: string, fields: Patch) =>
-  json<Task>(await fetch(`/api/tasks/${encodeURIComponent(id)}/days/${day}`, {
+export const putDay = async (id: string, day: string, fields: Patch, meta?: WriteMeta) =>
+  json<TaskPutReply>(await fetch(`/api/tasks/${encodeURIComponent(id)}/days/${day}`, {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(fields),
+    body: JSON.stringify(meta ? { ...fields, ...meta } : fields),
     keepalive: true,
   }));
 

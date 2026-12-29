@@ -38,7 +38,7 @@ const GoneRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone-
 const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone-note' | 'failed' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    {item.kind === 'failed' && <button type="button" className="today-button"
+    {item.kind === 'failed' && item.entry.status !== 'too_long' && <button type="button" className="today-button"
       disabled={handlers.lockedIds?.has(item.entry.base.id)} onClick={() => handlers.retryEntry(item.entry)}>再试一次</button>}
     {item.kind === 'gone-note' && <button type="button" className="today-button"
       onClick={() => handlers.dismissGoneNote(item.key)}>知道了</button>}

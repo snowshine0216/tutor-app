@@ -1,31 +1,46 @@
 import { appendBatch, competingFields, settleBatch, uncovered, unsentFields, type BatchFlight, type Result } from './flight';
-import { putDay, TaskRequestError, type Patch, type Task } from './api';
-import { acknowledge, begin, edit, entryFor, failed, flush, hold, parkComposition, preserveNoteForComposition, typeMinutes, type Entry, type TextField } from './saving';
+import { putDay, TaskRequestError, type Patch, type Task, type TaskPutReply } from './api';
+import { applyNoteMerges } from './note-merge';
+import { acknowledge, begin, clearFailedForParent, edit, entryFor, failed, flush, hold, parkComposition, preserveNoteForComposition, typeMinutes, type Entry, type TextField } from './saving';
+import type { MetaProvider } from './write-meta';
 
 export type Entries = Readonly<Record<string, Entry>>;
 type Writer = {
   entries: () => Entries;
   blocked: (id: string) => boolean;
   change: (key: string, entry: Entry, started?: boolean) => void;
-  settled: (key: string, entry: Entry, task?: Task) => void;
+  settled: (key: string, entry: Entry, task?: TaskPutReply) => void;
   put: typeof putDay;
+  makeMeta?: MetaProvider;
   flights: Map<string, BatchFlight<Patch, Result>>;
   timers: Map<string, ReturnType<typeof setTimeout>>;
 };
 
 export const taskKey = (day: string, id: string) => `${day}/${id}`;
 
-const finish = (writer: Writer, key: string, entry: Entry, task?: Task, code = 0) => {
-  const next = task ? acknowledge(entry, task) : failed(entry, code);
+const finish = (writer: Writer, key: string, entry: Entry, task?: TaskPutReply, code = 0, errorCode?: string, note?: string) => {
+  const next = task ? acknowledge(entry, task) : failed(entry, code, errorCode, note);
   writer.settled(key, next, task);
   if (task) send(writer, key, next);
 };
 
-const write = (writer: Writer, key: string, entry: Entry, patch: Patch) =>
-  writer.put(entry.base.id, entry.day, patch).then(
+const write = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
+  const req = writer.makeMeta
+    ? writer.put(entry.base.id, entry.day, patch, writer.makeMeta(patch.note !== undefined ? (entry.base.note ?? '') : undefined))
+    : writer.put(entry.base.id, entry.day, patch);
+  return req.then(
     (task) => received(writer, key, { patch, task }),
-    (error: unknown) => received(writer, key, { patch, code: error instanceof TaskRequestError ? error.status : 0 }),
+    (error: unknown) => received(writer, key, error instanceof TaskRequestError
+      ? { patch, code: error.status, errorCode: error.code, note: error.note }
+      : { patch, code: 0 }),
   );
+};
+
+const mergedResultTask = (ordered: readonly Result[], last: TaskPutReply, entry: Entry, versioned: boolean): TaskPutReply => {
+  const anyMerged = ordered.some((part) => 'task' in part && part.task.noteMerged);
+  if (versioned || anyMerged) return { ...last, ...(anyMerged ? { noteMerged: true } : {}) };
+  return { ...last, ...entry.sent };
+};
 
 function received(writer: Writer, key: string, result: Result) {
   const flight = writer.flights.get(key)!;
@@ -33,13 +48,13 @@ function received(writer: Writer, key: string, result: Result) {
   if (!ordered) return;
   writer.flights.delete(key);
   const entry = writer.entries()[key]!;
-  const failure = ordered.findLast((part) => 'code' in part && uncovered(part.patch, ordered.slice(ordered.indexOf(part) + 1)));
-  if (failure && 'code' in failure) { finish(writer, key, entry, undefined, failure.code); return; }
+  const failure = ordered.findLast((part) => 'code' in part && (part.errorCode === 'too_long' || uncovered(part.patch, ordered.slice(ordered.indexOf(part) + 1))));
+  if (failure && 'code' in failure) { finish(writer, key, entry, undefined, failure.code, failure.errorCode, failure.note); return; }
   const last = ordered.findLast((part) => 'task' in part);
   if (!last || !('task' in last)) return;
-  const repair = competingFields(flight.items, entry.sent ?? {});
+  const repair = writer.makeMeta ? {} : competingFields(flight.items, entry.sent ?? {});
   if (Object.keys(repair).length) { launch(writer, key, entry, repair); return; }
-  finish(writer, key, entry, { ...last.task, ...entry.sent });
+  finish(writer, key, entry, mergedResultTask(ordered, last.task, entry, Boolean(writer.makeMeta)));
 }
 
 const launch = (writer: Writer, key: string, entry: Entry, patch: Patch) => {
@@ -80,10 +95,12 @@ const type = (writer: Writer, key: string, current: Entry, field: TextField, val
     return;
   }
   const mode = current.held[field] === 'composition-flush' ? 'composition-flush' : 'composition';
-  const next = field === 'minutes'
+  const rawNext = field === 'minutes'
     ? typeMinutes(composing ? hold(current, field, mode) : current, value, composing)
     : edit(current, { note: value }, composing ? mode : 'typing');
+  const next = !composing && field === 'note' && rawNext.pendingMerges?.length ? applyNoteMerges(rawNext) : rawNext;
   if (composing) { writer.change(key, next); return; }
+  if (next.status === 'too_long') { writer.change(key, next); return; }
   if (current.held[field] === 'composition-flush') { flushKey(writer, key, next, field); return; }
   send(writer, key, next);
   if (next.held[field] === 'typing') schedule(writer, key, field);
@@ -118,6 +135,14 @@ const actionsFor = (writer: Writer, day: string, task: Task) => {
   };
 };
 
+const retryFailedKeys = (writer: Writer, keys: ReadonlySet<string>) => keys.forEach((key) => {
+  const entry = writer.entries()[key];
+  if (!entry || entry.status !== 'failed') return;
+  cancel(writer, key, 'note');
+  cancel(writer, key, 'minutes');
+  send(writer, key, clearFailedForParent(entry));
+});
+
 export const createWrites = (access: Omit<Writer, 'timers' | 'flights'>) => {
   const writer: Writer = { ...access, timers: new Map(), flights: new Map() };
   const flushHeld = (closing: boolean, suspend = false) => Object.entries(writer.entries())
@@ -130,6 +155,7 @@ export const createWrites = (access: Omit<Writer, 'timers' | 'flights'>) => {
     flushTask: (id: string) => Object.entries(writer.entries())
       .filter(([, entry]) => entry.base.id === id && entry.status !== 'gone')
       .forEach(([key, entry]) => flushKey(writer, key, entry)),
+    retryFailedTask: (keys: ReadonlySet<string>) => retryFailedKeys(writer, keys),
     closeEditors: () => flushHeld(true),
   };
 };
