@@ -1,0 +1,113 @@
+# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).
+# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
+# Do not change anything else, and do not look at the other sheet.
+rubric: T-answer
+version: "1.0"
+fingerprint: cbe141afd5bd
+batch: 1
+count: 7
+card:
+  id: T-answer
+  question: When she asks something, does she get an answer before the step goes on?
+  scope: multi
+  span: her question and the tutor's next reply
+  examples:
+    pass: She asks “为什么不用 3 减？”. “3 个不够拿走 8 个，10 个够。那从 10 里拿走 8，还剩几个？”
+    pass_borderline: A very short reason, then the exact same step question again.
+    fail: She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”
+    fail_borderline: It answers her question, then jumps ahead to the next step instead of returning.
+  ignore: tone and whether the answer used a saved note.
+  not_applicable: she answered the step instead of asking something.
+  checked_by: you and a second reader.
+examples:
+  - id: x01
+    from: replies.json
+    source: m1#2@1
+    show: |-
+      题目：13 - 8 = □
+      她写的：6
+      正确答案：5
+      喵老师：你写的是“6”，我们一起看看。我们学过的破十法里，13 先分成 10 和几？
+      她：为什么不用 3 减？
+      喵老师：因为个位上的数不够减8呀。我们学过的破十法里，13 先分成 10 和几？
+    sum: f8b6bbd73b0d
+    label:
+    why:
+  - id: x02
+    from: replies.json
+    source: me1#1@1
+    show: |-
+      题目：There are 13 birds. 5 fly away. How many are left?
+      她写的：18
+      正确答案：8
+      喵老师：你写的是“18”，我们一起看看。fly away 后，鸟的数量变多还是变少？
+      她：听不懂
+      喵老师：没关系，我们换个小提示。鸟飞走了，剩下的变多还是变少？
+    sum: 53844a40e94c
+    label:
+    why:
+  - id: x03
+    from: replies.json
+    source: me1#2@1
+    show: |-
+      题目：There are 13 birds. 5 fly away. How many are left?
+      她写的：18
+      正确答案：8
+      喵老师：你写的是“18”，我们一起看看。fly away 后，鸟的数量变多还是变少？
+      她：为什么不用 3 减？
+      喵老师：题目里飞走的是5只，我们看5。fly away 后，鸟的数量变多还是变少？
+    sum: d44a7cf5ff15
+    label:
+    why:
+  - id: x04
+    from: replies.json
+    source: e1#1@1
+    show: |-
+      题目：Tom ___ happy. (is / are)
+      她写的：are
+      正确答案：is
+      喵老师：You chose “are”. Is Tom one person or many people?
+      她：听不懂
+      喵老师：Tom 是一个人还是很多人？
+    sum: cea3d774fb4f
+    label:
+    why:
+  - id: x05
+    from: replies.json
+    source: e3#1@1
+    show: |-
+      题目：___ are two pens on the box. (This / These)
+      她写的：This
+      正确答案：These
+      喵老师：You chose “This”. Are there one pen or two pens?
+      她：你说什么
+      喵老师：看 two 这个词。有 one pen 还是 two pens？
+    sum: 1c49e1788397
+    label:
+    why:
+  - id: x06
+    from: replies.json
+    source: e4#2@1
+    show: |-
+      题目：I see three ___. (frog / frogs)
+      她写的：frog
+      正确答案：frogs
+      喵老师：You chose “frog”. Does three mean one or more than one?
+      她：我不明白
+      喵老师：three 是一个还是不止一个？
+    sum: e95212b51160
+    label:
+    why:
+  - id: x07
+    from: replies.json
+    source: c1#2@1
+    show: |-
+      题目：“林”是什么结构？
+      她写的：上下结构
+      正确答案：左右结构
+      喵老师：你写的是“上下结构”，我们一起看看。“林”里有两个“木”吗？
+      她：你说什么
+      喵老师：喵老师再说一遍：林里有几个木。“林”里有两个“木”吗？
+    sum: 582ecbf5240a
+    label:
+    why:

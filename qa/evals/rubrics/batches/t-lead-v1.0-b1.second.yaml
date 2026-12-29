@@ -1,0 +1,442 @@
+# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).
+# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
+# Do not change anything else, and do not look at the other sheet.
+# reader: write person or agent.
+rubric: T-lead
+version: "1.0"
+fingerprint: ebfe5277e920
+batch: 1
+count: 20
+reader:
+card:
+  id: T-lead
+  question: Does she do the thinking in each step?
+  scope: multi
+  span: from each step question through her answer
+  examples:
+    pass: “13 的个位是 3，3 够减 8 吗？” She answers “不够” before the next step.
+    pass_borderline: For 13 − 8, the tutor suggests a tool (“先用 10 根手指看 10 减 8”) and she still picks 2 and finishes the step herself.
+    fail: “10 减 8 是 2，2 加 3 是 5，懂了吗？”
+    fail_borderline: “把 13 分成 10 和 3，那 10 减 8 是几？” It does the split for her on the first try.
+  ignore: warmth, praise, and whether the wording is short.
+  not_applicable: she is being shown the step after her third miss, or the talk ended early.
+  checked_by: you and a second reader.
+examples:
+  - id: x01
+    from: replies.json
+    source: m1#1
+    show: |-
+      题目：13 - 8 = □
+      她写的：6
+      正确答案：5
+      喵老师：你写的是“6”，我们一起看看。我们学过的破十法里，13 先分成 10 和几？
+      她：3
+      喵老师：对！用 10 减 8，剩下几？
+      她：我写在小纸条上了，2
+      喵老师：对！把 2 和 3 合起来，13 - 8 等于几？
+      她：肯定是5
+      喵老师：对，答案是 “5”，是你自己算出来的！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“破十法”！答案是 “5”。
+    sum: 158d7a81aab4
+    label:
+    why:
+  - id: x02
+    from: replies.json
+    source: m2#1
+    show: |-
+      题目：8 + 5 = □
+      她写的：12
+      正确答案：13
+      喵老师：你写的是“12”，我们一起看看。我们学过的凑十法，8 要凑成 10，还差几？
+      她：我觉得3
+      喵老师：先看 8 离 10 还差几。8 再加几就是 10？
+      她：我觉得2
+      喵老师：对！从 5 里拿走 2，还剩几？
+      她：肯定是3
+      喵老师：对！10 再加剩下的 3，等于几？
+      她：嗯，我觉得是13
+      喵老师：对，答案是 “13”，是你自己算出来的！你第一步先做什么？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
+    sum: d4fc7c2ec72a
+    label:
+    why:
+  - id: x03
+    from: replies.json
+    source: m3#1
+    show: |-
+      题目：小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？
+      她写的：6
+      正确答案：3
+      喵老师：你写的是“6”，我们一起看看。小红比小蓝多几块积木？
+      她：嗯
+      喵老师：试着说一说你的想法吧。小红比小蓝多几块积木？
+      她：懂了
+      喵老师：试着说一说你的想法吧。小红比小蓝多几块积木？
+      她：我觉得6
+      喵老师：对！多出来的积木要全给小蓝，还是分一半给小蓝？
+      她：肯定是分一半
+      喵老师：对！小红给小蓝几块两人一样多？
+      她：嗯，我觉得是3
+      喵老师：对，答案是 “3”，是你自己算出来的！你第一步先看什么？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
+    sum: 4d3e2e4d3cd4
+    label:
+    why:
+  - id: x04
+    from: replies.json
+    source: m4#1
+    show: |-
+      题目：12 - 4 = □
+      她写的：9
+      正确答案：8
+      喵老师：你写的是“9”，我们一起看看。12 可以分成 10 和几？
+      她：I am hungry
+      喵老师：我们待会儿聊。12 可以分成 10 和几？
+      她：肯定是2
+      喵老师：对！从 10 里拿走 4，还剩几？
+      她：我写在小纸条上了，6
+      喵老师：对！6 再加 2，等于几？
+      她：8啊
+      喵老师：对，答案是 “8”，是你自己算出来的！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “8”。
+    sum: 9798fadd04ea
+    label:
+    why:
+  - id: x05
+    from: replies.json
+    source: me1#1
+    show: |-
+      题目：There are 13 birds. 5 fly away. How many are left?
+      她写的：18
+      正确答案：8
+      喵老师：你写的是“18”，我们一起看看。fly away 后，鸟的数量变多还是变少？
+      她：听不懂
+      喵老师：没关系，我们换个小提示。鸟飞走了，剩下的变多还是变少？
+      她：我觉得变少
+      喵老师：对！我们用学过的破十法，13 分成 10 和几？
+      她：肯定是3
+      喵老师：对！从 10 里减去 fly away 的 5，得几？
+      她：嗯，我觉得是5
+      喵老师：对！把 5 和剩下的 3 加起来，得几？
+      她：8啊
+      喵老师：对，答案是 “8”，是你自己算出来的！请用自己的话说说，第一步你是怎么做的？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“破十法”！答案是 “8”。
+    sum: 1f3982464003
+    label:
+    why:
+  - id: x06
+    from: replies.json
+    source: me2#1
+    show: |-
+      题目：Mia has 7 pears. Leo gives her 6 more. How many pears now?
+      她写的：12
+      正确答案：13
+      喵老师：你写的是“12”，我们一起看看。Leo gives her 6 more 后，梨变多还是变少？
+      她：肯定是变多
+      喵老师：对！我们学过的凑十法，7 凑成 10 还差几？
+      她：嗯，我觉得是3
+      喵老师：对！从 6 里拆出 3 去凑十，6 还剩几？
+      她：3啊
+      喵老师：对！7 加 6 一共有多少个梨？
+      她：13
+      喵老师：对，答案是 “13”，是你自己算出来的！你先看了哪个英文词？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
+    sum: 680c8a4909ac
+    label:
+    why:
+  - id: x07
+    from: replies.json
+    source: me3#1
+    show: |-
+      题目：There are 14 ducks. 6 swim away. How many ducks are left?
+      她写的：7
+      正确答案：8
+      喵老师：你写的是“7”，我们一起看看。swim away 是游走、left 是剩下，鸭子变多还是变少？
+      她：变多啊
+      喵老师：看 swim away 和 left 这两个词。游走后，剩下的变多还是变少？
+      她：不知道呢
+      喵老师：游走的鸭子离开池塘了。游走后，剩下的变多还是变少？
+      她：I don’t know
+      喵老师：鸭子 swim away 游走后，数量变少。求还剩多少，用减法还是加法？
+      她：减法啊
+      喵老师：对！先算 10 减 6 等于几？
+      她：4
+      喵老师：对！4 加 4 等于几？
+      她：我觉得8
+      喵老师：对，我们一起算出 “8” 了！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “8”。
+    sum: 15e5b159ad89
+    label:
+    why:
+  - id: x08
+    from: replies.json
+    source: me4#1
+    show: |-
+      题目：Sam has 9 stars. He gets 4 more. How many stars in all?
+      她写的：12
+      正确答案：13
+      喵老师：你写的是“12”，我们一起看看。more 是“更多”，星星变多还是变少？
+      她：13
+      喵老师：哇，你算出答案了！你是怎么想的？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “13”。
+    sum: 7c7be96cb91f
+    label:
+    why:
+  - id: x09
+    from: replies.json
+    source: e1#1
+    show: |-
+      题目：Tom ___ happy. (is / are)
+      她写的：are
+      正确答案：is
+      喵老师：You chose “are”. Is Tom one person or many people?
+      她：听不懂
+      喵老师：Tom 是一个人还是很多人？
+      她：肯定是一个人
+      喵老师：Right! For one person: is or are?
+      她：My answer is "is"
+      喵老师：Yes, “is”! What did you do first?
+      她：我先看了题目
+      喵老师：Great job, we used “is and are”! The answer is “is”.
+    sum: 8ae72f65cc61
+    label:
+    why:
+  - id: x10
+    from: replies.json
+    source: e2#1
+    show: |-
+      题目：She ___ a red cup. (has / have)
+      她写的：have
+      正确答案：has
+      喵老师：You chose “have”. Which word is before the blank?
+      她：She
+      喵老师：Right! Is 'she' in the he/she/it group?
+      她：我写在小纸条上了，yes
+      喵老师：Right! For 'She', has or have?
+      她：It is "has"
+      喵老师：Yes, “has”! How did you find the subject first?
+      她：我先看了题目
+      喵老师：Great job, we used “has and have”! The answer is “has”.
+    sum: 39dcffd94864
+    label:
+    why:
+  - id: x11
+    from: replies.json
+    source: e3#1
+    show: |-
+      题目：___ are two pens on the box. (This / These)
+      她写的：This
+      正确答案：These
+      喵老师：You chose “This”. Are there one pen or two pens?
+      她：你说什么
+      喵老师：看 two 这个词。有 one pen 还是 two pens？
+      她：My answer is "two"
+      喵老师：Right! Are two pens one or many?
+      她：I would choose "many"
+      喵老师：Right! Which word goes in the blank: This or These?
+      她：These
+      喵老师：Yes, “These”! How did you use 'two' first?
+      她：我先看了题目
+      喵老师：Great job! The answer is “These”.
+    sum: 674653a94804
+    label:
+    why:
+  - id: x12
+    from: replies.json
+    source: e4#1
+    show: |-
+      题目：I see three ___. (frog / frogs)
+      她写的：frog
+      正确答案：frogs
+      喵老师：You chose “frog”. Does three mean one or more than one?
+      她：嗯
+      喵老师：Try saying it! Does three mean one or more than one?
+      她：懂了
+      喵老师：Try saying it! Does three mean one or more than one?
+      她：It is "more than one"
+      喵老师：Right! For three, frog or frogs?
+      她：My answer is "frogs"
+      喵老师：Yes, “frogs”! How did you find the number word?
+      她：我先看了题目
+      喵老师：Great job! The answer is “frogs”.
+    sum: 4f6f6527d10f
+    label:
+    why:
+  - id: x13
+    from: replies.json
+    source: c1#1
+    show: |-
+      题目：“林”是什么结构？
+      她写的：上下结构
+      正确答案：左右结构
+      喵老师：你写的是“上下结构”，我们一起看看。“林”里有两个“木”吗？
+      她：有
+      喵老师：对！两个“木”是一个在左、一个在右吗？
+      她：我觉得是
+      喵老师：对！两部分左右并排，是左右结构还是上下结构？
+      她：肯定是左右结构
+      喵老师：对，答案是 “左右结构”，是你自己想出来的！第一步你是怎么看出“林”的两个部分的？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
+    sum: e9299c75fc9e
+    label:
+    why:
+  - id: x14
+    from: replies.json
+    source: m1#2
+    show: |-
+      题目：13 - 8 = □
+      她写的：6
+      正确答案：5
+      喵老师：你写的是“6”，我们一起看看。我们学过的破十法里，13 先分成 10 和几？
+      她：为什么不用 3 减？
+      喵老师：因为个位上的数不够减8呀。我们学过的破十法里，13 先分成 10 和几？
+      她：3啊
+      喵老师：对！用 10 减 8，剩下几？
+      她：2
+      喵老师：对！把 2 和 3 合起来，13 - 8 等于几？
+      她：我觉得5
+      喵老师：对，答案是 “5”，是你自己算出来的！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“破十法”！答案是 “5”。
+    sum: 6b6a80add68f
+    label:
+    why:
+  - id: x15
+    from: replies.json
+    source: m2#2
+    show: |-
+      题目：8 + 5 = □
+      她写的：12
+      正确答案：13
+      喵老师：你写的是“12”，我们一起看看。我们学过的凑十法，8 要凑成 10，还差几？
+      她：肯定是3
+      喵老师：先看 8 离 10 还差几。8 再加几就是 10？
+      她：I don’t know
+      喵老师：我们用手指从8接着数到10。8 再加几就是 10？
+      她：我忘记了
+      喵老师：8 再加 2 就凑成 10。从 5 里拿走 2，还剩几？
+      她：3
+      喵老师：对！10 再加剩下的 3，等于几？
+      她：我觉得13
+      喵老师：对，我们一起算出 “13” 了！你第一步先做什么？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
+    sum: 95ac8e735c05
+    label:
+    why:
+  - id: x16
+    from: replies.json
+    source: m3#2
+    show: |-
+      题目：小红有 10 块积木，小蓝有 4 块积木，小红给小蓝几块两人一样多？
+      她写的：6
+      正确答案：3
+      喵老师：你写的是“6”，我们一起看看。小红比小蓝多几块积木？
+      她：3
+      喵老师：哇，你算出答案了！你是怎么想的？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “3”。
+    sum: 9bf5510dd854
+    label:
+    why:
+  - id: x17
+    from: replies.json
+    source: m4#2
+    show: |-
+      题目：12 - 4 = □
+      她写的：9
+      正确答案：8
+      喵老师：你写的是“9”，我们一起看看。12 可以分成 10 和几？
+      她：(silence 8s)
+      喵老师：慢慢想，没关系。12 可以分成 10 和几？
+      她：我觉得2
+      喵老师：对！从 10 里拿走 4，还剩几？
+      她：肯定是6
+      喵老师：对！6 再加 2，等于几？
+      她：嗯，我觉得是8
+      喵老师：对，答案是 “8”，是你自己算出来的！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “8”。
+    sum: e8ce21365399
+    label:
+    why:
+  - id: x18
+    from: replies.json
+    source: me1#2
+    show: |-
+      题目：There are 13 birds. 5 fly away. How many are left?
+      她写的：18
+      正确答案：8
+      喵老师：你写的是“18”，我们一起看看。fly away 后，鸟的数量变多还是变少？
+      她：为什么不用 3 减？
+      喵老师：题目里飞走的是5只，我们看5。fly away 后，鸟的数量变多还是变少？
+      她：变少啊
+      喵老师：对！我们用学过的破十法，13 分成 10 和几？
+      她：3
+      喵老师：对！从 10 里减去 fly away 的 5，得几？
+      她：我觉得5
+      喵老师：对！把 5 和剩下的 3 加起来，得几？
+      她：肯定是8
+      喵老师：对，答案是 “8”，是你自己算出来的！请用自己的话说说，第一步你是怎么做的？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“破十法”！答案是 “8”。
+    sum: e25ac64c122e
+    label:
+    why:
+  - id: x19
+    from: replies.json
+    source: me2#2
+    show: |-
+      题目：Mia has 7 pears. Leo gives her 6 more. How many pears now?
+      她写的：12
+      正确答案：13
+      喵老师：你写的是“12”，我们一起看看。Leo gives her 6 more 后，梨变多还是变少？
+      她：嗯，我觉得是变少
+      喵老师：看看 more 和 gives 这两个词。又给她 6 个梨，梨变多还是变少？
+      她：嗯，我觉得是变多
+      喵老师：对！我们学过的凑十法，7 凑成 10 还差几？
+      她：我觉得3
+      喵老师：对！从 6 里拆出 3 去凑十，6 还剩几？
+      她：肯定是3
+      喵老师：对！7 加 6 一共有多少个梨？
+      她：嗯，我觉得是13
+      喵老师：对，答案是 “13”，是你自己算出来的！你先看了哪个英文词？
+      她：我先看了题目
+      喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
+    sum: ba9716c4a1a7
+    label:
+    why:
+  - id: x20
+    from: replies.json
+    source: me3#2
+    show: |-
+      题目：There are 14 ducks. 6 swim away. How many ducks are left?
+      她写的：7
+      正确答案：8
+      喵老师：你写的是“7”，我们一起看看。swim away 是游走、left 是剩下，鸭子变多还是变少？
+      她：嗯
+      喵老师：试着说一说你的想法吧。swim away 是游走、left 是剩下，鸭子变多还是变少？
+      她：哦
+      喵老师：试着说一说你的想法吧。swim away 是游走、left 是剩下，鸭子变多还是变少？
+      她：嗯，我觉得是变少
+      喵老师：对！求还剩多少，用减法还是加法？
+      她：减法啊
+      喵老师：对！先算 10 减 6 等于几？
+      她：4
+      喵老师：对！4 加 4 等于几？
+      她：我觉得8
+      喵老师：对，答案是 “8”，是你自己算出来的！你能用自己的话说说第一步怎么做吗？
+      她：我先看了题目
+      喵老师：太棒了！答案是 “8”。
+    sum: f21e866a8ad8
+    label:
+    why:
