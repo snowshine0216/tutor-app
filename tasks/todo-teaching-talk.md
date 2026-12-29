@@ -32,7 +32,6 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - Non-blocking 9: The same-turn lookup check accepts an unrelated query.
 - The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.
 - The replay's review table shows `—` for a step whose own clue was filtered out. It should name the fallback clue she would hear (`qa/src/evals/teach/report.ts`).
-- Plus or minus in a word question is judged only in sure forms (`shared/src/teach/question-asks.ts`, `giving.ts`), fewer than half of everyday questions, and a story that asks “一共” only when two named children each have some. In the others a wrong operation in a plan is not caught by this check.
 - Plus or minus can still be misread in trick wordings: things taken and brought back (又都飞回来了), another number of the sum asked for (先告诉我哪个数大), one kind out of two (一共有几朵红花), counting with the start (首尾都算). A right plan is then refused, asked for once more, and after that she gets the written explanation. Found by the reviewer of 2026-12-30: 108 of 333 questions written to break the rule.
 - A reply the recogniser repeats after a comma ("7比较大，7比较大") is asked again; after a full stop it is read once.
 - From the T-lead labels, for the next planner prompt and paid recording: in a word problem she should choose plus or minus before the calculation (birds, pears); she should split the teen number herself (ducks, 14 into 10 and 4); and a question must not state what the next one asks (林, 左右并排).
