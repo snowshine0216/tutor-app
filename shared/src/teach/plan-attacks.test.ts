@@ -20,6 +20,7 @@ it('PLAN: a recap may ask about a number of the way, not about another result or
 
 it('PLAN: the operation is read from other everyday verbs, and 剩下的 names a number, not a subtraction', { meta: { guards: ['R367.163'] } }, () => {
   const rows: [string, number, boolean][] = [
+    ['12 个苹果送给小明 5 个，还有几个？', 17, false], ['12 个苹果送给小明 5 个，还有几个？', 7, true],
     ['小红有8个，小明给了她2个，现在有几个？', 10, true], ['比8多2是几？', 6, false], ['比8少2是几？', 6, true], ['8加几凑成10？', 18, false], ['8加几凑成10？', 2, true],
     ['小红有 9 朵，小明有 5 朵，小红多几朵？', 14, false], ['小红有 9 朵，小明有 5 朵，小红多几朵？', 4, true],
     ['凑好的 10 再加剩下的 3，一共是几？', 7, false], ['凑好的 10 再加剩下的 3，一共是几？', 13, true],
@@ -51,4 +52,26 @@ it('STEP: a true sum on the way to a comparison advances the step that asked for
   const sum: TeachStep = { goal: '算', question: '8加3等于几？', hint: '几？', together: '11。', check: { kind: 'calc', expr: '8+3', expected: 11 } };
   const match = (text: string) => { const said = readChildUtterance(text, sum, item); return said.kind === 'answer' ? said.match : said.kind; };
   expect(['8加3等于11', '8+3=11', '11', '8+3=12', '12', '11小于17', '8加3小于17'].map(match)).toEqual(['step', 'step', 'step', 'wrong', 'wrong', 'early_final', 'early_final']);
+});
+
+it('PLAN: giving away leaves fewer, being given leaves more, and an unclear giver is not judged', { meta: { guards: ['R367.167'] } }, () => {
+  const fewer = ['小红有 12 个苹果，送给小明 5 个，还有几个？', '小红有12个，给了弟弟5个，现在有几个？', '小红有 12 个，她又给了小明 5 个，还剩几个？', '小红有12个，小红借给小明5个，小红还有几个？',
+    '小红把 12 个苹果分给小明 5 个，还有多少个？', '有 12 支铅笔，用了 5 支，还有几支？', '树上有十二个桃子，送走了五个，现在还有几个？', 'Tom has 12 apples. He gives away 5. How many does he have now?'];
+  const more = ['小红有12个，小明给了她5个，现在有几个？', '小红有 12 个，妈妈又送给小红 5 个，小红现在有几个？', '我有 12 个，妈妈给我 5 个，现在有几个？'];
+  const unclear = ['小红有 12 个，给了小明 5 个，小明现在有几个？', '小红用了 12 张，小明用了 5 张，一共用了几张？', '送给小明 5 个，还有 12 个，原来有几个？', '老师给我 12 个，我给小明 5 个，还有几个？'];
+  const judged = (questions: readonly string[], value: number) => questions.filter((q) => wordOperationFits(q, value));
+  expect([judged(fewer, 17), judged(more, 7)]).toEqual([[], []]);
+  expect([judged(fewer, 7), judged(more, 17), judged(unclear, 17)]).toEqual([fewer, more, unclear]);
+});
+
+it('STEP: with two equal sides, one sum or 大 or 小 is not yet the comparison', { meta: { guards: ['R367.168'] } }, () => {
+  const item: TeachItem = { id: 'c', kind: 'math_zh', question: '8 + 3 ○ 6 + 5', correctAnswer: '=', studentAnswer: '>', check: { kind: 'compare', left: '8+3', right: '6+5' } };
+  const sum: TeachStep = { goal: '算', question: '8加3等于几？', hint: '几？', together: '11。', check: { kind: 'calc', expr: '8+3', expected: 11 } };
+  const last: TeachStep = { goal: '比', question: '8 + 3 ○ 6 + 5，填什么？', hint: '一样吗？', together: '一样大。', check: { kind: 'calc', expr: '8+3', expected: '=' } };
+  const match = (step: TeachStep) => (text: string) => { const said = readChildUtterance(text, step, item); return said.kind === 'answer' ? said.match : said.kind; };
+  expect(['11', '8加3等于11', '8+3=11', '我觉得8加3等于11'].map(match(sum))).toEqual(['step', 'step', 'step', 'step']);
+  expect(['11大', '11小', '11大于11', '8加3大于6加5'].filter((text) => ['step', 'early_final'].includes(match(sum)(text)))).toEqual([]);
+  expect(['8加3等于6加5', '8+3=6+5', '11等于11', '等于'].map(match(sum))).toEqual(['early_final', 'early_final', 'early_final', 'early_final']);
+  expect(['11大', '11小'].map(match(last))).toEqual(['wrong', 'wrong']);
+  expect(['等于', '11等于11', '8加3等于6加5'].map(match(last))).toEqual(['step', 'step', 'step']);
 });

@@ -125,6 +125,7 @@ acs:
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a recap may ask about a number of the way, not about another result or the wrong option'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: the operation is read from other everyday verbs, and 剩下的 names a number, not a subtraction'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a wrong 写上, a denied say, and an option as the last word are read for any name'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: giving away leaves fewer, being given leaves more, and an unclear giver is not judged'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
@@ -214,6 +215,7 @@ acs:
       - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a true complete comparison of the worksheet sides is the early final answer'
       - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: a complete early comparison counts with 我觉得 or 答案是 before it'
       - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: a true sum on the way to a comparison advances the step that asked for it'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: with two equal sides, one sum or 大 or 小 is not yet the comparison'
       - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a date or clock extract is not a maths answer, while a counted quantity is'
   - id: EVAL
     text: 'All talks with a plan pass spoken safety and progression checks, and at most one of the 14 questions has no plan. At most 1 in 5 speaker statements are replaced (one when fewer than ten were spoken) and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'

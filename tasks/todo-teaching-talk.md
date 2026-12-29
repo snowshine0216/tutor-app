@@ -23,3 +23,5 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - Non-blocking 8: Replay can ignore unused calls at the end of a recording.
 - Non-blocking 9: The same-turn lookup check accepts an unrelated query.
 - The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.
+- The replay's review table shows `—` for a step whose own clue was filtered out. It should name the fallback clue she would hear (`qa/src/evals/teach/report.ts`).
+- Giving and receiving are read only from plain sentences with two numbers (`shared/src/teach/giving.ts`). Other wordings are not judged.

@@ -83,6 +83,7 @@ export const comparisonClaimTrue = (text: string, left: number, right: number): 
   const side = bare.match(new RegExp(`^(${NUMBER_TOKEN})([大小])$`));
   if (side) {
     const value = numberWord(side[1]!);
+    if (left === right) return value === null ? null : false; // neither side is bigger or smaller
     return value === null ? null : side[2] === '大' ? value === Math.max(left, right) : value === Math.min(left, right);
   }
   const named = namedComparison(text);

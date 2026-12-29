@@ -1,10 +1,11 @@
 // When a question's words name plus or minus, the asked value is that operation on its two numbers.
+import { givenAwaySign } from './giving';
 import { asNumbers } from './math-claims';
 import { spokenNumbers } from './spoken-numbers';
 
 const methodTen = /凑十法|破十法|make-ten|make ten/gi;
 const differenceAsk = /再加几|还差几|要数几个|差几|[多少]\s*(?:几|多少)|how many more|how many steps|离\s*\d+\s*差|数到\s*\d+[^？?]*要数/i;
-const minusWord = /拿掉|去掉|拿走|吃掉|减去|减掉|飞走|游走|\b(?:take away|minus|left)\b|还剩|剩下(?!的)/i;
+const minusWord = /拿掉|去掉|拿走|吃掉|减去|减掉|飞走|游走|\b(?:take away|minus|left|gives? away|gave away)\b|还剩|剩下(?!的)/i;
 const plusWord = /加上|再加|再添|一共|合起来|加起来|\b(?:plus|in all|more than)\b/i;
 const countBack = /往回数|counting back|count back/i;
 const countOn = /往后数|再数|count(?:ing)? (?:on|more)\b/i;
@@ -33,7 +34,7 @@ const namedSign = (question: string): 1 | -1 | null => {
   const plus = plusWord.test(question) || countOn.test(question);
   if (minus && !plus) return -1;
   if (plus && !minus) return 1;
-  return null;
+  return minus ? null : givenAwaySign(asNumbers(question));
 };
 
 // “比 8 多 2 是几” starts from 8.
