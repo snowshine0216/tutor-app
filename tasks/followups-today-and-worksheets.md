@@ -20,7 +20,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 
 - [ ] F162.5 The answer to a stored 添加 is lost: 再试一次 makes a second task. With an edit that splits a task the retry says 这个任务这天已经没有了 although it was saved.
 - [ ] F162.6 Two devices edit the same task note: the last one wins without a warning.
-- [ ] F162.7 A half-filled parent form is dropped without a question when another day is chosen (as in the prototype).
+- [x] F162.7 A half-filled parent form is dropped without a question when another day is chosen (as in the prototype). (fixed with T165 F165.16)
 - [ ] F162.8 A request that never answers shows 正在保存… for ever: saves have no time limit.
 - [x] F162.9 A page left open over midnight says 今天 for the old date until it is hidden and shown again. (fixed with T165 F165.10)
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
@@ -112,6 +112,8 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [x] F165.10 (ZOOM) A page left open over midnight keeps yesterday as today, now also in the totals. This closes F162.9 as well.
 - [x] F165.11 The OPEN lines in `qa/evidence/T165.yaml` are not valid proof: a page criterion needs a journey step (`journey: J27 :: 1 open-root-1280`). Look at T162, T163 and T164 for the same mistake.
 - [x] F165.12 Tests missing: ＋ from 月 goes to 周, a parent form over a view change, other weeks after a parent save, a mounted page over midnight. The comparison with the database must keep one store over many steps instead of a new one for each range.
+- [x] F165.16 (NOW) Changing the day (in 日 or 月, or via 去看看) drops a half-filled parent form without a word; now it uses the same notice function as the automatic day change (with 新任务 for a blank title) and closes unchanged forms without a notice. This closes F162.7 as well.
+- [x] F165.17 (ZOOM) The midnight check moves the page to the new day while she is typing or composing; now interval and `focus` wait 60 s after the last `input` or `compositionupdate` (while `show` on return still advances immediately), keeping both today and diary in sync.
 
 ### Can wait
 

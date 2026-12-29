@@ -16,7 +16,7 @@ const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTask
     cal.showDay(); store.select(notice.day); diary.store.select(notice.day); parent.openNotice(notice);
   },
   viewEntry: (entry: DayEntry) => {
-    if (entry.day !== state.day) parent.reset();
+    if (entry.day !== state.day) parent.leaveDay(entry.day);
     cal.showDay();
     store.select(entry.day);
     diary.store.select(entry.day);

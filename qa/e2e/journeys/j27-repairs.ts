@@ -86,6 +86,24 @@ export const runPhotoAndRepeat1280 = async (page: Page, info: TestInfo) => {
     checkRepeatingTaskMonthTotal(page, '2027-11-01', '2027-11-16', 'J27 每天读', '2027-11-01'));
 };
 
+const checkFormKeptAcrossMonths = async (page: Page) => {
+  await page.clock.setFixedTime(new Date('2028-01-12T10:00:00+08:00'));
+  await page.goto('/today');
+  await button(page, '家长：添加和修改').click();
+  await button(page, '＋ 添加任务').click();
+  await page.getByPlaceholder('例如：口算练习 1 页').fill('J27 跨月保留');
+  await button(page, '月').click();
+  await noSideScroll(page);
+  await button(page, '后一月 ›').click();
+  await expect(page.getByText('「J27 跨月保留」没有保存好。')).toBeVisible();
+  await button(page, '打开').click();
+  await expect(page.getByRole('heading', { name: '1月12日 星期三' })).toBeVisible();
+  await expect(page.getByPlaceholder('例如：口算练习 1 页')).toHaveValue('J27 跨月保留');
+  await button(page, '取消').click();
+  await button(page, '不要了').click();
+  await button(page, '改好了').click();
+};
+
 export const runRepairs390 = async (page: Page, info: TestInfo) => {
   await addTask(page, 'J27 手机拍照', '2027-12-14');
   await page.clock.setFixedTime(new Date('2027-12-14T10:00:00+08:00'));
@@ -96,4 +114,5 @@ export const runRepairs390 = async (page: Page, info: TestInfo) => {
   await step(page, info, 3, 'repeating-month-total-390', () =>
     checkRepeatingTaskMonthTotal(page, '2027-12-01', '2027-12-14', 'J27 手机每天', '2027-12-01'));
   await step(page, info, 4, 'plus-zoom-focus-390', () => checkPlusZoomAndFocus(page, true));
+  await step(page, info, 5, 'form-kept-across-months-390', () => checkFormKeptAcrossMonths(page));
 };

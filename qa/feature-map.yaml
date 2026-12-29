@@ -1493,6 +1493,7 @@ journeys:
       - 2 failed-photo-in-month-390
       - 3 repeating-month-total-390
       - 4 plus-zoom-focus-390
+      - 5 form-kept-across-months-390
     caseSteps:
       J27 opens root on 今天 with week and month totals:
         - 1 open-root-1280
@@ -1517,6 +1518,7 @@ journeys:
         - 2 failed-photo-in-month-390
         - 3 repeating-month-total-390
         - 4 plus-zoom-focus-390
+        - 5 form-kept-across-months-390
     acIds:
       - T165.OPEN
 notDriven:

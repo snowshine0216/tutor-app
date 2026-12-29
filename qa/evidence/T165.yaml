@@ -21,6 +21,7 @@ acs:
       - 'test: web/src/calendar/repairs.test.ts :: marks off-screen affected weeks old after parent add, day edit/delete and onward edit/delete'
       - 'test: web/src/calendar/repairs.test.ts :: reloads all on-screen weeks on return and marks other loaded weeks old for tasks and diary'
       - 'test: web/src/calendar/repairs.test.ts :: advances today on an open page within a minute and after sleep without refetching unchanged days'
+      - 'test: web/src/today/midnight.test.ts :: waits 60s after input or compositionupdate on interval and focus while show still advances'
       - 'test: web/src/calendar/repairs-ui.test.tsx :: moves focus to the day heading when opening a day from week/month or disabling -/+'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
       - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
@@ -45,6 +46,7 @@ acs:
       - 'journey: J27 :: 2 failed-photo-in-month-390'
       - 'journey: J27 :: 3 repeating-month-total-390'
       - 'journey: J27 :: 4 plus-zoom-focus-390'
+      - 'journey: J27 :: 5 form-kept-across-months-390'
   - id: NOW
     text: 'What was just entered counts at once, a week that could not be loaded is never counted as zero, and changing the view never loses unsaved text.'
     kind: unit
@@ -61,6 +63,7 @@ acs:
       - 'test: web/src/calendar/repairs-ui.test.tsx :: treats the day cards as hidden in week and month while page stays visible'
       - 'test: web/src/calendar/repairs-ui.test.tsx :: never says 0/0 in day, week or month when a week is loading or failed'
       - 'test: web/src/calendar/repairs-ui.test.tsx :: stops an active recording when leaving day view and keeps the banner visible in week/month'
+      - 'test: web/src/calendar/day-change-form.test.ts :: keeps dirty parent forms as notices on day changes without duplicates or blank titles'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
       - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
   - id: H1

@@ -24,11 +24,11 @@ const noticeOnAutoDay = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefu
   const base = refused?.openId === editor.openId ? refused.notice : undefined;
   if (base) {
     const nextDraft = draft ?? base.draft;
-    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title, draft: nextDraft };
+    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title || '新任务', draft: nextDraft };
   }
   if (!draft || !isFormDirty(draft, editor.day, editor.task)) return undefined;
   return {
-    key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '',
+    key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '新任务',
     deleting: false, missing: false, blocked: false, task: editor.task, draft,
   };
 };
@@ -65,6 +65,18 @@ const useParentPosition = () => {
   return { editor, focusReturn, feedback, setFeedback, revision, mounted, nextId, close, reset, clearFocus, ...refs };
 };
 
+const leaveEditorForDay = (
+  store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean },
+  nextDay: string, resetWhenEmpty: boolean,
+) => {
+  const editor = view.editorRef.current;
+  if (editor?.day === nextDay) return;
+  if (!editor) { if (resetWhenEmpty) view.reset(); return; }
+  const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current);
+  if (notice) store.addParentNotice(notice);
+  view.reset();
+};
+
 const useAutoDayNotice = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }) => {
   const lastAutoDay = useRef(store.snapshot().autoDay ?? 0);
   useEffect(() => store.subscribe(() => {
@@ -72,11 +84,7 @@ const useAutoDayNotice = (store: Store, view: ReturnType<typeof useParentPositio
     const next = state.autoDay ?? 0;
     if (next === lastAutoDay.current) return;
     lastAutoDay.current = next;
-    const editor = view.editorRef.current;
-    if (!editor || editor.day === state.day) return;
-    const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current);
-    if (notice) store.addParentNotice(notice);
-    view.reset();
+    leaveEditorForDay(store, view, running, state.day, false);
   }), [store]);
 };
 
@@ -121,8 +129,9 @@ export const useParentTasks = (store: Store) => {
     openTaskEditor(store, view, day, task);
   };
   const toggle = () => { if (!running.current) { view.reset(); enable((previous) => !previous); } };
+  const leaveDay = (nextDay: string) => leaveEditorForDay(store, view, running, nextDay, true);
   return {
-    enabled, busy, dirty, setDirty, open, toggle,
+    enabled, busy, dirty, setDirty, open, toggle, leaveDay,
     openNotice: openNoticeEditor(view, running, dirty, enable),
     submit: makeSubmit(store, view, running, setBusy), ...view,
   };

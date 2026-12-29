@@ -8,7 +8,7 @@ The app opens directly on 今天 with 今天 as the first tab (unknown addresses
 - `j27-week-month` zooms out with － (disabled at 月), shows 周 and 月 totals up to today, shows 还没到呢。 for a wholly future month, and remembers the view while visiting another tab.
 - `j27-sync-and-tap` marks a task done with time in 日, sees it immediately in 周 and 月 with no sideways scroll and 44 px tap targets at 390 px, and taps a day in 月 to open it in 日.
 - `j27-load-and-unsaved` shows 有几天没加载好。 with 再试一次 and no total line when a week fails to load, then retries cleanly; keeps unsaved diary text and shows the failed-save notice when switching to 月 and back to 日.
-- `j27-form-and-plus` keeps an unsent parent form mounted across 日 → 周 → 月 → 日, zooms back with ＋ from 月 → 周 → 日 with focus kept on ＋ until it disables (then on the day heading), and moves focus to the day heading when opening a day from 月 with Enter.
+- `j27-form-and-plus` keeps an unsent parent form mounted across 日 → 周 → 月 → 日, turns a changed form into a notice when browsing to another month (and reopens it with 打开 at 390 px), zooms back with ＋ from 月 → 周 → 日 with focus kept on ＋ until it disables (then on the day heading), and moves focus to the day heading when opening a day from 月 with Enter.
 - `j27-photo-and-repeat` names a failed photo upload in 月 (at 1280 and 390 px) and marks loaded month weeks stale after adding a repeating task so 月 immediately reloads and shows the new total.
 
 ## How to get to it (user POV)
@@ -19,7 +19,7 @@ The app opens directly on 今天 with 今天 as the first tab (unknown addresses
 
 ## Driving it with Playwright
 
-Run `npm run verify:e2e -- --grep J27`. The spec uses isolated weeks in April, June, July, October, November and December 2027 in Singapore time at 1280 and 390 px, verifies `scrollWidth <= 390` and 44 px tap targets on calendar controls, checks keyboard focus after ＋ and opening a day from 月, aborts one week GET, one diary PUT and one photo POST per viewport to verify failure notices without zero counts.
+Run `npm run verify:e2e -- --grep J27`. The spec uses isolated weeks in April, June, July, October, November and December 2027 plus January and February 2028 in Singapore time at 1280 and 390 px, verifies `scrollWidth <= 390` and 44 px tap targets on calendar controls, checks keyboard focus after ＋ and opening a day from 月, aborts one week GET, one diary PUT and one photo POST per viewport to verify failure notices without zero counts.
 
 ## Gotchas
 
