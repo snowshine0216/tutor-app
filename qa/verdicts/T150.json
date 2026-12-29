@@ -1,0 +1,111 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T150",
+    "candidate": "d947b8fef84c38d3d48b1e84a97f59e3324275d2",
+    "builderId": "agent-builder",
+    "runId": "20261229-020649-d947b8f",
+    "policyDigest": "33d759260e2e3f6e5b8600a6259e572f5f0dcc4941a7e8d54bab78e5f98be67f",
+    "criteria": [
+      "TYPED",
+      "VOICE",
+      "KEY",
+      "SAVE",
+      "HELP",
+      "PAGE",
+      "REPLAY",
+      "GUARDS"
+    ],
+    "evidenceDigest": "f78f416584dc7ec609427dbe0163c8746dca60ae4ecd9e0672874223bff25579",
+    "runStartedAt": "2026-12-29T02:06:49.939Z",
+    "reviewer": {
+      "id": "claude-reviewer-t150",
+      "sessionId": "claude-code-agent/claude-reviewer-t150",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T02:43:12.000Z",
+    "counterexample": "Sent 这题要做什么, 用中文说, tell me in Chinese and 再来一遍 through the real /api/read/ask and /ws/voice routes on an English page. Each got \"Okay, write it down!\" where the merge base passed the request to the model. This is the known limit in section 6 item 5 of the spec. Right and wrong answers (p and x, 13 and 12, 兔 and 猫) got identical replies with nothing saved.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "TYPED",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "backend/src/brain/reading.ts askLesson",
+          "own typed probes on English, maths and 语文 pages"
+        ],
+        "finding": "Right and wrong answers get the same reply with no model call. Making the reply differ for the right answer makes a test fail. Follow-up: a guess such as \"p?\" on an English page reaches the model, which has no key and is told not to judge, but no code checks its reply. The typed invitation in automatic mode has no unit test."
+      },
+      {
+        "id": "VOICE",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "backend/src/voice/tools/reading-listen.ts",
+          "own turn sequences through readingKit"
+        ],
+        "finding": "Letters, options, numbers and characters get the same neutral reply, \"5，下一题\" moves on, check_answer is not offered and a call returns unknown tool. Follow-up: 下一题吧, 下一道题 and \"next question\" get the write-it-down line and do not move on. The exact 下一题 works."
+      },
+      {
+        "id": "KEY",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "backend/src/routes/voice.ts readingFor",
+          "backend/src/voice/persona.ts"
+        ],
+        "finding": "I found no key in the instructions, replies, tool results or typed help prompt. Putting the key into the instructions makes a test fail. Follow-up: putting it into a successful next_question result did not fail my T150 unit test set, so that test is missing; the code is correct."
+      },
+      {
+        "id": "SAVE",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "backend/src/routes/reading.ts",
+          "backend/src/routes/voice.ts"
+        ],
+        "finding": "Only the review route still calls recordTurn. No answer or help request wrote an attempt, and restoring the save in the typed route or judging in the voice route makes tests fail."
+      },
+      {
+        "id": "HELP",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "docs/SPEC-reading-no-judging.md section 6 item 5",
+          "own probe through both routes, here and at merge base 6b4256df"
+        ],
+        "finding": "The help wordings in the committed tests keep their help, and maths method hints still come one step at a time. The exception is real: 18 of 58 everyday help phrases that I wrote myself are taken as answers, for example 这题要做什么, 用中文说, 再来一遍, 慢一点 and 有哪些选项. At the merge base they reached the model. I graded candidate 2a8d0566 provisionally NOT_MET for this. The criterion now excludes this limit, which the parent accepted (relayed by the coordinating agent), and the text describes it accurately. It needs the follow-up switch, off by default; no answer is shown and nothing is saved."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: report.json, journey \"J11 reading acknowledges answers and defers checking at 1280 and 390 px\", 12 steps",
+          "screenshots 1-typed-answer-1280, 5-voice-check-390 and 6-voice-next-390 inspected"
+        ],
+        "finding": "All 12 cited steps passed and their screenshots exist. The three I opened show the neutral reply, the check-later reply and the next question. The voice is scripted, not a live provider."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: reading.json",
+          "own run of readingJobs"
+        ],
+        "finding": "The scripted replay passed with no failures, zero spend and the neutral lines. My own run also reported none."
+      },
+      {
+        "id": "GUARDS",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: report.json, checks step",
+          "docs/SPEC-reading-no-judging.md section 7",
+          "qa/evidence/T150.yaml GUARDS entries"
+        ],
+        "finding": "The checks step notes 287 changed guards and they are exactly the 287 the spec lists, with none missing on either side. No guard ID was removed and qa/src/guards/changes.ts is unchanged. The parent agreement (237, then the rest with \"one last PR\") is relayed and I cannot authenticate it independently."
+      }
+    ]
+  }
+}

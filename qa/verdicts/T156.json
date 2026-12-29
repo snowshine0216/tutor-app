@@ -2,10 +2,10 @@
   "statement": {
     "schema": 1,
     "task": "T156",
-    "candidate": "a730b98a7c8ab3d1c2a518403a0aaa918d759c37",
+    "candidate": "d947b8fef84c38d3d48b1e84a97f59e3324275d2",
     "builderId": "agent-builder",
-    "runId": "20261227-072139-a730b98",
-    "policyDigest": "d558b50250f5d31ae256ad2c772070a9c3b9e63c2af2da42adb7acf200d2f2db",
+    "runId": "20261229-020649-d947b8f",
+    "policyDigest": "33d759260e2e3f6e5b8600a6259e572f5f0dcc4941a7e8d54bab78e5f98be67f",
     "criteria": [
       "START",
       "BATCH",
@@ -17,104 +17,103 @@
       "REPLAY",
       "H1"
     ],
-    "evidenceDigest": "cb1760ea6d152b1961ab9a519e3e003596abc248492eacbff3d3fa5ef5d5b219",
-    "runStartedAt": "2026-12-27T07:21:39.370Z",
+    "evidenceDigest": "920f879a064c2f1a0d24bddbf5750c8d7b173db60f653e6edb09586fbc178f40",
+    "runStartedAt": "2026-12-29T02:06:49.939Z",
     "reviewer": {
-      "id": "fresh-reviewer-t156",
-      "sessionId": "9a679eaf-916f-4fcd-a28e-04f1210433f2/fresh-reviewer-t156",
+      "id": "claude-reviewer-t156",
+      "sessionId": "claude-code-agent/claude-reviewer-t156",
       "freshContext": true,
       "readOnly": true
     },
-    "issuedAt": "2026-12-27T07:59:27.000Z",
-    "counterexample": "Question 把 5 分成两部分，一部分是 3，另一部分是几？ (answer 2) with hint 5 可以分成 3 和 2。: main keeps the leaking hint, the candidate removes it. Tried against the exception: 5 只飞走 3 只，还剩几只？ with 两部分：3 和 2。要加还是减？ is removed. Contrived input that still gets through on the candidate but not on main: 披萨切成 5 块，吃了 3 块，还剩几块？ with 还剩两部分，要加还是减？",
+    "issuedAt": "2026-12-29T02:43:12.000Z",
+    "counterexample": "Compared the old filter (85aaaee6) with the new one on 36,960 generated number hints (leads, tails, spacing, Chinese and English questions), looking for a hint the old filter removed and the new one keeps. None was found, and none for sign, word or formula answers. \"Add 5 and count on to 10\" for □+5=10 is removed while \"Start at 5 and count on to 10\" for 5+□=10 stays, as the spec asks.",
     "unresolvedRisks": [],
     "results": [
       {
         "id": "START",
         "status": "MET",
         "evidence": [
-          "qa/evals/rubrics/cards.yaml G-start entry",
-          "run 20261227-072139-a730b98: tests.json, 4 cited START tests each present once and passed",
-          "own run: qa/src/evals/rubrics (69 passed); injected faults in cli.ts"
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/evals/rubrics/cards.yaml",
+          "eval:rubric sheet and status run in a throwaway clone"
         ],
-        "finding": "The card is last, scope single, and its wording equals SPEC section 7 point 2, version 1.0. Removing the approval check, or separating the G-leak and G-start pools, each made a START test fail. The agree report prints 'Code check: none for G-start.'"
+        "finding": "The card is last and matches the spec wording. Drafts are refused, G-start and G-leak share used hints, and the report prints no code check. Removing the draft check or splitting the pools makes tests fail."
       },
       {
         "id": "BATCH",
         "status": "MET",
         "evidence": [
-          "qa/evals/rubrics/batches/g-leak-v1.0-b1.parent.yaml and .second.yaml",
-          "run 20261227-072139-a730b98: tests.json, both cited BATCH tests passed",
-          "own run: npm run eval:rubric -- status and agree --rubric G-leak --batch 1"
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/evals/rubrics/batches/g-leak-v1.0-b1.*.yaml",
+          "eval:rubric agree --rubric G-leak --batch 1"
         ],
-        "finding": "My run gave 17 of 20 agreed, 0 of 3 failures caught, disagreements x08, x09 and x12, and 40 labels that count. Row checksums load. That the files equal what the readers originally handed in cannot be proven from the repository."
+        "finding": "I ran the command: 17 of 20 agreed, 0 of 3 failures caught, disagreements x08, x09 and x12. Both sheets load and 40 labels count."
       },
       {
         "id": "HINT",
         "status": "MET",
         "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
           "backend/src/brain/prompts.ts",
-          "run 20261227-072139-a730b98: tests.json, 4 cited HINT tests passed",
-          "own comparison of the 570eb758 and candidate prompt builders"
+          "backend/src/brain/prompts-hint.test.ts"
         ],
-        "finding": "For seven practice sources and one explain input, every Chinese and English prompt was identical to main. Every maths practice and explain prompt carried the rule exactly once. Whether a model follows the rule is not proven; the spec says so and leaves it to T148."
+        "finding": "Both maths prompts carry the same first-step rule and the practice example is one story. The byte digests for the 语文 and English prompts pass, and adding the rule to every subject makes them fail. How a live model follows the rule is not proven; the spec leaves that to T148."
       },
       {
         "id": "KEEP",
         "status": "MET",
         "evidence": [
-          "shared/src/hint.ts, hint.test.ts, hint-questions.test.ts",
-          "run 20261227-072139-a730b98: tests.json, 14 cited KEEP tests passed",
-          "own comparison of the 570eb758 and candidate filters on 45 constructed cases and 540 distinct recorded hints"
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "shared/src/hint*.ts",
+          "own differential script and 71 cases built from section 7 point 4"
         ],
-        "finding": "Listed good hints survive (parts with a leftover question, 先算哪一步, 要算两步, 一半), and the answer stated as a digit or Chinese numeral next to them is still removed. All 540 recorded hints get the same decision as on main. The candidate closes the leak where a question says 两部分 or two parts and the hint says 3 和 2. New keeps compared with main need the excused phrase itself to be the answer, e.g. 还剩几块 with 还剩两部分，要加还是减？; the spec allows this exception for direct leftover questions and the wording is contrived, so I judge it non-blocking. Follow-up, same on main: 把 5 分成两份 (or 2 部分, or English 2 parts) with 5 可以分成 3 和 2, and English 'There are two left.', are kept."
+        "finding": "All 71 cases behaved as listed and the differential found no old number rejection now kept. The 482 recorded practice hints get the same decision as at the merge base. 17 faults in the filter were all caught. Good hints the filter still removes are already listed as follow-ups in tasks/todo-hint-first-step.md."
       },
       {
         "id": "PIN",
         "status": "MET",
         "evidence": [
-          "qa/src/evals/rubrics/cards.ts",
-          "run 20261227-072139-a730b98: tests.json, cited PIN test passed",
-          "injected fault: pinned comparison disabled"
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/src/evals/rubrics/cards.ts"
         ],
-        "finding": "Changing wording and all stored fingerprints together is refused. Disabling the comparison made the PIN test fail. G-start is pinned too."
+        "finding": "Matching edits to wording and history are refused for all seven approved cards. Removing the pin check makes three tests fail."
       },
       {
         "id": "PAIR",
         "status": "MET",
         "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
           "qa/src/evals/rubrics/sheet.ts",
-          "run 20261227-072139-a730b98: tests.json, 5 cited PAIR tests passed",
-          "injected faults: count, row id and card fingerprint checks disabled one at a time"
+          "qa/src/evals/rubrics/agree.ts"
         ],
-        "finding": "Each disabled check made its own PAIR test fail. The legacy G-leak sheets have no count and still load and count. Editing count as well is not caught; docs/qa/rubrics.md says so."
+        "finding": "Removed or repeated rows and an edited card copy are refused, and sheets without a count still load. Removing any of the four checks makes a test fail."
       },
       {
         "id": "FAULT",
         "status": "MET",
         "evidence": [
-          "run 20261227-072139-a730b98: tests.json, 17 cited FAULT entries passed",
-          "own run of 17 injected faults against qa/src/evals/rubrics"
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "own fault injection: 28 T156 faults, 28 caught"
         ],
-        "finding": "16 of 17 injected faults made a rubric test fail: fetch, multi-line import, voice card other than V-ask, header verdict, crosses-ten condition, older-version reuse, row order, card questions, zero count, count, repeated row, card copy, pin, approval, and shared pool or used-text exclusion. The survivor, dropping the direct used-source test in batch.ts, is equivalent because the same examples are excluded by their text. I did not re-prove that each fault passed the old tests."
+        "finding": "The nine rubric faults and two prompt faults I injected were caught, besides the 17 in the filter. The tests for fetch and import, voice cards, header, crosses-ten, older version and row order exist and passed. The guide numbers are right: 36 fresh hints and 30 E-method examples."
       },
       {
         "id": "REPLAY",
         "status": "MET",
         "evidence": [
-          "run 20261227-072139-a730b98: practice.json",
-          "own replay of both committed recordings with candidate and with 570eb758 prompts.ts and hint.ts"
+          "run 20261229-020649-d947b8f: practice.json",
+          "own replay at merge base 6b4256df"
         ],
-        "finding": "Summaries and runs were identical between candidate and main on both recordings, and identical to practice.json in the run. Spend 0."
+        "finding": "The runs and summaries in practice.json equal my replay of the same recording at the merge base, and the second committed recording also gives equal results. Non-blocking: npm run eval -- practice without options stops with \"No Lab database\" on a clean checkout, as it does at the merge base; --set synthetic --from <file> works."
       },
       {
         "id": "H1",
         "status": "MET",
         "evidence": [
-          "tasks/plan-finish-first.md",
-          "qa/evidence/T156.yaml H1 parent entries dated 2026-12-27"
+          "qa/evidence/T156.yaml H1 entries of 2026-12-27",
+          "docs/SPEC-rubrics.md section 7"
         ],
-        "finding": "The recorded parent replies agree to the plan and to the card wording. They are relayed by the coordinating agent and I cannot authenticate them independently."
+        "finding": "The parent agreement to the plan and card wording is recorded with dates. It is relayed by the coordinating agent and I cannot authenticate it independently."
       }
     ]
   }
