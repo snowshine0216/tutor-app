@@ -30,7 +30,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
-The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything below can wait.
+The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything below can wait. One exception, chosen by the parent on 2026-12-29: a reply cut off by the provider counts as failed.
 
 - [x] F160.1 幺 is not treated as a number. (fixed in 2846c55b)
 - [x] F160.2 Roman numerals, two's, twentythree, ○ as zero, 萬 億 兩 參, .5 and 5, 二十 三, superscripts. (fixed in 2846c55b)
@@ -42,6 +42,12 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F160.8 Small words that hold a number together can change: 四分之三 to 四分和三, 三分钟一个 to 三分之一个, one hundred and five to one hundred or five, five oh two to five or two, twenty percent to twenty person. Protect 之, 又, and, oh, percent between or beside numerals in `backend/src/dictation/keep-numbers.ts`.
 - [ ] F160.9 Rare number forms: single-letter Roman numerals (第Ⅴ课, Chapter V), the letter O as zero, 负的三度.
 - [ ] F160.10 An impossible recording length from the provider (1e308 seconds) is used for the cost. Never more than the recording sent.
+- [ ] F160.11 Codex review of 56c5cc64: zeroes can become heroes and five'll can become six'll. `keep-numbers.ts`. The parent accepted this on 2026-12-29.
+- [ ] F160.12 A change of one or two characters can join or split a very short sentence: 玩了。好冷！ to 玩了好久。 and back. `keep-sentence-coverage.ts`. The parent accepted this on 2026-12-29.
+- [ ] F160.13 A WAV whose header claims more sound than the file holds, or half a sample, is accepted. `backend/src/voice/wav.ts`, `backend/src/routes/dictation.ts`.
+- [ ] F160.14 The server accepts 121 seconds, rule V1 says 2 minutes.
+- [ ] F160.15 Tests missing: `never` as a negation, the request still waits just before 8 s and 30 s, heard text in `grade_cache` is not noticed by the privacy test.
+- [ ] F160.16 In the three real samples the correction changed nothing (10 wrong characters of 106 before and after). Measure again with more recordings before trusting or paying for this step.
 
 ## T163 worksheet photos (independent review of 799b5141, 2026-12-29)
 
