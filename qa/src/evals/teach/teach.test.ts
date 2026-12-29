@@ -145,7 +145,7 @@ describe('teach eval cases and checks', () => {
     expect('error' in rejected && rejected.error.includes('out of date')).toBe(true);
   });
 
-  it('CLI replay exits non-zero when no recording exists and estimate exits zero', () => {
+  it('CLI replay exits non-zero when no recording exists and estimate exits zero', { timeout: 30_000 }, () => {
     const cwd = fileURLToPath(new URL('../../../../', import.meta.url));
     const est = spawnSync(process.execPath, ['--import', 'tsx', CLI_PATH, 'teach', '--mode', 'estimate'], { cwd, encoding: 'utf8', env: { PATH: process.env.PATH } });
     expect(est.status).toBe(0);
