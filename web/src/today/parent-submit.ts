@@ -1,6 +1,6 @@
 import { sendForm, type Task } from './api';
 import type { FormDraft, FormRequest } from './form';
-import { ONWARD_ALREADY_SAVED_MSG, OnwardAlreadySavedError, sendIdempotentForm, type LastSubmittedForm } from './parent-idempotency';
+import { OnwardAlreadySavedError, sendIdempotentForm, type LastSubmittedForm } from './parent-idempotency';
 import { parentFailure } from './parent-review';
 import { persistForm } from './parent-save';
 import type { ParentNotice } from './unsaved';
@@ -92,7 +92,7 @@ const reportResult = (
 const reportError = (access: ParentSaveAccess, job: ParentSaveJob, stay: StillHere, error: unknown) => {
   if (error instanceof OnwardAlreadySavedError) {
     access.store.refresh();
-    if (stay.here) { access.setFeedback({ text: ONWARD_ALREADY_SAVED_MSG, error: true }); access.onRefused?.(noticeFor(job, {})); }
+    if (stay.here) { access.setFeedback({ text: error.message, error: true }); access.onRefused?.(noticeFor(job, {})); }
     else if (stay.same) access.onBackgroundSettle?.();
     return;
   }

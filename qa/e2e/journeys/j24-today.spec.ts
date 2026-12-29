@@ -5,7 +5,7 @@ import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j24
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j24-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j24-unsaved';
 import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice } from './j24-review2';
-import { runLostAddAnswerRetry, runTwoDevicesNoteMerge } from './j24-sync';
+import { runLostAddAnswerRetry, runRevertFieldAfterLostEdit, runTwoDevicesNoteMerge } from './j24-sync';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -59,10 +59,7 @@ test('J24 keeps a failed note and saves it on retry', async ({ page }, info) => 
     await expect(noteBox(page, retryTitle)).toHaveValue(note);
   });
   await step(page, info, 2, 'retry-and-reload', () => retryNote(page));
-  expect(errors).toEqual([
-    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/),
-    'console: Failed to load resource: net::ERR_FAILED',
-  ]);
+  expect(errors).toEqual([expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED']);
 });
 test('J24 flushes a note on app tab change and keeps it through reload', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -128,11 +125,8 @@ test('J24 returns focus after the parent form closes', async ({ page }, info) =>
 test('J24 waits for fresh task data before allowing another edit', async ({ page }, info) => {
   await atParentWidths(page, 25, async (run) => {
     const held: { release?: () => void } = {};
-    try {
-      await viewportStep(page, info, 1, 'parent-edit-paused-during-refresh', async () => {
-        held.release = await waitForFreshEdit(run);
-      });
-    } finally { held.release?.(); }
+    try { await viewportStep(page, info, 1, 'parent-edit-paused-during-refresh', async () => { held.release = await waitForFreshEdit(run); }); }
+    finally { held.release?.(); }
     await viewportStep(page, info, 2, 'parent-edit-from-fresh-data', () => inspectFreshEdit(run));
   });
 });
@@ -163,10 +157,7 @@ test('J24 shows a failed save of another day with retry and view', async ({ page
     await viewportStep(page, info, 1, 'failed-other-day-banner', () =>
       failedOtherDayBanner({ page, day, title: `J24 37 失败 ${width}`, second: `J24 37 备注 ${width}` }));
     if (width === 390) await noHorizontalScroll(page);
-    expect(errors.slice(from)).toEqual([
-      expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/),
-      'console: Failed to load resource: net::ERR_FAILED',
-    ]);
+    expect(errors.slice(from)).toEqual([expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED']);
   }
 });
 test('J24 saves chosen Chinese text while the next syllable stays open', async ({ page }, info) => {
@@ -193,7 +184,16 @@ test('J24 merges competing task notes from two devices', async ({ browser, page 
 test('J24 keeps one task when retrying a lost add response', async ({ page }, info) => {
   for (const [width, day] of [[1280, '2028-02-21'], [390, '2028-02-28']] as const) {
     const errors = consoleErrors(page); const from = errors.length;
+    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     await viewportStep(page, info, 1, 'lost-add-answer-retry', () => runLostAddAnswerRetry(page, day, width));
     expect(errors.slice(from)).toEqual([expect.stringMatching(/^HTTP 500 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*500/)]);
   }
+});
+test('J24 sends a reverted title after a lost edit answer', async ({ page }, info) => {
+  const errors = consoleErrors(page); await page.setViewportSize({ width: 1280, height: 900 });
+  await viewportStep(page, info, 1, 'revert-field-after-lost-edit', () => runRevertFieldAfterLostEdit(page, '2028-03-06'));
+  expect(errors).toEqual([
+    expect.stringMatching(/^HTTP 500 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*500/),
+    expect.stringMatching(/^HTTP 400 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*400/),
+  ]);
 });

@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import type { Task } from './api';
 import { buildDelete, buildRequest, formFor, type FormDraft, type FormErrors } from './form';
 import { MainFields, ScheduleFields, ScopeFields } from './ParentFields';
+import { sentFormKeys } from './parent-idempotency';
 import { isFormDirty } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 
@@ -55,7 +56,8 @@ const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
     if (parent.busy || parent.feedback?.missing) return;
-    const result = buildRequest(draft, day, task);
+    const force = sentFormKeys(parent.currentSubmitted?.() ?? parent.editor?.lastSubmitted);
+    const result = buildRequest(draft, day, task, force);
     if (result.errors) { setErrors(result.errors); return; }
     if (result.request) { void parent.submit(result.request, false, draft); return; }
     parent.close();

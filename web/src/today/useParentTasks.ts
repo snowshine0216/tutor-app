@@ -137,8 +137,15 @@ const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>
   view.reset({ editor: { day, task, openId: view.nextId(), clientId: newClientUuid() } });
 };
 
+const activeSubmitted = (view: ReturnType<typeof useParentPosition>) => {
+  const active = view.editorRef.current ?? view.editor;
+  if (!active) return undefined;
+  return view.submittedRef.current?.openId === active.openId ? view.submittedRef.current.info : active.lastSubmitted;
+};
+
 const parentNoticeOps = (view: ReturnType<typeof useParentPosition>, running: { current: boolean }) => ({
   openEditorKey: view.editor ? editorKey(view.editor) : undefined,
+  currentSubmitted: () => activeSubmitted(view),
   currentNotice: () => {
     const active = view.editorRef.current ?? view.editor;
     if (!active || running.current) return undefined;

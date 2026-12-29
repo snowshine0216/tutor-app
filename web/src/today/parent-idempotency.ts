@@ -3,14 +3,20 @@ import { addDays } from './days';
 import type { FormRequest } from './form';
 import { newClientUuid } from './write-meta';
 
-export const ONWARD_ALREADY_SAVED_MSG = '上次的修改已经保存到以后的每一天了，请关掉再打开看看。';
+const ONWARD_ALREADY_SAVED_MSG = '上次的修改已经保存到以后的每一天了，请关掉再打开看看。';
+export const DAY_ALREADY_SAVED_MSG = '上次的修改已经保存到这一天了，请关掉再打开看看。';
 
 export class OnwardAlreadySavedError extends Error {
-  constructor() { super(ONWARD_ALREADY_SAVED_MSG); }
+  constructor(message = ONWARD_ALREADY_SAVED_MSG) { super(message); }
+}
+
+export class DayAlreadySavedError extends OnwardAlreadySavedError {
+  constructor() { super(DAY_ALREADY_SAVED_MSG); }
 }
 
 export type LastSubmittedForm = {
   request: FormRequest;
+  sentKeys?: readonly string[];
   resolvedId?: string;
   patchKey?: string;
   patchNewId?: string;
@@ -40,6 +46,12 @@ const requestKey = (request: FormRequest): string =>
   JSON.stringify({ method: request.method, url: request.url, payload: request.payload });
 
 const basePayload = (req: FormRequest) => req.payload as Record<string, unknown>;
+const editableKeys = (req: FormRequest) =>
+  Object.keys(basePayload(req)).filter((k) => (ALL_KEYS as readonly string[]).includes(k));
+export const sentFormKeys = (last?: LastSubmittedForm): readonly string[] =>
+  last ? [...new Set([...(last.sentKeys ?? []), ...editableKeys(last.request)])] : [];
+const mergeSentKeys = (last: LastSubmittedForm | undefined, req: FormRequest): readonly string[] =>
+  [...new Set([...sentFormKeys(last), ...editableKeys(req)])];
 
 const diffFields = (prev: Record<string, unknown>, next: Record<string, unknown>, keys: readonly string[]) =>
   Object.fromEntries(keys.flatMap((k) => {
@@ -134,45 +146,41 @@ const patchLaterSeries = async (
 
 const scopeOf = (req: FormRequest) => (req.method === 'PATCH' ? String(basePayload(req).scope) : undefined);
 
+const checkScope = (last: LastSubmittedForm, latest: FormRequest) => {
+  const first = scopeOf(last.request);
+  const next = scopeOf(latest);
+  if ((first === 'onward' || last.onwardStarted || last.laterNewId || last.laterDay) && next === 'day') throw new OnwardAlreadySavedError();
+  const expanding = first === 'day' && next === 'onward';
+  if (expanding && basePayload(latest).repeat === 'none') throw new DayAlreadySavedError();
+  return expanding;
+};
 const sendFollowup = async (
-  send: typeof sendForm, last: LastSubmittedForm, latest: FormRequest,
-  resolvedId: string, record: (next: LastSubmittedForm) => void,
+  send: typeof sendForm, last: LastSubmittedForm, latest: FormRequest, resolvedId: string, record: (next: LastSubmittedForm) => void,
 ) => {
-  const firstScope = scopeOf(last.request);
-  const nextScope = scopeOf(latest);
-  if ((firstScope === 'onward' || last.onwardStarted || last.laterNewId || last.laterDay) && nextScope === 'day') {
-    throw new OnwardAlreadySavedError();
-  }
+  const expanding = checkScope(last, latest);
   const probeKey = requestKey(latest);
   const patchNewId = last.patchKey === probeKey && last.patchNewId ? last.patchNewId : newClientUuid();
-  const expanding = firstScope === 'day' && nextScope === 'onward';
   const patch = buildFollowupPatch(last, latest, resolvedId, patchNewId, expanding ? NON_SCHEDULE_KEYS : ALL_KEYS);
-  const nextLast: LastSubmittedForm = {
-    ...last, resolvedId,
-    ...(patch ? { patchKey: probeKey, patchNewId } : {}),
-  };
+  const nextLast: LastSubmittedForm = { ...last, resolvedId, sentKeys: mergeSentKeys(last, latest), ...(patch ? { patchKey: probeKey, patchNewId } : {}) };
   record(nextLast);
   const res = patch ? await send(patch) : { id: resolvedId };
   if (expanding) await patchLaterSeries(send, last.request, latest, nextLast, probeKey, record);
   return { id: res.id ?? resolvedId };
 };
-
+const recordAttempt = (last: LastSubmittedForm | undefined, withId: FormRequest, record: (next: LastSubmittedForm) => void) => {
+  const sentKeys = mergeSentKeys(last, withId);
+  if (!last) record({ request: withId, sentKeys });
+  else if (sentKeys.length > (last.sentKeys?.length ?? 0)) record({ ...last, sentKeys });
+};
 export const sendIdempotentForm = async (
-  send: typeof sendForm,
-  request: FormRequest,
-  clientId: string,
-  lastSubmitted: LastSubmittedForm | undefined,
-  record: (next: LastSubmittedForm) => void,
+  send: typeof sendForm, request: FormRequest, clientId: string, lastSubmitted: LastSubmittedForm | undefined, record: (next: LastSubmittedForm) => void,
 ): Promise<{ id?: string }> => {
   const withId = attachClientId(request, clientId);
-  if (lastSubmitted?.resolvedId) {
-    return sendFollowup(send, lastSubmitted, withId, lastSubmitted.resolvedId, record);
-  }
+  if (lastSubmitted?.resolvedId) return sendFollowup(send, lastSubmitted, withId, lastSubmitted.resolvedId, record);
   const changedAfterTry = Boolean(lastSubmitted && requestKey(lastSubmitted.request) !== requestKey(withId));
-  if (!lastSubmitted) record({ request: withId });
-  try {
-    return await send(withId);
-  } catch (err) {
+  recordAttempt(lastSubmitted, withId, record);
+  try { return await send(withId); }
+  catch (err) {
     if (!changedAfterTry || !(err instanceof TaskRequestError) || (err.status !== 400 && err.status !== 409)) throw err;
     const probe = await send(lastSubmitted!.request).catch(() => undefined);
     if (!probe?.id) throw err;

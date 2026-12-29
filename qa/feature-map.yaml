@@ -1127,6 +1127,7 @@ journeys:
       - J24 keeps a hidden refused add form as a notice the next day
       - J24 merges competing task notes from two devices
       - J24 keeps one task when retrying a lost add response
+      - J24 sends a reverted title after a lost edit answer
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1196,6 +1197,8 @@ journeys:
       - 1 two-devices-note-merge-390
       - 1 lost-add-answer-retry-1280
       - 1 lost-add-answer-retry-390
+      - 1 revert-field-after-lost-edit-1280
+      - 1 revert-field-after-lost-edit-390
     caseSteps:
       J24 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1286,6 +1289,9 @@ journeys:
       J24 keeps one task when retrying a lost add response:
         - 1 lost-add-answer-retry-1280
         - 1 lost-add-answer-retry-390
+      J24 sends a reverted title after a lost edit answer:
+        - 1 revert-field-after-lost-edit-1280
+        - 1 revert-field-after-lost-edit-390
     acIds:
       - T162.DO
       - T162.EDIT
