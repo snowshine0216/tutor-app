@@ -114,7 +114,7 @@ export const Dashboard = () => {
       {s && (settings || Boolean(restored)) && canPractise && (eligible.length > 0 || Boolean(restored)) && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
-      <DashboardForms ref={formsRef} refresh={() => refresh(r => r + 1)} show={show} onAdded={onAdded} onEdited={() => { setSelected([]); refresh(r => r + 1); show('已保存修改'); }} clearHiddenAdded={() => setHiddenAdded(null)} />
+      <DashboardForms ref={formsRef} refresh={() => refresh(r => r + 1)} show={show} onAdded={onAdded} onEdited={() => { setRestored(null); configure(false); setSelected([]); refresh(r => r + 1); show('已保存修改'); }} clearHiddenAdded={() => setHiddenAdded(null)} />
       {s && !loadError && <><KpiStrip s={s} />
       <div className="grid2">
         <SkillPanel s={s} practise={practise} />

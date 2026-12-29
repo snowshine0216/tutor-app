@@ -35,6 +35,10 @@ acs:
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: detects both data URLs and raw base64 image payloads in navigation state'
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: keeps the worksheet draft when any field changed while generation was in flight'
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: explains when all chosen questions were deleted while keeping the form visible'
+      - 'test: web/src/knowledge/t158-review3.test.ts :: restores a saved draft only on initial mount and never flickers back on later refreshes'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet success or failure across remount and after a pre-send refusal'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet seed from before an applySeed pre-send refusal'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: keeps a modified draft with the same draftId when the worksheet finishes through Practice'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui
@@ -45,12 +49,16 @@ acs:
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-1280'
       - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-1280'
       - 'journey: J22 :: 6 deleted-questions-keeps-draft-1280'
+      - 'journey: J22 :: 7 edit-after-restore-keeps-draft-1280'
+      - 'journey: J22 :: 8 slow-worksheet-replaced-by-newer-1280'
       - 'journey: J22 :: 1 shared-tick-upload-two-390'
       - 'journey: J22 :: 2 refused-keeps-choices-390'
       - 'journey: J22 :: 3 without-photos-390'
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-390'
       - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-390'
       - 'journey: J22 :: 6 deleted-questions-keeps-draft-390'
+      - 'journey: J22 :: 7 edit-after-restore-keeps-draft-390'
+      - 'journey: J22 :: 8 slow-worksheet-replaced-by-newer-390'
   - id: LIVE
     text: 'The worksheet fits the photo.'
     kind: human

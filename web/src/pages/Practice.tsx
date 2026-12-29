@@ -8,7 +8,7 @@ import type { PracticeSeed } from '../check/view';
 import { useLastCheck } from '../check/LastCheck';
 import { useKept } from '../keep';
 import { isPhotoApiError, practiceErrorMessage } from '../knowledge/worksheet-photos';
-import { usePracticePhotos } from '../practice/usePracticePhotos';
+import { usePracticePhotos, usePracticeRequest } from '../practice/usePracticePhotos';
 import { Question, type Feedback } from '../practice/Question';
 import { PrintSheet } from '../practice/PrintSheet';
 import { buildSheet } from '../practice/sheet';
@@ -55,23 +55,27 @@ export const Practice = () => {
   const [feedback, setFeedback] = useKept<Feedback>('practice.feedback', null);
   const [status, setStatus] = useKept('practice.status', '');
   const photos = usePracticePhotos();
+  const req = usePracticeRequest();
   const madeFor = useRef<string | null>(null);
   const lessonLang = (s: PracticeSet): Lang => (s.subject === 'english' || lang === 'en' ? 'en' : 'zh');
   const make = async (source: Source, attached?: PracticePhoto[], token?: string, draftId?: string) => {
-    const sentDraft = photos.snapshotDraft(draftId);
+    const reqId = req.begin(), sentDraft = photos.snapshotDraft(draftId);
     setSrc(source); setSet(null); setFeedback(null); setStatus(t(lang, 'making')); tutor.think(true);
     photos.remember(token, attached);
     try {
       const s = await makePractice(attached?.length ? { ...source, photos: attached } : source);
+      if (!req.isCurrent(reqId)) return;
       photos.clearDraftIf(sentDraft); setSet(s); setSt(start()); setStatus('');
       tutor.say(t(lang, 'newSet'), { speak: true });
-    } catch (e) { setStatus(practiceErrorMessage(e, t(lang, 'errGen'))); photos.setCanGoBack(isPhotoApiError(e)); }
-    finally { tutor.think(false); }
+    } catch (e) {
+      if (!req.isCurrent(reqId)) return;
+      setStatus(practiceErrorMessage(e, t(lang, 'errGen'))); photos.setCanGoBack(isPhotoApiError(e));
+    } finally { if (req.isCurrent(reqId)) tutor.think(false); }
   };
   const remake = () => {
     if (!src) return;
     const resolved = photos.resolve(photos.srcPhotoToken ?? undefined);
-    if (!resolved.ok) { setStatus(resolved.message); photos.setCanGoBack(true); return; }
+    if (!resolved.ok) { req.begin(); tutor.think(false); setStatus(resolved.message); photos.setCanGoBack(true); return; }
     void make(src, resolved.photos, photos.srcPhotoToken ?? undefined);
   };
   const applySeed = (seed: SeedState) => {
@@ -79,7 +83,7 @@ export const Practice = () => {
     navigate(location.pathname, { replace: true, state: null });
     const { photoToken, draftId, ...cleanSeed } = seed;
     const resolved = photos.resolve(photoToken);
-    if (!resolved.ok) { photos.clearLost(); setSet(null); setStatus(resolved.message); return; }
+    if (!resolved.ok) { req.begin(); tutor.think(false); photos.clearLost(); setSet(null); setStatus(resolved.message); return; }
     void make(cleanSeed, resolved.photos, photoToken, draftId);
   };
   useEffect(() => {

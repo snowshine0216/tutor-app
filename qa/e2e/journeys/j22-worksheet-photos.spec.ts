@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
 import { deletedAllQuestionsRefusedAndKeepsDraft, draftKeptAfterSkillAndPrunesDeleted, sharedUploadMsgAndDraftKeep } from './j22-repairs';
+import { editAfterRestoreKeepsDraft, slowWorksheetReplacedByNewer } from './j22-review3';
 import { consoleErrors, sheet, step } from './steps';
 
 const clearAttempts = async (page: Page, url: string) => {
@@ -8,25 +9,18 @@ const clearAttempts = async (page: Page, url: string) => {
   if (rows.length) await page.request.post(`${url}/api/attempts/delete`, { data: { ids: rows.map((r) => r.id) } });
 };
 
-const checkWidth = async (page: Page, width: number) => {
-  expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width);
-};
-
+const checkWidth = async (page: Page, width: number) => { expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width); };
 const seedSharedViaUi = async (page: Page, url: string, q1: string, q2: string) => {
   await page.goto(`${url}/parent/dashboard`);
   const add = async (q: string) => {
     await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
     const form = page.getByRole('form', { name: '添加题目' });
-    await form.getByLabel('题目').fill(q);
-    await form.getByLabel('孩子的答案').fill('1');
-    await form.getByLabel('正确答案').fill('2');
+    await form.getByLabel('题目').fill(q); await form.getByLabel('孩子的答案').fill('1'); await form.getByLabel('正确答案').fill('2');
     await form.locator('input[type=file]').setInputFiles(sheet('sheet-1.png'));
     await expect(form.getByAltText('配图预览')).toBeVisible();
-    await form.getByRole('button', { name: '保存', exact: true }).click();
-    await expect(form).toBeHidden();
+    await form.getByRole('button', { name: '保存', exact: true }).click(); await expect(form).toBeHidden();
   };
-  await add(q1);
-  await add(q2);
+  await add(q1); await add(q2);
 };
 
 const openPanelWithTwo = async (page: Page, q1: string, q2: string) => {
@@ -184,6 +178,8 @@ test('J22 worksheet photos at 1280px', ({ page }, info) => runAt(page, 1280, asy
   await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-1280', () => sharedUploadMsgAndDraftKeep(page, url, 1280)), []);
   await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-1280', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 1280)), []);
   await log.check(() => step(page, info, 6, 'deleted-questions-keeps-draft-1280', () => deletedAllQuestionsRefusedAndKeepsDraft(page, url, 1280)), ERR_PRACTICE_400);
+  await log.check(() => step(page, info, 7, 'edit-after-restore-keeps-draft-1280', () => editAfterRestoreKeepsDraft(page, url, 1280)), []);
+  await log.check(() => step(page, info, 8, 'slow-worksheet-replaced-by-newer-1280', () => slowWorksheetReplacedByNewer(page, url, 1280)), []);
 }));
 
 test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async (url, log) => {
@@ -194,4 +190,6 @@ test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async
   await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-390', () => sharedUploadMsgAndDraftKeep(page, url, 390)), []);
   await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-390', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 390)), []);
   await log.check(() => step(page, info, 6, 'deleted-questions-keeps-draft-390', () => deletedAllQuestionsRefusedAndKeepsDraft(page, url, 390)), ERR_PRACTICE_400);
+  await log.check(() => step(page, info, 7, 'edit-after-restore-keeps-draft-390', () => editAfterRestoreKeepsDraft(page, url, 390)), []);
+  await log.check(() => step(page, info, 8, 'slow-worksheet-replaced-by-newer-390', () => slowWorksheetReplacedByNewer(page, url, 390)), []);
 }));

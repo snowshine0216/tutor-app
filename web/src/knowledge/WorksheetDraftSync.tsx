@@ -40,7 +40,7 @@ export const WorksheetDraftSync = ({ onRestore, onPrune, revision = 0 }: {
   const done = useRef(false);
   useEffect(() => {
     const draft = store ? keptValue<WorksheetDraft | null>(store.read(), DRAFT_KEY, null) : null;
-    if (!done.current && hasDraftContent(draft)) { done.current = true; onRestore(draft); }
+    if (!done.current) { done.current = true; if (hasDraftContent(draft)) onRestore(draft); }
     if (!draft?.selected.length || !store) return undefined;
     let active = true;
     findDeletedIds(draft.selected).then((ids) => {

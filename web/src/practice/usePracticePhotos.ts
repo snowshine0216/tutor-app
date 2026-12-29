@@ -1,7 +1,21 @@
 // Keeps photo attachments in memory for the active practice worksheet (T158).
 import type { PracticePhoto } from '../api';
-import { keptValue, useKept, useOptionalKeepStore } from '../keep';
+import { keptValue, useKept, useKeepStore, useOptionalKeepStore, type Store } from '../keep';
 import { resolvePracticePhotos, shouldClearDraft, type KeptPracticePhotos, type WorksheetDraft } from '../knowledge/worksheet-photos';
+import { newClientUuid } from '../today/write-meta';
+
+const PRACTICE_REQ_KEY = 'practice.reqId';
+
+export const usePracticeRequest = () => {
+  const store = useKeepStore();
+  const begin = () => {
+    const id = newClientUuid();
+    store.update((all: Store) => ({ ...all, [PRACTICE_REQ_KEY]: id }));
+    return id;
+  };
+  const isCurrent = (id: string) => keptValue<string | null>(store.read(), PRACTICE_REQ_KEY, null) === id;
+  return { begin, isCurrent };
+};
 
 const readDraftById = (store: ReturnType<typeof useOptionalKeepStore>, draft: WorksheetDraft | null, draftId: string | undefined) => {
   const cur = store ? keptValue<WorksheetDraft | null>(store.read(), 'worksheet.draft', null) : draft;

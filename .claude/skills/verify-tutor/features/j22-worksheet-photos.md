@@ -8,7 +8,7 @@ When 生成练习单 is opened from chosen questions in 学习情况, it shows `
 - `j22-refused-keeps` When a ticked photo is no longer owned by any chosen active question before submission, `/api/practice` refuses with HTTP 400 and a Chinese message; tapping `返回修改` returns to the panel with difficulty, requirements, ticks, and uploads preserved.
 - `j22-without-photos` Submitting chosen questions with no ticked or uploaded photo omits `photos`, uses the practice model, sends no images, omits photo rules from the prompt, and `再来一组` also omits `photos`.
 - `j22-shared-survives-and-draft` Deleting the first of two questions sharing a page still allows the page for the remaining question; picking a broken file alongside a good file keeps the good one and reports `有 1 张打不开，没有加入。`; ticks, uploads, and typed text stay across adding another question, switching tabs, and unrelated exercises from `练一练` until a worksheet made from this draft finishes or is cancelled.
-- `j22-deleted-prunes-draft` When a chosen question is deleted (locally or found missing after returning to 学习情况), it leaves the selection, its tick leaves the draft, a shared page stays only while another chosen question has it, and uploads and typed wishes stay. If all chosen questions are deleted, the panel stays open saying none remain while keeping difficulty, wishes, and uploads. A finished worksheet clears the draft only if it still matches what was sent.
+- `j22-deleted-prunes-draft` When a chosen question is deleted (locally or found missing after returning to 学习情况), it leaves the selection, its tick leaves the draft, a shared page stays only while another chosen question has it, and uploads and typed wishes stay. If all chosen questions are deleted, the panel stays open saying none remain while keeping difficulty, wishes, and uploads. Editing and saving a question after returning to 学习情况 closes the panel without flickering back or falsely saying the question was deleted, while keeping difficulty, wishes, ticks, and uploads for the next selection. A finished worksheet clears the draft only if it still matches what was sent, and only the newest worksheet request may update the practice page (even across leaving and reopening the page, late failure, or a newer request refused before sending).
 
 ## How to get to it (user POV)
 
@@ -21,8 +21,8 @@ When 生成练习单 is opened from chosen questions in 学习情况, it shows `
 
 `QA_PORT=8798 npm run verify:e2e -- --grep J22` runs both the 1280 px and 390 px cases. Each starts a private fake-mode instance, clears existing records, and drives all three steps using synthetic fixtures (`sheet-1.png`, `sheet-2.png`, `sheet-3.png`).
 
-- At 1280 px, check `1 shared-tick-upload-two-1280`, `2 refused-keeps-choices-1280`, `3 without-photos-1280`, `4 shared-upload-msg-and-draft-keep-1280`, `5 draft-kept-after-skill-and-prunes-deleted-1280`, and `6 deleted-questions-keeps-draft-1280`.
-- At 390 px, check `1 shared-tick-upload-two-390`, `2 refused-keeps-choices-390`, `3 without-photos-390`, `4 shared-upload-msg-and-draft-keep-390`, `5 draft-kept-after-skill-and-prunes-deleted-390`, and `6 deleted-questions-keeps-draft-390`.
+- At 1280 px, check `1 shared-tick-upload-two-1280`, `2 refused-keeps-choices-1280`, `3 without-photos-1280`, `4 shared-upload-msg-and-draft-keep-1280`, `5 draft-kept-after-skill-and-prunes-deleted-1280`, `6 deleted-questions-keeps-draft-1280`, `7 edit-after-restore-keeps-draft-1280`, and `8 slow-worksheet-replaced-by-newer-1280`.
+- At 390 px, check `1 shared-tick-upload-two-390`, `2 refused-keeps-choices-390`, `3 without-photos-390`, `4 shared-upload-msg-and-draft-keep-390`, `5 draft-kept-after-skill-and-prunes-deleted-390`, `6 deleted-questions-keeps-draft-390`, `7 edit-after-restore-keeps-draft-390`, and `8 slow-worksheet-replaced-by-newer-390`.
 
 ## Gotchas
 

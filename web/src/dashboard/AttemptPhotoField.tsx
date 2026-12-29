@@ -42,21 +42,16 @@ const PhotoActions = ({ pickLabel, canRemove, canUndo, disabled, onFile, onRemov
 );
 
 export const AttemptPhotoField = ({ ownerId, existingUrl, draft, error, disabled, onStartPick, onChange, onError, onReading }: Props) => {
-  const view = photoDraftView(existingUrl, draft);
-  const claim = () => (onStartPick ? onStartPick() : ownerId);
-  const onFile = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (file) void handlePickedFile(file, claim(), onChange, onError, onReading);
-  };
-  const onRemove = () => { const o = claim(); onError('', o); onChange(existingUrl ? { type: 'remove' } : { type: 'undo' }, o); };
-  const onUndo = () => { const o = claim(); onError('', o); onChange({ type: 'undo' }, o); };
+  const view = photoDraftView(existingUrl, draft), claim = () => (onStartPick ? onStartPick() : ownerId);
+  const send = (ev: PhotoDraftEvent) => { const o = claim(); onError('', o); onChange(ev, o); };
+  const onFile = (e: ChangeEvent<HTMLInputElement>) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void handlePickedFile(file, claim(), onChange, onError, onReading); };
   return (
     <div className="attempt-photo-field" role="group" aria-label="配图">
       <span>配图</span>
       {view.previewUrl && <img className="attempt-photo-preview" src={view.previewUrl} alt="配图预览" />}
       {view.pendingNote && <span className="note">{view.pendingNote}</span>}
-      <PhotoActions pickLabel={view.pickLabel} canRemove={view.canRemove} canUndo={view.canUndo} disabled={disabled} onFile={onFile} onRemove={onRemove} onUndo={onUndo} />
+      <PhotoActions pickLabel={view.pickLabel} canRemove={view.canRemove} canUndo={view.canUndo} disabled={disabled}
+        onFile={onFile} onRemove={() => send(existingUrl ? { type: 'remove' } : { type: 'undo' })} onUndo={() => send({ type: 'undo' })} />
       {error && <span className="photo-error" role="alert">{error}</span>}
     </div>
   );

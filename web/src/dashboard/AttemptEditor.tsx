@@ -64,10 +64,8 @@ const useLocalEdit = (row: AttemptRow, initialDraft?: EditKeptState) => {
 };
 
 const useEditAccess = (row: AttemptRow, editKept: EditKeptState | undefined, editStore: EditStore | undefined, local: EditKeptState, setLocal: React.Dispatch<React.SetStateAction<EditKeptState>>) => {
-  const localRef = useRef(local);
-  localRef.current = local;
-  const state = editStore && editKept ? editKept : local;
-  const read = () => (editStore ? editStore.read() : localRef.current);
+  const localRef = useRef(local); localRef.current = local;
+  const state = editStore && editKept ? editKept : local, read = () => (editStore ? editStore.read() : localRef.current);
   const patch = (fn: (cur: EditKeptState) => EditKeptState) => {
     if (editStore) editStore.update((cur) => (cur && cur.row.id === row.id ? fn(cur) : cur));
     else { const next = fn(localRef.current); localRef.current = next; setLocal(next); }
