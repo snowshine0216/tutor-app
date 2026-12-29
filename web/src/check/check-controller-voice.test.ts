@@ -88,10 +88,12 @@ const talkOverReply = async () => {
   return t;
 };
 
-it.each([{ type: 'speechEnded' }, { type: 'unheard' }, { type: 'transcript', text: line }] as MicEvent[])(
-  'says the line it held back once the sound turns out to be no reply: $type', { meta: { guards: ['R371.25'] } }, async (event) => {
+it.each([{ type: 'speechEnded' }, { type: 'unheard' }, { type: 'transcript', text: '你写的是 6，3 够减 8 吗？' }])(
+  'says the line it held back once the sound turns out to be no reply: $type', { meta: { guards: ['R371.25'], cases: [
+    'says the line it held back once the sound turns out to be no reply: speechEnded', 'says the line it held back once the sound turns out to be no reply: unheard', 'says the line it held back once the sound turns out to be no reply: transcript',
+  ] } }, async (event) => {
     const t = await talkOverReply();
-    t.emit(event);
+    t.emit(event as MicEvent);
     expect(t.say).toHaveBeenCalledExactlyOnceWith(nextLine, expect.anything());
     t.talk.leave();
   });
