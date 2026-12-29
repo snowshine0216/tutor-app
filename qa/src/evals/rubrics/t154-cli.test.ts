@@ -28,9 +28,10 @@ const places = (name: string, files: string[]): Places => {
 it('BATCH: G-start 1.0 batch 1 gives 15 of 20 and the five recorded disagreements', { meta: { guards: ['R372.3'] } }, () => {
   const p = places('historical', [oldParent, oldSecond]);
   const doc = parse(readFileSync(p.cards, 'utf8'));
-  const card = doc.cards.at(-1);
+  const at = doc.cards.findIndex((c: { id: string }) => c.id === 'G-start');
+  const card = doc.cards[at];
   const sheet = parse(readFileSync(join(p.batches, oldParent), 'utf8'));
-  doc.cards[doc.cards.length - 1] = { ...sheet.card, history: card.history.slice(0, 2) };
+  doc.cards[at] = { ...sheet.card, history: card.history.slice(0, 2) };
   writeFileSync(p.cards, stringify(doc));
   const report = main(args('agree'), p);
   expect(report.code, report.out).toBe(0);
@@ -48,7 +49,10 @@ it('KEEP10: the filled 1.0 labels do not count for G-start 1.1', { meta: { guard
   const p = places('keep10', [oldParent, oldSecond]);
   const status = main(['status'], p);
   expect(status.code, status.out).toBe(0);
-  expect(status.out.split('\n').slice(-4)).toEqual([
+  const lines = status.out.split('\n');
+  const from = lines.findIndex((line) => line.startsWith('G-start:'));
+  const next = lines.findIndex((line, i) => i > from && /^\S/.test(line));
+  expect(lines.slice(from, next)).toEqual([
     'G-start: 1.1, approved',
     '  batch 1 g-start-v1.0: parent 20 of 20 labelled, second 20 of 20 (another version: does not count)',
     '  labels that count: 0',
