@@ -1,0 +1,80 @@
+{
+  "statement": {
+    "task": "T163",
+    "candidate": "d73f07536d5aae1142dde7f5baa673701d157e74",
+    "builderId": "agent-builder",
+    "runId": "20261229-123425-d73f075",
+    "policyDigest": "fedcc41294014b633d5160dc6f03173f0a767d455d18e80bc1aaf96392b4cb10",
+    "criteria": [
+      "STORE",
+      "CHECK",
+      "SAFE",
+      "H1"
+    ],
+    "evidenceDigest": "5c846c03e5414a6f915411443f99a750126691b8b447cdb2684cf5e29652bd3c",
+    "runStartedAt": "2026-12-29T12:34:25.186Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "gemini-neon-reviewer-t163",
+      "sessionId": "d8f0bd0d-2bf7-445e-a52d-ca24ccb4a7c0",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T13:12:31.000Z",
+    "counterexample": "Tried four targeted probes in Chrome and a 58 s two-device seeded random test (BASE_SEED=20261229, 766 histories, 2,677 real JPEG uploads, 285 photo deletes, 853 lost answers, 1,108 HTTP 500s across parent renames/deletes): (1) Uploaded a photo on device A, deleted it via API from device B, then tapped 删除 -> 删掉 on device A: 404 photo_not_found removed the thumbnail cleanly with 0 error messages. (2) Failed an upload with HTTP 500 to hold the photo, then returned 409 too_many_photos on retry: 最多放 6 张。 appeared, the held photo stayed available with 不要了, and moving to another day showed it in the unsaved notice banner. (3) At 1280, 820, and 390 px, uploading 2 photos, zooming, deleting, and tapping 检查这张 issued 0 /api/grade calls and added 0 rows to /api/usage/calls until 开始检查 was tapped. (4) The 58 s random test found 0 cross-task/cross-day photo leaks and 0 unnamed hidden held-photo failures.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "STORE",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/report.md",
+          "@run/e2e/e2e.json",
+          "qa/evidence/T163.yaml",
+          "qa/e2e/journeys/j25-worksheet-photos.spec.ts"
+        ],
+        "finding": "Verified in the full run on d73f0753 (report.ok=true, dirty=false, all 7 verify steps passed): all 9 J25 Playwright tests and all 10 STORE journey steps passed in @run/e2e/e2e.json. Independent Chrome runs at 1280, 820, and 390 px confirmed uploading 2 photos, reload persistence, zoom dialog open/close, cancel/confirm removal, zero console errors, zero horizontal overflow, zero /api/grade requests, and unchanged /api/usage/calls counts."
+      },
+      {
+        "id": "CHECK",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/e2e/e2e.json",
+          "@run/tests.json",
+          "qa/evidence/T163.yaml",
+          "qa/e2e/journeys/j25-worksheet-photos.spec.ts",
+          "web/src/check/photo-state.ts",
+          "web/src/check/photo-state.test.ts"
+        ],
+        "finding": "All 8 CHECK J25 journey steps and all cited check handoff unit/race tests in qa/evidence/T163.yaml passed in @run/e2e/e2e.json and @run/tests.json. Independent Chrome runs at 1280, 820, and 390 px confirmed 检查这张 opens /check with the photo loaded while making 0 /api/grade and 0 usage calls until 开始检查 is tapped. Injecting a fault removing stillHere() guards in web/src/check/photo-state.ts was caught by web/src/check/photo-state.test.ts."
+      },
+      {
+        "id": "SAFE",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "@run/e2e/e2e.json",
+          "qa/evidence/T163.yaml",
+          "web/src/today/photo-state.ts",
+          "web/src/today/photos.property.test.ts",
+          "backend/src/routes/task-photos.ts",
+          "backend/src/photos/cleanup.ts"
+        ],
+        "finding": "All 32 active and 24 commented tests plus all 18 active and 6 commented J25 steps cited in qa/evidence/T163.yaml passed in @run/tests.json and @run/e2e/e2e.json (7,083 total tests, 0 failed; all 10 static checks C1-C10 and 347 correction rows passed; 0 guards removed vs 90b0b3bf), including web/src/today/photos.property.test.ts in 3488 ms (known follow-up F163.27 caused 20 s timeouts only under heavy concurrent CPU load during Stage 1 and passed cleanly here and in solo rerun). Commit d73f0753 changed only timeouts in backend/src/tracing/client.test.ts and qa/src/review-codex-cli.test.ts without weakening any assertion. Independent 58 s seeded random test (2,677 uploads, 285 deletes) found 0 violations, Chrome probes for 404 photo_not_found deletion and 409 too_many_photos retry passed, and fault injection disabling photo_not_found classification in web/src/today/photo-state.ts was caught by web/src/today/photo-repairs.test.ts and web/src/today/photos.test.ts. Parent-deferred issues F162.33, F162.36, and F165.31 (2026-12-29) concern task parent-form notices rather than worksheet photo storage/handoff invariants."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T163.yaml"
+        ],
+        "finding": "Graded solely on whether the parent's sign-off is recorded in qa/evidence/T163.yaml: the 2026-12-29 parent sign-off entry is present under acs[id=H1]."
+      }
+    ]
+  }
+}
