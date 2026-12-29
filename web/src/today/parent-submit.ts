@@ -26,6 +26,7 @@ type ParentSaveStore = {
   notifyRenamed?: (r: { oldId: string; newId: string; day: string; scope: 'day' | 'onward' }) => void;
   addParentNotice: (notice: ParentNotice) => void;
   dismissParentNotice: (key: string) => void;
+  lockParentNotice?: (key: string, taskId?: string) => (() => void) | undefined;
 };
 type StillHere = { here: boolean; same: boolean };
 export type ParentSaveAccess = {
@@ -136,8 +137,10 @@ const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeo
 export const submitParentSave = async (access: ParentSaveAccess, job: ParentSaveJob, send = sendForm) => {
   if (access.running.current) return;
   const id = job.task?.id;
-  const release = id ? access.store.lockTask(id) : undefined;
-  if (id && !release) return;
+  const release = access.store.lockParentNotice
+    ? access.store.lockParentNotice(job.key, id)
+    : id ? access.store.lockTask(id) : undefined;
+  if ((access.store.lockParentNotice || id) && !release) return;
   try { await runSave(access, job, send); }
   finally { release?.(); }
 };

@@ -13,8 +13,10 @@ type DayEntry = { day: string; base: Task };
 
 const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
   openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => {
+    if (store.snapshot().savingNoticeKeys?.has(notice.key)) return;
     if (parent.openEditorKey === notice.key) { cal.showDay(); return; }
-    cal.showDay(); store.select(notice.day); diary.store.select(notice.day); parent.openNotice(notice);
+    if (parent.busy || parent.dirty) return;
+    parent.openNotice(notice); cal.showDay(); store.select(notice.day); diary.store.select(notice.day);
   },
   viewEntry: (entry: DayEntry) => {
     if (entry.day !== state.day) parent.leaveDay(entry.day);
@@ -28,7 +30,10 @@ const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTask
 
 export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
   ...navigation(view, diary, parent, expand, cal),
-  dismissParent: (key: string) => { view.store.dismissParentNotice(key); parent.dismissOpen(key); },
+  dismissParent: (key: string) => {
+    if (view.store.snapshot().savingNoticeKeys?.has(key)) return;
+    view.store.dismissParentNotice(key); parent.dismissOpen(key);
+  },
   dismissGone: view.store.dismissGoneRecord,
   dismissGoneNote: view.store.dismissGoneNote,
   retryEntry: (entry: DayEntry) => view.store.actions(entry.day, entry.base).retry(),

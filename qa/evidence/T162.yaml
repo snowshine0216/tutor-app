@@ -109,6 +109,18 @@ acs:
       - 'test: qa/e2e/task-saved-already.test.ts :: never says stored when the server refused both versions because no day is left'
       - 'test: qa/e2e/task-revert-property.test.ts :: matches screen fields, avoids duplicates, and preserves earlier records across 2000 seeded histories'
       - 'test: web/src/today/t162-forms.test.tsx :: closes an unchanged form without a prior try and resends reverted fields after an unconfirmed try'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 and 修改 after a tab change when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 修改 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 after a tab change when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 添加任务 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps the open form as a notice when 打开 opens another notice after reverting a lost-answer edit'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the running notice key after success, failure and already-stored refusals and never double-counts the open editor'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: shows 正在保存… with disabled notice and 修改 buttons while a notice save is running'
+      - 'test: web/src/today/t165-notice-running.property.test.ts :: never drops the last typed or lost-answer text across 300 seeded histories'
+      # also journey: J24 :: 1 running-notice-across-tab-1280
+      # also journey: J24 :: 1 running-notice-across-tab-390
       # also journey: J24 :: 1 two-devices-note-merge-1280
       # also journey: J24 :: 1 two-devices-note-merge-390
   - id: EDIT

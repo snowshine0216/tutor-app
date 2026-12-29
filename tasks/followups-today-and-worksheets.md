@@ -46,6 +46,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.33 After 只改这一天 was stored without an answer, then 这天和以后 whose request never arrived, then 只改这一天 again, the form says 已经保存到以后的每一天了 although only that day changed. `onwardStarted` is set before the request is sent; claim the later days only once `laterResolvedId` is set. Text typed after the second failed save is then not stored, and the message does not say so. Needs two dropped connections. Rare. (Claude review of bd80bd1d; deferred by the parent on 2026-12-29)
 - [ ] F162.34 请关掉再打开看看 goes in a circle after 改好了 when the task keeps its number: 修改 opens the kept draft and saving is refused again. 不要了 gets out. Name it in the message or drop the draft. Rare. (Claude review of bd80bd1d)
 - [x] F162.35 (SAVE, T165 NOW) A changed form sent again after a lost answer, with the view, day or tab changed before the reply, closed without a word when the reply was one of the 已经保存 refusals: the typed text was neither stored nor named. `reportError` returned before it added the notice; all failures now take one path. (R397.26; Claude review of de590841)
+- [x] F162.36 (SAVE) Tapping 打开 on another notice after reverting a lost-answer edit closed the open form without a notice; `openNoticeEditor` now leaves the open form through `leaveEditor` first. (R397.33)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
@@ -176,6 +177,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [x] F165.26 (NOW, review2 N2) When a diary refresh fails with cached text on screen, `DiarySection` now shows `日记没有加载出来。` with `再试一次` while keeping the textarea editable. (R396.32; J27 `diary-failed-cache-usable-1280`)
 - [x] F165.27 (NOW, review2 N3) `还有 N 条` is now a button that expands to show all notices (resetting when count drops to 3 or fewer). (R396.28; J27 `expand-more-notices-1280`)
 - [x] F165.28 (DOCS, review2 N4) Updated `.claude/skills/verify-tutor/features/j27-calendar.md` so viewport abort coverage matches the spec, and added device-date test at 07:30 `Asia/Singapore` plus real-page checks for hidden cards, mic shutdown on zoom, and 820 px layouts. (R396.33; J27 `day-820`, `week-820`, `month-820`, `mic-stops-on-month-1280`)
+- [x] F165.31 (NOW) A notice whose save is still running stays tracked in `savingNoticeKeys` across tab changes, renders `正在保存…` with 打开, 不要了 and 修改 disabled, and is never overwritten or removed by reopening it before the save settles. (R397.27–R397.32, R397.34–R397.36)
 
 ### Can wait
 

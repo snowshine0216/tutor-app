@@ -93,6 +93,18 @@ acs:
       - 'test: web/src/calendar/review2-parent.test.ts :: keeps a changed or refused parent form as a notice when leaving the tab'
       - 'test: web/src/calendar/review2-parent.test.ts :: derives an open changed or refused parent form in week/month without losing it on 打开'
       - 'test: web/src/calendar/review2-weeks.test.ts :: cancels a slow 检查这张 over a month round-trip even after returning to day'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 and 修改 after a tab change when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 修改 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 after a tab change when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 添加任务 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps the open form as a notice when 打开 opens another notice after reverting a lost-answer edit'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the running notice key after success, failure and already-stored refusals and never double-counts the open editor'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: shows 正在保存… with disabled notice and 修改 buttons while a notice save is running'
+      - 'test: web/src/today/t165-notice-running.property.test.ts :: never drops the last typed or lost-answer text across 300 seeded histories'
+      # also journey: J24 :: 1 running-notice-across-tab-1280
+      # also journey: J24 :: 1 running-notice-across-tab-390
   - id: H1
     text: 'The parent accepts it.'
     kind: human

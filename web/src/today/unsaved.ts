@@ -31,7 +31,7 @@ export type GoneRecord = {
 };
 
 export type UnsavedItem =
-  | { kind: 'parent'; key: string; notice: ParentNotice; text: string }
+  | { kind: 'parent'; key: string; notice: ParentNotice; text: string; saving?: boolean }
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
   | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean }
@@ -78,10 +78,15 @@ const upsertParentNotice = (notices: readonly ParentNotice[], notice: ParentNoti
 const removeByKey = <T extends { key: string }>(items: readonly T[], key: string): readonly T[] =>
   items.filter((item) => item.key !== key);
 
-const parentNoticeText = (notice: ParentNotice): string => {
+const parentNoticeText = (notice: ParentNotice, saving = false): string => {
+  if (saving) return `「${notice.title}」正在保存…`;
   if (notice.missing) return `「${notice.title}」没有保存好：这个任务这天已经没有了。`;
   return notice.deleting ? `「${notice.title}」没有删掉。` : `「${notice.title}」没有保存好。`;
 };
+
+export const hasSavingNotice = (
+  state: Pick<TodaySnapshot, 'parentNotices' | 'savingNoticeKeys'>, day: string, taskId: string,
+): boolean => state.parentNotices?.some((n) => n.day === day && n.task?.id === taskId && state.savingNoticeKeys?.has(n.key)) === true;
 
 const sortedDays = (days: readonly number[]) => [...days].sort((a, b) => a - b).join(',');
 
@@ -129,9 +134,10 @@ export const unsavedItems = (
   editing?: EditingTask,
   openParent?: ParentNotice,
 ): UnsavedItem[] => [
-  ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => ({
-    kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
-  })),
+  ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => {
+    const saving = state.savingNoticeKeys?.has(notice.key) === true;
+    return { kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice, saving), ...(saving ? { saving: true } : {}) };
+  }),
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries).flatMap((entry) => {
     const dayHidden = entry.day !== state.day || state.dayShown === false;
@@ -149,17 +155,37 @@ export const visibleUnsaved = (items: readonly UnsavedItem[], limit = 3) => ({
 
 type NoticeBox = { snapshot: () => TodaySnapshot; publish: (patch: Partial<TodaySnapshot>) => void };
 
-export const createNoticeActions = ({ snapshot, publish }: NoticeBox) => ({
+const withoutKey = (set: ReadonlySet<string> | undefined, key: string) =>
+  new Set([...(set ?? [])].filter((k) => k !== key));
+
+const lockNotice = ({ snapshot, publish }: NoticeBox, key: string, taskId?: string) => {
+  const state = snapshot();
+  if (state.savingNoticeKeys?.has(key) || (taskId && state.lockedIds?.has(taskId))) return undefined;
+  publish({
+    savingNoticeKeys: new Set([...(state.savingNoticeKeys ?? []), key]),
+    ...(taskId ? { lockedIds: new Set([...(state.lockedIds ?? []), taskId]) } : {}),
+  });
+  return () => {
+    const next = snapshot();
+    publish({
+      savingNoticeKeys: withoutKey(next.savingNoticeKeys, key),
+      ...(taskId ? { lockedIds: withoutKey(next.lockedIds, taskId) } : {}),
+    });
+  };
+};
+
+export const createNoticeActions = (box: NoticeBox) => ({
   addParentNotice: (notice: ParentNotice) =>
-    publish({ parentNotices: upsertParentNotice(snapshot().parentNotices ?? [], notice) }),
+    box.publish({ parentNotices: upsertParentNotice(box.snapshot().parentNotices ?? [], notice) }),
   dismissParentNotice: (key: string) =>
-    publish({ parentNotices: removeByKey(snapshot().parentNotices ?? [], key) }),
+    box.publish({ parentNotices: removeByKey(box.snapshot().parentNotices ?? [], key) }),
+  lockParentNotice: (key: string, taskId?: string) => lockNotice(box, key, taskId),
   dismissGoneRecord: (key: string) =>
-    publish({ goneRecords: removeByKey(snapshot().goneRecords ?? [], key) }),
+    box.publish({ goneRecords: removeByKey(box.snapshot().goneRecords ?? [], key) }),
   dismissGoneNote: (key: string) => {
-    const entries = snapshot().entries;
+    const entries = box.snapshot().entries;
     const entry = entries[key];
     if (!entry || entry.status !== 'gone-note') return;
-    publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
+    box.publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
   },
 });

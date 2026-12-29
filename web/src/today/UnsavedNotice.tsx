@@ -22,9 +22,9 @@ type UnsavedHandlers = {
 const ParentRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'parent' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    <button type="button" className="today-button" disabled={handlers.openDisabled && item.notice.key !== handlers.openEditorKey}
+    <button type="button" className="today-button" disabled={item.saving || (handlers.openDisabled && item.notice.key !== handlers.openEditorKey)}
       onClick={() => handlers.openParent(item.notice)}>打开</button>
-    <button type="button" className="today-button" onClick={() => handlers.dismissParent(item.key)}>
+    <button type="button" className="today-button" disabled={item.saving} onClick={() => handlers.dismissParent(item.key)}>
       {item.notice.missing ? '知道了' : '不要了'}
     </button>
   </div>
