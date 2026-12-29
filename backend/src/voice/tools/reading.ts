@@ -9,7 +9,7 @@ import { confirmNext, confirmPrompt, confirmStep, type ConfirmReason } from './l
 import { isConfirmed, type Confirmed, type LetterState } from './letter-turn';
 import { handleLetterSpoken, letterAdvance, letterCheck, letterResolve, type LetterSessionDeps } from './letter-dispatch';
 import { z } from 'zod';
-import { answerAfterPrompt, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, type ReadingVerdict } from '@tutor/shared';
+import { answerAfterPrompt, extractMeaningWord, extractPronounceWord, isHelpQuestion, isMainMissingQuestion, judgeReading, letterBlank, norm, optionIndex, rightReading, type GradePack, type ReadingVerdict } from '@tutor/shared';
 import type { ToolCall, ToolSpec } from '../seeduplex/events';
 import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
 import { assessReadingTurn, questionAt, verdictRule } from '../../brain/reading-turn-rules';
@@ -58,7 +58,7 @@ export type ReadingKitOptions = {
   autoNext?: boolean;
   order?: readonly number[];
   focus?: () => number | undefined;
-  notes?: NoteLookup;
+  notes?: NoteLookup; gradePack?: GradePack;
 };
 
 type TurnPhase = 'awaiting_answer' | 'awaiting_teaching' | 'awaiting_next' | 'awaiting_retry' | 'awaiting_confirm' | 'finished';
@@ -228,7 +228,7 @@ export const readingKit = (lesson: KeyedLesson, opts: ReadingKitOptions = {}) =>
       const out = await withReadingWrongNotes(lesson, base, opts.focus, hasNext ? undefined : opts.notes);
       return out !== base && 'notes' in out ? withPlain(out, base) : out;
     }
-    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), hasNext ? undefined : opts.notes);
+    if (c.name === 'get_method') return runReadingMethod(lesson, c.args, () => opts.focus?.(), hasNext ? undefined : opts.notes, false, opts.gradePack);
     if (c.name === 'next_question' && autoNext) return advance();
     if (c.name === 'make_video' && opts.video) return runVideoTool(opts.video, opts.show, c.args);
     return { error: `unknown tool ${c.name}` };

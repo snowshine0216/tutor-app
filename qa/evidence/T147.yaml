@@ -1,0 +1,80 @@
+task: T147
+since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
+acs:
+  - id: SAME
+    text: 'With the default profile every prompt builder and the voice instructions give the bytes of the merge base, over subjects, options, figures and notes.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/profile-same.test.ts :: SAME: every prompt builder and voice instruction matches the merge base byte for byte'
+      - 'test: backend/src/brain/profile-same.test.ts :: SAME: default voice tool specs match the merge base byte for byte'
+      - 'test: backend/src/routes/lab-figures.test.ts :: SAME: Lab keeps the merge-base grading prompt when figures are on and still counts those runs'
+  - id: PACK
+    text: 'Grade text, skills and number rules come from the pack only, and the static test fails when a grade is written elsewhere.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/grade-text.test.ts :: PACK: no hardcoded grade, age or textbook outside grade packs, tests and comments'
+      - 'test: shared/src/grades/grade-pack.test.ts :: uses the pack number rule for plausible answers and falls back on unknown grade ids'
+      - 'test: backend/src/brain/prompts-pack.test.ts :: reads the practice maths answer rule from the active grade pack'
+      - 'test: backend/src/voice/relay-pack.test.ts :: passes gradePack to toolSpecsFor when declaring relay voice tools'
+  - id: FLOW
+    text: 'Another age, textbook, and a test pack with other skills reach every prompt that section 2 lists, through the real routes; an open talk keeps the profile it started with.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: another age, textbook and test pack reach every listed prompt through the real routes'
+      - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: the kept checker of a reading answer uses the custom grade pack'
+      - 'test: backend/src/routes/learner-profile-voice.test.ts :: an open talk keeps the profile it started with across practice, sheet explain, note picking, get_method and video'
+      - 'test: backend/src/routes/learner-profile-voice.test.ts :: FLOW covers talk/reading get_method, /api/read/ask notes, sheet explainer notes, voice make_video and reading persona update'
+      - 'test: backend/src/routes/learner-profile-voice.test.ts :: reading voice make_video keeps the session profile after settings change'
+      - 'test: backend/src/routes/learner-profile-dictation.test.ts :: FLOW: the voice-to-text correction names the grade set in 设置, and only the grade'
+      - 'test: backend/src/routes/learner-profile-dictation.test.ts :: FLOW: unreadable settings do not lose what she said'
+      - 'test: backend/src/routes/lab.test.ts :: uses the active learner profile prompt and isolates fixture stats by profile'
+      - 'test: backend/src/lab/store.test.ts :: keys lab runs by learner facts instead of prompt wording and ignores learnerNote'
+      - 'test: backend/src/lab/store.test.ts :: counts unstamped fixture runs as the default profile'
+      - 'test: web/src/pages/Practice.test.tsx :: takes skill chips from the active grade pack'
+      - 'test: web/src/tutor.test.tsx :: FLOW: 练一练 skill list uses the grade saved in settings'
+  - id: NOTE
+    text: 'The note reaches the three prompts it may reach and no other, as data, and is limited to 200 characters.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/learner-profile.test.ts :: NOTE: learner note reaches only voice, explain and practice prompts as JSON data'
+  - id: SAVE
+    text: 'The fields are saved, checked and restored as in section 1, also from old, broken and newer stored settings.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/settings/profile-save.test.ts :: SAVE: saves valid fields, rejects out-of-range/non-int/string age, empty textbook, and >200 note, and recovers from old/broken/newer stored values'
+      - 'test: web/src/tutor.test.tsx :: applySettings merges only provided keys and keeps unrelated prefs'
+      - 'test: web/src/settings/field-save.test.ts :: SAVE: after a failed or unanswered save the next blur always sends until one save is confirmed'
+      - 'test: web/src/settings/save-error.test.ts :: PAGE: profile Chinese save errors stay as they are and other server text uses the old sentence'
+  - id: PAGE
+    text: 'The 设置 journey passes at both sizes.'
+    kind: ui
+    evidence:
+      - 'journey: J7 :: 1 profile-before-1280'
+      - 'journey: J7 :: 2 profile-saved-1280'
+      - 'journey: J7 :: 3 profile-reloaded-1280'
+      - 'journey: J7 :: 1 profile-before-390'
+      - 'journey: J7 :: 2 profile-saved-390'
+      - 'journey: J7 :: 3 profile-reloaded-390'
+      - 'journey: J7 :: 1 age-save-in-flight'
+      - 'journey: J7 :: 1 failed-age-uses-grade-default'
+      - 'journey: J7 :: 1 profile-save-failure'
+      - 'journey: J7 :: 1 profile-error-corrected'
+      - 'journey: J7 :: 1 usual-age-after-reload'
+      - 'journey: J7 :: 1 profile-draft-after-reply'
+      - 'journey: J7 :: 1 profile-latest-save-message'
+      - 'journey: J7 :: 1 profile-saved-with-other-error'
+      - 'journey: J7 :: 1 settings-out-of-order'
+      - 'journey: J7 :: 1 refused-age-grade-change'
+      - 'journey: J7 :: 1 select-invalid-border'
+  - id: REPLAY
+    text: 'The free grading, practice and reading replays give the same results as before.'
+    kind: eval
+    evidence:
+      - 'eval: @run/grading.json'
+      - 'eval: @run/practice.json'
+      - 'eval: @run/reading.json'
+  - id: H1
+    text: 'The parent agreed to a profile in 设置 with presets that can be changed and saved.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-26 asked for the learner profile in 设置 instead of a fixed Grade 1; 2026-12-27 asked for grade presets and replied "agree all" to splitting it into T147 (profile and Grade 1) and T152 (Grade 2) (relayed by the coordinating agent)'

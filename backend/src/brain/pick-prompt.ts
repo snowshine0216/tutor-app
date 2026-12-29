@@ -1,6 +1,6 @@
 // F08: the prompt and the strict parser of the note pick. Pure.
 import { z } from 'zod';
-import type { Subject } from '@tutor/shared';
+import { resolveProfile, type ResolvedProfile, type Subject } from '@tutor/shared';
 import { extractJson } from './parse';
 
 export type PickNote = { id: number; title: string; body: string };
@@ -16,9 +16,10 @@ const MAX_NOTES = 2;
 const startOf = (body: string) => [...body.replace(/\s+/g, ' ').trim()].slice(0, START_LENGTH).join('');
 
 // Each note's title and the start of its body: never 易错点, the rest of the body or anything else about her.
-export const pickPrompt = (subject: Subject, notes: readonly PickNote[], { question, skill }: PickItem) => {
+export const pickPrompt = (subject: Subject, notes: readonly PickNote[], { question, skill }: PickItem, resolved?: ResolvedProfile) => {
+  const { pack } = resolved ?? resolveProfile();
   const offered = notes.map(({ id, title, body }) => ({ id, title: title.slice(0, TITLE_LIMIT), start: startOf(body) }));
-  return `You choose which saved study notes help explain one Grade 1 homework question. Subject: ${subject}.
+  return `You choose which saved study notes help explain one ${pack.label.en} homework question. Subject: ${subject}.
 Notes to choose from (id, title and the start of the note):
 ${JSON.stringify(offered)}
 Question:

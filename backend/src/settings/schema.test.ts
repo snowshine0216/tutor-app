@@ -6,7 +6,9 @@ describe('settings defaults (SPEC §4.3)', () => {
     expect(DEFAULT_SETTINGS).toEqual({
       grading: { provider: 'qwen', effort: 'low' }, practice: { provider: 'deepseek', effort: 'low' },
       voice: 'zh_female_vv_uranus_bigtts', speed: -10,
-      childName: '', tutorName: '喵老师', uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
+      childName: '', tutorName: '喵老师',
+      grade: 'g1', age: 7, textbook: '人教版', learnerNote: '',
+      uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
       cacheGrading: false, readAloud: 'doubao', videoDemos: false,
     });
   });

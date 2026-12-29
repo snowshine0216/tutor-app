@@ -51,7 +51,7 @@ const unifySkills = (items: readonly GradedItem[]): GradedItem[] => {
 
 export const gradePhoto = async (d: BrainDeps, input: GradeInput): Promise<GradeResult> => {
   const worksheetId = input.worksheetId ?? newId();
-  const prompt = gradePrompt(input.subject, d.figures);
+  const prompt = gradePrompt(input.subject, d.figures, d.profile);
   const key = input.cache && cacheKey({ image: input.image.base64, subject: input.subject, model: d.provider.model, effort: d.effort, prompt });
   const hit = key ? input.cache?.get(key) ?? null : null;
   const { reply, items, omitted, whole, notesOnly } = hit ? gradeContents(hit) : await fresh(d, input, prompt, worksheetId);
@@ -80,4 +80,4 @@ const withPositions = (items: readonly RegradeInput[], results: readonly Regrade
   });
 
 export const regrade = async (d: BrainDeps, input: { items: RegradeInput[]; worksheetId: string }): Promise<RegradeResult[]> =>
-  withPositions(input.items, await callAndParse(d, { prompt: regradePrompt(input.items) }, parseRegrade, { purpose: 'regrade', ref: input.worksheetId }));
+  withPositions(input.items, await callAndParse(d, { prompt: regradePrompt(input.items, d.profile) }, parseRegrade, { purpose: 'regrade', ref: input.worksheetId }));

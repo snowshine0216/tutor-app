@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
-import { isVisual } from '@tutor/shared';
+import { isVisual, type ResolvedProfile } from '@tutor/shared';
 import { askLesson, notesOnlyReply, publicLesson, findQuestion, readLesson, type Conversation } from '../brain/reading';
 import type { ServerDeps } from '../figures/feature';
 import { figuresOf, recordTurn } from '../memory/reading';
@@ -11,6 +11,7 @@ import { brainDeps, photoBrainDeps } from './grade';
 import { sendWithKeepAlive } from './keep-alive';
 import { unavailable } from './brain-errors';
 import { noteLookup } from './note-lookup';
+import { loadProfile } from '../settings/profile';
 import { allowsFollowup } from '../followup';
 import { explainReadingRoute } from './explained';
 
@@ -26,11 +27,11 @@ type Handler = (req: FastifyRequest, reply: FastifyReply) => Promise<unknown>;
 const recordLessonOccurrences = (deps: ServerDeps, lesson: Conversation['lesson']) =>
   deps.figures.record(deps.db, lesson.id, lesson.questions.map((q) => ({ occ: q.n, n: q.n, part: '', question: q.sentence, visual: isVisual(q.figure) })));
 
-const notesOf = (deps: ServerDeps, context: Conversation, n?: number) => () => {
+const notesOf = (deps: ServerDeps, context: Conversation, profile: ResolvedProfile, n?: number) => () => {
   const current = findQuestion(context.lesson, n);
   if (!current) return Promise.resolve('');
-  const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id);
-  return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n));
+  const load = noteLookup(deps, context.notes ?? new Map(), context.lesson.id, profile);
+  return load(readingNoteItem(context.lesson, current)).then((chosen) => followupContext(chosen, current.n, profile.pack));
 };
 
 const readSheet = async (deps: ServerDeps, conversations: Pages, body: z.infer<typeof photo>, log: FastifyBaseLogger) => {
@@ -70,7 +71,8 @@ const ask = (deps: ServerDeps, conversations: Pages): Handler => async (req, rep
     if (!context) return reply.code(404).send({ code: 'expired' });
     const current = findQuestion(context.lesson, n);
     if (!current) return { reply: notesOnlyReply(context.lesson), features: { figures: deps.figures.enabled } };
-    const result = await askLesson(brainDeps(deps, 'grading'), context, question, notesOf(deps, context, n), n, order, auto);
+    const profile = loadProfile(deps.db, deps.gradePacks);
+    const result = await askLesson(brainDeps(deps, 'grading', profile), context, question, notesOf(deps, context, profile, n), n, order, auto);
     const latest = conversations.get(id) ?? context;
     conversations.set(id, { ...latest, turns: [...latest.turns.slice(-5), { n: current.n, question, reply: result.reply }] });
     return { ...result, features: { figures: deps.figures.enabled } };

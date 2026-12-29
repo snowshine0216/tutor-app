@@ -27,14 +27,14 @@ import { tryLinkPhotos } from '../photos/link';
 import { brainDeps } from './grade';
 import type { VideoService } from '../video/service';
 import type { Settings } from '../settings/schema';
-import { spokenDeep } from '@tutor/shared';
+import { spokenDeep, resolveProfile, type ResolvedProfile } from '@tutor/shared';
 import { providerForSession, voiceOf } from './voice-session-provider';
 
 const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
 
 // A clip costs money: the toggle is read again on every request, so turning it off mid-conversation stops it (review #1).
-const videoTool = (deps: ServerDeps, video: VideoService) => (topic: string) =>
-  (loadSettings(deps.db).videoDemos ? video.start(topic) : Promise.reject(new Error('video_off')));
+const videoTool = (deps: ServerDeps, video: VideoService, profile: ResolvedProfile) => (topic: string) =>
+  (loadSettings(deps.db, deps.gradePacks).videoDemos ? video.start(topic, profile) : Promise.reject(new Error('video_off')));
 
 type Warn = (fields: object, msg: string) => void;
 const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
@@ -46,11 +46,12 @@ const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
 };
 
 // Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService, warn?: Warn, notes?: NoteLookup, cache: QuestionNoteCache = new Map()): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
-  ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
+export const voiceTools = (deps: ServerDeps, s: Settings, profile: ResolvedProfile, video?: VideoService, warn?: Warn, notes?: NoteLookup, cache: QuestionNoteCache = new Map()): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
+  ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video, profile) } : {}),
   ...(notes ? { notes } : {}),
-  practice: (src) => makePractice(brainDeps(deps, 'practice'), src),
-  explain: sheetExplainer(deps, cache),
+  gradePack: profile.pack,
+  practice: (src) => makePractice(brainDeps(deps, 'practice', profile), src),
+  explain: sheetExplainer(deps, cache, profile),
   learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
   save: saveAndLink(deps, warn),
 });
@@ -111,6 +112,12 @@ const streamFromHub = (hub: SpeakHub, deps: ServerDeps, req: FastifyRequest, rep
   return pipeSpeak(sub, req, reply);
 };
 
+// Read when the conversation starts: hot.
+const learnerNow = (deps: ServerDeps) => {
+  const s = loadSettings(deps.db, deps.gradePacks);
+  return { s, sessionProfile: resolveProfile(s, deps.gradePacks) };
+};
+
 export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
   const speakHub = createSpeakHub();
   app.addHook('preClose', async () => speakHub.shutdown());
@@ -128,32 +135,32 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
       return socket.close();
     }
-    const s = loadSettings(deps.db); // read when the conversation starts: hot
+    const { s, sessionProfile } = learnerNow(deps);
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
-    const { cache, notes } = chatNotes(deps, page);
+    const { cache, notes } = chatNotes(deps, page, sessionProfile);
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),
       initialFocus: at,
       focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
-      updateInstructions: page ? (n) => personaFor({ ...s, reading: readingFor(page, n) }) : undefined,
+      updateInstructions: page ? (n) => personaFor({ ...s, ...sessionProfile.profile, gradePacks: deps.gradePacks, reading: readingFor(page, n) }) : undefined,
       socket: {
         sendJson,
         sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
         close: () => socket.close(),
       },
       provider,
-      settings: { ...s, reading: page ? readingFor(page, at) : undefined },
+      settings: { ...s, ...sessionProfile.profile, gradePacks: deps.gradePacks, reading: page ? readingFor(page, at) : undefined },
       record: (r) => recordUsage(deps.db, r),
       now: () => new Date(),
-      tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m), notes, cache),
+      tools: page ? undefined : voiceTools(deps, s, sessionProfile, video, (f, m) => req.log.warn(f, m), notes, cache),
       kit: page ? kitFor(page.lesson, {
         onAdvance: (n) => { current = n; },
-        ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
+        ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video, sessionProfile) } : {}),
         show: sendJson,
         autoNext,
         order,
-        focus: () => current, notes,
+        focus: () => current, notes, gradePack: sessionProfile.pack,
       }) : undefined,
       log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
     });

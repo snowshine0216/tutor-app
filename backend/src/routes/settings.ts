@@ -8,6 +8,7 @@ import { callAndParse, newId } from '../brain/call';
 import { recordUsage, type UsageRow } from '../usage/ledger';
 import { sumSpend } from '../lab/run';
 import { loadSettings, saveSettings } from '../settings/repo';
+import { gradeOptions } from '@tutor/shared';
 import { VOICES, applyPatch } from '../settings/schema';
 import { sendError } from './grade';
 
@@ -33,7 +34,8 @@ const ping = async (deps: ServerDeps, provider: 'deepseek' | 'qwen') => {
 const settingsView = (deps: ServerDeps) => {
   const status = providerStatus(deps.config);
   return {
-    settings: loadSettings(deps.db), voices: VOICES, efforts: EFFORTS,
+    settings: loadSettings(deps.db, deps.gradePacks), voices: VOICES, efforts: EFFORTS,
+    grades: gradeOptions(deps.gradePacks),
     features: { figures: deps.figures.enabled, followup: deps.config.followupEnabled },
     models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
   };
@@ -42,7 +44,7 @@ const settingsView = (deps: ServerDeps) => {
 export const settingsRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.get('/api/settings', async () => settingsView(deps));
   app.put('/api/settings', async (req, reply) => {
-    const r = applyPatch(loadSettings(deps.db), req.body ?? {});
+    const r = applyPatch(loadSettings(deps.db, deps.gradePacks), req.body ?? {}, deps.gradePacks);
     if (!r.ok) return reply.code(400).send({ code: 'invalid', fields: r.fields });
     saveSettings(deps.db, r.settings);
     return { settings: r.settings };

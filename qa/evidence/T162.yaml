@@ -1,5 +1,5 @@
 task: T162
-since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
+since: 90b0b3bf6b9a4658e1e3d9b1527de8f3f40870ea
 acs:
   - id: DO
     text: 'Done, time, difficulty and note survive a reload.'
@@ -14,6 +14,7 @@ acs:
     kind: unit
     evidence:
       - 'test: web/src/today/t162-forms.test.tsx :: keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped'
+      - 'test: web/src/today/already-saved-left.test.ts :: keeps the typed form as a notice when an already-stored answer arrives after the parent left it'
       - 'test: web/src/today/saving.test.ts :: keeps a newer value when an older answer arrives'
       - 'test: web/src/today/saving.test.ts :: rejects stale week answers across both save boundaries and ignores inactive requests'
       - 'test: web/src/today/saving.property.test.ts :: converges with the last edits after 500 seeded histories of saves, failures and week reads'

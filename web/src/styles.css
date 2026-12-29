@@ -68,7 +68,12 @@ td.misread{outline:3px solid var(--red);outline-offset:-3px}
 .settings h3,.settings .slot legend{font-size:20px}.settings h3{margin:22px 0 8px}
 .slot{border:2px solid var(--line);border-radius:16px;padding:8px 14px 12px;margin:10px 0;background:var(--card)}
 .settings label{display:flex;flex-direction:column;gap:4px;font-weight:700;font-size:15px}
-.settings select,.settings input:not([type=range]){min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:4px 10px;font-weight:400}
+.settings select,.settings input:not([type=range]),.settings textarea{min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);padding:4px 10px;font-weight:400;max-width:100%}
+.settings textarea{width:100%;padding:8px 10px;resize:vertical;font-family:inherit;line-height:1.5}
+.settings .profile-note{margin-top:10px;display:flex;flex-direction:column;gap:4px}
+.settings .profile-row{align-items:flex-start}
+.settings .field-error{font-size:13px;font-weight:600}
+.settings input[aria-invalid="true"],.settings select[aria-invalid="true"],.settings textarea[aria-invalid="true"]{border-color:var(--red)}
 .settings .grow{flex:1 1 260px}.settings input[type=range]{width:100%;min-height:44px}
 /* Costs */
 .costs h3{font-size:20px;margin:20px 0 8px}

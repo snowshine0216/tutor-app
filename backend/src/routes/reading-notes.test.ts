@@ -1,3 +1,4 @@
+import { resolveProfile } from '@tutor/shared';
 import { noteLookup } from './note-lookup';
 import { OFF } from '../figures/feature';
 import { readingNoteItem } from '../voice/tools/reading-method';
@@ -41,7 +42,7 @@ const wrongTurn = async (ctx: Awaited<ReturnType<typeof open>>, practice: BrainP
   const deps = { db: ctx.db, config: testConfig(), figures: OFF, pickBrain: () => ({ missing: 'test' }),
     brainFor: () => ({ provider: practice, effort: 'off' as const }) };
   const notes = async () => {
-    const chosen = await noteLookup(deps, new Map(), id)(readingNoteItem(page.lesson, page.lesson.questions[0]));
+    const chosen = await noteLookup(deps, new Map(), id, resolveProfile({}))(readingNoteItem(page.lesson, page.lesson.questions[0]));
     return followupContext(chosen, 1);
   };
   await askJudgingLesson({ provider: ctx.grading, effort: 'off', now: () => new Date(), record() {} }, page, question, notes, 1);

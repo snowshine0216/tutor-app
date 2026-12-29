@@ -9,7 +9,7 @@ import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
-import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
+import { ENGLISH_RULE, HELP_RULE, readPrompt, readingRules, rulesChecked } from './reading-prompt';
 import type { KeyedLesson, KeyedQuestion } from './reading-parse';
 import { lessonParser } from './reading-retry';
 import type { ImageInput } from './types';
@@ -29,7 +29,7 @@ export { readPrompt } from './reading-prompt';
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
-  const request = { prompt: readPrompt(focus, d.figures), images: [image] };
+  const request = { prompt: readPrompt(focus, d.figures, d.profile), images: [image] };
   const result = await callPhoto(d, request, { purpose: 'read', ref: id }, lessonParser(Boolean(d.figures)));
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };
@@ -105,7 +105,7 @@ const modelReply = async (d: BrainDeps, context: Conversation, current: KeyedQue
       : helpTask(question, word, pronounce, english, method);
   const max = verdict ? 200 : 160; const ending = verdict?.right ? '最多两句短句：具体夸她，再问她要不要做下一题，以问号结尾' : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
   const notes = shouldFetchNotes({ question, assessment, word, pronounce }) ? await loadNotes() : '';
-  const prompt = `读题追问。${verdict ? RULES_CHECKED : READING_RULES} ${notes}\n${task}\n${JSON.stringify({ ...material, question })}\n只返回 JSON {"reply":"${ending}，最多${max}字"}`;
+  const prompt = `读题追问。${verdict ? rulesChecked(d.profile?.pack) : readingRules(d.profile?.pack)} ${notes}\n${task}\n${JSON.stringify({ ...material, question })}\n只返回 JSON {"reply":"${ending}，最多${max}字"}`;
   return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(/[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
 };
 
