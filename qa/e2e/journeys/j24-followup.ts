@@ -1,11 +1,12 @@
-import { expect } from '@playwright/test';
+import { expect, type Page, type TestInfo } from '@playwright/test';
 import { add, button, card, noteBox, open, saved } from './j24-child';
-import { choose, field, openEdit, parent, type Run } from './j24-parent';
+import { atParentWidths, choose, field, openEdit, parent, type Run } from './j24-parent';
+import { viewportStep } from './steps';
 
 const banner = (page: Run['page']) => page.locator('.today-unsaved');
 const minutesBox = (page: Run['page'], title: string) => card(page, title).getByRole('textbox', { name: '用时（分钟）' });
 
-export const minutesFollowSplit = async (run: Run) => {
+const checkSplitCarry = async (run: Run) => {
   const { page } = run;
   await add(page, run.title, 'daily', run.day);
   await page.goto('/today');
@@ -16,6 +17,11 @@ export const minutesFollowSplit = async (run: Run) => {
   await field(page, '任务').fill(run.second);
   await choose(page, '保存');
   await expect(card(page, run.second)).toContainText('用时还没保存。');
+};
+
+export const minutesFollowSplit = async (run: Run) => {
+  const { page } = run;
+  await checkSplitCarry(run);
   await button(page, '周').click();
   await expect(banner(page)).toContainText('的用时还没保存。');
   await banner(page).getByRole('button', { name: '去看看', exact: true }).click();
@@ -33,7 +39,7 @@ export const minutesGoneDismiss = async (run: Run) => {
   await page.goto('/today');
   await open(page, run.title);
   await minutesBox(page, run.title).fill('601');
-  const del = await page.request.delete(`/api/tasks/${id}?day=${run.day}&scope=day`);
+  const del = await page.request.post(`/api/tasks/${id}/delete`, { data: { day: run.day, scope: 'day' } });
   expect(del.ok()).toBe(true);
   await page.getByRole('tab', { name: '检查作业', exact: true }).click();
   await page.getByRole('tab', { name: '今天', exact: true }).click();
@@ -61,4 +67,10 @@ export const failedNoteCoveredByForm = async (run: Run) => {
   await banner(page).getByRole('button', { name: '去看看', exact: true }).click();
   await expect(noteBox(page, run.title)).toHaveValue('盖住时也要提醒');
   await expect(banner(page)).toHaveCount(0);
+};
+
+export const runJ24Followups = async (page: Page, info: TestInfo) => {
+  await atParentWidths(page, 67, (run) => viewportStep(page, info, 1, 'minutes-follow-split', () => minutesFollowSplit(run)));
+  await atParentWidths(page, 70, (run) => viewportStep(page, info, 2, 'minutes-gone-dismiss', () => minutesGoneDismiss(run)));
+  await atParentWidths(page, 73, (run) => viewportStep(page, info, 3, 'failed-note-covered-by-form', () => failedNoteCoveredByForm(run)), true);
 };

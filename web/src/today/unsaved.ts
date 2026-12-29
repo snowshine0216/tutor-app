@@ -176,24 +176,17 @@ const lockNotice = ({ snapshot, publish }: NoticeBox, key: string, taskId?: stri
   };
 };
 
+const clearEntryState = ({ snapshot, publish }: NoticeBox, key: string, match: (e: Entry) => boolean, next: (e: Entry) => Entry) => {
+  const entries = snapshot().entries;
+  const entry = entries[key];
+  if (entry && match(entry)) publish({ entries: { ...entries, [key]: next(entry) } });
+};
+
 export const createNoticeActions = (box: NoticeBox) => ({
-  addParentNotice: (notice: ParentNotice) =>
-    box.publish({ parentNotices: upsertParentNotice(box.snapshot().parentNotices ?? [], notice) }),
-  dismissParentNotice: (key: string) =>
-    box.publish({ parentNotices: removeByKey(box.snapshot().parentNotices ?? [], key) }),
+  addParentNotice: (notice: ParentNotice) => box.publish({ parentNotices: upsertParentNotice(box.snapshot().parentNotices ?? [], notice) }),
+  dismissParentNotice: (key: string) => box.publish({ parentNotices: removeByKey(box.snapshot().parentNotices ?? [], key) }),
   lockParentNotice: (key: string, taskId?: string) => lockNotice(box, key, taskId),
-  dismissGoneRecord: (key: string) =>
-    box.publish({ goneRecords: removeByKey(box.snapshot().goneRecords ?? [], key) }),
-  dismissGoneNote: (key: string) => {
-    const entries = box.snapshot().entries;
-    const entry = entries[key];
-    if (!entry || entry.status !== 'gone-note') return;
-    box.publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
-  },
-  dismissInvalidMinutes: (key: string) => {
-    const entries = box.snapshot().entries;
-    const entry = entries[key];
-    if (!entry || !hasUnsavableMinutes(entry)) return;
-    box.publish({ entries: { ...entries, [key]: { ...entry, rawMinutes: undefined, held: { ...entry.held, minutes: undefined } } } });
-  },
+  dismissGoneRecord: (key: string) => box.publish({ goneRecords: removeByKey(box.snapshot().goneRecords ?? [], key) }),
+  dismissGoneNote: (key: string) => clearEntryState(box, key, (e) => e.status === 'gone-note', (e) => ({ ...e, pending: {}, held: {}, committedNote: undefined, status: 'gone' })),
+  dismissInvalidMinutes: (key: string) => clearEntryState(box, key, hasUnsavableMinutes, (e) => ({ ...e, rawMinutes: undefined, held: { ...e.held, minutes: undefined } })),
 });

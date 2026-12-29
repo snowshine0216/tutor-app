@@ -34,33 +34,38 @@ const makeSetup = () => {
   return { todayStore, diaryStore, puts, cal };
 };
 
+const checkZoomParks = async (target: 'week' | 'month') => {
+  const { todayStore, diaryStore, puts, cal } = makeSetup();
+  todayStore.show(DAY); diaryStore.show(DAY); await flush();
+  diaryStore.compose(DAY);
+  diaryStore.type(DAY, 'ni', true);
+  cal('day').onZoom(target);
+  expect(stateBox.zoom).toBe(target);
+  expect(puts, target).toEqual([]);
+  expect(diaryStore.snapshot().entries[DAY]?.hold, target).toBe('draft');
+  todayStore.setDayShown(false);
+  expect(unsavedItems(todayStore.snapshot(), diaryStore.snapshot().entries), target).toMatchObject([
+    { kind: 'diary', key: DAY, text: expect.stringContaining('的日记还没保存。') },
+  ]);
+};
+
+const checkNormalComposeEnd = async () => {
+  const { todayStore, diaryStore, puts, cal } = makeSetup();
+  todayStore.show(DAY); diaryStore.show(DAY); await flush();
+  diaryStore.compose(DAY);
+  diaryStore.type(DAY, 'ni', true);
+  cal('day').onZoom('week');
+  diaryStore.type(DAY, '你好', false);
+  diaryStore.flush(DAY);
+  await flush();
+  expect(puts).toEqual(['你好']);
+  expect(diaryStore.snapshot().entries[DAY]?.status).toBe('saved');
+};
+
 describe('T165 follow-up: zoom while composing in diary', () => {
   it('parks an open Chinese syllable when zooming to 周 or 月 without compositionend and never saves a normal compositionend twice', { meta: { guards: ['R397.41'] } }, async () => {
-    for (const target of ['week', 'month'] as const) {
-      const { todayStore, diaryStore, puts, cal } = makeSetup();
-      todayStore.show(DAY); diaryStore.show(DAY); await flush();
-      diaryStore.compose(DAY);
-      diaryStore.type(DAY, 'ni', true);
-      cal('day').onZoom(target);
-      expect(stateBox.zoom).toBe(target);
-      expect(puts, target).toEqual([]);
-      expect(diaryStore.snapshot().entries[DAY]?.hold, target).toBe('draft');
-      todayStore.setDayShown(false);
-      expect(unsavedItems(todayStore.snapshot(), diaryStore.snapshot().entries), target).toMatchObject([
-        { kind: 'diary', key: DAY, text: expect.stringContaining('的日记还没保存。') },
-      ]);
-    }
-
-    // Normal compositionend right after zoom must save only once.
-    const { todayStore, diaryStore, puts, cal } = makeSetup();
-    todayStore.show(DAY); diaryStore.show(DAY); await flush();
-    diaryStore.compose(DAY);
-    diaryStore.type(DAY, 'ni', true);
-    cal('day').onZoom('week');
-    diaryStore.type(DAY, '你好', false);
-    diaryStore.flush(DAY);
-    await flush();
-    expect(puts).toEqual(['你好']);
-    expect(diaryStore.snapshot().entries[DAY]?.status).toBe('saved');
+    await checkZoomParks('week');
+    await checkZoomParks('month');
+    await checkNormalComposeEnd();
   });
 });

@@ -72,6 +72,7 @@ acs:
     evidence:
       - 'test: web/src/calendar/totals.test.ts :: counts optimistic unconfirmed edits immediately and ignores deleted or gone-note entries'
       - 'test: web/src/calendar/totals.test.ts :: reports loading or failed when any task or diary week is missing, loading or failed'
+      - 'test: web/src/calendar/totals.test.ts :: reports failed when a diary week failed to load while all task weeks are ready'
       - 'test: web/src/calendar/CalendarCard.test.tsx :: never renders zero totals while loading or failed'
       - 'test: web/src/calendar/CalendarCard.test.tsx :: keeps unsaved task and diary notices visible in week and month views'
       - 'test: web/src/calendar/store-weeks.test.ts :: loads each watched week once, ignores late answers for other months and does not reload all weeks on save'

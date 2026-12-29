@@ -158,6 +158,8 @@ const parentNoticeOps = (store: Store, view: ReturnType<typeof useParentPosition
     const active = view.editorRef.current;
     if (active && editorKey(active) === key && !running.current && !store.snapshot().savingNoticeKeys?.has(key)) view.reset();
   },
+  leaveDay: (nextDay: string) => leaveEditor(store, view, running, { nextDay, resetWhenEmpty: true }),
+  leaveForm: () => leaveEditor(store, view, running, { resetWhenEmpty: true }),
 });
 
 const taskBlocked = (state: ReturnType<Store['snapshot']>, day: string, task: Task) =>
@@ -177,8 +179,6 @@ export const useParentTasks = (store: Store) => {
   const toggle = () => { if (!running.current) { store.cancelCheck(); leaveEditor(store, view, running, { resetWhenEmpty: true }); enable((previous) => !previous); } };
   return {
     enabled, busy, dirty, setDirty, open, toggle,
-    leaveDay: (nextDay: string) => leaveEditor(store, view, running, { nextDay, resetWhenEmpty: true }),
-    leaveForm: () => leaveEditor(store, view, running, { resetWhenEmpty: true }),
     ...parentNoticeOps(store, view, running), openNotice: openNoticeEditor(store, view, running, dirty, enable),
     submit: makeSubmit(store, view, running, setBusy), ...view,
   };

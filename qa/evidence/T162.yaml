@@ -15,6 +15,7 @@ acs:
     evidence:
       - 'test: web/src/today/t162-forms.test.tsx :: keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped'
       - 'test: web/src/today/already-saved-left.test.ts :: keeps the typed form as a notice when an already-stored answer arrives after the parent left it'
+      - 'test: web/src/today/already-saved-left.test.ts :: refreshes the week after an already-saved refusal'
       - 'test: web/src/today/saving.test.ts :: keeps a newer value when an older answer arrives'
       - 'test: web/src/today/saving.test.ts :: rejects stale week answers across both save boundaries and ignores inactive requests'
       - 'test: web/src/today/saving.property.test.ts :: converges with the last edits after 500 seeded histories of saves, failures and week reads'
@@ -127,10 +128,10 @@ acs:
       - 'test: web/src/today/t162-followup.test.tsx :: names a failed save and a too_long note while covered by ParentForm without doubling when visible'
       # also journey: J24 :: 1 minutes-follow-split-1280
       # also journey: J24 :: 1 minutes-follow-split-390
-      # also journey: J24 :: 1 minutes-gone-dismiss-1280
-      # also journey: J24 :: 1 minutes-gone-dismiss-390
-      # also journey: J24 :: 1 failed-note-covered-by-form-1280
-      # also journey: J24 :: 1 failed-note-covered-by-form-390
+      # also journey: J24 :: 2 minutes-gone-dismiss-1280
+      # also journey: J24 :: 2 minutes-gone-dismiss-390
+      # also journey: J24 :: 3 failed-note-covered-by-form-1280
+      # also journey: J24 :: 3 failed-note-covered-by-form-390
       # also journey: J24 :: 1 two-devices-note-merge-1280
       # also journey: J24 :: 1 two-devices-note-merge-390
   - id: EDIT

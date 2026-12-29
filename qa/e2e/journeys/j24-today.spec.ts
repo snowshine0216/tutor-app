@@ -6,7 +6,7 @@ import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfte
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j24-unsaved';
 import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice, switchFormKeepsText } from './j24-review2';
 import { runningNoticeAcrossTab } from './j24-notice-running';
-import { failedNoteCoveredByForm, minutesFollowSplit, minutesGoneDismiss } from './j24-followup';
+import { runJ24Followups } from './j24-followup';
 import { runLostAddAnswerRetry, runRevertFieldAfterLostEdit, runTwoDevicesNoteMerge } from './j24-sync';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
 test.use({ timezoneId: 'Asia/Singapore' });
@@ -196,12 +196,4 @@ test('J24 sends a reverted title after a lost edit answer', async ({ page }, inf
 test('J24 shows 正在保存… across tabs and restores "b" on failure', async ({ page }, info) => {
   await atParentWidths(page, 64, (run) => viewportStep(page, info, 1, 'running-notice-across-tab', () => runningNoticeAcrossTab(run)), [500, 500]);
 });
-test('J24 carries 601 minutes to a split task and clears when fixed', async ({ page }, info) => {
-  await atParentWidths(page, 67, (run) => viewportStep(page, info, 1, 'minutes-follow-split', () => minutesFollowSplit(run)));
-});
-test('J24 lets the family dismiss 601 minutes after another device deletes the task', async ({ page }, info) => {
-  await atParentWidths(page, 70, (run) => viewportStep(page, info, 1, 'minutes-gone-dismiss', () => minutesGoneDismiss(run)));
-});
-test('J24 names a failed note while the parent form covers the card', async ({ page }, info) => {
-  await atParentWidths(page, 73, (run) => viewportStep(page, info, 1, 'failed-note-covered-by-form', () => failedNoteCoveredByForm(run)), true);
-});
+test('J24 handles 601 minutes on split or gone tasks and covered failed notes', ({ page }, info) => runJ24Followups(page, info));

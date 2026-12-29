@@ -1,4 +1,4 @@
-export const DIARY_SOFT_LIMIT = 5000;
+const DIARY_SOFT_LIMIT = 5000;
 export const MAX_DIARY_LENGTH = 20_000;
 export const NOTE_LIMIT = 1000;
 export const DIARY_DEBOUNCE_MS = 600;

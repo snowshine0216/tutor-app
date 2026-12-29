@@ -1195,9 +1195,7 @@ journeys:
       - J24 keeps one task when retrying a lost add response
       - J24 sends a reverted title after a lost edit answer
       - J24 shows 正在保存… across tabs and restores "b" on failure
-      - J24 carries 601 minutes to a split task and clears when fixed
-      - J24 lets the family dismiss 601 minutes after another device deletes the task
-      - J24 names a failed note while the parent form covers the card
+      - J24 handles 601 minutes on split or gone tasks and covered failed notes
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1275,10 +1273,10 @@ journeys:
       - 1 running-notice-across-tab-390
       - 1 minutes-follow-split-1280
       - 1 minutes-follow-split-390
-      - 1 minutes-gone-dismiss-1280
-      - 1 minutes-gone-dismiss-390
-      - 1 failed-note-covered-by-form-1280
-      - 1 failed-note-covered-by-form-390
+      - 2 minutes-gone-dismiss-1280
+      - 2 minutes-gone-dismiss-390
+      - 3 failed-note-covered-by-form-1280
+      - 3 failed-note-covered-by-form-390
     caseSteps:
       J24 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1377,15 +1375,13 @@ journeys:
       J24 shows 正在保存… across tabs and restores "b" on failure:
         - 1 running-notice-across-tab-1280
         - 1 running-notice-across-tab-390
-      J24 carries 601 minutes to a split task and clears when fixed:
+      J24 handles 601 minutes on split or gone tasks and covered failed notes:
         - 1 minutes-follow-split-1280
         - 1 minutes-follow-split-390
-      J24 lets the family dismiss 601 minutes after another device deletes the task:
-        - 1 minutes-gone-dismiss-1280
-        - 1 minutes-gone-dismiss-390
-      J24 names a failed note while the parent form covers the card:
-        - 1 failed-note-covered-by-form-1280
-        - 1 failed-note-covered-by-form-390
+        - 2 minutes-gone-dismiss-1280
+        - 2 minutes-gone-dismiss-390
+        - 3 failed-note-covered-by-form-1280
+        - 3 failed-note-covered-by-form-390
     acIds:
       - T162.DO
       - T162.EDIT
