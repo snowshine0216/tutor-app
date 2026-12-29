@@ -5,7 +5,8 @@ import { takeTaskOrphanFiles } from '../photos/cleanup';
 import type { Db } from '../store/db';
 import { deleteTask, editTask, type ChangeError, type ChangeOp, type TaskFacts, type TaskPatch, type TaskScope } from './change';
 import { effectiveDestDay } from './change-helpers';
-import { dayRange, isTaskOnDay, maskToWeekdays, type TaskDayRecord, type TaskDifficulty, type TaskRepeat, type TaskSeries, type TaskSubject } from './days';
+import { dayRange, hasVisibleDay, isTaskOnDay, maskToWeekdays, type TaskDayRecord, type TaskDifficulty, type TaskRepeat, type TaskSeries, type TaskSubject } from './days';
+import { editKeepsVisibleDay, loadSeriesDays, loadSeriesPhotoDays, toDay as dayFromRow } from './visibility';
 import {
   dropTaskPhotosDay, dropTaskPhotosOnward, hasTaskPhoto, listTaskPhotos, listTaskPhotosInRange,
   moveTaskPhotosDay, moveTaskPhotosOnward, type TaskPhotoOut,
@@ -23,13 +24,6 @@ const seriesFromRow = (r: Raw): TaskSeries => ({
   id: String(r.id), title: String(r.title), subject: String(r.subject) as TaskSubject,
   detail: String(r.detail), repeat: String(r.repeat) as TaskRepeat, weekdays: Number(r.weekdays),
   startDay: String(r.start_day), endDay: r.end_day === null ? null : String(r.end_day), sort: Number(r.sort),
-});
-
-const dayFromRow = (r: Raw): TaskDayRecord => ({
-  seriesId: String(r.series_id), day: String(r.day), done: Number(r.done) === 1,
-  minutes: r.minutes === null ? null : Number(r.minutes),
-  difficulty: r.difficulty === null ? null : (String(r.difficulty) as TaskDifficulty),
-  note: String(r.note), skipped: Number(r.skipped) === 1,
 });
 
 const toSeriesOut = (s: TaskSeries): TaskSeriesOut => ({ ...s, weekdays: maskToWeekdays(s.weekdays) });
@@ -138,12 +132,13 @@ export const listTasksInRange = (db: Db, from: string, to: string): { days: { da
   return { days };
 };
 
-export const createTaskSeries = (db: Db, input: Omit<TaskSeries, 'id' | 'sort'>): TaskSeriesOut =>
+export const createTaskSeries = (db: Db, input: Omit<TaskSeries, 'id' | 'sort'>): StoreOutcome<TaskSeriesOut> =>
   inTaskTx(db, () => {
+    if (!hasVisibleDay(input, input.startDay, [], new Set())) return { ok: false, code: 'no_days' };
     const max = db.prepare('SELECT COALESCE(MAX(sort), 0) AS m FROM task_series').get() as { m: number };
     const created: TaskSeries = { ...input, id: newId(), sort: Number(max.m) + 1 };
     upsertSeriesSql(db, created);
-    return toSeriesOut(created);
+    return { ok: true, value: toSeriesOut(created) };
   });
 
 export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope, patch: TaskPatch): StoreOutcome<{ id: string }> =>
@@ -154,6 +149,9 @@ export const applyEditTask = (db: Db, id: string, day: string, scope: TaskScope,
     const facts = loadFacts(db, target, day, patch.startDay);
     const res = editTask([target], rec ? [rec] : [], { id, day, scope, patch, newId: newId(), facts });
     if (!res.ok) return res;
+    if (!editKeepsVisibleDay(res, target, day, scope, loadSeriesDays(db, id), loadSeriesPhotoDays(db, id))) {
+      return { ok: false, code: 'no_days' };
+    }
     res.ops.forEach((op) => applyOp(db, op));
     return { ok: true, value: { id: res.activeId } };
   });

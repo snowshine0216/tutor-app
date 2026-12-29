@@ -1099,6 +1099,7 @@ journeys:
       - j20-parent-delete
       - j20-parent-retry
       - j20-parent-refresh
+      - j20-unsaved-notices
     routes:
       - /today
       - /check
@@ -1121,6 +1122,13 @@ journeys:
       - J20 keeps a draft when another device removes the task
       - J20 returns focus after the parent form closes
       - J20 waits for fresh task data before allowing another edit
+      - J20 keeps later records when deleting a daily task changed to one-off
+      - J20 reports a refused parent save after leaving and reopens the draft
+      - J20 keeps lost record details and notes after leaving a removed task
+      - J20 shows a failed save of another day with retry and view
+      - J20 saves chosen Chinese text while the next syllable stays open
+      - J20 reopens a kept edit draft on fresh 修改 without replacing the notice
+      - J20 keeps a hidden refused add form as a notice the next day
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1168,6 +1176,24 @@ journeys:
       - 1 parent-edit-paused-during-refresh-390
       - 2 parent-edit-from-fresh-data-1280
       - 2 parent-edit-from-fresh-data-390
+      - 1 delete-changed-one-off-1280
+      - 1 delete-changed-one-off-390
+      - 1 left-parent-save-failed-1280
+      - 1 left-parent-save-failed-390
+      - 2 reopen-left-parent-form-1280
+      - 2 reopen-left-parent-form-390
+      - 1 gone-record-while-away-1280
+      - 1 gone-record-while-away-390
+      - 2 gone-note-while-away-1280
+      - 2 gone-note-while-away-390
+      - 1 failed-other-day-banner-1280
+      - 1 failed-other-day-banner-390
+      - 1 ime-chosen-saved-1280
+      - 1 ime-chosen-saved-390
+      - 1 reopen-edit-notice-1280
+      - 1 reopen-edit-notice-390
+      - 1 hidden-parent-refused-next-day-1280
+      - 1 hidden-parent-refused-next-day-390
     caseSteps:
       J20 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1227,10 +1253,115 @@ journeys:
         - 1 parent-edit-paused-during-refresh-390
         - 2 parent-edit-from-fresh-data-1280
         - 2 parent-edit-from-fresh-data-390
+      J20 keeps later records when deleting a daily task changed to one-off:
+        - 1 delete-changed-one-off-1280
+        - 1 delete-changed-one-off-390
+      J20 reports a refused parent save after leaving and reopens the draft:
+        - 1 left-parent-save-failed-1280
+        - 1 left-parent-save-failed-390
+        - 2 reopen-left-parent-form-1280
+        - 2 reopen-left-parent-form-390
+      J20 keeps lost record details and notes after leaving a removed task:
+        - 1 gone-record-while-away-1280
+        - 1 gone-record-while-away-390
+        - 2 gone-note-while-away-1280
+        - 2 gone-note-while-away-390
+      J20 shows a failed save of another day with retry and view:
+        - 1 failed-other-day-banner-1280
+        - 1 failed-other-day-banner-390
+      J20 saves chosen Chinese text while the next syllable stays open:
+        - 1 ime-chosen-saved-1280
+        - 1 ime-chosen-saved-390
+      J20 reopens a kept edit draft on fresh 修改 without replacing the notice:
+        - 1 reopen-edit-notice-1280
+        - 1 reopen-edit-notice-390
+      J20 keeps a hidden refused add form as a notice the next day:
+        - 1 hidden-parent-refused-next-day-1280
+        - 1 hidden-parent-refused-next-day-390
     acIds:
       - T162.DO
       - T162.SAVE
       - T162.EDIT
+  - id: J25
+    title: Worksheet photos
+    result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal, retries a refused
+      upload, opens 检查作业 with 检查这张 without calling `/api/grade` until 开始检查 is tapped, drops a slow 检查这张 load
+      after leaving for 家长, and blocks a parent edit on a failing upload while showing the held photo on
+      another day.
+    subFeatures:
+      - j25-add-zoom-remove
+      - j25-retry-upload
+      - j25-check-this
+      - j25-slow-check-leave
+      - j25-upload-blocks-edit
+    routes:
+      - /api/grade
+      - /today
+      - /check
+      - /parent/dashboard
+      - /api/tasks/:id/days/:day/photos
+      - /api/tasks/:id/days/:day/photos/:name
+      - /api/photos/:name
+      - /api/grade
+    guide: .claude/skills/verify-tutor/features/j25-worksheet-photos.md
+    spec: qa/e2e/journeys/j25-worksheet-photos.spec.ts
+    cases:
+      - J25 adds two worksheet photos, zooms one, keeps days separate and removes one
+      - J25 keeps a refused upload for retry and persists it after reload
+      - J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped
+      - J25 ignores a slow 检查这张 load after leaving for another page
+      - J25 blocks a parent edit on a failing upload and lists the held photo on another day
+    steps:
+      - 1 add-two-and-zoom-1280
+      - 1 add-two-and-zoom-390
+      - 2 reload-and-other-day-1280
+      - 2 reload-and-other-day-390
+      - 3 remove-with-confirm-1280
+      - 3 remove-with-confirm-390
+      - 1 upload-refused-1280
+      - 1 upload-refused-390
+      - 2 upload-retried-after-reload-1280
+      - 2 upload-retried-after-reload-390
+      - 1 open-check-no-grade-1280
+      - 1 open-check-no-grade-390
+      - 2 grade-after-tap-1280
+      - 2 grade-after-tap-390
+      - 1 slow-check-after-leave-1280
+      - 1 slow-check-after-leave-390
+      - 1 parent-blocked-by-upload-1280
+      - 1 parent-blocked-by-upload-390
+      - 2 held-photo-other-day-1280
+      - 2 held-photo-other-day-390
+    caseSteps:
+      J25 adds two worksheet photos, zooms one, keeps days separate and removes one:
+        - 1 add-two-and-zoom-1280
+        - 1 add-two-and-zoom-390
+        - 2 reload-and-other-day-1280
+        - 2 reload-and-other-day-390
+        - 3 remove-with-confirm-1280
+        - 3 remove-with-confirm-390
+      J25 keeps a refused upload for retry and persists it after reload:
+        - 1 upload-refused-1280
+        - 1 upload-refused-390
+        - 2 upload-retried-after-reload-1280
+        - 2 upload-retried-after-reload-390
+      J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped:
+        - 1 open-check-no-grade-1280
+        - 1 open-check-no-grade-390
+        - 2 grade-after-tap-1280
+        - 2 grade-after-tap-390
+      J25 ignores a slow 检查这张 load after leaving for another page:
+        - 1 slow-check-after-leave-1280
+        - 1 slow-check-after-leave-390
+      J25 blocks a parent edit on a failing upload and lists the held photo on another day:
+        - 1 parent-blocked-by-upload-1280
+        - 1 parent-blocked-by-upload-390
+        - 2 held-photo-other-day-1280
+        - 2 held-photo-other-day-390
+    acIds:
+      - T163.STORE
+      - T163.CHECK
+      - T163.SAFE
   - id: J26
     title: Diary and voice dictation
     result: saves daily diary entries, shows failed saves across days, merges two devices without losing text, and
@@ -1257,12 +1388,12 @@ journeys:
       - J26 e voice for a task note inserts into the task and survives reload
       - J26 f speech failure still shows retry and lets her type
     steps:
+      - 1 device-a-writes-1280
+      - 2 device-b-merges-390
       - 1 type-diary-1280
       - 2 reload-and-other-day-390
       - 1 diary-save-failed-1280
       - 2 diary-error-banner-other-day-390
-      - 1 device-a-writes-1280
-      - 2 device-b-merges-390
       - 1 voice-diary-result-1280
       - 2 voice-diary-insert-390
       - 1 voice-note-insert-1280
@@ -1323,9 +1454,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/tasks/:id/days/:day/photos
-    reason: no page yet; T163 adds it.
-  - routes:
-      - /api/tasks/:id/days/:day/photos/:name
-    reason: no page yet; T163 adds it.

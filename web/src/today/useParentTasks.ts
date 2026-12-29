@@ -1,98 +1,131 @@
-import { useRef, useState } from 'react';
-import { sendForm, type Task } from './api';
+import { useEffect, useRef, useState } from 'react';
+import type { Task } from './api';
 import { mondayOf } from './days';
-import type { FormRequest } from './form';
-import { canEditTask, parentFailure, type FocusReturn } from './parent-review';
-import { persistForm } from './parent-save';
+import type { FormDraft, FormRequest } from './form';
+import { canEditTask, type FocusReturn } from './parent-review';
+import { submitParentSave, type ParentFeedback } from './parent-submit';
 import type { createTodayStore } from './store';
+import { isFormDirty, type ParentNotice } from './unsaved';
 
-type Edit = { day: string; task?: Task };
+type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number };
 type Store = ReturnType<typeof createTodayStore>;
-type Feedback = { text: string; error?: boolean; missing?: boolean };
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
+type KeptDraft = { openId: number; draft: FormDraft };
+type KeptRefused = { openId: number; notice: ParentNotice };
+
+const openIds = { current: 0 };
+const nextId = () => { openIds.current += 1; return openIds.current; };
+const keptFeedback: ParentFeedback = { text: '上次没保存好的内容还在这里。' };
+const editorKey = (editor: Edit) =>
+  editor.noticeKey ?? (editor.task ? `edit/${editor.day}/${editor.task.id}/${editor.openId}` : `add/${editor.day}/${editor.openId}`);
+
+const noticeOnAutoDay = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused): ParentNotice | undefined => {
+  const draft = keptDraft?.openId === editor.openId ? keptDraft.draft : editor.draft;
+  const base = refused?.openId === editor.openId ? refused.notice : undefined;
+  if (base) {
+    const nextDraft = draft ?? base.draft;
+    return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title, draft: nextDraft };
+  }
+  if (!draft || !isFormDirty(draft, editor.day, editor.task)) return undefined;
+  return {
+    key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '',
+    deleting: false, missing: false, blocked: false, task: editor.task, draft,
+  };
+};
+
+const useParentRefs = () => {
+  const editorRef = useRef<Edit | undefined>(undefined);
+  const draftRef = useRef<KeptDraft | undefined>(undefined);
+  const refusedRef = useRef<KeptRefused | undefined>(undefined);
+  const reportDraft = useRef((draft: FormDraft) => {
+    if (editorRef.current) draftRef.current = { openId: editorRef.current.openId, draft };
+  }).current;
+  const onRefused = useRef((notice: ParentNotice) => {
+    if (editorRef.current) refusedRef.current = { openId: editorRef.current.openId, notice };
+  }).current;
+  const clear = (editor?: Edit) => { editorRef.current = editor; draftRef.current = undefined; refusedRef.current = undefined; };
+  return { editorRef, draftRef, refusedRef, reportDraft, onRefused, clear };
+};
 
 const useParentPosition = () => {
   const [{ editor, focusReturn }, setPosition] = useState<Position>({});
-  const [feedback, setFeedback] = useState<Feedback>();
+  const [feedback, setFeedback] = useState<ParentFeedback>();
   const revision = useRef(0);
-  const reset = (position: Position = {}) => { revision.current += 1; setPosition(position); setFeedback(undefined); };
-  const close = (taskId = editor?.task?.id) => {
-    if (editor) reset({ focusReturn: { day: editor.day, taskId } });
+  const mounted = useRef(true);
+  const refs = useParentRefs();
+  useEffect(() => { mounted.current = true; return () => { mounted.current = false; revision.current += 1; }; }, []);
+  const reset = (position: Position = {}, nextFeedback?: ParentFeedback) => {
+    revision.current += 1; refs.clear(position.editor); setPosition(position); setFeedback(nextFeedback);
   };
-  return { editor, focusReturn, feedback, setFeedback, revision, close, reset, clearFocus: () => setPosition({}) };
+  const close = (taskId = refs.editorRef.current?.task?.id ?? editor?.task?.id) => {
+    const active = refs.editorRef.current ?? editor;
+    if (active) reset({ focusReturn: { day: active.day, taskId } });
+  };
+  const clearFocus = () => { refs.clear(); setPosition({}); };
+  return { editor, focusReturn, feedback, setFeedback, revision, mounted, nextId, close, reset, clearFocus, ...refs };
+};
+
+const useAutoDayNotice = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }) => {
+  const lastAutoDay = useRef(store.snapshot().autoDay ?? 0);
+  useEffect(() => store.subscribe(() => {
+    const state = store.snapshot();
+    const next = state.autoDay ?? 0;
+    if (next === lastAutoDay.current) return;
+    lastAutoDay.current = next;
+    const editor = view.editorRef.current;
+    if (!editor || editor.day === state.day) return;
+    const notice = running.current ? undefined : noticeOnAutoDay(editor, view.draftRef.current, view.refusedRef.current);
+    if (notice) store.addParentNotice(notice);
+    view.reset();
+  }), [store]);
+};
+
+const makeSubmit = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }, setBusy: (b: boolean) => void) =>
+  (request: FormRequest, deleting: boolean, draft: FormDraft) => {
+    const editor = view.editorRef.current ?? view.editor;
+    if (!editor) return Promise.resolve();
+    const access = { ...view, running, setBusy, store, onRefused: view.onRefused, onBackgroundSettle: () => view.reset() };
+    return submitParentSave(access, {
+      key: editorKey(editor), day: editor.day, request, deleting, draft, task: editor.task, fromNotice: editor.fromNotice,
+    });
+  };
+
+const openNoticeEditor = (
+  view: ReturnType<typeof useParentPosition>, running: { current: boolean }, dirty: boolean, enable: (v: boolean) => void,
+) => (notice: ParentNotice) => {
+  if (running.current || dirty) return;
+  enable(true);
+  view.reset({ editor: { day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key, fromNotice: true, openId: view.nextId() } });
+};
+
+const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>, day: string, task?: Task) => {
+  if (!task) { view.reset({ editor: { day, openId: view.nextId() } }); return; }
+  store.actions(day, task).close();
+  const kept = store.snapshot().parentNotices?.findLast((n) => n.day === day && n.task?.id === task.id);
+  if (kept) {
+    view.reset({ editor: { day, task: kept.task ?? task, draft: kept.draft, noticeKey: kept.key, fromNotice: true, openId: view.nextId() } }, keptFeedback);
+    return;
+  }
+  view.reset({ editor: { day, task, openId: view.nextId() } });
 };
 
 export const useParentTasks = (store: Store) => {
   const [enabled, enable] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
   const running = useRef(false);
   const view = useParentPosition();
+  useAutoDayNotice(store, view, running);
   const open = (day: string, task?: Task) => {
     if (running.current || (task && !canEditTask(store.snapshot().weeks[mondayOf(day)]?.load))) return;
-    if (task) store.actions(day, task).close();
-    view.reset({ editor: { day, task } });
+    openTaskEditor(store, view, day, task);
   };
   const toggle = () => { if (!running.current) { view.reset(); enable((previous) => !previous); } };
-  const submit = (request: FormRequest, deleting: boolean) =>
-    submitParentSave({ ...view, running, setBusy, store }, request, deleting, view.editor?.task?.id);
-  return { enabled, busy, open, toggle, submit, ...view };
-};
-
-type SaveAccess = {
-  running: { current: boolean };
-  revision: { current: number };
-  setBusy: (busy: boolean) => void;
-  setFeedback: (status: Feedback) => void;
-  close: (taskId?: string) => void;
-  store: Store;
-};
-
-const submitParentSave = async (access: SaveAccess, request: FormRequest, deleting: boolean, id?: string) => {
-  if (access.running.current) return;
-  const release = id ? access.store.lockTask(id) : undefined;
-  if (id && !release) return;
-  try { await runParentSave(access, request, deleting, id); }
-  finally { release?.(); }
-};
-
-const runParentSave = async (access: SaveAccess, request: FormRequest, deleting: boolean, id?: string) => {
-  const revision = access.revision.current;
-  access.running.current = true;
-  access.setBusy(true);
-  access.setFeedback({ text: deleting ? '正在删除…' : '正在保存…' });
-  try {
-    const { result, editedId } = await sendWhenSaved(access.store, request, id);
-    if (result === 'saved') refreshAfterForm(access.store, request, id);
-    if (revision === access.revision.current) reportResult(access, result, deleting, editedId);
-  } catch (error) {
-    const failure = parentFailure(error, deleting, id);
-    if (failure.missing) refreshAfterForm(access.store, request, id);
-    if (revision === access.revision.current) access.setFeedback(failure);
-  } finally {
-    access.running.current = false;
-    access.setBusy(false);
-  }
-};
-
-const sendWhenSaved = async (store: Store, request: FormRequest, id?: string) => {
-  const response: { editedId?: string } = {};
-  const result = await persistForm(store.waitForTask, async (form) => {
-    const saved = await sendForm(form);
-    if (form.method === 'PATCH') response.editedId = saved.id;
-  }, request, id);
-  return { result, editedId: response.editedId };
-};
-
-const refreshAfterForm = (store: Store, { payload }: FormRequest, id?: string) =>
-  store.refresh(id && 'day' in payload ? { id, day: payload.day, scope: payload.scope } : undefined);
-
-const reportResult = (access: SaveAccess, result: 'saved' | 'blocked', deleting: boolean, editedId?: string) => {
-  if (result === 'blocked') {
-    access.setFeedback({ text: '先把没保存的内容保存好。', error: true });
-    return;
-  }
-  access.close(editedId);
-  access.setFeedback({ text: deleting ? '已删除，以前的记录还在。' : '已保存。' });
+  return {
+    enabled, busy, dirty, setDirty, open, toggle,
+    openNotice: openNoticeEditor(view, running, dirty, enable),
+    submit: makeSubmit(store, view, running, setBusy), ...view,
+  };
 };
 
 export type ParentTasks = ReturnType<typeof useParentTasks>;

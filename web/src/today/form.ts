@@ -89,5 +89,5 @@ export const buildRequest = (draft: FormDraft, day: string, task?: Task): Result
 };
 
 export const buildDelete = (task: Task, day: string, scope: Scope): FormRequest => ({
-  method: 'POST', url: urlFor(task) + '/delete', payload: { day, scope: task.repeat === 'none' ? 'onward' : scope },
+  method: 'POST', url: urlFor(task) + '/delete', payload: { day, scope: task.repeat === 'none' ? 'day' : scope },
 });

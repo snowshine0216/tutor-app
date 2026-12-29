@@ -21,7 +21,7 @@ export type TaskFacts = {
   targetHasPhoto?: boolean; destRecord?: TaskDayRecord; destHasPhoto?: boolean;
 };
 
-export type ChangeError = 'bad_request' | 'not_on_day';
+export type ChangeError = 'bad_request' | 'not_on_day' | 'no_days';
 export type ChangeOp =
   | { kind: 'upsert_series'; series: TaskSeries }
   | { kind: 'upsert_day'; record: TaskDayRecord }

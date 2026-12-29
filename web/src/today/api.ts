@@ -1,6 +1,7 @@
 import type { FormRequest } from './form';
 
 export type Difficulty = 'easy' | 'right' | 'hard';
+export type TaskPhoto = { name: string; url: string };
 export type Fields = { done: boolean; minutes: number | null; difficulty: Difficulty | null; note: string };
 export type Patch = Partial<Fields>;
 export type Task = Fields & {
@@ -12,17 +13,24 @@ export type Task = Fields & {
   weekdays: number[];
   startDay: string;
   endDay: string | null;
-  photos?: readonly unknown[];
+  photos?: readonly TaskPhoto[];
 };
 export type Week = { days: { day: string; tasks: Task[] }[] };
 
+const errorCode = async (response: Response) => {
+  try {
+    const code = ((await response.json()) as { code?: unknown }).code;
+    return typeof code === 'string' ? code : undefined;
+  } catch { return undefined; }
+};
+
 const json = async <T>(response: Response): Promise<T> => {
-  if (!response.ok) throw new TaskRequestError(response.status);
+  if (!response.ok) throw new TaskRequestError(response.status, await errorCode(response));
   return response.json() as Promise<T>;
 };
 
 export class TaskRequestError extends Error {
-  constructor(readonly status: number) { super('Task request failed'); }
+  constructor(readonly status: number, readonly code?: string) { super('Task request failed'); }
 }
 
 export const getWeek = async (from: string, to: string) =>
@@ -34,6 +42,18 @@ export const putDay = async (id: string, day: string, fields: Patch) =>
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(fields),
     keepalive: true,
+  }));
+
+export const postPhoto = async (id: string, day: string, image: string, mime = 'image/jpeg') =>
+  json<{ photos: TaskPhoto[] }>(await fetch(`/api/tasks/${encodeURIComponent(id)}/days/${day}/photos`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ image, mime }),
+  }));
+
+export const deletePhoto = async (id: string, day: string, name: string) =>
+  json<{ photos: TaskPhoto[] }>(await fetch(`/api/tasks/${encodeURIComponent(id)}/days/${day}/photos/${encodeURIComponent(name)}`, {
+    method: 'DELETE',
   }));
 
 export const sendForm = async ({ method, url, payload }: FormRequest) =>

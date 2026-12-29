@@ -63,11 +63,22 @@ const uploadHandler = (deps: ServerDeps) => async (req: FastifyRequest<{ Params:
   return res.ok ? { photos: res.photos } : reply.code(res.status).send({ code: res.code });
 };
 
+const missingDeleteCode = (deps: ServerDeps, id: string, day: string): 'not_found' | 'not_on_day' | 'photo_not_found' => {
+  const target = getTaskSeries(deps.db, id);
+  if (!target) return 'not_found';
+  const rec = getTaskDay(deps.db, id, day);
+  if (!isTaskOnDay(target, day, rec, hasTaskPhoto(deps.db, id, day))) return 'not_on_day';
+  return 'photo_not_found';
+};
+
 const deleteHandler = (deps: ServerDeps) => async (req: FastifyRequest<{ Params: DeleteParams }>, reply: FastifyReply) => {
   const { id, day, name } = req.params;
   if (!isDay(day)) return reply.code(400).send({ code: 'bad_request' });
   if (!validPhotoName(name)) return reply.code(404).send({ code: 'not_found' });
-  const res = inTaskTx(deps.db, () => removeTaskPhotoRow(deps.db, deps.figures, id, day, name));
+  const res = inTaskTx(deps.db, () => {
+    const removed = removeTaskPhotoRow(deps.db, deps.figures, id, day, name);
+    return removed.ok ? removed : { ok: false as const, code: missingDeleteCode(deps, id, day) };
+  });
   if (!res.ok) return reply.code(404).send({ code: res.code });
   removePhotosSafe(deps.config.dataDir, res.orphans, (f, m) => req.log.warn(f, m));
   return { photos: res.photos };

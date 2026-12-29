@@ -17,5 +17,8 @@ export const addDays = (day: string, offset: number) => {
 export const mondayOf = (day: string) => addDays(day, -weekdayIndex(day));
 export const weekOf = (day: string) => Array.from({ length: 7 }, (_, i) => addDays(mondayOf(day), i));
 
+export const shortDayLabel = (day: string) =>
+  `${utcDate(day).getUTCMonth() + 1}月${monthDay(day)}日`;
+
 export const dayLabel = (day: string) =>
-  `${utcDate(day).getUTCMonth() + 1}月${monthDay(day)}日 星期${weekdayNames[weekdayIndex(day)]}`;
+  `${shortDayLabel(day)} 星期${weekdayNames[weekdayIndex(day)]}`;

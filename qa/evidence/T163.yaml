@@ -1,0 +1,75 @@
+task: T163
+since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+acs:
+  - id: STORE
+    text: 'A photo is kept with the task of that day after a reload and nothing is spent.'
+    kind: ui
+    evidence:
+      - 'journey: J25 :: 1 add-two-and-zoom-1280'
+      - 'journey: J25 :: 2 reload-and-other-day-1280'
+      - 'journey: J25 :: 3 remove-with-confirm-1280'
+      - 'journey: J25 :: 1 add-two-and-zoom-390'
+      - 'journey: J25 :: 2 reload-and-other-day-390'
+      - 'journey: J25 :: 3 remove-with-confirm-390'
+      - 'journey: J25 :: 1 upload-refused-1280'
+      - 'journey: J25 :: 2 upload-retried-after-reload-1280'
+      - 'journey: J25 :: 1 upload-refused-390'
+      - 'journey: J25 :: 2 upload-retried-after-reload-390'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: renders 做完的练习单 after 备注 with thumbnails, 检查这张, remove, PhotoPick and zoom dialog'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: replaces PhotoPick with the limit notice at 6 photos'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: renders failure message and 再试一次 when retry photo is kept'
+  - id: CHECK
+    text: '检查这张 opens 检查作业 with that photo and checks nothing before her tap.'
+    kind: ui
+    evidence:
+      - 'journey: J25 :: 1 open-check-no-grade-1280'
+      - 'journey: J25 :: 2 grade-after-tap-1280'
+      - 'journey: J25 :: 1 open-check-no-grade-390'
+      - 'journey: J25 :: 2 grade-after-tap-390'
+      - 'journey: J25 :: 1 slow-check-after-leave-1280'
+      - 'journey: J25 :: 1 slow-check-after-leave-390'
+      - 'test: web/src/check/photo-state.test.ts :: does not touch kept check state during reading or marking'
+      - 'test: web/src/check/photo-state.test.ts :: matches onFile reset exactly in every non-busy phase'
+      - 'test: web/src/check/photo-state.test.ts :: reports busy without fetching when check is reading or marking'
+      - 'test: web/src/check/photo-state.test.ts :: reports failure when the photo cannot be loaded and never navigates'
+      - 'test: web/src/check/photo-state.test.ts :: handles a double tap by opening the photo only once'
+      - 'test: web/src/check/photo-state.test.ts :: drops a slow 检查这张 result when the user is no longer where she tapped'
+      - 'test: web/src/check/photo-state.test.ts :: asks before replacing an unconfirmed reading and never replaces newer check state'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: calls check with the exact tapped photo out of three'
+  - id: SAFE
+    text: 'A failed, late or refused upload or removal is shown and never changes other entries, and no photo appears on another task or day.'
+    kind: unit
+    evidence:
+      - 'journey: J25 :: 1 parent-blocked-by-upload-1280'
+      - 'journey: J25 :: 2 held-photo-other-day-1280'
+      - 'journey: J25 :: 1 parent-blocked-by-upload-390'
+      - 'journey: J25 :: 2 held-photo-other-day-390'
+      - 'test: backend/src/routes/task-photos-ops.test.ts :: returns distinct 404 codes for a missing task, off-day task, and already-deleted photo'
+      - 'test: web/src/today/photos.test.ts :: classifies upload errors according to T163 wording and reload rules'
+      - 'test: web/src/today/photos.test.ts :: classifies delete failures with already-deleted photo as deleted and missing task as missing'
+      - 'test: web/src/today/photos.test.ts :: replaces only photos on the matching task and day'
+      - 'test: web/src/today/photos.test.ts :: detects busy photo operations per task and across days'
+      - 'test: web/src/today/photos.test.ts :: includes photo count in the task summary line'
+      - 'test: web/src/today/photo-store.test.ts :: shrinks then uploads, shows saving message, blocks duplicate pick, and works before done on past/future days'
+      - 'test: web/src/today/photo-store.test.ts :: keeps failure messages and chosen photo in the store across day and tab switches for retry'
+      - 'test: web/src/today/photo-store.test.ts :: handles unreadable file, missing task, too_many_photos and failed removal'
+      - 'test: web/src/today/photo-store.test.ts :: replaces only photos without touching pending text/done/time/difficulty, and keeps epoch ordering'
+      - 'test: web/src/today/photo-store.test.ts :: does not let a delayed PUT answer revert newer photos'
+      - 'test: web/src/today/photo-store.test.ts :: respects lockedIds for photos and makes waitForTask wait for a running upload'
+      - 'test: web/src/today/photo-repairs.test.ts :: blocks a parent edit when a waiting upload fails and when a photo is already held'
+      - 'test: web/src/today/photo-repairs.test.ts :: lists held photos on other days and missing tasks in unsaved notices'
+      - 'test: web/src/today/photo-repairs.test.ts :: keeps check messages beside photo state without dropping retry or running uploads'
+      - 'test: web/src/today/photo-repairs.test.ts :: treats 404 photo_not_found on delete as deleted and reloads the week without error'
+      - 'test: web/src/today/photo-repairs.test.ts :: refuses picking a photo when the task entry is already gone or gone-note'
+      - 'test: web/src/today/photo-held.test.tsx :: a second pick keeps the first waiting photo and is refused by the store'
+      - 'test: web/src/today/photo-held.test.tsx :: deleting another photo keeps the waiting photo through every outcome and reports failure beside it'
+      - 'test: web/src/today/photo-held.test.tsx :: only a working retry or 不要了 clears the waiting photo'
+      - 'test: web/src/today/photo-held.test.tsx :: keeps an in-flight delete busy when 不要了 drops the waiting photo'
+      - 'test: web/src/today/photo-held.test.tsx :: disables pick while waiting, disables 再试一次 while deleting, and shows 不要了 on card and other-day notice'
+      - 'test: web/src/today/store.wait.test.ts :: ends multiple waits with uploads in flight without looping'
+      - 'test: web/src/today/TaskPhotos.test.tsx :: shows 检查这张 confirmation and error beside photo retry, closed-card failure, missing notice, and disabled pick for missing task'
+      - 'test: web/src/today/photos.property.test.ts :: preserves every picked photo across lost/reordered answers, parent edits, second device, day changes and leaving'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence: []

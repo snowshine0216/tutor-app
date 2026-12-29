@@ -1,0 +1,49 @@
+.today-photos { display: grid; gap: 10px; min-width: 0; }
+.today-photos-list { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; min-width: 0; }
+.today-photo { display: grid; gap: 6px; justify-items: center; max-width: 100%; min-width: 0; }
+.today-photo-thumb {
+  padding: 0;
+  width: 92px;
+  height: 116px;
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  cursor: zoom-in;
+  overflow: hidden;
+}
+.today-photo-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.today-photo-buttons { display: grid; gap: 6px; justify-items: center; }
+.today-photo-buttons .today-button { white-space: nowrap; }
+.today-photo-confirm {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 2px solid var(--red);
+  border-radius: 12px;
+  background: var(--bg);
+  text-align: center;
+  max-width: 100%;
+}
+.today-photo-confirm-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.today-photo-danger { border-color: var(--red); color: var(--red); }
+.today-photo-pick label.btn { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 5px 14px; font-weight: 700; }
+.today-photo-pick label.btn:has(input:focus-visible) { outline: 3px solid var(--blue); outline-offset: 2px; }
+.today-photo-limit { margin: 0; color: var(--soft); font-size: 14px; }
+.today-photo-status { margin: 0; color: var(--soft); font-size: 14px; }
+.today-photo-status.today-save-failed { color: var(--red); font-size: inherit; }
+.today-photo-status:empty { display: none; }
+.today-photo-held { display: grid; gap: 6px; justify-items: start; }
+.today-photo-held-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.today-photo-zoom {
+  max-width: min(96vw, 960px);
+  width: fit-content;
+  max-height: 94vh;
+  padding: 12px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  text-align: center;
+}
+.today-photo-zoom::backdrop { background: rgba(0, 0, 0, .6); }
+.today-photo-zoom img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto 10px; object-fit: contain; }

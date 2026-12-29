@@ -1,12 +1,16 @@
 import { expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { Calendar } from './Calendar';
+import { MainFields } from './ParentFields';
 import { TaskCard } from './TaskCard';
 import { TaskSection } from './TaskSection';
+import { UnsavedNotice } from './UnsavedNotice';
 import { day, task } from './fixtures.test-helper';
-import { begin, edit, entryFor, failed } from './saving';
+import { formFor } from './form';
+import { begin, edit, entryFor, failed, typeMinutes } from './saving';
 import type { TodaySnapshot } from './store';
-import { activeTasks, dayTasks, todayLine } from './view';
+import { unsavedItems } from './unsaved';
+import { activeTasks, dayTasks, saveMessage, todayLine } from './view';
 import { taskKey } from './writes';
 
 const noop = () => undefined;
@@ -43,7 +47,7 @@ it('shows a failed load with a retry instead of an empty task day', () => {
   expect(html).not.toContain('这天没有任务。');
 });
 
-it('keeps a deleted note visible without counting its task in the calendar or bubble', { meta: { guards: ['R383.1'] } }, () => {
+it('keeps a deleted note visible without counting its task in the calendar or bubble', { meta: { guards: ['R393.1'] } }, () => {
   const { state, draft } = deletedNote();
   expect(dayTasks(state, day)).toEqual([draft]);
   const active = activeTasks(state, day);
@@ -70,4 +74,35 @@ it('gives a failed save the prominent error styling', { meta: { guards: ['R385.3
   const html = renderToStaticMarkup(<TaskCard task={task} entry={entry} actions={actions} open={false} />);
   expect(html).toContain('today-save-failed');
   expect(html).toContain('没保存。');
+});
+
+const checkDateAndMinutes = (chosen: string) => {
+  const repeating = { ...task, startDay: '2026-12-01', repeat: 'daily' as const, weekdays: [] };
+  const dateHtml = renderToStaticMarkup(<MainFields day={chosen} draft={{ ...formFor(chosen, repeating), repeat: 'none', scope: 'onward' }}
+    errors={{}} update={noop} task={repeating} focus={null} />);
+  expect(dateHtml).toContain(`value="${chosen}"`);
+  expect(saveMessage(typeMinutes({ ...entryFor(day, task), status: 'saved' }, '900', false))).toBe('');
+};
+
+const checkNoticesAndLabels = (chosen: string) => {
+  const goneEmpty = edit(failed(begin(edit(entryFor(day, task), { note: '留着' })), 409), { note: '' });
+  const goneWithNote = failed(begin(edit(entryFor(day, task), { note: '留着' })), 409);
+  expect(unsavedItems({ day: chosen, today: chosen, entries: { [taskKey(day, task.id)]: goneEmpty }, weeks: {}, epoch: 0, visible: true })).toEqual([]);
+  const missingParent = { key: 'p1', day, title: task.title, deleting: false, missing: true, blocked: false, task, draft: formFor(day, task) };
+  const items = unsavedItems({
+    day: chosen, today: chosen, entries: { [taskKey(day, task.id)]: goneWithNote }, weeks: {}, epoch: 0, visible: true, parentNotices: [missingParent],
+  });
+  const noticeHtml = renderToStaticMarkup(<UnsavedNotice items={items} handlers={{
+    openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop,
+    retryEntry: noop, viewEntry: noop, retryPhoto: noop, dismissPhoto: noop, openDisabled: false,
+  }} />);
+  expect(noticeHtml.match(/>知道了</g)?.length).toBe(2);
+  const namedHtml = renderToStaticMarkup(<TaskCard task={task} actions={actions} open={false} edit={{ id: 'e1', disabled: false, open: noop }} />);
+  expect(namedHtml).toContain(`aria-label="记一记：${task.title}"`);
+  expect(namedHtml).toContain(`aria-label="修改：${task.title}"`);
+};
+
+it('handles small review fixes for dates, invalid minutes, empty gone notes, dismiss buttons, and button names', () => {
+  checkDateAndMinutes('2026-12-30');
+  checkNoticesAndLabels('2026-12-30');
 });

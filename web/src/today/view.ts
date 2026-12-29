@@ -1,6 +1,6 @@
 import type { Difficulty, Task } from './api';
 import { mondayOf, weekdayNames } from './days';
-import { hasPending, hasSaveableChanges, overlay, type Entry } from './saving';
+import { hasInvalidMinutes, hasParkedDraft, hasPending, hasSaveableChanges, overlay, type Entry } from './saving';
 import type { TodaySnapshot } from './store';
 import { taskKey } from './writes';
 
@@ -18,6 +18,7 @@ export const summary = (task: Task) => [
   task.minutes !== null && `${task.minutes} 分钟`,
   task.difficulty && difficulties[task.difficulty],
   task.note && '有备注',
+  task.photos?.length && `${task.photos.length} 张照片`,
 ].filter(Boolean).join(' · ');
 
 export const dayTasks = (state: TodaySnapshot, day: string): Task[] => {
@@ -48,12 +49,20 @@ export const todayLine = (tasks: readonly Task[], diaryEmpty = false) => {
 
 export const goneMessage = '这个任务这天已经没有了。';
 
+export const missingPhotoNotice = (state: TodaySnapshot, day: string): string | undefined => {
+  const present = new Set(dayTasks(state, day).map(({ id }) => id));
+  const hit = Object.entries(state.photos ?? {}).find(([key, st]) =>
+    key.startsWith(`${day}/`) && st.missing && !present.has(key.slice(day.length + 1)));
+  return hit?.[1].message;
+};
+
 export const saveMessage = (entry?: Entry) => {
-  if (entry?.status === 'gone-note') return '这个任务这天已经没有了，你写的字还在这里。';
+  if (entry?.status === 'gone-note') return entry.pending.note ? '这个任务这天已经没有了，你写的字还在这里。' : goneMessage;
   if (entry?.status === 'failed') return '没保存。';
   if (entry && (entry.sent || hasSaveableChanges(entry))) return '正在保存…';
-  if (entry?.held.note === 'draft' && entry.pending.note !== undefined) return '没保存。';
-  if (entry?.held.minutes === 'draft' && entry.rawMinutes !== undefined) return '没保存。';
+  if (hasParkedDraft(entry)) return '没保存。';
+  if (hasInvalidMinutes(entry)) return '';
+  if (entry?.held.note?.startsWith('composition') || entry?.held.minutes?.startsWith('composition')) return '';
   if (entry?.status === 'saved') return '已保存';
   return '';
 };

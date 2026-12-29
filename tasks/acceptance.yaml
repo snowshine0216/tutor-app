@@ -100,5 +100,7 @@ T161: [REPEAT:unit, SPLIT:unit, RECORD:unit, ROUTE:unit, PHOTO:unit, H1:human]
 T160: [FAIL:unit, FIX:unit, SECRET:unit, HEAR:eval, H1:human]
 # T162 今天 page: tasks. DO, EDIT and H1 from docs/SPEC-today-and-worksheets.md; SAVE drafted by the agent, the parent reviews it.
 T162: [DO:ui, EDIT:ui, SAVE:unit, H1:human]
+# T163 Finished worksheet photos and 检查这张. STORE and CHECK from docs/SPEC-today-and-worksheets.md; SAFE drafted by the agent, the parent reviews it.
+T163: [STORE:ui, CHECK:ui, SAFE:unit, H1:human]
 # T164 Diary and voice input. DIARY and VOICE from docs/SPEC-today-and-worksheets.md; ASK and PRIVATE drafted by the agent, the parent reviews them.
 T164: [DIARY:unit, VOICE:ui, ASK:unit, PRIVATE:unit, H1:human]
