@@ -29,3 +29,11 @@ it('asking to hear it again is help, and refusing to skip never moves on', { met
   const move = ['下一题', '不会，跳过', '我不会做，下一题', '5，下一题', '跳过', 'skip', 'I want the next one', "I don't know, next one", "I don't know next one", '这题不会做下一题'];
   expect(move.filter(text => readingIntent(text, []) !== 'next')).toEqual([]);
 });
+
+it('a request to read or explain the question is help without a question mark', { meta: { guards: ['R373.12'] } }, () => {
+  const help = ['这道题在问什么', '这题问的是什么', '这道题什么意思', '题目问什么', '读给我听', '念给我听', '请念一下', '请读一下', '读一读', '帮我读题', '讲讲这道题',
+    '我听不懂', '看不懂', 'read it to me', 'what does it ask', 'what does this question mean', 'explain this question'];
+  expect(help.filter(text => readingIntent(text, []) !== 'help')).toEqual([]);
+  const answers = ['读书', '我读三年级', '听音乐', '她在读书', 'read', 'I read books', '5个', '问号'];
+  expect(answers.filter(text => readingIntent(text, []) !== 'answer')).toEqual([]);
+});

@@ -22,5 +22,5 @@ Follow-ups, fixed after the finish-first tasks (the parent's decision, 2026-12-2
 - [ ] Good hints the filter still removes: 飞走了N只，要用加法还是减法？; 画N个圈，划掉N个，数一数。; 送走的是一部分，要用加法还是减法？; 4 里面有 2 和几？; Count from 5 up to 10.
 - [ ] `“十七”就是答案。` stays for `十七写作（ ）` (as before T156)
 - [ ] `减 2 就 对 了` with spaces inside the words
-- [ ] Tests for `count up to` and `begin with` in the operand list
+- [ ] A test for `begin with` in the operand list
 - [ ] An instruction such as 再加 2 个 when the question shows 2 in another role

@@ -25,5 +25,7 @@ it('KEEP: an added number followed by its count endpoint is the missing addend, 
   const doubles = Array.from({ length: 10 }, (_, i) => i + 1).map((n) => ({ n, answer: String(n), q_zh: `${n} + □ = ${2 * n}`, q_en: `${n} + □ = ${2 * n}` }));
   expect(doubles.filter(({ n, ...item }) => !hintGivesAnswer(`Add ${n} and count on to ${2 * n}.`, item))).toEqual([]);
   expect(doubles.filter(({ n, ...item }) => hintGivesAnswer(`Start at ${n} and count on to ${2 * n}.`, item))).toEqual([]);
+  expect(doubles.filter(({ n, ...item }) => hintGivesAnswer(`Start at ${n} and count up to ${2 * n}.`, item))).toEqual([]);
+  expect(doubles.filter(({ n, ...item }) => !hintGivesAnswer(`Add ${n} and count up to ${2 * n}.`, item))).toEqual([]);
   expect(doubles.filter(({ n, ...item }) => hintGivesAnswer(`从${n}数到${2 * n}，数了几下？`, item))).toEqual([]);
 });

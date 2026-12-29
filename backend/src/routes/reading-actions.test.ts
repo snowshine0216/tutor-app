@@ -13,12 +13,16 @@ const setup = async () => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
   const frames: Record<string, unknown>[] = [];
-  const relay = await openJudgingRelay(db, voice, judgingPage(sheet), { autoNext: true, receive: m => frames.push(m) });
+  let audioStarts = 0;
+  const counted = { ...voice, provider: { ...voice.provider, open: (...[opts, events]: Parameters<typeof voice.provider.open>) =>
+    voice.provider.open(opts, { ...events, audioStarted: () => { audioStarts++; events.audioStarted?.(); } }) } };
+  const relay = await openJudgingRelay(db, counted, judgingPage(sheet), { autoNext: true, receive: m => frames.push(m) });
   const audioCount = () => frames.filter(m => m.type === 'audioDone').length;
   const say = async (text: string) => {
-    const before = audioCount();
+    const before = audioStarts;
     voice.emit().userText?.(text, true);
-    await expect.poll(audioCount).toBe(before + 1);
+    await expect.poll(() => audioStarts).toBe(before + 1);
+    await expect.poll(audioCount).toBe(audioStarts);
     return String(frames.filter((m) => m.type === 'botText').at(-1)?.text);
   };
   const rows = () => db.prepare('SELECT a.*, COALESCE(s.fail_count, 1) AS fail_count FROM attempts a LEFT JOIN attempt_stats s ON a.id=s.id ORDER BY a.id').all();

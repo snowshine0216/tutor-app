@@ -30,6 +30,7 @@ acs:
     text: 'Word, reading, meaning and method questions retain their help.'
     kind: unit
     evidence:
+      - 'test: backend/src/brain/reading-followup.test.ts :: a request to read or explain the question is help without a question mark'
       - 'test: backend/src/brain/reading-followup.test.ts :: asking to hear it again is help, and refusing to skip never moves on'
       - 'test: backend/src/routes/reading-no-judging.test.ts :: the voice session keeps the typed turns, and hears a repeat or a refusal to skip'
       - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading keeps word help separate from attempts'
@@ -65,3 +66,4 @@ acs:
     evidence:
       - 'parent: 2026-12-28 replied "agree" to docs/SPEC-reading-no-judging.md, including the reply wording and no sign of a wrong answer (relayed by the coordinating agent). The guards are listed in section 7 of the spec: none removed, moved or renamed.'
       - 'parent: 2026-12-29 replied "Agree" to the list of 237 guarded tests in section 7, and to deferring further fixes for T150 (relayed by the coordinating agent)'
+      - 'parent: 2026-12-29 replied "one last PR" to the proposal that named the three remaining points, one of them that the list had missed 48 checks; section 7 now has them, 50 after the count on the combined branch (relayed by the coordinating agent)'

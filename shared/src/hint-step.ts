@@ -36,8 +36,8 @@ const shortStated = (sentence: string) =>
   && qtyAt(sentence).length > 0;
 
 export const isStart = (text: string, match: RegExpMatchArray) => START_FROM.test(text.slice(0, match.index ?? 0));
-// The end of "count on to N" or “数到 N” does not finish an earlier start such as "Start at 5". After "Add 5" it does: 5 is what she must find.
-const COUNT_END = /(?:\bcount\s+on\s+to|数到)\s*$/i;
+// The end of "count on to N", "count up to N" or “数到 N” does not finish an earlier start such as "Start at 5". After "Add 5" it does: 5 is what she must find.
+const COUNT_END = /(?:\bcount\s+(?:on|up)\s+to|数到)\s*$/i;
 const isCountEnd = (text: string, match: RegExpMatchArray) => COUNT_END.test(text.slice(0, match.index ?? 0));
 
 const laterOpen = (sentence: string, local: number, started: boolean) =>

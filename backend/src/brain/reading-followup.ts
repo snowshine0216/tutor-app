@@ -17,7 +17,7 @@ const WANTS_ANSWER = /(?:告诉我|给我|[想要]?看一?下?)(?:正确)?答案
 const asksCheck = (s: string) => VERIFY.test(s) || VERIFY_ZH.test(s) || VERIFY_EN.test(s) || WANTS_ANSWER.test(s)
   || (GUESS.test(s) && !ABOUT_THE_QUESTION.test(s));
 const ASKS = /是不是|先.{0,4}哪|哪[个一]步?$|怎么|[吗呢?？]$/;
-const READ = /读题|读一遍|读一下|念题|念一遍|读这|念这|再读|重读|题意|选项.*(?:原文|是什么)|再举个例子|举(?:个|一个)例子|这题.*问什么|\bread (?:it|this|the|question|again)\b|\brepeat\b/i;
+const READ = /问(?:的是|的)?(?:什么|啥)|(?:读|念)(?:给我听|一[下读念]|这)|[读讲念]{2}这|\bread (?:it |this |that )?to me\b|\bwhat (?:does|is) (?:it|this|that|the question|this question)(?: asking| ask| mean)\b|\bexplain\b|读题|读一遍|读一下|念题|念一遍|读这|念这|再读|重读|题意|选项.*(?:原文|是什么)|再举个例子|举(?:个|一个)例子|这题.*问什么|\bread (?:it|this|the|question|again)\b|\brepeat\b/i;
 
 // Only the printed options can disambiguate an utterance that sounds like a question.
 export const readingIntent = (text: string, options: readonly string[]) => {
