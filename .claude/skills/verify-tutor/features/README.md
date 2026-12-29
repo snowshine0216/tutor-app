@@ -64,6 +64,8 @@ H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Drivi
 
 - [J19 Finish the worksheet first](./j19-finish-first.md) runs with follow-up off, opens the chat address directly and redirects to 检查作业, reads a photo through the last question, plays the original and explanation, keeps the review, vocabulary and video controls, and makes no follow-up or voice-chat request at 1280 and 390 px. On a stale reading page, 语音追问 replaces a typed network error with the finish-first message. Routes: `/parent/dashboard`, `/talk`, `/check`, `/read`, `/api/read`, `/api/speak`, `/parent/settings`, `/api/settings`, `/api/read/ask`, `/ws/voice`.
 
+- [J20 Explain taps](./j20-explain-taps.md) counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload apart from 答题记录. Routes: `/read`, `/api/read`, `/api/read/explained`, `/api/speak`, `/parent/dashboard`, `/api/summary`, `/api/explained`, `/api/explained/:id`, `/practice`, `/api/practice`.
+
 ## Not driven yet
 
 These routes lack a browser journey. Each entry explains which behavior still needs checking.

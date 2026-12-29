@@ -11,6 +11,7 @@ import { PracticeSelection } from '../dashboard/PracticeSelection';
 import { AttemptEditor, deleteAttempts } from '../dashboard/AttemptEditor';
 import { editorAfterSave } from '../dashboard/editor-after-save';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
+import { ExplainedQuestions } from '../dashboard/ExplainedQuestions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
 
@@ -29,7 +30,7 @@ const useFetched = <T,>(load: () => Promise<T>, key: string) => {
 
 // Parent dashboard (ported from the prototype's renderParent); filters and pages per D34.
 export const Dashboard = () => {
-  const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId']);
+  const list = useListQuery([...ATTEMPT_KEYS, 'knowledgeId'], { explainedPage: ['subject', 'from', 'to'] });
   const navigate = useNavigate();
   const [selected, setSelected] = useState<AttemptRow[]>([]);
   const [editing, edit] = useState<AttemptRow | null>(null);
@@ -67,7 +68,6 @@ export const Dashboard = () => {
   const head = <h2>学习情况</h2>;
   if (error) return <section className="card">{head}<p className="bad">{error}</p></section>;
   if (!s) return <section className="card">{head}<p className="note">加载中…</p></section>;
-  if (!s.total && !Object.keys(list.query).length) return <section className="card">{head}<p className="note">还没有记录。检查一次作业或做一组练习后，这里会显示真实的学习情况。</p></section>;
 
   const practise = (subject: Subject, skill: string, knowledgeId?: number) => navigate('/practice', { state: { subject, skill: skill.trim().slice(0, 80), knowledgeId } });
   const kpis: Array<[string, string]> = [
@@ -114,6 +114,7 @@ export const Dashboard = () => {
           {h && h.rows.length ? <History refresh={() => refresh(r => r + 1)} rows={h.rows} selected={selected}
             toggle={toggle} edit={edit} remove={row => void remove([row])} /> : <p className="note">没有符合条件的记录。</p>}
           {h && <Pager page={pageOf(list.query)} size={h.size} total={h.total} onPage={list.page} />}
+          <ExplainedQuestions key={toSearch(sq)} filters={sq} page={pageOf(list.query, 'explainedPage')} onPage={n => list.page(n, 'explainedPage')} onDeleted={() => refresh(r => r + 1)} />
         </div>
       </div>
     </section>

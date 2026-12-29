@@ -17,7 +17,9 @@ type World = { page: Page; voice: Voice; speak: SpeakRoute; before: unknown[] };
 const Q1 = 'Draw a line from each word to what it means.';
 const listening = (page: Page) => page.getByText('我在听，你说吧。');
 const onQ2 = (page: Page) => expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
-const writesToQ1 = async (page: Page) => (await attempts(page)).filter(a => a.question === Q1);
+// Her answers only: opening an explanation again raises 听过讲解 N 次 on the same row (T146) and writes no answer.
+const writesToQ1 = async (page: Page) => (await attempts(page)).filter(a => a.question === Q1)
+  .map(row => ({ ...row, explainedCount: undefined }));
 
 const backToQ1 = async ({ page, voice }: World) => {
   if (await button(page, '结束语音').count()) await button(page, '结束语音').click();
