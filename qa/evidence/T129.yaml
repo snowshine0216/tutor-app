@@ -6,9 +6,9 @@ acs:
     kind: unit
     evidence:
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the six cards load from one file, all 1.0 and approved on 2026-12-25'
-      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the wording is plan B''s, including text with # : and quotes'
+      - 'test: qa/src/evals/rubrics/cards-wording.test.ts :: CARDS: the wording is plan B''s, including text with # : and quotes'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: changed wording without a new version is refused, and the message says what to do'
-      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: the fingerprint ignores key order and line wrapping, and not the words'
+      - 'test: qa/src/evals/rubrics/cards-wording.test.ts :: CARDS: the fingerprint ignores key order and line wrapping, and not the words'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: a missing field, another card or a missing card is refused by name'
       - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: a voice card says which turns count, in the card and its fingerprint'
   - id: SHEET

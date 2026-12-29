@@ -72,7 +72,7 @@ needs. Its comparison report has no code check.
 First pass, 2026-12-29: 16 of 20 on T-lead 1.0, 16 of 18 on K-use 1.0, and 5 of the 6 rows the parent had labelled on
 T-answer 1.0. The parent then corrected some labels and approved T-lead 1.1 and K-use 2.0. The parent's labels were
 reread against the new cards after seeing the differences. A new agent reader, who had not seen any labels, read the same
-examples again: 20 of 20 on T-lead, with 7 of 7 FAILs caught, and 18 of 18 on K-use. One FAIL example on the T-lead card
+examples again: 20 of 20 on T-lead, with 7 of 7 FAILs caught, and 16 of 16 on K-use, where both also marked x06 and x12 as NA. One FAIL example on the T-lead card
 is close to x05 and x18, so this shows that the wording is clear, not that a reader catches unseen failures. T-answer is
 6 of 7: in x03 the reply answers a different question, which the reader missed.
 

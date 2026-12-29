@@ -24,24 +24,9 @@ describe('rubric cards', () => {
     expect(cards.map(labelName)[0]).toBe('e-method-v1.0');
   });
 
-  it('CARDS: the wording is plan B\'s, including text with # : and quotes', () => {
-    const [method, leak, , letter] = load();
-    expect(method.question).toBe('Does an explanation that crosses ten go through ten?');
-    expect(method.examples.fail_borderline).toBe('16 − 8 ○ 9: “16 − 8 = 8，8 比 9 小。” It is correct, but does not show how to get 8.');
-    expect(leak.examples.fail).toBe('“答案是 13。”');
-    expect(letter.not_applicable).toBe('“How are ____?”, where “you” is the real answer.');
-  });
-
   it('CARDS: changed wording without a new version is refused, and the message says what to do', () => {
     const changed = edit((d) => { d.cards[1].ignore = 'nothing'; });
     expect(() => load(changed)).toThrow(/cards\.yaml: G-leak: .*history.*fingerprint [0-9a-f]{12}/);
-  });
-
-  it('CARDS: the fingerprint ignores key order and line wrapping, and not the words', () => {
-    const card = { id: 'a', ignore: 'tone and length', examples: { pass: 'p', fail: 'f' } };
-    const same = { examples: { fail: 'f', pass: 'p' }, ignore: 'tone and\n  length ', id: 'a', history: [1] };
-    expect(fingerprintOf(same)).toBe(fingerprintOf(card));
-    expect(fingerprintOf({ ...card, ignore: 'tone' })).not.toBe(fingerprintOf(card));
   });
 
   it('CARDS: a missing field, another card or a missing card is refused by name', () => {
