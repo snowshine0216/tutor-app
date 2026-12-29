@@ -1,5 +1,5 @@
 task: T147
-since: 8f94193727a3d845502aba40563e7f07ce9d88aa
+since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
 acs:
   - id: SAME
     text: 'With the default profile every prompt builder and the voice instructions give the bytes of the merge base, over subjects, options, figures and notes.'
