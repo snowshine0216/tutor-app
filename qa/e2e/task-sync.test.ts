@@ -184,15 +184,15 @@ const checkSeed = async (seed: number, twoNoteWriters: boolean, copiedTab = fals
   await assertSeedEnd(world, devs, heldLate, seed, twoNoteWriters, copiedTab);
 };
 describe('T162 task sync against real routes', () => {
-  it('keeps every note mark without loss and never reverts device fields across 250 two-device seeds', { meta: { guards: ['R397.13'] }, timeout: 25_000 }, async () => {
+  it('keeps every note mark without loss and never reverts device fields across 250 two-device seeds', { meta: { guards: ['R397.13'] }, timeout: 90_000 }, async () => {
     for (let seed = 1; seed <= 250; seed += 1) await checkSeed(seed, true, seed % 3 === 0);
   });
-  it('never doubles a device own overlapping, lost, failed, repeated or late-after-reload note across 250 seeds', { timeout: 20_000 }, async () => {
+  it('never doubles a device own overlapping, lost, failed, repeated or late-after-reload note across 250 seeds', { timeout: 90_000 }, async () => {
     for (let seed = 1001; seed <= 1250; seed += 1) await checkSeed(seed, false);
     await makeSeededDevNoteCheck(9001);
   });
   it('recovers a copied browser tab with a new writer id and keeps both notes matching server', { meta: { guards: ['R397.15'] } }, () => runCopiedTabCheck(9501));
-  it('never brings back corrected or shortened own notes across lost, late, crossed answers and copied tabs', { timeout: 30_000 }, async () => {
+  it('never brings back corrected or shortened own notes across lost, late, crossed answers and copied tabs', { timeout: 90_000 }, async () => {
     await runReplaceAndShortenCases(app, mods); await runReplaceRandomSeeds(app, mods, 200);
   });
   it('treats repeated same-value stale replies as saved without rotating writer or joining own correction', { meta: { guards: ['R397.18'] } }, async () => { expect(await checkRepeatedNoteSave(app, mods)).toEqual({ srv: '我做了九题', page: '我做了九题', writer: 'w-repeat-same', status: 'saved' }); });

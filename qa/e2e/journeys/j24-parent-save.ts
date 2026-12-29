@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
-import { add, button, mark, note, noteBox, open, saved } from './j20-child';
-import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j20-parent';
+import { add, button, mark, note, noteBox, open, saved } from './j24-child';
+import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j24-parent';
 
 const refuseNextPost = async (page: Run['page']) => {
   const failure = { sent: false };

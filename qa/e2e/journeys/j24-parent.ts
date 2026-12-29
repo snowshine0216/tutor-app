@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { addDays, dayLabel } from '../../../web/src/today/days';
-import { add, button, card, mark, monday, noHorizontalScroll, note, noteBox, open, saved } from './j20-child';
+import { add, button, card, mark, monday, noHorizontalScroll, note, noteBox, open, saved } from './j24-child';
 import { consoleErrors } from './steps';
 
 export type Run = { page: Page; day: string; title: string; second: string };
@@ -30,7 +30,7 @@ export const atParentWidths = async (page: Page, weeks: number, body: (run: Run)
     const from = errors.length;
     await page.clock.setFixedTime(new Date(day + 'T10:00:00+08:00'));
     await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
-    await body({ page, day, title: `J20 ${weeks} 口算 ${width}`, second: `J20 ${weeks} 听写 ${width}` });
+    await body({ page, day, title: `J24 ${weeks} 口算 ${width}`, second: `J24 ${weeks} 听写 ${width}` });
     if (width === 390) await noHorizontalScroll(page);
     expect(errors.slice(from)).toEqual(expectedErrors(failure));
   }

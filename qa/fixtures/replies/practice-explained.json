@@ -1,0 +1,13 @@
+{
+  "promptIncludes": "Skill: Draw a line from each word to what it means.",
+  "reply": {
+    "items": [
+      { "level": 1, "q_en": "Which word means to make a line with a pencil?", "answer": "draw", "choices": ["draw", "read", "eat"], "hint_en": "Think of a pencil on paper." },
+      { "level": 2, "q_en": "Fill in the blank: Give ___ child one card.", "answer": "each", "choices": [], "hint_en": "Every child gets a card." },
+      { "level": 3, "q_en": "Read the instruction: Match each word to its picture. What should you draw between a word and its picture?", "answer": "a line", "choices": [], "hint_en": "Link one side to the other." },
+      { "level": 4, "q_en": "Which word matches this meaning: a pet that barks?", "answer": "dog", "choices": ["dog", "bird", "fish"], "hint_en": "Listen for a bark." },
+      { "level": 5, "q_en": "Read: Draw a line from each animal to its home. Do you match one animal or every animal?", "answer": "every animal", "choices": ["every animal", "one animal"], "hint_en": "The word each tells you how many." },
+      { "level": 6, "q_en": "You see the word apple next to two pictures: a fruit and a pet. Where should the line from apple end?", "answer": "the fruit", "choices": [], "hint_en": "Think about what you can eat." }
+    ]
+  }
+}

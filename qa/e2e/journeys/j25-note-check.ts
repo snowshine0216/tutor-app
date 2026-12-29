@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { card, open } from './j20-child';
+import { card, open } from './j24-child';
 import { uploadOne, type PhotoRun } from './j25-photos';
 
 const runNoteThenCheck = async (run: PhotoRun, requested: Promise<void>, release: () => void) => {

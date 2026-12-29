@@ -1,5 +1,5 @@
 task: T164
-since: 01c927c44db6d86ffe6c81a6afd9248c855d3167
+since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
 acs:
   - id: DIARY
     text: 'Typed text survives a reload, and two devices never lose text.'
@@ -112,4 +112,5 @@ acs:
   - id: H1
     text: 'Waiting for the parent to review and accept.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-29 replied "real voice works, start claude review now as the goal is to ship the pr first. so we can defer any non-critical, non-main-path problems with merge pr first. i sign off this pr." in session, after trying the whole 今天 tab with made-up data and then with the real speech model'

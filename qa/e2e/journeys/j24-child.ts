@@ -1,11 +1,11 @@
 import { expect, type Page } from '@playwright/test';
 
 export const monday = '2026-12-28';
-export const oneOff = 'J20 口算练习';
-export const daily = 'J20 每天读书';
-export const travel = 'J20 每天听写';
-export const retryTitle = 'J20 重试备注';
-export const tabTitle = 'J20 切换标签';
+export const oneOff = 'J24 口算练习';
+export const daily = 'J24 每天读书';
+export const travel = 'J24 每天听写';
+export const retryTitle = 'J24 重试备注';
+export const tabTitle = 'J24 切换标签';
 export const note = '第三题有点难，我想了很久。';
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });

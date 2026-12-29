@@ -1,6 +1,6 @@
 import { expect, type Page, type Request } from '@playwright/test';
 import { addDays } from '../../../web/src/today/days';
-import { add, button, card, noHorizontalScroll, open } from './j20-child';
+import { add, button, card, noHorizontalScroll, open } from './j24-child';
 import { consoleErrors, sheet } from './steps';
 
 export type PhotoRun = { page: Page; day: string; title: string; id: string; width: number };

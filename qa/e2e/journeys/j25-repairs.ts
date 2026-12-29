@@ -1,7 +1,7 @@
 import { expect, type Request } from '@playwright/test';
 import { shortDayLabel } from '../../../web/src/today/days';
-import { button, card, open } from './j20-child';
-import { choose, field, form, openEdit, parent } from './j20-parent';
+import { button, card, open } from './j24-child';
+import { choose, field, form, openEdit, parent } from './j24-parent';
 import { library, photoUrl, thumb, uploadOne, type PhotoRun } from './j25-photos';
 import { sheet } from './steps';
 

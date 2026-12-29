@@ -1081,21 +1081,21 @@ journeys:
         - 4 settings-fail
     acIds:
       - T145.OFF
-  - id: J20
+  - id: J24
     title: Today
     result: opens 今天, saves task records and retries failed saves, and lets parents add, edit and delete one-off
       and repeating tasks while preserving earlier records.
     subFeatures:
-      - j20-day-view
-      - j20-record-task
-      - j20-retry-note
-      - j20-switch-tabs
-      - j20-parent-add
-      - j20-parent-edit
-      - j20-parent-delete
-      - j20-parent-retry
-      - j20-parent-refresh
-      - j20-unsaved-notices
+      - j24-day-view
+      - j24-record-task
+      - j24-retry-note
+      - j24-switch-tabs
+      - j24-parent-add
+      - j24-parent-edit
+      - j24-parent-delete
+      - j24-parent-retry
+      - j24-parent-refresh
+      - j24-unsaved-notices
     routes:
       - /today
       - /check
@@ -1103,30 +1103,30 @@ journeys:
       - /api/tasks/:id/days/:day
       - /api/tasks/:id
       - /api/tasks/:id/delete
-    guide: .claude/skills/verify-tutor/features/j20-today.md
-    spec: qa/e2e/journeys/j20-today.spec.ts
+    guide: .claude/skills/verify-tutor/features/j24-today.md
+    spec: qa/e2e/journeys/j24-today.spec.ts
     cases:
-      - J20 saves done, time, difficulty and note through reload and undo
-      - J20 visits last week and next week with separate daily records
-      - J20 keeps a failed note and saves it on retry
-      - J20 flushes a note on app tab change and keeps it through reload
-      - J20 adds a one-off and a bounded weekly task
-      - J20 edits one occurrence then edits onward without changing earlier work
-      - J20 cancels and confirms day, onward and one-off deletion
-      - J20 keeps a refused form and saves on retry
-      - J20 saves a pending note before renaming onward
-      - J20 keeps a draft when another device removes the task
-      - J20 returns focus after the parent form closes
-      - J20 waits for fresh task data before allowing another edit
-      - J20 keeps later records when deleting a daily task changed to one-off
-      - J20 reports a refused parent save after leaving and reopens the draft
-      - J20 keeps lost record details and notes after leaving a removed task
-      - J20 shows a failed save of another day with retry and view
-      - J20 saves chosen Chinese text while the next syllable stays open
-      - J20 reopens a kept edit draft on fresh 修改 without replacing the notice
-      - J20 keeps a hidden refused add form as a notice the next day
-      - J20 merges competing task notes from two devices
-      - J20 keeps one task when retrying a lost add response
+      - J24 saves done, time, difficulty and note through reload and undo
+      - J24 visits last week and next week with separate daily records
+      - J24 keeps a failed note and saves it on retry
+      - J24 flushes a note on app tab change and keeps it through reload
+      - J24 adds a one-off and a bounded weekly task
+      - J24 edits one occurrence then edits onward without changing earlier work
+      - J24 cancels and confirms day, onward and one-off deletion
+      - J24 keeps a refused form and saves on retry
+      - J24 saves a pending note before renaming onward
+      - J24 keeps a draft when another device removes the task
+      - J24 returns focus after the parent form closes
+      - J24 waits for fresh task data before allowing another edit
+      - J24 keeps later records when deleting a daily task changed to one-off
+      - J24 reports a refused parent save after leaving and reopens the draft
+      - J24 keeps lost record details and notes after leaving a removed task
+      - J24 shows a failed save of another day with retry and view
+      - J24 saves chosen Chinese text while the next syllable stays open
+      - J24 reopens a kept edit draft on fresh 修改 without replacing the notice
+      - J24 keeps a hidden refused add form as a notice the next day
+      - J24 merges competing task notes from two devices
+      - J24 keeps one task when retrying a lost add response
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1197,93 +1197,93 @@ journeys:
       - 1 lost-add-answer-retry-1280
       - 1 lost-add-answer-retry-390
     caseSteps:
-      J20 saves done, time, difficulty and note through reload and undo:
+      J24 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
         - 2 record-task-820
         - 3 record-after-reload-390
         - 4 undo-and-reload
-      J20 visits last week and next week with separate daily records:
+      J24 visits last week and next week with separate daily records:
         - 1 start-daily-record
         - 2 last-week
         - 3 next-week-and-back
-      J20 keeps a failed note and saves it on retry:
+      J24 keeps a failed note and saves it on retry:
         - 1 note-failed
         - 2 retry-and-reload
-      J20 flushes a note on app tab change and keeps it through reload:
+      J24 flushes a note on app tab change and keeps it through reload:
         - 1 switch-away-and-back-390
         - 2 note-after-reload-390
         - 3 save-when-hidden-390
-      J20 adds a one-off and a bounded weekly task:
+      J24 adds a one-off and a bounded weekly task:
         - 1 parent-add-tasks-1280
         - 1 parent-add-tasks-390
         - 2 parent-added-tasks-after-reload-1280
         - 2 parent-added-tasks-after-reload-390
-      J20 edits one occurrence then edits onward without changing earlier work:
+      J24 edits one occurrence then edits onward without changing earlier work:
         - 1 parent-edit-one-day-1280
         - 1 parent-edit-one-day-390
         - 2 parent-edit-onward-1280
         - 2 parent-edit-onward-390
-      J20 cancels and confirms day, onward and one-off deletion:
+      J24 cancels and confirms day, onward and one-off deletion:
         - 1 parent-delete-one-day-1280
         - 1 parent-delete-one-day-390
         - 2 parent-confirm-onward-delete-1280
         - 2 parent-confirm-onward-delete-390
         - 3 parent-delete-onward-and-one-off-1280
         - 3 parent-delete-onward-and-one-off-390
-      J20 keeps a refused form and saves on retry:
+      J24 keeps a refused form and saves on retry:
         - 1 parent-save-refused-1280
         - 1 parent-save-refused-390
         - 2 parent-form-retry-1280
         - 2 parent-form-retry-390
-      J20 saves a pending note before renaming onward:
+      J24 saves a pending note before renaming onward:
         - 1 parent-waits-for-note-1280
         - 1 parent-waits-for-note-390
         - 2 parent-note-after-rename-1280
         - 2 parent-note-after-rename-390
-      J20 keeps a draft when another device removes the task:
+      J24 keeps a draft when another device removes the task:
         - 1 parent-missing-edit-1280
         - 1 parent-missing-edit-390
         - 2 parent-missing-delete-1280
         - 2 parent-missing-delete-390
-      J20 returns focus after the parent form closes:
+      J24 returns focus after the parent form closes:
         - 1 parent-focus-after-cancel-1280
         - 1 parent-focus-after-cancel-390
         - 2 parent-focus-after-save-delete-1280
         - 2 parent-focus-after-save-delete-390
-      J20 waits for fresh task data before allowing another edit:
+      J24 waits for fresh task data before allowing another edit:
         - 1 parent-edit-paused-during-refresh-1280
         - 1 parent-edit-paused-during-refresh-390
         - 2 parent-edit-from-fresh-data-1280
         - 2 parent-edit-from-fresh-data-390
-      J20 keeps later records when deleting a daily task changed to one-off:
+      J24 keeps later records when deleting a daily task changed to one-off:
         - 1 delete-changed-one-off-1280
         - 1 delete-changed-one-off-390
-      J20 reports a refused parent save after leaving and reopens the draft:
+      J24 reports a refused parent save after leaving and reopens the draft:
         - 1 left-parent-save-failed-1280
         - 1 left-parent-save-failed-390
         - 2 reopen-left-parent-form-1280
         - 2 reopen-left-parent-form-390
-      J20 keeps lost record details and notes after leaving a removed task:
+      J24 keeps lost record details and notes after leaving a removed task:
         - 1 gone-record-while-away-1280
         - 1 gone-record-while-away-390
         - 2 gone-note-while-away-1280
         - 2 gone-note-while-away-390
-      J20 shows a failed save of another day with retry and view:
+      J24 shows a failed save of another day with retry and view:
         - 1 failed-other-day-banner-1280
         - 1 failed-other-day-banner-390
-      J20 saves chosen Chinese text while the next syllable stays open:
+      J24 saves chosen Chinese text while the next syllable stays open:
         - 1 ime-chosen-saved-1280
         - 1 ime-chosen-saved-390
-      J20 reopens a kept edit draft on fresh 修改 without replacing the notice:
+      J24 reopens a kept edit draft on fresh 修改 without replacing the notice:
         - 1 reopen-edit-notice-1280
         - 1 reopen-edit-notice-390
-      J20 keeps a hidden refused add form as a notice the next day:
+      J24 keeps a hidden refused add form as a notice the next day:
         - 1 hidden-parent-refused-next-day-1280
         - 1 hidden-parent-refused-next-day-390
-      J20 merges competing task notes from two devices:
+      J24 merges competing task notes from two devices:
         - 1 two-devices-note-merge-1280
         - 1 two-devices-note-merge-390
-      J20 keeps one task when retrying a lost add response:
+      J24 keeps one task when retrying a lost add response:
         - 1 lost-add-answer-retry-1280
         - 1 lost-add-answer-retry-390
     acIds:
@@ -1603,6 +1603,69 @@ journeys:
         - 3 mic-stops-on-month-1280
     acIds:
       - T165.OPEN
+  - id: J20
+    title: Explain taps
+    result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
+      accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload
+      apart from 答题记录.
+    subFeatures:
+      - j20-count
+      - j20-summary
+      - j20-list
+    routes:
+      - /read
+      - /api/read
+      - /api/read/explained
+      - /api/speak
+      - /parent/dashboard
+      - /api/summary
+      - /api/explained
+      - /api/explained/:id
+      - /practice
+      - /api/practice
+    guide: .claude/skills/verify-tutor/features/j20-explain-taps.md
+    spec: qa/e2e/journeys/j20-explain-taps.spec.ts
+    cases:
+      - J20 explain taps at 1280px
+      - J20 explain taps at 390px
+    steps:
+      - 1 first-reading-1280
+      - 2 repeated-explanation-1280
+      - 3 count-one-1280
+      - 4 read-again-1280
+      - 5 count-two-same-accuracy-1280
+      - 6 practice-1280
+      - 7 delete-1280
+      - 8 pages-survive-reload-1280
+      - 1 first-reading-390
+      - 2 repeated-explanation-390
+      - 3 count-one-390
+      - 4 read-again-390
+      - 5 count-two-same-accuracy-390
+      - 6 practice-390
+      - 7 delete-390
+      - 8 pages-survive-reload-390
+    caseSteps:
+      J20 explain taps at 1280px:
+        - 1 first-reading-1280
+        - 2 repeated-explanation-1280
+        - 3 count-one-1280
+        - 4 read-again-1280
+        - 5 count-two-same-accuracy-1280
+        - 6 practice-1280
+        - 7 delete-1280
+        - 8 pages-survive-reload-1280
+      J20 explain taps at 390px:
+        - 1 first-reading-390
+        - 2 repeated-explanation-390
+        - 3 count-one-390
+        - 4 read-again-390
+        - 5 count-two-same-accuracy-390
+        - 6 practice-390
+        - 7 delete-390
+        - 8 pages-survive-reload-390
+    acIds:
+      - T146.PAGE
 notDriven:
   - routes:
       - /api/video/:taskId

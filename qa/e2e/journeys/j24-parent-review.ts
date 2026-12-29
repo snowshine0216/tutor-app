@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
-import { add, button, card } from './j20-child';
-import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j20-parent';
+import { add, button, card } from './j24-child';
+import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j24-parent';
 
 const edit = (page: Run['page'], title: string) => card(page, title).getByRole('button', { name: `修改：${title}`, exact: true });
 const addButton = (page: Run['page']) => button(page, '＋ 添加任务');

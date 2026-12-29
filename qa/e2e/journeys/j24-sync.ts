@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
-import { add, button, card, noHorizontalScroll, noteBox, open, saved } from './j20-child';
-import { choose, confirmSave, field, form, parent } from './j20-parent';
+import { add, button, card, noHorizontalScroll, noteBox, open, saved } from './j24-child';
+import { choose, confirmSave, field, form, parent } from './j24-parent';
 
 const stubFonts = (page: Page) =>
   page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -28,7 +28,7 @@ const writeAndCheckMerge = async (pageA: Page, pageB: Page, title: string, width
 
 export const runTwoDevicesNoteMerge = async (browser: Browser, day: string, width: number) => {
   const height = width === 1280 ? 900 : 844;
-  const title = `J20 双端备注 ${width}`;
+  const title = `J24 双端备注 ${width}`;
   const ctxA = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Singapore', locale: 'zh-CN' });
   const ctxB = await browser.newContext({ viewport: { width, height }, timezoneId: 'Asia/Singapore', locale: 'zh-CN' });
   try {
@@ -50,7 +50,7 @@ const dropOneAddAnswer = (page: Page) => page.route('**/api/tasks', async (route
 }, { times: 1 });
 
 export const runLostAddAnswerRetry = async (page: Page, day: string, width: number) => {
-  const title = `J20 丢回包添加 ${width}`;
+  const title = `J24 丢回包添加 ${width}`;
   await stubFonts(page);
   await page.clock.setFixedTime(new Date(day + 'T10:00:00+08:00'));
   await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });

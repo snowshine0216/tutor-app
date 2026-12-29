@@ -12,6 +12,7 @@ import { sendWithKeepAlive } from './keep-alive';
 import { unavailable } from './brain-errors';
 import { noteLookup } from './note-lookup';
 import { allowsFollowup } from '../followup';
+import { explainReadingRoute } from './explained';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -82,5 +83,6 @@ export const readingRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/read', readPhoto(deps, conversations));
   app.post('/api/read/review', review(deps, conversations));
   app.post('/api/read/ask', ask(deps, conversations));
+  explainReadingRoute(app, deps, id => conversations.get(id)?.lesson);
   return (id: string) => conversations.get(id);
 };

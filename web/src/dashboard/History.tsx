@@ -3,6 +3,7 @@ import { FigureCell } from './FigureCell';
 import { PhotoCell } from './PhotoCell';
 import { figureRows, RETENTION_NOTE, showRetention } from './figure-cell';
 import { useFiguresEnabled } from '../figure/enabled';
+import { ExplainCount } from './ExplainCount';
 import './figure.css';
 // 学习情况 · 答题记录 (D34): one row per counted answer, newest first.
 import { questionVariant, SUBJECT_LABELS } from '@tutor/shared';
@@ -32,6 +33,7 @@ const HistoryRow = ({ m, checked, toggle, edit, remove, refresh }: RowProps) => 
     <Question m={m} checked={checked} toggle={toggle} />
     {questionVariant(m.skill, m.question) && <span className="variant">{questionVariant(m.skill, m.question)}</span>}
     {!m.right && (m.failCount ?? 1) > 1 && <span className="fail-count">错 {m.failCount} 次</span>}
+    {m.explainedCount && <ExplainCount count={m.explainedCount} />}
     <Answer m={m} />
     <div className="note">{m.day} · {SUBJECT_LABELS[m.subject]?.[0] ?? m.subject} · {SOURCE_ZH[m.source]} · {m.skill}</div>
     <PhotoCell row={m} />

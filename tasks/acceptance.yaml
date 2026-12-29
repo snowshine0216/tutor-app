@@ -103,6 +103,8 @@ T150: [TYPED:unit, VOICE:unit, KEY:unit, SAVE:unit, HELP:unit, PAGE:ui, REPLAY:e
 T161: [REPEAT:unit, SPLIT:unit, RECORD:unit, ROUTE:unit, PHOTO:unit, H1:human]
 # T160 Voice to text on the server. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28.
 T160: [FAIL:unit, FIX:unit, SECRET:unit, HEAR:eval, H1:human]
+# T146 Remember which questions she needed explained, apart from mistakes. Criteria from docs/SPEC-explain-taps.md; the parent agreed 2026-12-27.
+T146: [COUNT:unit, APART:unit, SAME:unit, ROUTE:unit, STORE:unit, QUIET:unit, SHOW:unit, PAGE:ui, H1:human]
 # T162 今天 page: tasks. DO, EDIT and H1 from docs/SPEC-today-and-worksheets.md; SAVE drafted by the agent, the parent reviews it.
 T162: [DO:ui, EDIT:ui, SAVE:unit, H1:human]
 # T163 Finished worksheet photos and 检查这张. STORE and CHECK from docs/SPEC-today-and-worksheets.md; SAFE drafted by the agent, the parent reviews it.

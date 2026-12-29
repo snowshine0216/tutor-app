@@ -1,7 +1,19 @@
-// Private fake-mode instance for J19. Only the shared QA entry point opts into follow-up.
+// Private fake-mode instance for J19 and J20. Only the shared QA entry point opts into follow-up.
 import { bootFakeServer, PLACEHOLDER_KEYS } from './server';
+import { saveAttempts, toAttempt } from '../../backend/src/memory/attempts';
+import { recordExplanation } from '../../backend/src/memory/explained';
+import type { Db } from '../../backend/src/store/db';
+
+const seedExplanationPages = (db: Db) => {
+  const now = new Date();
+  const questions = Array.from({ length: 21 }, (_, i) => ({ subject: 'math' as const, question: `${i + 1} + 1 = □` }));
+  questions.forEach((q, i) => recordExplanation(db, { id: `explain-seed-${i}`, n: 1 }, q, now));
+  saveAttempts(db, questions.map((q, i) => toAttempt({ ...q, source: 'practice', skill: '加法', student: '1',
+    correct: String(i + 2), right: false, err: 'wrong' }, now, `explain-seed-${i}`)));
+};
 
 const server = await bootFakeServer({ env: PLACEHOLDER_KEYS });
+if (process.argv[2] === 'explanation-pages') seedExplanationPages(server.db);
 const stop = async () => {
   server.app.server.closeAllConnections();
   await server.close();

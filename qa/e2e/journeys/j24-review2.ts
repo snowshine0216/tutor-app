@@ -1,7 +1,7 @@
 import { expect } from '@playwright/test';
 import { shortDayLabel } from '../../../web/src/today/days';
-import { add, button, card, noteBox, open } from './j20-child';
-import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j20-parent';
+import { add, button, card, noteBox, open } from './j24-child';
+import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j24-parent';
 
 const banner = (page: Run['page']) => page.locator('.today-unsaved');
 

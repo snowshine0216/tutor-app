@@ -62,26 +62,30 @@ export const Toggles = ({ autoMode, videoEnabled, videoBusy, onAuto, onVideo }: 
   </div>
 );
 
-const Meaning = ({ current, subject }: { current: LessonQuestion; subject: Lesson['subject'] }) => <>
+const Meaning = ({ current, subject, onExplain }: { current: LessonQuestion; subject: Lesson['subject']; onExplain: () => void }) => <>
   <h3>整句的意思</h3>
   <p>{current.meaning}</p>{subject !== 'math' && <p>{current.prompt}</p>}
-  <ReadButton text={subject === 'math' ? current.meaning : current.meaning + ' ' + current.prompt}>听讲解</ReadButton>
+  <ReadButton text={subject === 'math' ? current.meaning : current.meaning + ' ' + current.prompt} onStart={onExplain}>听讲解</ReadButton>
 </>;
 
 type StepProps = {
   step: ReadStep; index: number; points: number; current: LessonQuestion; subject: Lesson['subject']; busy: boolean;
-  forward: string | null; next: number; onBack: () => void; onGo: (i: number, via?: Via) => void;
+  forward: string | null; next: number; onBack: () => void; onGo: (i: number, via?: Via) => void; onExplain: () => void;
 };
-export const StepPanel = ({ step, index, points, current, subject, busy, forward, next, onBack, onGo }: StepProps) => {
+export const StepPanel = ({ step, index, points, current, subject, busy, forward, next, onBack, onGo, onExplain }: StepProps) => {
   const english = subject === 'english';
+  const open = () => {
+    onGo(index + 1);
+    if (step.kind === 'question') onExplain();
+  };
   return <div className="read-step" aria-live="polite">
     {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
     {step.kind === 'question' && translated(current, subject) && <p>{current.meaning}</p>}
-    {step.kind === 'meaning' && <Meaning current={current} subject={subject} />}
+    {step.kind === 'meaning' && <Meaning current={current} subject={subject} onExplain={onExplain} />}
     <div className="row">
       {busy && <span role="status">正在准备，请稍等…</span>}
       {index > 0 && <button className="btn" disabled={busy} onClick={onBack}>上一步</button>}
-      {forward && <button className="btn pri" disabled={busy} onClick={() => onGo(index + 1)}>{forward}</button>}
+      {forward && <button className="btn pri" disabled={busy} onClick={open}>{forward}</button>}
       {next >= 0 && <button className="btn pri" disabled={busy} onClick={() => onGo(next, 'next')}>下一题</button>}
     </div>
   </div>;

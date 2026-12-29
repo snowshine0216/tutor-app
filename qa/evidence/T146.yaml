@@ -1,0 +1,91 @@
+task: T146
+since: 01c927c44db6d86ffe6c81a6afd9248c855d3167
+acs:
+  - id: COUNT
+    text: 'The two explanation controls count once per question and reading, including duplicate and late requests.'
+    kind: unit
+    evidence:
+      - 'test: web/src/reading/explain-taps.test.tsx :: reports opening a meaning and playing its explanation, but not Back, Next, original, options or a knowledge explanation'
+      - 'test: web/src/reading/explain-taps.test.tsx :: keeps reading English maths in Chinese without reporting an explanation'
+      - 'test: backend/src/routes/explained.test.ts :: counts repeated and parallel explain requests once per question and reading'
+      - 'test: backend/src/routes/explained.test.ts :: rejects the old reading after restart and counts a new recognition once'
+      - 'test: backend/src/memory/explained.test.ts :: keeps the receipt across database reopen and refreshes the date only for a new reading'
+      - 'test: backend/src/routes/explained.test.ts :: a deleted explanation stays deleted for old taps and a stale delete cannot remove a new record'
+      - 'test: backend/src/memory/explained.test.ts :: rolls back the new explanation row when recording its reading receipt fails'
+      - 'test: web/src/reading/explain-back.test.tsx :: reports opening a meaning step when first reached with Back from the next question'
+      - 'test: backend/src/routes/explained-review.test.ts :: does not restore a deleted explanation from a late tap at an equivalent position'
+      - 'test: backend/src/routes/explained-review.test.ts :: does not add a late tap at an equivalent position to a replacement explanation'
+  - id: APART
+    text: 'Explanation taps leave attempts, statistics, summaries and learner data for voice unchanged.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/explained.test.ts :: keeps attempts, accuracy, skills and the voice learner text apart from explanations'
+  - id: SAME
+    text: 'Rewording can match, while different numbers and pictures stay separate.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/explained.test.ts :: shares an explain count with reworded questions and separates different numbers'
+      - 'test: backend/src/routes/explained.test.ts :: uses the reading photo and occurrence to distinguish figures with identical text'
+      - 'test: backend/src/routes/explained-review.test.ts :: keeps explanation counts separate for identical text in different subjects'
+      - 'test: backend/src/memory/explained.test.ts :: keeps questions with different numbers apart even on the same figure occurrence with a missing hash'
+      - 'test: backend/src/memory/explained.test.ts :: separates explained questions with different operators while keeping normalised and reworded ones together'
+      - 'test: backend/src/memory/explained.test.ts :: treats every dash as one minus sign and sees the sign before the first number'
+      - 'test: backend/src/routes/explained-review.test.ts :: separates bracketed and written quantities in counts and history tags'
+      - 'test: backend/src/routes/explained-review.test.ts :: shares counts and history tags for equivalent signs in short arithmetic'
+      - 'test: backend/src/memory/explained-question.test.ts :: matches equivalent Chinese and English question wording and separates different arithmetic'
+      - 'test: backend/src/memory/explained-question.test.ts :: leaves mistake matching on the older rule that drops bracketed notes'
+      - 'test: backend/src/memory/explained-question.test.ts :: keeps 语文 and English explained questions apart when one character or word differs'
+      - 'test: backend/src/routes/explained-review.test.ts :: keeps 语文 and English explain counts apart when one character or word differs'
+  - id: ROUTE
+    text: 'The route handles absent readings and questions, uses server text and works with either follow-up setting.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/explained.test.ts :: rejects expired readings, absent questions and notes-only pages like review'
+      - 'test: backend/src/routes/explained.test.ts :: saves only server-owned question text with follow-up on or off and calls no provider'
+      - 'test: backend/src/routes/explained-review.test.ts :: rejects non-decimal and invalid ids on DELETE /api/explained/:id'
+  - id: STORE
+    text: 'An existing database can re-run the migration with all rows intact.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/store/explained-migration.test.ts :: migrates an existing database twice while preserving attempts, explanation rows and reading receipts'
+  - id: QUIET
+    text: 'A slow or failed request leaves the reading and speech responsive, and another tap retries.'
+    kind: unit
+    evidence:
+      - 'test: web/src/reading/explain-taps.test.tsx :: opens the step and plays immediately during a pending request, then silently retries a rejected request'
+  - id: SHOW
+    text: 'History tags, independent deletion, practice, filtered pages and the empty list work in 学习情况.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/explained.test.ts :: adds and removes the history tag at read time while either record can be deleted independently'
+      - 'test: backend/src/routes/explained.test.ts :: filters explained questions by subject and last day before paging newest first'
+      - 'test: web/src/dashboard/explained-questions.test.tsx :: shows the explanation tag beside the existing mistake count'
+      - 'test: web/src/dashboard/explained-questions.test.tsx :: shows empty and paged explanation rows with independent practice and deletion actions'
+      - 'test: backend/src/routes/explained-review.test.ts :: keeps the history tag after editing question or subject and never tags another subject'
+      - 'test: web/src/dashboard/explained-questions.test.tsx :: sends the page number and filters in getExplained'
+      - 'test: web/src/dashboard/dashboard-explained.test.tsx :: passes active dashboard filters to the explained questions section'
+      - 'test: web/src/dashboard/dashboard-explained.test.tsx :: restores the explained page from the address with its own page control'
+      - 'test: web/src/dashboard/explained-delete.test.tsx :: clicks delete and removes the explained question after confirmation'
+      - 'test: web/src/dashboard/dashboard-explained.test.tsx :: shows explained questions on an unfiltered dashboard before any answers are recorded'
+  - id: PAGE
+    text: 'J20 passes at 1280 and 390 pixels.'
+    kind: ui
+    evidence:
+      - 'journey: J20 :: 2 repeated-explanation-1280'
+      - 'journey: J20 :: 3 count-one-1280'
+      - 'journey: J20 :: 5 count-two-same-accuracy-1280'
+      - 'journey: J20 :: 6 practice-1280'
+      - 'journey: J20 :: 7 delete-1280'
+      - 'journey: J20 :: 8 pages-survive-reload-1280'
+      - 'journey: J20 :: 2 repeated-explanation-390'
+      - 'journey: J20 :: 3 count-one-390'
+      - 'journey: J20 :: 5 count-two-same-accuracy-390'
+      - 'journey: J20 :: 6 practice-390'
+      - 'journey: J20 :: 7 delete-390'
+      - 'journey: J20 :: 8 pages-survive-reload-390'
+  - id: H1
+    text: 'The parent agreed that explain taps are recorded and counted apart from mistakes.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-26 asked that explain taps are recorded with counting and a tag; 2026-12-27 agreed that they are counted apart from mistakes and never change accuracy (relayed by the coordinating agent)'
+      - 'parent: 2026-12-27 replied "yes" to the limit that, while figures are off, two pictures under the same or nearly the same sentence count as one question (relayed by the coordinating agent)'

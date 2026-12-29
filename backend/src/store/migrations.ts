@@ -150,7 +150,17 @@ export const MIGRATIONS: readonly string[] = [
      PRIMARY KEY (series_id, day, file)
    );
    CREATE INDEX IF NOT EXISTS task_photos_file ON task_photos (file);`,
-  // 17: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
+  // 17: explanation counts are independent of attempts. Keep counted occurrences after a parent deletes the text.
+  `CREATE TABLE IF NOT EXISTS explained_questions (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, question TEXT NOT NULL, figure_key TEXT,
+     first_at INTEGER NOT NULL, last_at INTEGER NOT NULL, count INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS explained_questions_last ON explained_questions (last_at DESC, id DESC);
+   CREATE TABLE IF NOT EXISTS explained_readings (
+     reading_id TEXT NOT NULL, n INTEGER NOT NULL,
+     question_id INTEGER REFERENCES explained_questions(id) ON DELETE SET NULL,
+     PRIMARY KEY (reading_id, n));
+   CREATE INDEX IF NOT EXISTS explained_readings_question ON explained_readings (question_id, reading_id);`,
+  // 18: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
   `CREATE TABLE IF NOT EXISTS diary (
      day TEXT PRIMARY KEY,
      text TEXT NOT NULL,

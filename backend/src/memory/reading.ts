@@ -1,6 +1,7 @@
 import type { FigureArg, FigureFeature, ServerDeps } from '../figures/feature';
 import { findQuestion, type Conversation, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
+import { writeTransaction } from '../store/write-transaction';
 import { listAttempts, localDay, markReview, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, storedErr, type ReadingDecision, type ReadingObservation } from './reading-decision';
 import { sameItem } from './question';
@@ -51,7 +52,7 @@ export const recordTurn = (db: Db, figures: FigureStore, page: Conversation, n: 
 };
 
 // The photo hash (lesson.source) is the durable identity; the lesson id only scopes staging. Older lessons fall back to it.
-const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
+export const itemFigure = (r?: Resolved, source?: string) => (r ? { key: `${source ?? r.scope}|${r.occ}||${r.figure?.hash ?? ''}`, missing: !r.figure } : undefined);
 
 type Session = Attempt | undefined;
 type Decision = ReadingDecision | null;
@@ -90,15 +91,6 @@ const receiptOf = (decision: ReadingDecision, saved: Attempt, q: KeyedQuestion):
   return { saved: true, status, updated: decision.action.kind !== 'create', failCount: saved.failCount ?? 1, n: q.n, question: q.sentence };
 };
 
-const transaction = <T,>(db: Db, write: () => T): T => {
-  db.exec('BEGIN IMMEDIATE');
-  try {
-    const result = write();
-    db.exec('COMMIT');
-    return result;
-  } catch (e) { db.exec('ROLLBACK'); throw e; }
-};
-
 const persistObservation = (
   db: Db, lesson: KeyedLesson, n: number, observation: ReadingObservation, now: Date, figures: FigureStore,
   sessionSeen?: Map<number, string>, figureRef?: FigureArg,
@@ -107,7 +99,7 @@ const persistObservation = (
   const q = findQuestion(lesson, n);
   if (!q) return null;
   const key = `reading-${lesson.id}-${q.n}`;
-  const { saved, files, decision } = transaction(db, () => {
+  const { saved, files, decision } = writeTransaction(db, () => {
     const figure = figures.feature.reading(db, q, lesson.id, now, figureRef);
     const { session, prior } = lookup(db, figures.feature, lesson, q, key, sessionSeen, figure);
     const decision = decideReadingAttempt(observation, session, prior);
