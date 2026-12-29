@@ -3,7 +3,7 @@ import { appendBatch, settleBatch, type BatchFlight } from '../today/flight';
 import { localDay, mondayOf } from '../today/days';
 import { canKeepalive, getDiary, putDiary, type DiaryPutBody, type DiaryRange } from './api';
 import {
-  DIARY_DEBOUNCE_MS, DIARY_SOFT_LIMIT, emptyDiaryDay, isDiaryComposing,
+  DIARY_DEBOUNCE_MS, diaryMaxLength, emptyDiaryDay, isDiaryComposing,
   joinAppendedText, MAX_DIARY_LENGTH, type DiaryDayState,
 } from './logic';
 import {
@@ -138,7 +138,8 @@ const typeDiary = (env: StoreEnv, day: string, text: string, composing: boolean)
 };
 
 const appendDiary = (env: StoreEnv, day: string, added: string): { ok: boolean } => {
-  const joined = joinAppendedText(entryOf(env, day).text, added, DIARY_SOFT_LIMIT);
+  const current = entryOf(env, day).text;
+  const joined = joinAppendedText(current, added, diaryMaxLength(current) ?? MAX_DIARY_LENGTH);
   if (!joined.ok) return { ok: false };
   typeDiary(env, day, joined.text, false);
   sendDay(env, day, false);
@@ -183,7 +184,7 @@ export const createDiaryStore = (api: Api = { get: getDiary, put: putDiary }, fi
     subscribe: box.subscribe, snapshot: box.get, ...navMethods(env),
     compose: (day: string) => setEntry(env, day, nextComposeStart(entryOf(env, day))),
     type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
-    flush: (day: string) => flushDay(env, day, false, false, false), retry: (day: string) => retryDay(env, day),
+    flush: (day: string, park = false) => flushDay(env, day, false, false, park), retry: (day: string) => retryDay(env, day),
     retryLoad: (day: string) => loadWeek(env, mondayOf(day)), watchWeeks: (weeks: readonly string[]) => watchDiaryWeeks(env, weeks),
     retryWeek: (week: string) => { if (!env.weekReqs.has(week)) loadWeek(env, week); }, append: (day: string, added: string) => appendDiary(env, day, added),
   };

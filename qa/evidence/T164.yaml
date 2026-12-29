@@ -44,6 +44,7 @@ acs:
       - 'test: web/src/diary/repairs3.test.tsx :: clears too_long and saves shortened text after 409 conflict without erasing text (B10)'
       - 'test: web/src/diary/repairs3.test.tsx :: reloads an abandoned loading week after leaving and returning (B12 / F164.15)'
       - 'test: web/src/diary/repairs3.test.tsx :: never reports ok from insertIntoDiary when the diary store refuses the append'
+      - 'test: web/src/dictation/t164-append-limit.test.ts :: allows appending to a merged diary above 5000 up to 20000 and refuses above 20000 keeping text in the box'
       - 'test: web/src/diary/DiarySection.test.tsx :: shows merge notice, too_long panel and lifts maxLength above 5000'
       - 'test: web/src/diary/DiarySection.test.tsx :: invites writing the diary in the bubble only when all tasks are done and today diary is empty'
       - 'test: web/src/diary/repairs4.test.ts :: sends serverText again when undoing after a lost save answer (2a)'

@@ -149,7 +149,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.36 When the page is reloaded while a save is on its way, it can show the older text until the next refresh. The server has the new one. Rare. (Claude review of 8b4d8719)
 - [ ] F164.37 A voice result that waits for a task note says 这个任务不在了。 when the task got a new number (这天和以后) while the page was on another tab. The text stays and can be copied (`useSyncTodayToDictation`). Rare. (Claude review of 8b4d8719)
 - [ ] F164.38 Tests missing: dropping all but the last waiting merge; and for the doubt after a lost save: a fresh merge that keeps it, an answer with a held-back merge that clears it, the 没保存。 label of a parked text and the status during a syllable that ignore it. (Claude review of 7ba24cc9)
-- [ ] F164.39 `放进日记` refuses a merged diary above 5,000 characters although typing allows 20,000 there (`dictation/insert.ts`, `diary/store.ts` `appendDiary`).
+- [x] F164.39 `放进日记` refuses a merged diary above 5,000 characters although typing allows 20,000 there (`dictation/insert.ts`, `diary/store.ts` `appendDiary`). Fixed: both now share `diaryMaxLength(current) ?? MAX_DIARY_LENGTH` so speaking matches typing up to 20,000 on merged diaries and keeps spoken text in the box when refused. (R397.40)
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 
@@ -191,7 +191,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] F165.29 Test missing: the cat's greeting before the week has loaded. (Claude review of 8b4d8719)
 - [ ] F165.30 `verify:checks` assumes that every `viewportStep` runs at 1280 and 390. A test that runs at one width passes it and fails only in the final report of a full run (happened on bd80bd1d). Check it in the short run too.
 - [x] F165.31 (NOW) A changed title is stored but its answer is lost, the old title is typed back, then 打开 is tapped on another notice: the form closes without a notice and the server keeps the changed title, because `openNoticeEditor` does not call `leaveEditor`. Rare. Deferred by the parent on 2026-12-29 to the next small PR. (Claude review of df34357b) Fixed after #61: 打开 on another notice now leaves the open form as a notice first. (R397.33)
-- [ ] F165.32 周 or 月 opened while a Chinese syllable is still being composed in the diary and the browser sends no `compositionend`: no notice for it (`calendar/useTodayView.ts` `onZoom` flushes without park).
+- [x] F165.32 周 or 月 opened while a Chinese syllable is still being composed in the diary and the browser sends no `compositionend`: no notice for it (`calendar/useTodayView.ts` `onZoom` flushes without park). Fixed: `diary.store.flush` accepts an optional `park` flag and `onZoom` now calls `diary.store.flush(day, true)` so open syllables are parked and named in notices without saving a normal `compositionend` twice. (R397.41)
 - [ ] F165.33 Test gap: unit test in `web/src/calendar/totals.test.ts` for a week whose diary failed to load while its tasks loaded (must fail when `failedDiaryWeeks` is dropped in `rangeLoadStatus`).
 
 ## Verification rules (asked for by the parent on 2026-12-29)
