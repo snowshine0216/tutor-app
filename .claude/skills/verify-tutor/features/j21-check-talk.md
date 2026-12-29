@@ -6,7 +6,7 @@ After the marks, 喵老师 prepares the wrong or blank question for a short talk
 
 - `j21-hide` keeps the key out of the child JSON and result until reveal. J6 separately checks hidden 语文 character help.
 - `j21-talk` checks the opening recording and a typed interruption in maths, English keywords in a maths question, and an English talk that switches to Chinese on 我不懂.
-- `j21-voice` opens one recognition socket on the tap. The child interrupts the opening line, asks why, and finishes the maths talk by voice while duplicate transcripts and unsolicited model output stay out of the page.
+- `j21-voice` opens one recognition socket on the tap. The child interrupts the opening line, asks why, and finishes the maths talk by voice while duplicate transcripts and unsolicited model output stay out of the page. The fake provider also hears a sound and repeats each finished reply: the page is told that speech ended, and still says the next line.
 - `j21-restart` reloads the check, starts again and checks that 结束 keeps the answer hidden and 看答案 reveals it.
 
 ## How to get to it (user POV)
@@ -21,4 +21,4 @@ After the marks, 喵老师 prepares the wrong or blank question for a short talk
 ## Gotchas
 
 - The fake provider deliberately takes a moment to prepare the first maths question. J1, J2 and J6 separately check the written fallback.
-- A family voice trial still needs the parent and child.
+- A sound that starts and never becomes a reply ends after four seconds (`backend/src/voice/recognition.ts`). The parent's voice trial on 2026-12-29 passed after this fix.

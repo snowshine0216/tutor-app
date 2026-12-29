@@ -109,7 +109,7 @@ In no kind does the tutor translate the whole question for her first.
 
 7. **The answer display is hidden** (“应该是 …”, the `answer` field, and for 语文 the character help that shows it) until the talk finishes the recap or reveals the answer under the rules above. After she completes the last step herself or with the tutor, the engine’s closing line is spoken and captioned as written. Your pages always show the answer.
 8. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
-9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
+9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules. With the microphone on, a sound that brings no new reply never silences her: the page says the line it held back.
 10. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
    lists the accepted answers, code compares, and an unclear one is asked again, never called wrong. In maths, an answer like “可以分成10和3” counts for the matching
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
