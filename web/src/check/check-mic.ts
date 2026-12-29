@@ -4,7 +4,7 @@ import { openVoiceTransport, type VoiceSocket } from '../talk/connection';
 import type { TalkTarget } from './check-controller';
 
 export type MicEvent =
-  | { type: 'speechStarted' | 'unheard' | 'closed' | 'unavailable' | 'ready' }
+  | { type: 'speechStarted' | 'speechEnded' | 'unheard' | 'closed' | 'unavailable' | 'ready' }
   | { type: 'transcript'; text: string };
 
 const normal = (text: string) => spokenNumbers(text.normalize('NFKC')).toLowerCase()
@@ -14,7 +14,7 @@ export const isReadEcho = (text: string, line: string) => Boolean(line && normal
 
 const voiceEvent = (raw: { type: string; text?: string }): MicEvent | undefined => {
   if (raw.type === 'transcript' && typeof raw.text === 'string') return { type: 'transcript', text: raw.text };
-  if (raw.type === 'speechStarted' || raw.type === 'unheard' || raw.type === 'closed' || raw.type === 'unavailable' || raw.type === 'ready') {
+  if (raw.type === 'speechStarted' || raw.type === 'speechEnded' || raw.type === 'unheard' || raw.type === 'closed' || raw.type === 'unavailable' || raw.type === 'ready') {
     return { type: raw.type };
   }
   return undefined;

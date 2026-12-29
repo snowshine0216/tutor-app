@@ -14,7 +14,7 @@ const NETWORK_ERROR = '刚才没连上。再试一次吧。';
 export const initialTalkView: TalkView = { message: PREPARING, busy: true, retry: false };
 
 type State = { session?: string; pending?: AbortController; busy: boolean; turn?: CheckTurn; reading?: CheckTurn; voice: VoiceState };
-type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; queued: string[] };
+type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; held?: CheckTurn; queued: string[] };
 type Runtime = Pick<Tutor, 'say' | 'stopSpeech'> & TalkCallbacks & {
   update: (patch: Partial<TalkView>) => void;
 };
@@ -31,15 +31,13 @@ const waitForPlan = async (target: TalkTarget, signal: AbortSignal): Promise<Che
 
 const stopMic = (voice: VoiceState) => {
   voice.mic?.close();
-  Object.assign(voice, { mic: undefined, bound: undefined, line: '', hearing: false, queued: [] });
+  Object.assign(voice, { mic: undefined, bound: undefined, line: '', hearing: false, held: undefined, queued: [] });
 };
 
-const renderTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) => {
-  state.turn = result;
-  run.update({ turn: result });
-  if (result.answer !== undefined) run.answer(result.answer);
+const speakTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) => {
   const line = result.lines.at(-1);
-  if (!line || state.voice.hearing || state.voice.queued.length) return;
+  state.voice.held = undefined;
+  if (!line) return;
   state.voice.line = line.text;
   state.reading = result;
   run.say(line.text, {
@@ -50,6 +48,14 @@ const renderTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn)
       if (!result.ended && !result.wait && !state.voice.hearing) clock.arm(!document.hidden);
     },
   });
+};
+
+const renderTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) => {
+  state.turn = result;
+  run.update({ turn: result });
+  if (result.answer !== undefined) run.answer(result.answer);
+  if (state.voice.hearing) state.voice.held = result; // said when the sound turns out to be no reply
+  else if (!state.voice.queued.length) speakTurn(state, run, clock, result);
 };
 
 const receive = (state: State, run: Runtime, clock: Clock, bind: (session: string) => void) => (result: CheckTalkReply) => {
@@ -94,6 +100,7 @@ const sendEvent = (state: State, run: Runtime, target: TalkTarget, send: ReturnT
     const { session } = state;
     const immediate = event.type === 'reveal_answer' || event.type === 'stop';
     if ((!session || state.busy) && !immediate) return;
+    Object.assign(state.voice, { hearing: false, held: undefined }); // a tap, typed or heard reply is her turn
     if (immediate) { stopMic(state.voice); run.update({ micMessage: '' }); }
     if (!session && event.type === 'stop') {
       interrupt(); state.pending?.abort(); state.busy = false;
@@ -117,6 +124,7 @@ const micEvents = (voice: VoiceState, run: Runtime, interrupt: () => void, flush
     rearm();
     return run.update({ micMessage: '刚才没听清，请再说一次。' });
   }
+  if (event.type === 'speechEnded') return rearm();
   if (event.type === 'ready') return run.update({ micMessage: '正在听你说…' });
   run.update({ micMessage: '可以在下面写下你的想法。' });
 };
@@ -147,8 +155,9 @@ const lifecycle = (state: State, run: Runtime, target: TalkTarget, call: ReturnT
   },
 });
 
-const rearmSilence = (state: State, clock: Clock) => () => {
+const resume = (state: State, run: Runtime, clock: Clock) => () => {
   const { session, turn, busy, reading, voice } = state;
+  if (voice.held) return speakTurn(state, run, clock, voice.held);
   if (session && turn && !turn.ended && !turn.wait && !busy && !reading && !voice.queued.length) {
     clock.arm(!document.hidden);
   }
@@ -163,7 +172,7 @@ export const createCheckController = (target: TalkTarget, run: Runtime) => {
     const text = state.voice.queued.shift();
     if (text) send({ type: 'child', text });
   };
-  const bind = bindMic(state.voice, target, micEvents(state.voice, run, interrupt, flush, rearmSilence(state, clock)));
+  const bind = bindMic(state.voice, target, micEvents(state.voice, run, interrupt, flush, resume(state, run, clock)));
   const call = request(state, run, interrupt, receive(state, run, clock, bind), flush);
   const send = sendEvent(state, run, target, call, interrupt);
   const talk = lifecycle(state, run, target, call, interrupt);

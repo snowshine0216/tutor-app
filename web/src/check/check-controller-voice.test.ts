@@ -68,3 +68,44 @@ it('asks again once after an echo and counts only visible time', { meta: { guard
   await expectSilenceAfterDelay();
   t.talk.leave();
 });
+
+const nextLine = '对！7 再加几就到 10？';
+const next: CheckTurn = { ...opening, step: 1, question: '7 再加几就到 10？', lines: [{ text: nextLine, language: 'zh' }] };
+
+// She answers, and starts to make a sound again while the next line is still on its way.
+const talkOverReply = async () => {
+  vi.useFakeTimers();
+  const t = await setup();
+  let reply: (turn: CheckTurn) => void = () => {};
+  vi.mocked(sendCheckEvent).mockImplementation(() => new Promise(resolve => { reply = resolve; }));
+  t.emit({ type: 'speechStarted' });
+  t.emit({ type: 'transcript', text: '7 比较大。' });
+  t.emit({ type: 'speechStarted' });
+  t.say.mockClear();
+  reply(next);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(t.say).not.toHaveBeenCalled();
+  return t;
+};
+
+it.each([{ type: 'speechEnded' }, { type: 'unheard' }, { type: 'transcript', text: line }] as MicEvent[])(
+  'says the line it held back once the sound turns out to be no reply: $type', { meta: { guards: ['R371.25'] } }, async (event) => {
+    const t = await talkOverReply();
+    t.emit(event);
+    expect(t.say).toHaveBeenCalledExactlyOnceWith(nextLine, expect.anything());
+    t.talk.leave();
+  });
+
+it('drops the held line when she really says something, and never stays silent after a typed answer', { meta: { guards: ['R371.26'] } }, async () => {
+  const spoken = await talkOverReply();
+  spoken.emit({ type: 'transcript', text: '再加 3' });
+  expect(spoken.say).not.toHaveBeenCalled();
+  expect(sendCheckEvent).toHaveBeenLastCalledWith(expect.anything(), { type: 'child', text: '再加 3' }, 'session', expect.anything());
+  spoken.talk.leave();
+  const typed = await talkOverReply();
+  vi.mocked(sendCheckEvent).mockResolvedValue(next);
+  typed.talk.send({ type: 'child', text: '3' });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(typed.say).toHaveBeenCalledExactlyOnceWith(nextLine, expect.anything());
+  typed.talk.leave();
+});

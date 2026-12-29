@@ -18,7 +18,9 @@ const answer = (on: Partial<VoiceEvents>, index: number) => {
   if (!text) return;
   const id = String(index);
   on.transcript?.(text, id);
+  on.speechStarted?.(); // the provider hears a sound again and repeats the same finished reply
   on.transcript?.(text, id);
+  on.userText?.(text, true);
   badReply(on); // queued output still arrives after the app cancels the automatic response
 };
 
