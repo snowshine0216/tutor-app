@@ -15,6 +15,7 @@ import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
 import { scriptedVoice } from './fake-voice-script';
 import type { VoiceProvider } from '../../backend/src/voice/types';
+import type { SpeechProvider } from '../../backend/src/dictation/speech';
 import type { BrainProvider, BrainProviderId } from '../../backend/src/brain/types';
 import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainSlot } from '../../backend/src/deps';
@@ -48,7 +49,12 @@ export type FakeServer = {
   brain: (slot: BrainSlot) => BrainProvider; settings: () => ReturnType<typeof loadSettings>; close: () => Promise<void>;
 };
 
-export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider } = {}): Promise<FakeServer> => {
+const scriptedSpeech = (): SpeechProvider => ({
+  id: 'qwen', model: 'fake-qwen3-asr-flash',
+  listen: async (wav) => ({ text: '今天去公圆玩', seconds: Math.max(1, Math.round(wav.length / 32_000)), audioTokens: 0, outputTokens: 0, latencyMs: 1 }),
+});
+
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider } = {}): Promise<FakeServer> => {
   const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
@@ -57,7 +63,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer(
-    { config, db, brainFor, pickBrain, voice: o.voice ?? (() => scriptedVoice()), videoFetch: scriptedVideoFetch },
+    { config, db, brainFor, pickBrain, voice: o.voice ?? (() => scriptedVoice()), speech: o.speech ?? (() => scriptedSpeech()), videoFetch: scriptedVideoFetch },
     { serveWeb: true, tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };

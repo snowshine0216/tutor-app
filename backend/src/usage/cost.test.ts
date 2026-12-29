@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isDeepseekPeak, brainCost, voiceCost, toBoth } from './cost';
+import { isDeepseekPeak, brainCost, voiceCost, speechCost, toBoth } from './cost';
 
 const utc = (s: string) => new Date(`${s}Z`);
 
@@ -43,6 +43,24 @@ describe('voiceCost (¥ per token from the parent console, 2026-12-10)', () => {
   it('spike turn 2 = ¥0.15592', () => {
     const c = voiceCost({ inputText: 218, inputAudio: 268, cachedText: 2560, cachedAudio: 0, outputText: 140, outputAudio: 361 });
     expect(c.cost).toBeCloseTo(0.15592, 6);
+  });
+});
+
+describe('speechCost (¥ per second from Bailian console, 2026-12-28)', () => {
+  it('prices 36 s of qwen3-asr-flash at 0.00936 CNY', () => {
+    const c = speechCost('qwen3-asr-flash', 36);
+    expect(c.currency).toBe('CNY');
+    expect(c.unpriced).toBeUndefined();
+    expect(c.cost).toBeCloseTo(0.00936, 9);
+  });
+  it('flags missing or invalid seconds as unpriced instead of 0', () => {
+    expect(speechCost('qwen3-asr-flash', undefined)).toEqual({ cost: 0, currency: 'CNY', unpriced: true });
+    expect(speechCost('qwen3-asr-flash', Number.NaN)).toEqual({ cost: 0, currency: 'CNY', unpriced: true });
+    expect(speechCost('qwen3-asr-flash', -1)).toEqual({ cost: 0, currency: 'CNY', unpriced: true });
+    expect(speechCost('qwen3-asr-flash', Number.POSITIVE_INFINITY)).toEqual({ cost: 0, currency: 'CNY', unpriced: true });
+  });
+  it('flags unknown speech model as unpriced', () => {
+    expect(speechCost('mystery-asr', 10)).toEqual({ cost: 0, currency: 'CNY', unpriced: true });
   });
 });
 

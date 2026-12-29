@@ -28,12 +28,25 @@ const findChunk = (buf: Buffer, id: string): { start: number; size: number } | n
   return null;
 };
 
+const PCM_SUBTYPE = Buffer.from('0100000000001000800000aa00389b71', 'hex');
+
+const integerPcm = (buf: Buffer, { start, size }: { start: number; size: number }): boolean => {
+  if (size < 16 || start + size > buf.length) return false;
+  const tag = buf.readUInt16LE(start);
+  if (tag === 1) return true;
+  if (tag !== 0xfffe || size < 40) return false;
+  const extensionSize = buf.readUInt16LE(start + 16);
+  return extensionSize >= 22 && extensionSize <= size - 18
+    && buf.subarray(start + 24, start + 40).equals(PCM_SUBTYPE);
+};
+
 export const pcmFromWav = (buf: Buffer): WavInfo => {
   if (buf.length < 12 || buf.toString('ascii', 0, 4) !== 'RIFF' || buf.toString('ascii', 8, 12) !== 'WAVE')
     throw new Error('Not a WAV file');
   const fmt = findChunk(buf, 'fmt ');
   const data = findChunk(buf, 'data');
   if (!fmt || !data) throw new Error('WAV file is missing fmt or data');
+  if (!integerPcm(buf, fmt)) throw new Error('WAV is not integer PCM');
   return {
     pcm: buf.subarray(data.start, data.start + data.size),
     channels: buf.readUInt16LE(fmt.start + 2),

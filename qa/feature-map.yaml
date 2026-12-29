@@ -1397,3 +1397,6 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
+  - routes:
+      - /api/dictation
+    reason: no page yet; T164 adds the microphone.
