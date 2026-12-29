@@ -124,6 +124,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F164.30 Added real-page J26 step `voice-focus-stays-in-diary-1280` on `2027-05-10` confirming a slow task-note speech reply arriving while typing in the diary keeps focus in the diary box (next typed letters land there) while the result stays offered in the note's panel.
 - [x] F164.31 After `重说` setup timed out at 10 s, the aborted `openMic` rejection ran `fail()` again without `keptResult` and emptied the panel; a late settlement also cleared the next session's timeout and abort controller. `onOpenTimeout` now bumps `r.session` before aborting, and `onMicOpened` and the rejection handler clear the timer and abort controller only while the session is still current (while still stopping any late microphone). (R392.45–R392.48)
 - [x] F164.32 After a failed diary save whose outcome is unknown (every error except 409 `too_long` carrying the stored text), undoing back to `serverText` looked saved and sent nothing, leaving the other text on the server. `DiaryDayState` now tracks `unsure` through a shared `differsFromServer` helper across `logic.ts` and `store-flight.ts`, cleared only by a successful PUT, applied merge, or fresh week read replacing the text. (R392.49–R392.54; J26 `diary-undo-after-lost-save-1280`)
+- [x] F164.33 A merge held back during a syllable cleared `unsure` when it was joined, although a later save was lost. Only a fresh answer clears it now. (R392.55)
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 

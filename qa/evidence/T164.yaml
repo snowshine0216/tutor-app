@@ -51,6 +51,7 @@ acs:
       - 'test: web/src/diary/repairs4.test.ts :: sends serverText when going back to it during IME composition after a lost answer (2c)'
       - 'test: web/src/diary/repairs4.test.ts :: sends serverText when undoing after changing to another day and back (2d)'
       - 'test: web/src/diary/repairs4.test.ts :: sends nothing on an ordinary undo when no save failed (2e)'
+      - 'test: web/src/diary/repairs4.test.ts :: stays unsure when a merge held back while composing is joined after a later lost save (2f)'
       - 'test: web/src/diary/store.property.test.ts :: converges to the reverted text after lost save answers across 80 seeded histories'
       # also journey: J26 :: 1 type-diary-1280
       # also journey: J26 :: 2 reload-and-other-day-390

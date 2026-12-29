@@ -24,7 +24,7 @@ export const applyPendingMerges = (cur: DiaryDayState, extra: readonly PendingMe
     return { ...cur, committed: undefined, pendingMerges: undefined, tooLongOther: out.tooLongOther, status: 'too_long', dirty: true };
   }
   const latest = pruned.at(-1)!;
-  const nextBase: DiaryDayState = { ...cur, serverText: latest.merged, unsure: undefined };
+  const nextBase: DiaryDayState = { ...cur, serverText: latest.merged, unsure: extra.length ? undefined : cur.unsure };
   const dirty = differsFromServer(nextBase, out.text);
   return {
     ...nextBase, text: out.text, version: latest.version,

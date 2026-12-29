@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DiaryRequestError, type DiaryPutBody, type DiaryPutReply } from './api';
 import { diaryStatusMessage } from './logic';
 import { createDiaryStore } from './store';
+import { nextTypedDiary } from './store-flight';
 
 const flush = async () => { for (let i = 0; i < 8; i += 1) await Promise.resolve(); };
 const DAY = '2026-12-28';
@@ -105,5 +106,17 @@ describe('T164 diary undo after lost save answer repairs', () => {
     expect(srv.sent).toEqual(['A']);
     expect(srv.serverText()).toBe('A');
     expect(diaryStatusMessage(store.snapshot().entries[DAY])).toBe('已保存');
+  });
+
+  it('stays unsure when a merge held back while composing is joined after a later lost save (2f)', { meta: { guards: ['R392.55'] } }, () => {
+    const held = { sent: 'A', merged: 'A\n\nB', other: 'B', version: 2 };
+    const composing = {
+      text: 'A', serverText: 'A', version: 1, dirty: true, composing: true, hold: 'composition' as const,
+      status: 'failed' as const, mergedNotice: true, pendingMerges: [held],
+    };
+    const lost = nextTypedDiary({ ...composing, unsure: true }, 'A', false);
+    expect(lost.next).toMatchObject({ text: 'A\n\nB', dirty: true, unsure: true });
+    expect(lost.action).toBe('schedule');
+    expect(nextTypedDiary({ ...composing, status: 'idle' }, 'A', false).next).toMatchObject({ text: 'A\n\nB', dirty: false });
   });
 });
