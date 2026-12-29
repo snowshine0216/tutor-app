@@ -49,8 +49,8 @@ export const ErrorTypeField = ({ value, disabled, onChange }: {
   </label>
 );
 
-export const RightSelectField = ({ value, onChange }: { value: boolean; onChange: (right: boolean) => void }) => (
-  <label>对错状态<select value={String(value)} onChange={(e) => onChange(e.target.value === 'true')}>
+export const RightSelectField = ({ value, disabled, onChange }: { value: boolean; disabled?: boolean; onChange: (right: boolean) => void }) => (
+  <label>对错状态<select value={String(value)} disabled={disabled} onChange={(e) => onChange(e.target.value === 'true')}>
     <option value="true">正确</option><option value="false">错误</option>
   </select></label>
 );

@@ -1,6 +1,14 @@
 import type { AttemptRow } from '../api';
-import { initialAddDraft, newQuestionId, type AddDraft } from './add-question';
-import { initialPhotoDraft, type PhotoDraft } from './attempt-photo';
+import { keptValue, type Store } from '../keep';
+import type { AddedInfo } from '../list/attempts';
+import { initialAddDraft, isAddDirty, newQuestionId, type AddDraft } from './add-question';
+import { initialPhotoDraft, isTextChanged, type PhotoDraft } from './attempt-photo';
+
+export type DashboardSavedEvent =
+  | { kind: 'add'; id: string; info: AddedInfo }
+  | { kind: 'edit'; id: string };
+
+export const SAVED_EVENT_KEY = 'dashboard.savedEvent';
 
 export type AddKeptState = {
   open: boolean;
@@ -12,6 +20,7 @@ export type AddKeptState = {
   savedSkill: string;
   answerLost: boolean;
   serverExists: boolean | null;
+  saving: boolean;
   topicNotice: string;
   error: string;
   photoError: string;
@@ -23,6 +32,7 @@ export type EditKeptState = {
   lastSaved: AttemptRow;
   draft: PhotoDraft;
   textSaved: boolean;
+  saving: boolean;
   error: string;
   photoError: string;
 };
@@ -35,10 +45,20 @@ export const freshAddKept = (open = false): AddKeptState => {
   return {
     open, id: newQuestionId(), initialDay: draft.day, draft, photo: initialPhotoDraft,
     questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
-    topicNotice: '', error: '', photoError: '',
+    saving: false, topicNotice: '', error: '', photoError: '',
   };
 };
 
 export const freshEditKept = (row: AttemptRow): EditKeptState => ({
-  row, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, error: '', photoError: '',
+  row, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
 });
+
+export const isAddKeptDirty = (k: AddKeptState): boolean =>
+  k.open && ((!k.questionSaved && isAddDirty(k.draft, k.photo, k.initialDay)) || (k.questionSaved && k.photo.kind !== 'keep'));
+
+export const isEditKeptDirty = (k: EditKeptState | null): boolean =>
+  Boolean(k && (isTextChanged(k.lastSaved, k.value) || k.draft.kind !== 'keep'));
+
+export const hasUnsavedDashboardDraft = (store: Store): boolean =>
+  isAddKeptDirty(keptValue(store, ADD_KEPT_KEY, freshAddKept(false)))
+  || isEditKeptDirty(keptValue(store, EDIT_KEPT_KEY, null));

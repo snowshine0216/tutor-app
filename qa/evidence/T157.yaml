@@ -19,6 +19,11 @@ acs:
       - 'test: web/src/dashboard/t157-repairs.test.tsx :: checks the server after a lost add answer and patches if stored or posts if missing'
       - 'test: web/src/dashboard/t157-repairs.test.tsx :: reports what is stored when cancelling after a lost answer'
       - 'test: web/src/dashboard/t157-repairs.test.tsx :: prevents Enter from submitting in topic search, picks a single hit, and resets page on subject change'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: tracks unsaved kept drafts globally and prevents late save answers from closing or overwriting newer forms'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: treats 5xx and broken replies as unknown answers and keeps answerLost after a refused retry'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: resets topic picker page state to 1 on every subject change including back to an earlier subject'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: restores focus to the previously focused field when continuing edit, otherwise the first field'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: PATCH stores a changed topic list, clears it when empty, and refuses another subject topic without changing DB'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit
@@ -39,6 +44,7 @@ acs:
       - 'test: shared/src/verify-fullwidth.test.ts :: converts full-width digits, operators, brackets, comparison signs and spaces to ASCII'
       - 'test: shared/src/verify-fullwidth.test.ts :: keeps ordinary input verdicts unchanged'
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: refuses full-width maths mark that disagrees with calculator and accepts full-width right answer'
+      - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
   - id: KEEP
     text: 'An added question never hides a homework row and is never hidden by one.'
     kind: unit
@@ -56,6 +62,7 @@ acs:
       - 'journey: J21 :: 5 enter-topic-page-and-focus-1280'
       - 'journey: J21 :: 6 keep-draft-and-confirm-switch-1280'
       - 'journey: J21 :: 7 lost-answer-retry-and-cancel-1280'
+      - 'journey: J21 :: 8 keep-unload-and-saving-lock-1280'
       - 'journey: J21 :: 1 add-wrong-photo-topics-390'
       - 'journey: J21 :: 2 add-saved-keeps-kpis-390'
       - 'journey: J21 :: 3 calc-refuses-and-dirty-cancel-390'
@@ -63,6 +70,7 @@ acs:
       - 'journey: J21 :: 5 enter-topic-page-and-focus-390'
       - 'journey: J21 :: 6 keep-draft-and-confirm-switch-390'
       - 'journey: J21 :: 7 lost-answer-retry-and-cancel-390'
+      - 'journey: J21 :: 8 keep-unload-and-saving-lock-390'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

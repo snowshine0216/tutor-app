@@ -32,6 +32,25 @@ const basePayload = (over: Record<string, unknown> = {}) => ({
   question: '3 + 5 =', student: '9', correct: '8', err: 'careless', topics: [] as number[], ...over,
 });
 
+const patchBody = (over: Record<string, unknown>) => ({
+  subject: 'math', skill: '旧技能', question: '3 + 5 =', student: '9', correct: '8', right: false, err: 'careless', day: '2026-12-20', ...over,
+});
+
+const checkPatchTopics = async (w: World) => {
+  const [t1, t2] = [topicOf(w.db, '加减法'), topicOf(w.db, '应用题')];
+  const en = saveKnowledge(w.db, { subject: 'english', topic: 'Animals', state: 'review', note: '', learnedOn: '2026-12-01', pitfalls: '' }, false, 1) as { id: number };
+  const item = basePayload({ topics: [t1.id] });
+  await postAdded(w, item);
+  const links = () => (w.db.prepare('SELECT knowledgeId FROM knowledge_links WHERE attemptId=? ORDER BY knowledgeId').all(item.id) as { knowledgeId: number }[]).map((r) => r.knowledgeId);
+  expect(links()).toEqual([t1.id]);
+  expect((await w.app.inject({ method: 'PATCH', url: `/api/attempts/${item.id}`, payload: patchBody({ topics: [t2.id] }) })).statusCode).toBe(200);
+  expect([links(), (await w.app.inject(`/api/attempts/${item.id}`)).json().skill]).toEqual([[t2.id], '应用题']);
+  expect((await w.app.inject({ method: 'PATCH', url: `/api/attempts/${item.id}`, payload: patchBody({ question: '不应该改', topics: [en.id] }) })).statusCode).toBe(400);
+  expect([links(), (await w.app.inject(`/api/attempts/${item.id}`)).json().question]).toEqual([[t2.id], '3 + 5 =']);
+  expect((await w.app.inject({ method: 'PATCH', url: `/api/attempts/${item.id}`, payload: patchBody({ topics: [] }) })).statusCode).toBe(200);
+  expect([links(), (await w.app.inject(`/api/attempts/${item.id}`)).json().skill]).toEqual([[], '未分类']);
+};
+
 describe('T157 review repair backend tests', () => {
   it('refuses full-width maths mark that disagrees with calculator and accepts full-width right answer', { meta: { guards: ['R394.19'] } }, async () => {
     const w = await makeWorld();
@@ -126,5 +145,10 @@ describe('T157 review repair backend tests', () => {
       const row = w.db.prepare('SELECT kind FROM added_questions WHERE attempt_id=?').get(item.id);
       expect(row).toEqual({ kind: 'saved' });
     } finally { await w.close(); }
+  });
+
+  it('PATCH stores a changed topic list, clears it when empty, and refuses another subject topic without changing DB', { meta: { guards: ['R394.36'] } }, async () => {
+    const w = await makeWorld();
+    try { await checkPatchTopics(w); } finally { await w.close(); }
   });
 });

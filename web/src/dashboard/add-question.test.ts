@@ -52,7 +52,7 @@ describe('T157 add-question helpers', () => {
     };
     const draft = makeDraft();
     const first = await saveAddedQuestion('same-uuid', draft, { kind: 'keep' }, false, deps);
-    expect(first).toEqual({ ok: false, stage: 'text', message: 'network lost', questionSaved: false });
+    expect(first).toEqual({ ok: false, stage: 'text', message: 'network lost', questionSaved: false, answerLost: true, serverExists: null });
     const second = await saveAddedQuestion('same-uuid', draft, { kind: 'keep' }, false, deps);
     expect(second).toEqual({ ok: true, id: 'same-uuid', skill: '未分类' });
     expect(ids).toEqual(['same-uuid', 'same-uuid']);

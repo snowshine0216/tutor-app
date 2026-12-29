@@ -13,6 +13,7 @@ import { Knowledge } from './pages/Knowledge';
 import { Read } from './pages/Read';
 import { Talk } from './pages/Talk';
 import { Today } from './pages/Today';
+import { DashboardDraftGuard } from './dashboard/DashboardDraftGuard';
 import { useTutor } from './tutor';
 
 const TalkEntry = () => {
@@ -56,20 +57,17 @@ const pageFor = (path: string, title: string) => {
 
 export const App = () => {
   const inParent = useLocation().pathname.startsWith('/parent');
-  return (
-    <>
-      <Header />
-      <main>
-        {inParent && <ParentNav />}
-        <Routes>
-          <Route path="/" element={<Navigate to="/today" replace />} />
-          {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
-            <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />
-          ))}
-          <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/today" replace />} />
-        </Routes>
-      </main>
-    </>
-  );
+  return <>
+    <DashboardDraftGuard />
+    <Header />
+    <main>
+      {inParent && <ParentNav />}
+      <Routes>
+        <Route path="/" element={<Navigate to="/today" replace />} />
+        {[...CHILD_TABS, ...PARENT_TABS].map((t) => <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />)}
+        <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
+        <Route path="*" element={<Navigate to="/today" replace />} />
+      </Routes>
+    </main>
+  </>;
 };

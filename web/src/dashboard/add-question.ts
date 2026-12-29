@@ -48,8 +48,8 @@ type AddOutcome =
   | { ok: true; id: string; skill: string; serverExists?: boolean }
   | { ok: false; stage: 'text' | 'photo'; message: string; questionSaved: boolean; skill?: string; answerLost?: boolean; serverExists?: boolean | null };
 
-const isLostError = (err: unknown): boolean =>
-  err instanceof TypeError || (err instanceof Error && /failed to fetch|load failed|network\s?error|fetch failed/i.test(err.message));
+const isDefinitelyNotStored = (err: unknown): boolean =>
+  err instanceof ApiError && err.status >= 400 && err.status < 500;
 
 const toPayload = (id: string, draft: AddDraft): AddPayload => ({
   id, kind: draft.kind, subject: draft.subject, day: draft.day,
@@ -74,11 +74,11 @@ const uploadAddedPhoto = async (id: string, photo: PhotoDraft, skill: string, de
   }
 };
 
-const patchExisting = async (id: string, draft: AddDraft, photo: PhotoDraft, skill: string, deps: AddDeps): Promise<AddOutcome> => {
+const patchExisting = async (id: string, draft: AddDraft, photo: PhotoDraft, skill: string, deps: AddDeps, answerLost = false): Promise<AddOutcome> => {
   try {
     await deps.patchAttempt!(id, toPatchPayload(draft, skill));
   } catch (err) {
-    return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, serverExists: true };
+    return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, serverExists: true, ...(answerLost ? { answerLost: true } : {}) };
   }
   return uploadAddedPhoto(id, photo, draft.topics[0]?.topic.slice(0, 80) || skill, deps, true);
 };
@@ -88,10 +88,10 @@ const postFresh = async (id: string, draft: AddDraft, photo: PhotoDraft, deps: A
   try {
     skill = (await deps.postAdded(toPayload(id, draft))).skill;
   } catch (err) {
-    const lost = isLostError(err);
+    const lost = !isDefinitelyNotStored(err);
     return {
       ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。'), questionSaved: false,
-      ...(lost ? { answerLost: true, serverExists: null } : {}),
+      answerLost: lost, serverExists: lost ? null : false,
     };
   }
   return uploadAddedPhoto(id, photo, skill, deps, serverExists);
@@ -100,7 +100,7 @@ const postFresh = async (id: string, draft: AddDraft, photo: PhotoDraft, deps: A
 const resolveLostAndSave = async (id: string, draft: AddDraft, photo: PhotoDraft, savedSkill: string, deps: AddDeps): Promise<AddOutcome> => {
   try {
     const found = await deps.getAttempt!(id);
-    if (deps.patchAttempt) return patchExisting(id, draft, photo, found.skill || savedSkill, deps);
+    if (deps.patchAttempt) return patchExisting(id, draft, photo, found.skill || savedSkill, deps, true);
     return uploadAddedPhoto(id, photo, found.skill || savedSkill, deps, true);
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return postFresh(id, draft, photo, deps, true);
@@ -118,18 +118,36 @@ export const saveAddedQuestion = async (
   sync: AddSyncState = {},
 ): Promise<AddOutcome> => {
   if (alreadySaved) return uploadAddedPhoto(id, photo, savedSkill, deps);
-  if (sync.serverExists === true && deps.patchAttempt) return patchExisting(id, draft, photo, savedSkill, deps);
+  if (sync.serverExists === true && deps.patchAttempt) return patchExisting(id, draft, photo, savedSkill, deps, Boolean(sync.answerLost));
   if (sync.answerLost && sync.serverExists === null && deps.getAttempt) return resolveLostAndSave(id, draft, photo, savedSkill, deps);
   return postFresh(id, draft, photo, deps);
+};
+
+const sameSavedDraft = (found: AttemptRow, draft: AddDraft): boolean => {
+  const student = draft.kind === 'saved' ? '' : draft.student;
+  const err = draft.kind === 'wrong' ? draft.err : '';
+  const foundTopics = (found as AttemptRow & { topics?: number[] }).topics;
+  const topicsMatch = !foundTopics || (foundTopics.length === draft.topics.length && draft.topics.every((t) => foundTopics.includes(t.id)));
+  return found.subject === draft.subject && found.day === draft.day
+    && found.student === student && found.correct === draft.correct
+    && found.err === err && (found.added ?? (found.right ? 'right' : 'wrong')) === draft.kind && topicsMatch;
+};
+
+const savedMessage = (found: AttemptRow, draft?: AddDraft): string => {
+  if (!draft) return `这道题已经保存了：「${found.question}」。`;
+  const pageQ = draft.question.trim();
+  if (pageQ && found.question.trim() !== pageQ) return `这道题已保存的是旧内容：「${found.question}」，你后来改的「${pageQ}」没有保存。`;
+  if (!sameSavedDraft(found, draft)) return `这道题已经保存了：「${found.question}」，但后来改的内容没有保存。`;
+  return `这道题已经保存了：「${found.question}」。`;
 };
 
 export const cancelAfterLostAnswer = async (
   id: string,
   getAttemptFn: (attemptId: string) => Promise<AttemptRow>,
+  draft?: AddDraft,
 ): Promise<{ stored: boolean | null; message: string }> => {
   try {
-    const found = await getAttemptFn(id);
-    return { stored: true, message: `这道题已经保存了：「${found.question}」。` };
+    return { stored: true, message: savedMessage(await getAttemptFn(id), draft) };
   } catch (err) {
     if (err instanceof ApiError && err.status === 404) return { stored: false, message: '这道题没有保存。' };
     return { stored: null, message: '没法确认这道题是否已保存，已刷新列表。' };

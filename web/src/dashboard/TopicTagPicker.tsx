@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Subject } from '@tutor/shared';
 import { useTopics } from '../knowledge/useTopics';
 import { Pager } from '../list/ListControls';
@@ -36,6 +36,9 @@ const TopicChoiceList = ({ choices, disabled, full, onAdd }: {
 export const topicPageNumber = (state: { subject: Subject; number: number }, subject: Subject): number =>
   (state.subject === subject ? state.number : 1);
 
+export const nextTopicPageState = (state: { subject: Subject; number: number }, subject: Subject) =>
+  (state.subject === subject ? state : { subject, number: 1 });
+
 export const handleTopicSearchEnter = (
   e: { key: string; nativeEvent?: { isComposing?: boolean }; preventDefault: () => void },
   choices: readonly SelectedTopic[],
@@ -64,6 +67,7 @@ const TopicPickerBox = ({ text, setText, choices, disabled, full, onAdd, page, n
 export const TopicTagPicker = ({ subject, selected, disabled, notice, onChange }: Props) => {
   const [text, setText] = useState('');
   const [pageState, setPageState] = useState({ subject, number: 1 });
+  useEffect(() => { setPageState((prev) => nextTopicPageState(prev, subject)); }, [subject]);
   const number = topicPageNumber(pageState, subject);
   const { page, failed } = useTopics({ subject, q: text, page: String(number) });
   const add = (t: SelectedTopic) => { if (selected.length < 10 && !selected.some((x) => x.id === t.id)) onChange([...selected, t]); };

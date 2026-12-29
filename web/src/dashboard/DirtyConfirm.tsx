@@ -1,5 +1,28 @@
 import { useEffect, useRef, type RefObject } from 'react';
 
+const FIELD_SELECTOR = 'input:not([disabled]):not([type=hidden]):not([type=file]), select:not([disabled]), textarea:not([disabled])';
+
+export const focusFieldOrFirst = (root: HTMLElement | null, field: HTMLElement | null) => {
+  const valid = field && root?.contains(field) && !(field as HTMLInputElement).disabled ? field : null;
+  const target = valid ?? root?.querySelector<HTMLElement>(FIELD_SELECTOR) ?? root?.querySelector<HTMLElement>('button:not([disabled])');
+  target?.focus();
+};
+
+export const useLastFieldFocus = (ref: RefObject<HTMLElement | null>) => {
+  const lastRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!root) return undefined;
+    const onFocus = (e: FocusEvent) => {
+      const target = e.target;
+      if (target instanceof HTMLElement && target.matches(FIELD_SELECTOR)) lastRef.current = target;
+    };
+    root.addEventListener('focusin', onFocus);
+    return () => root.removeEventListener('focusin', onFocus);
+  }, [ref]);
+  return () => focusFieldOrFirst(ref.current, lastRef.current);
+};
+
 export const DirtyConfirm = ({ onContinue, onDiscard }: { onContinue: () => void; onDiscard: () => void }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);

@@ -43,6 +43,8 @@ export const useKeepStore = () => {
   return ctx;
 };
 
+export const useOptionalKeepStore = () => useContext(KeepCtx);
+
 export const useOptionalKept = <T,>(key: string, initial: T): T => {
   const ctx = useContext(KeepCtx);
   return ctx ? keptValue(ctx.all, key, initial) : initial;
