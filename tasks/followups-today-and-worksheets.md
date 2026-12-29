@@ -26,6 +26,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.10 Saves carry no version, so a request the browser gave up on could arrive late and overwrite newer text (not reproduced).
 - [x] F162.11 Tests missing: the missing-task notice depends on the day shown; unsaved text blocks a parent edit; leaving a text box saves at once. (fixed in 54ba7730)
 - [ ] F162.15 A time still being composed that is parked and then refused with 404 or 409 is not named (rare).
+- [ ] F162.16 A half-typed syllable is saved when its task disappears, comes back and is tapped (rare; the text is visible and nothing is lost).
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
