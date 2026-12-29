@@ -1,3 +1,5 @@
+import { judgingPage } from '../routes/reading-judging-fixture';
+import { judgePhotoText } from './test-helpers';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -95,9 +97,9 @@ describe('missing guards (item 7 a-h)', () => {
   it('LINK: /api/read/ask links the saved row for a typed question', { meta: { guards: ['R320.85'] } }, async () => {
     w = await openPhotoWorld([readReply('What is this?'), '{"reply":"Look closely?"}']);
     const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: img1, mime: 'image/jpeg' } })).json();
-    const ask = await w.app.inject({ method: 'POST', url: '/api/read/ask', payload: { id, n: 1, question: '我不懂这题' } });
-    expect(ask.statusCode).toBe(200);
-    expect(ask.json().mistake?.saved).toBe(true);
+    const ask = await judgePhotoText(w, judgingPage(readReply('What is this?'), id), '我不懂这题');
+    expect(ask.reply).toBe('Look closely?');
+    expect(ask.mistake?.saved).toBe(true);
     const [row] = (await w.app.inject('/api/attempts')).json().rows;
     expect(row.photo).toEqual({ url: `/api/photos/${hash1}.jpg` });
   });

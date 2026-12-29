@@ -1,7 +1,7 @@
 import { readingKit } from '../voice/tools/reading';
 import { OFF } from '../figures/feature';
 import { describe, expect, it } from 'vitest';
-import { askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
+import { askJudgingLesson as askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
 import { fakeProvider } from './fake';
 
 const q = (n: number, more: object = {}) => ({
@@ -278,8 +278,8 @@ describe('F1/F2 validated answer evidence across entry points', () => {
       const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
       expect(result.reply).toContain('is right! Shall we do the next one?');
       expect(provider.calls).toHaveLength(0);
-      expect(readingKit(lesson).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
-      const [checked] = await readingKit(lesson).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
+      expect(readingKit(lesson, { judgeAnswers: true }).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
+      const [checked] = await readingKit(lesson, { judgeAnswers: true }).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
       expect(checked.output).toMatchObject({ checked: true, right: true });
     }
     expect(JSON.stringify(publicLesson(lesson))).not.toMatch(/answerSpec|accepted|I do/);
@@ -304,7 +304,7 @@ describe('F1/F2 validated answer evidence across entry points', () => {
         const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
         await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
         expect(provider.calls[0].prompt).not.toContain('代码已经核对');
-        const kit = readingKit(lesson, { onAnswer: (n, _, verdict) => { recordTurn(db, { feature: OFF, dataDir: '' }, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
+        const kit = readingKit(lesson, { judgeAnswers: true, onAnswer: (n, _, verdict) => { recordTurn(db, { feature: OFF, dataDir: '' }, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
         const reply = kit.resolveTurn(said, 1, '');
         if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
         const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);

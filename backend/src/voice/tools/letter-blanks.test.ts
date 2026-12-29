@@ -46,7 +46,7 @@ const runReply = (c: Case, reply: string): { resolved: boolean; ok: boolean } =>
   const lesson = { id: 'x', ...parseLesson(JSON.stringify({ subject: 'english', questions: [q, q] })) };
   const resolved = lesson.questions[0]!.answerSpec?.kind === 'english-fill';
   const saved: Array<[number, string, boolean]> = [];
-  const kit = readingKit(lesson, { focus: () => 1, onAnswer: (n, a, v) => saved.push([n, a, v.right]) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (n, a, v) => saved.push([n, a, v.right]) });
   kit.resolveTurn(reply, 1);
   return { resolved, ok: Boolean(saved.length && saved[0]![2]) };
 };

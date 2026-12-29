@@ -1,8 +1,6 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { describe, expect, it } from 'vitest';
-import { fakeProvider } from '../brain/fake';
-import { buildServer } from '../server';
 import { openDb } from '../store/db';
-import { testConfig } from '../test-config';
 import { fakeVoice } from '../voice/fake-provider';
 
 const sheet = {
@@ -13,39 +11,22 @@ const sheet = {
   ],
 };
 
-const buildApp = async () => {
-  const db = openDb(':memory:');
-  const voice = fakeVoice();
-  const app = await buildServer({
-    db,
-    config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }),
-    pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet)]), effort: 'off' }),
-    voice: () => voice.provider,
-  });
-  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
-  return { app, db, voice, id };
-};
-
 const waitForReply = async (spoken: string[], before: number) => {
   await expect.poll(() => spoken.length).toBeGreaterThan(before);
   return spoken.at(-1);
 };
 
 const openSession = async () => {
-  const { app, db, voice, id } = await buildApp();
+  const [db, voice] = [openDb(':memory:'), fakeVoice()];
   const spoken: string[] = [];
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => {
-      const frame = binary ? undefined : JSON.parse(data.toString());
-      if (frame?.type === 'botText') spoken.push(frame.text);
-    }),
-  });
+  const relay = await openJudgingRelay(db, voice, judgingPage(sheet), { autoNext: true, receive: frame => {
+    if (frame.type === 'botText') spoken.push(String(frame.text));
+  } });
   const turn = async (text: string) => { const n = spoken.length; voice.emit().userText?.(text, true); return waitForReply(spoken, n); };
   const emitUser = async (text: string) => { voice.emit().userText?.(text, true); await new Promise((r) => setTimeout(r, 20)); };
   const emitBot = async (text: string) => { const n = spoken.length; voice.emit().botText?.(text, true); return waitForReply(spoken, n); };
   const attempts = () => db.prepare('SELECT student, is_right FROM attempts').all();
-  const close = async () => { socket.terminate(); await app.close(); db.close(); };
+  const close = async () => { await relay.onClose(); db.close(); };
   return { turn, emitUser, emitBot, spokenCount: () => spoken.length, attempts, close };
 };
 

@@ -19,7 +19,8 @@ const fresh = ({ seed, candidates, all, used }: BatchInput): Example[] => {
 export const chooseBatch = (input: BatchInput): Example[] => {
   const left = fresh(input);
   if (left.length < input.count) {
-    throw new Error(`only ${left.length} fresh examples are left, ${input.count} asked: use --count ${left.length} or less, or add a recording`);
+    const advice = left.length ? `use --count ${left.length} or less, or add a recording` : 'add a recording';
+    throw new Error(`only ${left.length} fresh examples are left, ${input.count} asked: ${advice}`);
   }
   return left.slice(0, input.count);
 };

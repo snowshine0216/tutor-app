@@ -41,6 +41,10 @@ const CHINESE_RULES = '语文: for a character, say its 结构 (左右 / 上下 
 // F5 (D49): with printed options, every option is explained, not only the right one.
 export const OPTIONS_RULE = 'When an item has "options", also go through every other option in printed order, one short sentence each: what it means in simple words and why it does not fit here, then one thing to watch when choosing.';
 
+const MATH_HINT_RULE = 'For a maths hint, start at the first step she still needs. In a word problem, ask what the parts are and whether to add or subtract before asking how to split a number. With two calculations, ask how to start the first one. If the step is not obvious, such as taking half of the difference, ask why before asking her to do it. The hint is one short question, never the answer.';
+// Both halves are about one story: 5 birds, 3 fly away.
+const MATH_HINT_EXAMPLE = '(5 birds, 3 fly away: not "5-3=2，还剩 2 只", but "飞走了，要用加法还是减法？")';
+
 export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) => {
   const en = subject === 'english';
   const fields = en
@@ -50,7 +54,7 @@ export const explainPrompt = (subject: Subject, items: readonly ExplainInput[]) 
   return `You are a warm, patient tutor of a 7-year-old in Grade 1 (Chinese 人教版 curriculum). Subject: ${subject}. She got these answers on her homework wrong or left them blank ("student" is what she wrote, "" = blank; "correct" is the right answer, already checked).
 ${JSON.stringify(list)}
 Explain each one so she can understand and do it herself next time. When she wrote an answer, start with why her answer does not fit (her answer by name, in the explanation's language, without the right answer) and one thing to watch next time, not a re-reading of the question; a blank starts with what the question asks. ${OPTIONS_RULE} ${EXPLAIN_RULES}${subject === 'chinese' ? ` ${CHINESE_RULES}` : ''} Never scold.
-Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
+${subject === 'math' ? `${MATH_HINT_RULE}\n` : ''}Return ONLY JSON: {"items":[{"i":0,${fields}}]} with one entry per item, same i.`;
 };
 
 export type Mistake = { question: string; student?: string; correct?: string };
@@ -97,16 +101,18 @@ const parentRequirementsBlock = (src: PracticeSource): string => {
   ].filter(Boolean).join('\n');
 };
 
+const practiceSchema = (en: boolean) => en
+    ? 'Return ONLY JSON: {"tip":{"zh":"one short study tip in simple English (NO Chinese)","examples":["1-2 short English examples"],"mistake":"one common mistake in English"},"items":[{"level":1,"q_zh":"","q_en":"question in simple English (NO Chinese characters)","answer":"...","check":{"kind":"none"},"choices":["3 short choices for multiple-choice, OR [] for open-ended / no-options questions"],"hint_zh":"","hint_en":"one short hint question in simple English that points to the next step, never the answer"}]}'
+    : 'Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"the same hint in simple English"}]}';
+
+const practiceSubjectRules = (en: boolean) => en
+    ? 'ENGLISH RULES (STRICT): Output English ONLY — NO Chinese characters anywhere in q_en, choices, answer, hint_en, or tip (even if the topic or notes contain Chinese). Always set "q_zh":"" and "hint_zh":"".\nDiversify BOTH task types AND option modes: do NOT give choices on every question. Mix questions with 3 short choices ("choices":["...","...","..."], answer is exactly one choice) AND open-ended questions with NO options ("choices": [], answer is a short unambiguous word, letter, or phrase). Vary across: (1) fill-in-the-blank (___, with or without options), (2) short dialogue (A: ...\\nB: ___, with or without options), (3) short reading comprehension (2–3 simple sentences + question, with or without options), and (4) spelling / missing letters (e.g. c __ r, usually with "choices": []). Never repeat the same template more than twice.'
+    : 'Maths answers are whole numbers, or >, < or = for comparisons. For 语文 questions give 3 short choices (characters, words or pinyin with tone marks) and the answer must be exactly one of them (unless parent requirements ask for open-ended / no-options questions); q_zh is the main question and q_en is "".';
+
 export const practicePrompt = (src: PracticeSource) => {
   const en = src.subject === 'english';
   const count = src.count ?? 6;
-  const schema = en
-    ? 'Return ONLY JSON: {"tip":{"zh":"one short study tip in simple English (NO Chinese)","examples":["1-2 short English examples"],"mistake":"one common mistake in English"},"items":[{"level":1,"q_zh":"","q_en":"question in simple English (NO Chinese characters)","answer":"...","check":{"kind":"none"},"choices":["3 short choices for multiple-choice, OR [] for open-ended / no-options questions"],"hint_zh":"","hint_en":"one short hint question in simple English that points to the next step, never the answer"}]}'
-    : 'Return ONLY JSON: {"tip":{"zh":"one short method line in Chinese a 7-year-old understands","examples":["1-2 worked examples, e.g. 9 + 4 → 9 + 1 = 10，10 + 3 = 13"],"mistake":"one common wrong answer and why, e.g. 9 + 4 = 12 忘了把 3 加上"},"items":[{"level":1,"q_zh":"question in Simplified Chinese","q_en":"question in simple English","answer":"...","check":{...},"choices":[],"hint_zh":"one short question in Chinese that points to the next step, never the answer","hint_en":"the same hint in simple English"}]}';
-  const subjectRules = en
-    ? 'ENGLISH RULES (STRICT): Output English ONLY — NO Chinese characters anywhere in q_en, choices, answer, hint_en, or tip (even if the topic or notes contain Chinese). Always set "q_zh":"" and "hint_zh":"".\nDiversify BOTH task types AND option modes: do NOT give choices on every question. Mix questions with 3 short choices ("choices":["...","...","..."], answer is exactly one choice) AND open-ended questions with NO options ("choices": [], answer is a short unambiguous word, letter, or phrase). Vary across: (1) fill-in-the-blank (___, with or without options), (2) short dialogue (A: ...\\nB: ___, with or without options), (3) short reading comprehension (2–3 simple sentences + question, with or without options), and (4) spelling / missing letters (e.g. c __ r, usually with "choices": []). Never repeat the same template more than twice.'
-    : 'Maths answers are whole numbers, or >, < or = for comparisons. For 语文 questions give 3 short choices (characters, words or pinyin with tone marks) and the answer must be exactly one of them (unless parent requirements ask for open-ended / no-options questions); q_zh is the main question and q_en is "".';
-  const reqBlock = parentRequirementsBlock(src);
+  const hintExample = src.subject === 'math' ? MATH_HINT_EXAMPLE : '(not "8-4=4，给 2 个", but "先算多几个，再分一半？")';
   return `Make ${count} practice questions for a Grade 1 child (Chinese 人教版 curriculum). Subject: ${src.subject}. Skill: ${src.skill}.
 ${mistakeLine(mistakesOf(src))}
 ${src.avoidQuestions?.length ? `Questions already included in this worksheet. Do not repeat them: ${JSON.stringify(src.avoidQuestions)}` : ''}
@@ -116,10 +122,10 @@ Plan genuinely varied tasks for the requested count. For every six questions, us
 For 移多补少, include ${Math.min(3, count)} different unknowns chosen from: how many to move to make equal, the original difference given how many moved, the remaining difference after moving, an original quantity, or each final quantity. A transfer changes both groups. Related variants of selected mistakes should appear, with both familiar and new contexts. Do not repeat the same give-some-to-make-equal story six times.
 ${en ? 'For English topics, use the target words across genuinely different task types (fill-in-the-blank, short dialogue, short reading passage, spelling / missing letters). Keep each question answerable from its printed text without any Chinese translation.' : ''}
 ${src.difficulty && src.difficulty !== 'progressive' ? 'Keep every question at the requested difficulty. Use only the corresponding levels.' : 'Levels 1-2 easier (smaller numbers, or dots like ●●● as picture help), levels 3-4 the same difficulty, levels 5-6 a bit harder or a very short word problem with animals.'}
-${schema}
+${practiceSchema(en)}
 ${CHECK_SPEC}
-${subjectRules} Keep every question short. A hint is shown after a wrong try: it points to the next step and never contains the answer or the finished calculation (not "8-4=4，给 2 个", but "先算多几个，再分一半？"). The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.
-${reqBlock}`;
+${practiceSubjectRules(en)} Keep every question short. A hint is shown after a wrong try: it points to the next step and never contains the answer or the finished calculation ${hintExample}. The tip is printed on the practice sheet: every equation in examples must be true; if a mistake was given, base the mistake line on it.
+${src.subject === 'math' ? `${MATH_HINT_RULE}\n` : ''}${parentRequirementsBlock(src)}`;
 };
 
 // i: the item's position on the sheet, so two blanks of one question (same n) keep their own results (R64).

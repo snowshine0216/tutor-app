@@ -1,7 +1,7 @@
 // Pure: how far the second reader agreed with the parent on one batch (docs/SPEC-rubrics.md §3). The parent is the
 // reference. Counts only, never a percentage.
 import { currentOf, labelName, type Card } from './cards';
-import { codeFlags, type ByCode } from './examples';
+import { codeFlags } from './examples';
 import type { Row, Sheet } from './sheet';
 
 type Pair = { parent: Row; second: Row };
@@ -21,10 +21,16 @@ const shownOf = (s: Sheet) => JSON.stringify(s.rows.map((r) => [r.id, r.from, r.
 const checkRows = (s: Sheet) => s.rows.filter((r) => !r.label && !r.why)
   .forEach((r) => refuse(s.file, `${r.id}: an empty label needs a why; write the reason or a label`));
 
+const checkCount = (s: Sheet) => {
+  const expected = s.count ?? 20;
+  if (s.rows.length !== expected) refuse(s.file, `expected ${expected} examples, found ${s.rows.length}; restore the original rows`);
+};
+
 const check = (card: Card, parent: Sheet, second: Sheet) => {
   [parent, second].forEach((s) => checkVersion(card, s));
   if (parent.batch !== second.batch) refuse(second.file, `batch ${second.batch} is not batch ${parent.batch}; use the pair made together`);
   if (shownOf(parent) !== shownOf(second)) refuse(second.file, 'not the same examples in the same order as the parent sheet; copy the labels into a fresh copy of it');
+  [parent, second].forEach(checkCount);
   if (!Object.hasOwn(READERS, second.reader)) refuse(second.file, 'reader: write person or agent');
   [parent, second].forEach(checkRows);
 };
@@ -50,7 +56,8 @@ const counts = (pairs: readonly Pair[], both: readonly Pair[]) => {
   ];
 };
 
-const codeLine = (rubric: ByCode, rows: readonly Row[]) => {
+const codeLine = (rubric: string, rows: readonly Row[]) => {
+  if (rubric !== 'E-method' && rubric !== 'G-leak') return `Code check: none for ${rubric}.`;
   const of = (label: string) => rows.filter((r) => r.label === label);
   const flagged = (label: string, plural: string) => `${of(label).filter((r) => codeFlags(rubric, r.show)).length} of ${of(label).length} parent ${plural}`;
   return `Code check: flagged ${flagged('FAIL', 'FAILs')} and ${flagged('PASS', 'PASSes')}. It only says "fail" or "needs a reader".`;
@@ -65,7 +72,7 @@ export const agreeReport = (card: Card, parent: Sheet, second: Sheet): string =>
   return [
     `${card.id}, batch ${parent.batch}, label ${labelName(card)}`, `Second reader: ${READERS[second.reader]}`, '',
     ...counts(pairs, both), ...(na.length ? [`NA by both (not counted): ${na.join(', ')}`] : []),
-    codeLine(card.id as ByCode, parent.rows),
+    codeLine(card.id, parent.rows),
     ...list('Empty labels (not counted):', emptyLines(pairs)),
     ...list(`Disagreements (${differ.length}):`, differ.map(disagreement)),
   ].join('\n');

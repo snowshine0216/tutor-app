@@ -84,6 +84,9 @@ T153: [LEVEL:unit, REACH:unit, SELECT:unit, TRUST:unit, MERGE:unit, NIGHT:unit, 
 # T130 Encrypted off-server backups. Criteria from docs/SPEC-offsite-backup.md; the parent approved the plan 2026-12-25.
 T130: [COPY:unit, SEAL:unit, FAIL:unit, SECRET:unit, INSTALL:unit, RESTORE:unit, STATE:unit, PAGE:ui, H1:human]
 
+# T156 A hint starts at the first step, and the T129 gaps. Criteria from docs/SPEC-rubrics.md section 7; the parent agreed to the plan 2026-12-27.
+T156: [START:unit, BATCH:unit, HINT:unit, KEEP:unit, PIN:unit, PAIR:unit, FAULT:unit, REPLAY:eval, H1:human]
+
 # T141 full worksheet photo resilience and review regressions.
 T141: [READ:unit, GRADE:unit, TIME:unit, TEXT:unit, RECORD:unit, PAGE:ui, REPLAY:eval, H1:human]
 # T142 record per-attempt HTTP timings and provider host in usage meta JSON.
@@ -94,6 +97,7 @@ T143: [READ:unit, LONG:unit, PROMPT:unit, PAGE:unit, ASK:unit, TALK:unit, JOURNE
 T144: [TYPES:unit, SHEET:unit, ROUTE:unit, REPLAY:eval, H1:human]
 # T145 One switch for follow-up questions, off by default. Criteria from docs/SPEC-followup-switch.md; the parent agreed 2026-12-27.
 T145: [FLAG:unit, SERVER:unit, PAGE:unit, ON:unit, OFF:ui, REPLAY:eval, H1:human]
+T150: [TYPED:unit, VOICE:unit, KEY:unit, SAVE:unit, HELP:unit, PAGE:ui, REPLAY:eval, GUARDS:human]
 # T161 Tasks of the 今天 tab: data and rules. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28.
 T161: [REPEAT:unit, SPLIT:unit, RECORD:unit, ROUTE:unit, PHOTO:unit, H1:human]
 # T160 Voice to text on the server. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28.

@@ -15,8 +15,7 @@ import { startRelay } from '../voice/relay';
 import { personaFor } from '../voice/persona';
 import type { ToolDeps } from '../voice/tools/runner';
 import { makePractice } from '../brain/practice';
-import { textLesson, type Conversation } from '../brain/reading';
-import { figuresOf, recordTurn, type ReadingMistakeEvent } from '../memory/reading';
+import { readingHelpTurns, textLesson, type Conversation } from '../brain/reading';
 import { kitFor } from '../voice/tools/notes-kit';
 import { chatNotes } from './note-lookup';
 import type { NoteLookup } from '../voice/tools/get-method';
@@ -60,8 +59,11 @@ export const voiceTools = (deps: ServerDeps, s: Settings, video?: VideoService, 
 // D66: no answer key. D70: at = the question on screen when the chat opened.
 // figure.attach: an explicit allowlist, never a spread of the conversation, so no image data, file path, staged figure
 // ref or other private reference on the server-side page can reach the voice provider.
-export const readingFor = (page: Conversation, at?: number): string =>
-  JSON.stringify(spokenDeep({ lesson: textLesson(page.lesson), turns: page.turns, ...(at ? { at } : {}) }));
+export const readingFor = (page: Conversation, at?: number): string => {
+  const lesson = textLesson(page.lesson);
+  const questions = lesson.questions.map(({ n, label, sentence, options }) => ({ n, label, sentence, options }));
+  return JSON.stringify(spokenDeep({ lesson: { ...lesson, questions }, turns: readingHelpTurns(page), ...(at ? { at } : {}) }));
+};
 
 const recordSpeak = (deps: ServerDeps, model: string, reply: string, usage: Parameters<typeof voiceRow>[0], t0: number) =>
   recordUsage(deps.db, voiceRow(usage, { model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0, reply: reply.slice(0, 20_000) }));
@@ -129,7 +131,6 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
     const s = loadSettings(deps.db); // read when the conversation starts: hot
     let current = at;
     const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
-    const notifyMistake = (m: ReadingMistakeEvent | null) => { if (m) { tryLinkPhotos(deps.db, deps.config.dataDir, (f, msg) => req.log.warn(f, msg), deps.figures); sendJson({ type: 'mistakeSaved', ...m }); } };
     const { cache, notes } = chatNotes(deps, page);
     const relay = startRelay({
       incidentDir: join(deps.config.dataDir, 'voice-incidents'),
@@ -147,8 +148,6 @@ export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id:
       now: () => new Date(),
       tools: page ? undefined : voiceTools(deps, s, video, (f, m) => req.log.warn(f, m), notes, cache),
       kit: page ? kitFor(page.lesson, {
-        onAnswer: (n, _answer, verdict) => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'answer', ...verdict }, new Date(), undefined)),
-        onHelp: n => notifyMistake(recordTurn(deps.db, figuresOf(deps), page, n, { kind: 'help' }, new Date(), undefined)),
         onAdvance: (n) => { current = n; },
         ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video) } : {}),
         show: sendJson,

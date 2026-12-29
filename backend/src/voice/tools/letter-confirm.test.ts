@@ -14,7 +14,7 @@ const lesson: KeyedLesson = { id: 'letters', ...parseLesson(JSON.stringify({ sub
 
 const session = (n = 1) => {
   const saved: Array<[number, string, boolean]> = [];
-  const kit = readingKit(lesson, { focus: () => n, onAnswer: (q, answer, v) => saved.push([q, answer, v.right]) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => n, onAnswer: (q, answer, v) => saved.push([q, answer, v.right]) });
   const say = (text: string) => {
     const turn = kit.resolveTurn(text, n);
     kit.noteAudioDone();

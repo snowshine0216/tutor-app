@@ -178,8 +178,8 @@ export const readPhoto = (photo: import('./photo').Photo, focus: string, signal?
   postPhoto<Lesson & FeatureResponse>('/api/read', { image: photo.base64, mime: photo.mime, focus }, signal);
 // A reading save names its question's figure: a staged ref, or { missing: true } for a known visual question without one.
 export type ReadingFigure = string | { missing: true };
-export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: ReadingFigure) =>
-  post<{ reply: string; mistake?: ReadingMistake }>('/api/read/ask', { id, question, n, ...(order && order.length > 1 ? { order } : {}), ...(figure ? { figure } : {}) }); // n: the question on screen (D69)
+export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: ReadingFigure, auto?: boolean) =>
+  post<{ reply: string; nextN?: number }>('/api/read/ask', { id, question, n, ...(auto ? { auto } : {}), ...(order && order.length > 1 ? { order } : {}), ...(figure ? { figure } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
 export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');

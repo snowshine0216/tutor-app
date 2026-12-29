@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
 import { main, type Places } from './cli';
-import { draftCards } from './fixture';
+import { draftCards, explainRec } from './fixture';
 import { readSheet } from './sheet';
 
 const at = (p: string) => fileURLToPath(new URL(p, import.meta.url));
@@ -64,6 +64,19 @@ describe('eval:rubric as a process', () => {
 });
 
 describe('eval:rubric', () => {
+  it('FAULT: the E-method sheet command excludes calculations printed on the card', { meta: { guards: ['R366.54'] } }, () => {
+    const p = { ...places('e-method-card'), practice: mkdtempSync(join(temp, 'practice-')) };
+    const from = join(p.practice, OLD);
+    writeFileSync(from, JSON.stringify([explainRec('card-collision', [['8 + 5 = □', '数一数。'], ['7 + 6 = □', '凑成十。']])]));
+    writeFileSync(join(p.practice, NEW), '[]');
+    expect(main(sheet('E-method', 1, '--from', from, '--count', '2'), p)).toEqual({
+      code: 1, out: expect.stringContaining('only 1 fresh examples are left, 2 asked'),
+    });
+    expect(command(sheet('E-method', 1, '--from', from, '--count', '1'), p).status).toBe(0);
+    const rows = read(p.batches, 'e-method-v1.0-b1.parent.yaml').rows;
+    expect(rows.map((row) => row.show.split('\n')[0])).toEqual(['题目：7 + 6 = □']);
+  });
+
   it('SHEET: writes two sheets, and the next batch and the labelled sheet share nothing', () => {
     const p = places('two');
     expect(main(sheet('E-method', 1, '--count', '10'), p).out).toContain('e-method-v1.0-b1.parent.yaml');

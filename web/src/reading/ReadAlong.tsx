@@ -22,8 +22,13 @@ const Step = ({ lesson, s, v }: ViewProps) => {
     forward={forwardLabel(s.step, s.steps[s.index + 1])} next={nextTarget(s)} onBack={() => v.move(s.index - 1)} onGo={go} />;
 };
 
+const followNext = ({ lesson, s, v }: ViewProps) => (n: number) => {
+  const i = s.steps.findIndex(step => step.kind === 'question' && lesson.questions[step.q]?.n === n);
+  if (i >= 0) makeGo(lesson, s, v)(i, 'next');
+};
+
 const Help = ({ lesson, s, v }: ViewProps) => <>
-  {s.tutor.followup && <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat} onMistake={s.handleMistakeSaved} figure={s.figureRef} figureWait={s.figureWait} />}
+  {s.tutor.followup && <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat} onNext={followNext({ lesson, s, v })} auto={s.autoMode} figure={s.figureRef} figureWait={s.figureWait} />}
   <StudyLater lesson={lesson} current={s.current} figureRef={s.figureRef} figureWait={s.figureWait} receipt={s.savedMistakes[s.current.n]} onMistake={s.handleMistakeSaved} />
   <VideoHelp key={`v${s.current.n}`} topic={v.chat.tools.video?.topic ?? s.current.sentence} started={v.chat.tools.video?.task} enabledOverride={s.videoEnabled} />
 </>;

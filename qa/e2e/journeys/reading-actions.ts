@@ -35,6 +35,7 @@ export const open = async (page: Page) => {
   await page.getByLabel('想看哪一题？').fill('第4题');
   await page.locator('input[type=file]:not([capture])').setInputFiles(photo);
   await expect(page.locator('.question-card .original')).toHaveText(FRUIT);
+  await page.getByLabel(/自动模式/).check();
   await page.getByRole('button', { name: '语音追问', exact: true }).click();
   await expect(page.getByText('我在听，你说吧。')).toBeVisible();
 };

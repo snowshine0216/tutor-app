@@ -107,7 +107,7 @@ const readAfterNarration = async (w: World) => {
 
 const spokenAnswerOnQ2 = async ({ page, voice, before }: World) => {
   await sayLine(page, 'check.wav');
-  await expect(page.getByText('Great job, "cat" is right!', { exact: false })).toHaveCount(1);
+  await expect(page.getByText("Okay, write it down!", { exact: false })).toHaveCount(1);
   await onQ2(page);
   expect(await writesToQ1(page)).toEqual(before); // nothing written to question 1
   await button(page, '结束语音').click();

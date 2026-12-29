@@ -1,36 +1,20 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { expect, it } from 'vitest';
-import { buildServer } from '../server';
-import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeVoice } from '../voice/fake-provider';
-import { fakeProvider } from '../brain/fake';
 
 const sheetOf = (sentence: string, answer: string) => ({ subject: 'english', questions: [
   { kind: 'fill', sentence, answer, options: [], meaning: '补全单词', prompt: '缺哪个字母？' },
 ] });
 const soup = sheetOf('Write the missing letter. s o _ p', 'u');
 
-type Server = Awaited<ReturnType<typeof buildServer>>;
-
-// Opens the lesson's voice socket and collects what the tutor says.
-const listen = async (app: Server, id: string) => {
-  const said: string[] = [];
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => {
-      const frame = binary ? undefined : JSON.parse(data.toString());
-      if (frame?.type === 'botText') said.push(frame.text);
-    }),
-  });
-  return { socket, said };
-};
-
 const setup = async (sheet = soup) => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
-  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet)]), effort: 'off' }), voice: () => voice.provider });
-  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
-  const { socket, said } = await listen(app, id);
+  const said: string[] = [];
+  const relay = await openJudgingRelay(db, voice, judgingPage(sheet), { autoNext: true, receive: frame => {
+    if (frame.type === 'botText') said.push(String(frame.text));
+  } });
   const say = async (text: string) => {
     const before = said.length;
     voice.emit().userText?.(text, true);
@@ -38,7 +22,7 @@ const setup = async (sheet = soup) => {
     return said.at(-1);
   };
   const count = (table: string) => db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE is_right = 0`).get();
-  return { say, db, count, close: async () => { socket.terminate(); await app.close(); db.close(); } };
+  return { say, db, count, close: async () => { await relay.onClose(); db.close(); } };
 };
 
 it('F03 route: "you" then "yes" on s o _ p saves no mistake and speaks praise', { meta: { guards: ['R233.10'] } }, async () => {

@@ -1,5 +1,6 @@
 // D69: the voice tools and turn controller of a 拍照读题 session.
 // One pure answer checker, one question order, and one turn state machine govern speech, tools and navigation.
+import { readOnlyKit } from './reading-listen';
 import { mathVoice } from '../../brain/math-reading';
 import { conciseDirectReply, meaningGuide, nextToolPrompt, runVideoTool, shortPraise, spokenNextLine } from './reading-replies';
 export { spokenNextLine };
@@ -48,6 +49,7 @@ const NOT_CHECKED = '这道题代码不核对（填空、连线、一题好几�
 export type OnReadingAnswer = (n: number, answer: string, verdict: ReadingVerdict) => void;
 type OnReadingHelp = (n: number, text: string) => void;
 export type ReadingKitOptions = {
+  judgeAnswers?: true;
   onAnswer?: OnReadingAnswer;
   onHelp?: OnReadingHelp;
   onAdvance?: (n: number) => void;
@@ -69,9 +71,6 @@ const ASKED_UNDERSTAND = /do you understand\??\s*$|明白了吗[？?]?\s*$|听�
 const ASKED_RETRY = /再试一次|try again|想试着答|want to try(?: answering)?/i;
 const VERDICT_EXPLAINED = /\b(?:is right|right answer|correct answer|great job|not quite|doesn't fit)\b|答对了|正确答案|还不太对/i;
 const TRAILING_NEXT = /(?:[，,\s]+|\b)(?:下一题|跳过|next one|next)[.!。！？\s]*$/i;
-
-const normalizeOpts = (o?: OnReadingAnswer | ReadingKitOptions): ReadingKitOptions =>
-  (typeof o === 'function' ? { onAnswer: o } : (o ?? {}));
 
 const specsFor = (opts: ReadingKitOptions): ToolSpec[] =>
   [CHECK_ANSWER, GET_METHOD_READING, ...(opts.autoNext ? [NEXT_QUESTION] : []), ...(opts.video ? [MAKE_VIDEO] : [])];
@@ -104,8 +103,8 @@ const saveCheckedAnswer = (opts: ReadingKitOptions, q: KeyedQuestion, verdict: R
   opts.onAnswer?.(q.n, verdict.answer, verdict);
 };
 
-export const readingKit = (lesson: KeyedLesson, optsOrAnswer?: OnReadingAnswer | ReadingKitOptions) => {
-  const opts = normalizeOpts(optsOrAnswer);
+export const readingKit = (lesson: KeyedLesson, opts: ReadingKitOptions = {}) => {
+  if (!opts.judgeAnswers) return readOnlyKit(lesson, opts);
   const order = normalizedOrder(lesson, opts.order);
   let autoNext = Boolean(opts.autoNext);
   const states = new Map<number, TurnState>();

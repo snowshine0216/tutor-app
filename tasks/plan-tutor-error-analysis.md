@@ -46,7 +46,7 @@ Sources: your reports (F), your labels, and the [corrections ledger](../docs/qa/
 
 ## Rubrics to use now
 
-All are draft v1 until you approve them. Label PASS or FAIL. If the evidence is missing, leave the label off and say why. How to approve and label: [rubrics guide](../docs/qa/rubrics.md).
+The six cards below are approved at version 1.0. Label PASS or FAIL. If the evidence is missing, leave the label off and say why. How to approve and label: [rubrics guide](../docs/qa/rubrics.md).
 
 ### E-method
 

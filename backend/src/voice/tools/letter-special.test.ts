@@ -25,7 +25,7 @@ const mainRight = (word: string, said: string, tool: boolean) =>
 
 const run = async (lesson: KeyedLesson, reply: string, opener: string, tool: boolean) => {
   const saved: boolean[] = [];
-  const kit = readingKit(lesson, { focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (_q, _a, v) => saved.push(v.right) });
   const say = (text: string) => { kit.resolveTurn(text, 1); kit.noteAudioDone(); };
   if (opener) say(opener);
   if (tool) await kit.run([{ callId: reply, name: 'check_answer', args: { n: 1, answer: reply } }]);
@@ -56,7 +56,7 @@ describe('F03 a blank whose word is special to some list', () => {
   // L1 rule 2: a bare yes or no word is her answer when it is the blank's own word; next and skip stay commands.
   it('takes a bare yes or no word as her answer to its own blank, and moves on at next and skip', { meta: { guards: ['R233.162'] } }, () => {
     const said = ([word, at, reply]: readonly [string, number, string]) => {
-      const kit = readingKit(sheet(word, at), { focus: () => 1 });
+      const kit = readingKit(sheet(word, at), { judgeAnswers: true, focus: () => 1 });
       kit.resolveTurn('bee', 1); kit.noteAudioDone();
       const turn = kit.resolveTurn(reply, 1);
       return 'speak' in turn && turn.speak?.startsWith('Great job') ? 'right' : turn.kind;

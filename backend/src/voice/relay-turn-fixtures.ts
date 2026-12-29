@@ -40,7 +40,7 @@ export const openReading = async (opts: { autoNext?: boolean; initialFocus?: num
   const f = fakeVoice({ silent: true });
   const sent: object[] = []; const focuses: number[] = []; const updates: number[] = [];
   let curFocus = opts.initialFocus ?? 1;
-  const kit = readingKit(lesson, { autoNext: opts.autoNext, focus: () => curFocus, notes: opts.notes, onAnswer: opts.onAnswer, video: opts.video as never });
+  const kit = readingKit(lesson, { judgeAnswers: true, autoNext: opts.autoNext, focus: () => curFocus, notes: opts.notes, onAnswer: opts.onAnswer, video: opts.video as never });
   const relay = await startRelay({
     socket: { sendJson: (m) => sent.push(m), sendBinary: () => undefined, close: () => undefined },
     provider: f.provider, settings, record: () => undefined, now: () => new Date(0), initialFocus: curFocus, kit,

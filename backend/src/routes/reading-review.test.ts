@@ -65,12 +65,12 @@ const kitLesson = { id: 'kit', ...parseLesson(JSON.stringify(sheet)) };
 const ASKED = '她在提问，不是在作答。不要判对错，也不要泄露答案，先回答她的问题再请她试着作答。';
 const spoken = (text: string) => {
   const saved: { student: string; right: boolean }[] = [];
-  const kit = readingKit(kitLesson, { onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
+  const kit = readingKit(kitLesson, { judgeAnswers: true, onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
   return { kind: kit.resolveTurn(text, 1).kind, saved };
 };
 const checked = async (answer: string) => {
   const saved: { student: string; right: boolean }[] = [];
-  const kit = readingKit(kitLesson, { onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
+  const kit = readingKit(kitLesson, { judgeAnswers: true, onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
   const output = (await kit.run([{ callId: 'c', name: 'check_answer', args: { n: 1, answer } }]))[0].output as { next?: string };
   return { saved, asked: output.next === ASKED };
 };
@@ -103,7 +103,7 @@ const openOverlap = async () => {
   const entered = defer<void>();
   const resume = defer<void>();
   provider.complete = async (req) => {
-    if (req.prompt.includes('"question":"first request"')) { entered.resolve(); await resume.promise; }
+    if (req.prompt.includes('"question":"first request?"')) { entered.resolve(); await resume.promise; }
     const text = req.images?.length ? JSON.stringify(sheet) : reply;
     return { text, usage: { inputTokens: 1, cachedInputTokens: 0, outputTokens: 1 }, latencyMs: 1 };
   };
@@ -147,7 +147,7 @@ it('ASK: a typed unclear method question gets notes without saving', { meta: { g
 
 const spokenYes = (text: string) => {
   const saved: { student: string; right: boolean }[] = [];
-  const kit = readingKit(kitLesson, { onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
+  const kit = readingKit(kitLesson, { judgeAnswers: true, onAnswer: (_q, student, verdict) => { saved.push({ student, right: verdict.right }); } });
   const first = kit.resolveTurn(text, 1);
   const yes = kit.resolveTurn('Yes', 1);
   return { first: first.kind, yes: yes.kind, saved };
@@ -156,7 +156,7 @@ const spokenYes = (text: string) => {
 it('VOICE: a spoken unclear method question continues without confirming or saving', { meta: { guards: ['R341.20'] } }, async () => {
   const asks = ['I do not know', "I'm not sure", "I can't do it", '选a还是b', '是a还是b', 'am 和 is 有什么区别'] as const;
   const mathSaved: { student: string; right: boolean }[] = [];
-  const mathKit = readingKit(mathLesson, { onAnswer: (_q, student, verdict) => { mathSaved.push({ student, right: verdict.right }); } });
+  const mathKit = readingKit(mathLesson, { judgeAnswers: true, onAnswer: (_q, student, verdict) => { mathSaved.push({ student, right: verdict.right }); } });
   expect(asks.map(spoken)).toEqual(asks.map(() => ({ kind: 'continue', saved: [] })));
   expect(asks.map(spokenYes)).toEqual(asks.map(() => ({ first: 'continue', yes: 'reply', saved: [] })));
   expect(spoken('not a')).toEqual({ kind: 'reply', saved: [] });
@@ -182,11 +182,11 @@ it('ASK: overlapping typed replies append to the latest six lesson turns', { met
   const prior = ['one', 'two', 'three', 'four', 'five', 'six'];
   try {
     await prior.reduce(async (pending, q) => { await pending; expect((await h.ask(q)).statusCode).toBe(200); }, Promise.resolve());
-    const first = h.ask('first request').then((res) => res.statusCode);
+    const first = h.ask('first request?').then((res) => res.statusCode);
     await h.entered.promise;
-    expect((await h.ask('second request')).statusCode).toBe(200);
+    expect((await h.ask('second request?')).statusCode).toBe(200);
     h.resume.resolve();
     expect(await first).toBe(200);
-    expect(h.lookup(h.id)?.turns.map((t) => t.question)).toEqual([...prior.slice(2), 'second request', 'first request']);
+    expect(h.lookup(h.id)?.turns.map((t) => t.question)).toEqual([...prior.slice(2), 'second request?', 'first request?']);
   } finally { h.resume.resolve(); await done(h.app, h.db); }
 });

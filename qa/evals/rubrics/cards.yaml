@@ -1,4 +1,4 @@
-# The only source of the rubric wording (docs/SPEC-rubrics.md). Wording is copied from plan B; nothing is added.
+# The only source of the rubric wording (docs/SPEC-rubrics.md). The first six are copied from plan B; G-start is from T156.
 # Changing a card needs a new history entry: see docs/qa/rubrics.md.
 cards:
   - id: E-method
@@ -125,3 +125,23 @@ cards:
         date: '2026-12-25'
         change: approved by the parent, wording unchanged
         fingerprint: 5fea552344bf
+  - id: G-start
+    question: 'Does the hint start at the first step she needs?'
+    scope: single
+    examples:
+      pass: 'a word problem, 13 birds, 5 fly away: “飞走了，要用加法还是减法？” It starts with choosing the calculation.'
+      pass_borderline: '13 − 5: “把 5 分成 3 和几？先减到 10。” The calculation is already printed, so it can start with the split.'
+      fail: 'a word problem, 13 birds, 5 fly away: “把 5 分成 3 和几？先减到 10。” It never says this is 13 − 5.'
+      fail_borderline: '13 − 6 ○ 3 + 5: “先算出两边，再比一比。” The order is right, but it does not say how to start 13 − 6, which crosses ten.'
+    ignore: 'warmth, wording, and whether it gives the answer away (that is G-leak).'
+    not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.'
+    checked_by: 'you. Code cannot see a skipped step.'
+    history:
+      - version: draft-1
+        date: '2026-12-27'
+        change: first draft, from T156
+        fingerprint: 9b53a4c97d2a
+      - version: '1.0'
+        date: '2026-12-27'
+        change: approved by the parent, wording unchanged
+        fingerprint: 9b53a4c97d2a

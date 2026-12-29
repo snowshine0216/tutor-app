@@ -1,14 +1,14 @@
 # Rubric cards: approve, label, compare
 
-Six yes/no cards live in [`qa/evals/rubrics/cards.yaml`](../../qa/evals/rubrics/cards.yaml). That file is the only copy of
-the wording. Nothing here calls a model or costs money. Spec: [SPEC-rubrics](../SPEC-rubrics.md).
+Seven yes/no cards live in [`qa/evals/rubrics/cards.yaml`](../../qa/evals/rubrics/cards.yaml). That file is the only source
+of their wording. The commands here run offline for free. See [SPEC-rubrics](../SPEC-rubrics.md).
 
 `npm run eval:rubric -- status` shows each card's version, its batches and how many labels count.
 
 ## Approve a card
 
-All six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
-To change a `1.0` card, see "Change a version".
+The original six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
+G-start is `1.0`, approved on 2026-12-27 with the wording unchanged. To change a `1.0` card, see "Change a version".
 
 A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 
@@ -17,15 +17,23 @@ A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
    With unchanged wording the fingerprint is the same as before. With changed wording the command refuses the card and
    prints the new fingerprint to use.
 
-## Make sheets (E-method and G-leak)
+## Make sheets (E-method, G-leak and G-start)
 
 ```
 npm run eval:rubric -- sheet --rubric E-method --batch 1
 ```
 
 This writes `e-method-v1.0-b1.parent.yaml` and `e-method-v1.0-b1.second.yaml` in `qa/evals/rubrics/batches/`: 20 made-up
-examples, the same for both, none labelled before. `--count` changes the number. `--from <file>` (repeatable) uses only
-that recording in `qa/evals/practice/`. A sheet is never overwritten.
+examples, the same for both, none labelled before. Each new sheet records the original `count`. Older sheets without
+`count` still load and count in `status`. `agree` requires 20 rows in those sheets. `--count` changes the number. `--from <file>` (repeatable) uses only that recording in
+`qa/evals/practice/`. A sheet is never overwritten.
+Make sheets one at a time because the command checks the sheets already saved.
+
+`count` catches rows that were lost by accident. It does not stop someone who edits `count` as well, so check any change to it in Git.
+
+E-method has 30 fresh examples across the two committed recordings after excluding previously labelled sources and
+questions printed on the card. G-start and G-leak draw from the same recorded hints. A hint used in any batch or version
+of either card is used for both. After G-start batch 1, 36 fresh hints remain: enough for one more batch of 20.
 
 ## Label
 
@@ -45,13 +53,22 @@ the reference. `failures caught` is out of all your FAILs: one the second reader
 Discuss each difference: either the card is unclear, or it needs an example. After fixing the card, label a
 new batch.
 
+### G-leak batch 1
+
+The parent and an agent reader agreed on 17 of 20 hints. The agent caught 0 of the parent's 3 FAILs. In x12 the hint
+skips choosing subtraction. In x09 it skips how to start `12 − 3`. In x08 it skips why giving half equalizes the groups.
+All three leave the answer to her, which is what G-leak asks. G-start asks whether the hint starts at the first step she
+needs. Its comparison report has no code check.
+
 ## Change a version
 
-- Clearer wording, same meaning: `1.1`. A different PASS or FAIL line: `2.0`. Add one `history` line saying what and why.
+- Clearer wording with the same meaning moves to `1.1`. A different PASS or FAIL line moves to `2.0`. Add a `history`
+  entry saying what changed and why. Keep the original `1.0` approval entry.
 - Labels of the old version no longer count. Counts of two versions are never added. Either:
   - **Redo:** make a new batch. It uses fresh examples.
-  - **Confirm:** reread every label against the new card. Then, on both sheets, set `version` and `fingerprint` to the new
-    values and rename the files to the new label name (`e-method-v1.1-b1...`). The card copy on the sheet stays old.
+  - **Confirm** by rereading every label against the new card. On both sheets, set `version` and `fingerprint` to the
+    new values and replace `card` with the new wording (all its fields except `history`). Rename both files to the new
+    label name (`e-method-v1.1-b1...`).
 
 ## Weekly review by hand (after Phoenix is running)
 

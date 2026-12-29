@@ -151,7 +151,7 @@ describe('readingFor privacy', () => {
 
 describe('readingFor (拍照读题 page for the voice model)', () => {
   it('H2 (R70): spells the numbers inside the page\'s English text', { meta: { guards: ['R70.5', 'R75.3'] } }, () => {
-    const page = { lesson: { subject: 'english', questions: [{ n: 1, sentence: 'I have 8 cards.', answer: '8', check: { kind: 'none' } }] }, turns: [{ q: '这句什么意思', a: '我有 8 张卡片' }] };
+    const page = { lesson: { subject: 'english', questions: [{ n: 1, sentence: 'I have 8 cards.', answer: '8', check: { kind: 'none' } }] }, turns: [{ question: '这句什么意思', reply: '我有 8 张卡片', a: '我有 8 张卡片' }] };
     const r = JSON.parse(readingFor(page as never));
     expect(r.lesson.questions[0].sentence).toBe('I have eight cards.');
     expect(r.lesson.questions[0]).not.toHaveProperty('answer'); // D66: the voice model never gets the key

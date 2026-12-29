@@ -1,9 +1,7 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { expect, it } from 'vitest';
-import { buildServer } from '../server';
-import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
 import { fakeVoice } from '../voice/fake-provider';
-import { fakeProvider } from '../brain/fake';
 
 const sheet = { subject: 'english', questions: [
   { kind: 'fill', sentence: 'Mia likes oranges. What fruit does Mia like? ____', answer: 'orange', options: [], meaning: '米娅喜欢什么水果？', prompt: '填什么？' },
@@ -14,27 +12,22 @@ const sheet = { subject: 'english', questions: [
 const setup = async () => {
   const db = openDb(':memory:');
   const voice = fakeVoice();
+  const frames: Record<string, unknown>[] = [];
   let audioStarts = 0;
-  const provider = fakeProvider([JSON.stringify(sheet)]);
-  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider, effort: 'off' }), voice: () => ({ ...voice.provider,
-      open: (opts, events) => voice.provider.open(opts, { ...events, audioStarted: () => { audioStarts++; events.audioStarted?.(); } }),
-    }) });
-  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
-  const frames: Array<Record<string, unknown>> = [];
-  const socket = await app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => { if (!binary) frames.push(JSON.parse(data.toString())); }),
-  });
+  const counted = { ...voice, provider: { ...voice.provider, open: (...[opts, events]: Parameters<typeof voice.provider.open>) =>
+    voice.provider.open(opts, { ...events, audioStarted: () => { audioStarts++; events.audioStarted?.(); } }) } };
+  const relay = await openJudgingRelay(db, counted, judgingPage(sheet), { autoNext: true, receive: m => frames.push(m) });
+  const audioCount = () => frames.filter(m => m.type === 'audioDone').length;
   const say = async (text: string) => {
     const before = audioStarts;
     voice.emit().userText?.(text, true);
     await expect.poll(() => audioStarts).toBe(before + 1);
-    await expect.poll(() => frames.filter((m) => m.type === 'audioDone').length).toBe(audioStarts);
+    await expect.poll(audioCount).toBe(audioStarts);
     return String(frames.filter((m) => m.type === 'botText').at(-1)?.text);
   };
   const rows = () => db.prepare('SELECT a.*, COALESCE(s.fail_count, 1) AS fail_count FROM attempts a LEFT JOIN attempt_stats s ON a.id=s.id ORDER BY a.id').all();
   const moves = () => frames.filter((m) => m.type === 'show' && m.view === 'nextQuestion').map((m) => m.n);
-  return { app, db, voice, socket, say, rows, moves, frames, close: async () => { socket.terminate(); await app.close(); db.close(); } };
+  return { db, voice, say, rows, moves, frames, close: async () => { await relay.onClose(); db.close(); } };
 };
 
 it.each(['Yes, please.', 'Yes, next one.'])('F3 route: %s advances and reads once, with unchanged attempt rows and repeat counts', { meta: { guards: ['R137.3'], cases: [

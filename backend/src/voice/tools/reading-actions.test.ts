@@ -11,7 +11,7 @@ const session = () => {
   let focus = 1;
   const answers: Array<[number, string]> = [];
   const helps: Array<[number, string]> = [];
-  const kit = readingKit(lesson, { autoNext: true, focus: () => focus,
+  const kit = readingKit(lesson, { judgeAnswers: true, autoNext: true, focus: () => focus,
     onAnswer: (n, answer) => answers.push([n, answer]), onHelp: (n, text) => helps.push([n, text]),
     onAdvance: (n) => { focus = n; } });
   const say = (text: string) => {

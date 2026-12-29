@@ -12,7 +12,7 @@ const replaceLink = (db: Db, attemptId: string, figure: Resolved, source?: strin
   return replaced ? pruneFigures(db, [replaced]) : [];
 };
 
-export type ReadingMistakeEvent = {
+type ReadingMistakeEvent = {
   saved: true; status: 'help' | 'resolved' | 'review' | 'wrong'; updated: boolean; failCount: number; n: number; question: string;
 };
 
