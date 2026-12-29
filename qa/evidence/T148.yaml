@@ -1,5 +1,5 @@
 task: T148
-since: 2e6489a5fe83886698c9b5e165003db1ef6b0463
+since: 022aa673dc5bec6b32f4c2c32ebfb65422c06077
 acs:
   - id: CASES
     text: '20 questions with the counts of section 2; each telling note''s sign is absent from the fixed rules'
