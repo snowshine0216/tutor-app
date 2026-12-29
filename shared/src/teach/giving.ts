@@ -41,6 +41,6 @@ const givingSign = (question: string): 1 | -1 | null => {
 
 /** The sign for a question in plain digits: 12 apples, 5 given away, how many now. */
 export const givenAwaySign = (question: string): 1 | -1 | null => {
-  if (!asksNow.test(question)) return null;
+  if (!asksNow.test(question) || /从[^，,。；;]*借走/.test(question)) return null; // the borrower has more
   return usedUp.test(question) ? -1 : givingSign(question);
 };

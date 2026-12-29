@@ -7,6 +7,10 @@ const methodTen = /凑十法|破十法|make-ten|make ten/gi;
 const differenceAsk = /再加几|还差几|要数几个|差几|[多少]\s*(?:几|多少)|how many more|how many steps|离\s*\d+\s*差|数到\s*\d+[^？?]*要数/i;
 const minusWord = /拿掉|去掉|拿走|吃掉|减去|减掉|飞走|游走|\b(?:take away|minus|left|gives? away|gave away)\b|还剩|剩下(?!的)/i;
 const plusWord = /加上|再加|再添|一共|合起来|加起来|\b(?:plus|in all|more than)\b/i;
+// A total or a remainder that the question states (“一共有 12 个”, “还剩 6 个”) is not what it asks for.
+const statedTotal = /(?:一共|总共|合起来|加起来)[^\d，,。；;？?几多]*\d|\b(?:has|have|had|is|are|was|were)\s+\d+[^\d.?,]*\bin all\b/i;
+const statedRest = /剩(?!下?的)[^\d，,。；;？?几多]*\d|\d+[^\d.?,]*\bleft\b/i;
+const asksStart = /(?:原来|原有|原先|本来|一开始|开始时|最初)[^\d，,。；;？?]*(?:几|多少)|(?:几|多少)[^\d，,。；;？?]*(?:原来|开始)|at first|to start with|in the beginning/i;
 const countBack = /往回数|counting back|count back/i;
 const countOn = /往后数|再数|count(?:ing)? (?:on|more)\b/i;
 const missingPart = /(?:再加|加|再添上?|拆出|分成.{0,4}和)\s*几|how many more|how many steps/i;
@@ -30,11 +34,13 @@ const orderedPair = (question: string, nums: readonly number[]): readonly [numbe
 };
 
 const namedSign = (question: string): 1 | -1 | null => {
+  const said = asNumbers(question).replace(/1(?=共|开始)/g, '一'); // 一共 and 一开始 are not the number one
+  if (asksStart.test(said) || statedRest.test(said)) return null;
   const minus = minusWord.test(question) || countBack.test(question);
-  const plus = plusWord.test(question) || countOn.test(question);
+  const plus = !statedTotal.test(said) && (plusWord.test(question) || countOn.test(question));
   if (minus && !plus) return -1;
   if (plus && !minus) return 1;
-  return minus ? null : givenAwaySign(asNumbers(question));
+  return minus ? null : givenAwaySign(said);
 };
 
 // “比 8 多 2 是几” starts from 8.
