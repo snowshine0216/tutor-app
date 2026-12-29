@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { BrainDeps } from '../brain/call';
 import type { BrainProvider, CompleteRequest } from '../brain/types';
+import { brainCost } from '../usage/cost';
 import type { UsageRow } from '../usage/ledger';
 import { correctHeard, dictationFixPrompt } from './correct';
 
@@ -83,5 +84,36 @@ describe('correctHeard', () => {
     const rows: UsageRow[] = [];
     const out = await correctHeard(makeDeps(async () => okResult('{"text":"你好。"}'), rows), '你好，', 'ref-7');
     expect(out).toEqual({ text: '你好。', corrected: true });
+  });
+
+  it('falls back to heard with cut_off usage row when finish_reason is length or content_filter', { meta: { guards: ['R383.81'] } }, async () => {
+    for (const reason of ['length', 'content_filter']) {
+      const rows: UsageRow[] = [];
+      const res = { ...okResult('{"text":"今天去公园。"}'), finishReason: reason };
+      const d = makeDeps(async () => res, rows);
+      const out = await correctHeard(d, '今天去公圆', `ref-${reason}`);
+      const expectedCost = brainCost(d.provider.model, res.usage, d.now()).cost;
+      expect(out).toEqual({ text: '今天去公圆', corrected: false });
+      expect(expectedCost).toBeGreaterThan(0);
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        purpose: 'dictation-fix', ok: false, error: 'cut_off', cost: expectedCost,
+        meta: { private: true, finishReason: reason },
+      });
+      expect(JSON.stringify(rows[0])).not.toContain('今天去公圆');
+      expect(JSON.stringify(rows[0])).not.toContain('今天去公园。');
+    }
+  });
+
+  it('accepts correction replies when finish_reason is stop, missing, or null', { meta: { guards: ['R383.82'] } }, async () => {
+    const cases: Array<[string | null | undefined, string]> = [['stop', 'stop'], [undefined, 'other'], [null, 'other']];
+    for (const [reason, stored] of cases) {
+      const rows: UsageRow[] = [];
+      const d = makeDeps(async () => ({ ...okResult('{"text":"今天去公园。"}'), finishReason: reason }), rows);
+      const out = await correctHeard(d, '今天去公圆', `ref-${stored}`);
+      expect(out).toEqual({ text: '今天去公园。', corrected: true });
+      expect(rows[0]).toMatchObject({ purpose: 'dictation-fix', ok: true, meta: { private: true, finishReason: stored } });
+      expect(rows[0].error).toBeUndefined();
+    }
   });
 });

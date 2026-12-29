@@ -1,8 +1,10 @@
 // One-shot dictation correction via the brain call path (V2/V4/V5/V6): 8 s limit, no retry, privateText always on.
 import { z } from 'zod';
-import { callOnce, FriendlyError, type BrainDeps } from '../brain/call';
+import { callCompletion, FriendlyError, type BrainDeps, type Inspection } from '../brain/call';
 import { extractJson } from '../brain/parse';
+import type { CompleteResult } from '../brain/types';
 import { keepCorrection } from './keep';
+import { isCutOff } from './speech';
 
 const DICTATION_FIX_TIMEOUT_MS = 8_000;
 
@@ -24,6 +26,12 @@ export const dictationFixPrompt = (heard: string): string => [
 ].join('\n');
 
 const parseFix = (raw: string): string => fixSchema.parse(extractJson(raw)).text;
+
+const inspectFix = (r: CompleteResult): Inspection<string | null> => {
+  if (isCutOff(r.finishReason)) return { value: null, rejection: 'cut_off' };
+  try { return { value: parseFix(r.text) }; }
+  catch { return { value: null, rejection: 'invalid_reply' }; }
+};
 
 const privateDeps = (d: BrainDeps): BrainDeps => ({
   ...d,
@@ -50,8 +58,9 @@ export const correctHeard = async (d: BrainDeps, heard: string, ref: string): Pr
   try {
     const req = { prompt: dictationFixPrompt(heard), maxRetries: 0 };
     const next = await withDeadline(DICTATION_FIX_TIMEOUT_MS, (signal, end) =>
-      callOnce(privateDeps(d), { ...req, signal }, { purpose: 'dictation-fix', ref }, parseFix, end));
-    return keepCorrection(heard, next) ? { text: next, corrected: next !== heard } : { text: heard, corrected: false };
+      callCompletion(privateDeps(d), { ...req, signal }, { purpose: 'dictation-fix', ref }, inspectFix, end));
+    if (next === null || !keepCorrection(heard, next)) return { text: heard, corrected: false };
+    return { text: next, corrected: next !== heard };
   } catch {
     return { text: heard, corrected: false };
   }

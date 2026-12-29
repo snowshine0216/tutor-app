@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from 'vitest';
+import { makeCompatProvider } from '../brain/providers/openai-compatible';
+import { QWEN } from '../brain/providers/qwen';
 import { qwenSpeechProvider } from '../dictation/speech';
+import { brainCost, speechCost } from '../usage/cost';
 import { makeDictationApp, okBrain, speechStub, wavBase64 } from './dictation-test-helpers';
 
 afterEach(() => vi.restoreAllMocks());
@@ -79,4 +82,73 @@ it('accepts 121 seconds of PCM and refuses one sample more', { meta: { guards: [
     expect((await dictate(s, wavBase64(121))).statusCode).toBe(200);
     expect(listened).toHaveBeenCalledTimes(1);
   } finally { await s.close(); }
+});
+
+const speechJsonFetch = (content: string, finishReason: string, seconds: number) => vi.fn<typeof fetch>(async () => Response.json({
+  choices: [{ finish_reason: finishReason, message: { content } }],
+  usage: { prompt_tokens: 175, prompt_tokens_details: { audio_tokens: 175 }, completion_tokens: 30, seconds },
+}));
+
+const brainJsonFetch = (content: string, finishReason: string) => vi.fn<typeof fetch>(async () => Response.json({
+  id: 'cmpl-fake', object: 'chat.completion', created: 1, model: QWEN.model,
+  choices: [{ index: 0, finish_reason: finishReason, message: { role: 'assistant', content } }],
+  usage: { prompt_tokens: 100, completion_tokens: 20, total_tokens: 120 },
+}));
+
+const expectNoTextLeaked = (rows: unknown, logChunks: string[], consoleSpies: ReturnType<typeof spyConsole>, texts: string[]) => {
+  const combined = JSON.stringify(rows) + logChunks.join('') + JSON.stringify(consoleSpies.flatMap((spy) => spy.mock.calls));
+  for (const t of texts) expect(combined).not.toContain(t);
+};
+
+const withRealAdapters = async (
+  speechFetch: typeof fetch,
+  brainFetch: typeof fetch,
+  run: (s: World, logChunks: string[], consoleSpies: ReturnType<typeof spyConsole>) => Promise<void>,
+) => {
+  const logChunks: string[] = [];
+  const consoleSpies = spyConsole();
+  const speech = () => qwenSpeechProvider({ apiKey: 'sk-fake', baseURL: 'https://dashscope.example/v1', fetch: speechFetch });
+  const brain = makeCompatProvider(QWEN, 'sk-fake', { fetch: brainFetch });
+  const s = await makeDictationApp({ speech, brain, logChunks });
+  try { await run(s, logChunks, consoleSpies); } finally { await s.close(); }
+};
+
+const usageRowsOf = (s: World) =>
+  s.db.prepare('SELECT purpose, ok, error, cost, currency, meta FROM usage ORDER BY id').all() as Array<Record<string, unknown>>;
+
+it('returns 502 without calling correction when real speech adapter receives length or content_filter', { meta: { guards: ['R383.83'] } }, async () => {
+  const spoken = '秘密语音测试句子甲';
+  for (const reason of ['length', 'content_filter']) {
+    const speechFetch = speechJsonFetch(spoken, reason, 7);
+    const brainFetch = brainJsonFetch(JSON.stringify({ text: '不该调用' }), 'stop');
+    await withRealAdapters(speechFetch, brainFetch, async (s, logChunks, consoleSpies) => {
+      const res = await dictate(s);
+      expect([res.statusCode, res.json().code]).toEqual([502, 'speech_failed']);
+      expect(res.body).not.toContain(spoken);
+      expect([speechFetch.mock.calls.length, brainFetch.mock.calls.length]).toEqual([1, 0]);
+      const rows = usageRowsOf(s);
+      expect(rows).toMatchObject([{ purpose: 'dictation', ok: 0, error: 'speech_cut_off', currency: 'CNY', cost: expect.closeTo(speechCost('qwen3-asr-flash', 7).cost, 9), meta: '{"private":true,"seconds":7}' }]);
+      expectNoTextLeaked(rows, logChunks, consoleSpies, [spoken, '不该调用']);
+    });
+  }
+});
+
+it('returns heard text and marks correction row failed when real brain adapter receives length or content_filter', { meta: { guards: ['R383.84'] } }, async () => {
+  const [heard, fixed] = ['今天去公圆看小鸟', '今天去公园看小鸟'];
+  const expectedCost = brainCost(QWEN.model, { inputTokens: 100, cachedInputTokens: 0, outputTokens: 20 }, new Date()).cost;
+  expect(expectedCost).toBeGreaterThan(0);
+  for (const reason of ['length', 'content_filter']) {
+    const speechFetch = speechJsonFetch(heard, 'stop', 7);
+    const brainFetch = brainJsonFetch(JSON.stringify({ text: fixed }), reason);
+    await withRealAdapters(speechFetch, brainFetch, async (s, logChunks, consoleSpies) => {
+      const res = await dictate(s);
+      expect([res.statusCode, res.json()]).toEqual([200, { heard, text: heard, corrected: false }]);
+      expect([speechFetch.mock.calls.length, brainFetch.mock.calls.length]).toEqual([1, 1]);
+      const rows = usageRowsOf(s);
+      expect(rows.map((r) => [r.purpose, r.ok])).toEqual([['dictation', 1], ['dictation-fix', 0]]);
+      expect(rows[1]).toMatchObject({ error: 'cut_off', cost: expect.closeTo(expectedCost, 9) });
+      expect(JSON.parse(String(rows[1].meta))).toMatchObject({ private: true, finishReason: reason });
+      expectNoTextLeaked(rows, logChunks, consoleSpies, [heard, fixed]);
+    });
+  }
 });
