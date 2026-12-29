@@ -81,3 +81,28 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
 - [ ] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载.
 
+
+## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
+
+One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary cards off the page, and with them the open form, the recording, the notices and the guard of 检查这张, while the store still believes that the day is on screen. Repair that once: the cards stay mounted but hidden, or their state lives above them, and "the day is shown" is only true in 日.
+
+### Must fix before merging
+
+- [ ] F165.1 (ZOOM) After adding or changing a repeating task, 月 shows wrong totals until a reload: weeks loaded before stay as they were (0/3 instead of 0/20).
+- [ ] F165.2 (NOW) An open parent form loses its text when 周 or 月 is tapped; a refused save is then not reported there.
+- [ ] F165.3 (ZOOM) 后一月 and back while the diary loads leaves the month and that day's diary at 正在加载 for ever. Same cause as F164.15.
+- [ ] F165.4 (ZOOM) After hours away only the week of the chosen day and of today are loaded again; other weeks in 月 miss the changes of another device.
+- [ ] F165.5 (NOW) The microphone stays on in 周 and 月 without 正在听 or 说完了. Same class as F164.9.
+- [ ] F165.6 (NOW) A failed photo is not named in 周 and 月.
+- [ ] F165.7 (NOW) In 日 the day buttons say 任务 0/0 to a screen reader while the week is loading or could not be loaded.
+- [ ] F165.8 (NOW) A done mark refused while 周 or 月 is shown disappears without a word there.
+- [ ] F165.9 (OPEN) 检查这张, then 月 and back, then another photo: the first photo can replace the second one later.
+- [ ] F165.10 (ZOOM) A page left open over midnight keeps yesterday as today, now also in the totals. This closes F162.9 as well.
+- [ ] F165.11 The OPEN lines in `qa/evidence/T165.yaml` are not valid proof: a page criterion needs a journey step (`journey: J27 :: 1 open-root-1280`). Look at T162, T163 and T164 for the same mistake.
+- [ ] F165.12 Tests missing: ＋ from 月 goes to 周, a parent form over a view change, other weeks after a parent save, a mounted page over midnight. The comparison with the database must keep one store over many steps instead of a new one for each range.
+
+### Can wait
+
+- [ ] F165.13 Keyboard focus is lost after opening a day from 月 and after ＋ from 周.
+- [ ] F165.14 In 周 the name for screen readers leaves out the tasks and the start of the diary, as in the prototype.
+- [ ] F165.15 The feature file names ＋ and dates that J27 does not use.
