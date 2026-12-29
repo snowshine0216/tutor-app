@@ -21,11 +21,12 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: another age, textbook and test pack reach every listed prompt through the real routes'
-      - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: /api/read/ask verdict branch uses the custom grade pack'
+      - 'test: backend/src/routes/learner-profile.test.ts :: FLOW: the kept checker of a reading answer uses the custom grade pack'
       - 'test: backend/src/routes/learner-profile-voice.test.ts :: an open talk keeps the profile it started with across practice, sheet explain, note picking, get_method and video'
       - 'test: backend/src/routes/learner-profile-voice.test.ts :: FLOW covers talk/reading get_method, /api/read/ask notes, sheet explainer notes, voice make_video and reading persona update'
       - 'test: backend/src/routes/learner-profile-voice.test.ts :: reading voice make_video keeps the session profile after settings change'
       - 'test: backend/src/routes/learner-profile-dictation.test.ts :: FLOW: the voice-to-text correction names the grade set in 设置, and only the grade'
+      - 'test: backend/src/routes/learner-profile-dictation.test.ts :: FLOW: unreadable settings do not lose what she said'
       - 'test: backend/src/routes/lab.test.ts :: uses the active learner profile prompt and isolates fixture stats by profile'
       - 'test: backend/src/lab/store.test.ts :: keys lab runs by learner facts instead of prompt wording and ignores learnerNote'
       - 'test: backend/src/lab/store.test.ts :: counts unstamped fixture runs as the default profile'

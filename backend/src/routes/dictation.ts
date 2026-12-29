@@ -96,13 +96,18 @@ const runSpeech = async (record: RecordSpeechUsage, p: SpeechProvider, wav: Buff
   }
 };
 
+// She has already spoken and the speech call is paid: unreadable settings must not lose her words.
+const profileOf = (deps: AppDeps) => {
+  try { return loadProfile(deps.db, deps.gradePacks); } catch { return undefined; }
+};
+
 const fixText = async (deps: AppDeps, heard: string, ref: string, record: RecordSpeechUsage) => {
   const pick = deps.pickBrain({ provider: 'qwen', effort: 'off' });
   if ('missing' in pick) return { text: heard, corrected: false };
   const brainDeps = {
     provider: pick.provider, effort: pick.effort,
     record,
-    now: () => new Date(), privateText: true, profile: loadProfile(deps.db, deps.gradePacks),
+    now: () => new Date(), privateText: true, profile: profileOf(deps),
   };
   return correctHeard(brainDeps, heard, ref);
 };

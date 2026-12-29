@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { GRADE_1 } from '@tutor/shared';
+import { GRADE_1, resolveProfile } from '@tutor/shared';
+import { fakeProvider } from '../brain/fake';
+import { askJudgingLesson } from '../brain/reading';
+import { judgingPage } from './reading-judging-fixture';
 import { methodResult } from '../voice/tools/get-method';
 import { redactValue } from '../tracing/redact';
 import {
@@ -123,5 +126,18 @@ describe('learner profile flow and privacy across real routes', () => {
       expect(lastPrompt(h.provider.calls)).toContain('测试年级');
       expect(lastPrompt(h.provider.calls)).not.toContain('一年级');
     } finally { await h.app.close(); }
+  });
+
+  it('FLOW: the kept checker of a reading answer uses the custom grade pack', { meta: { guards: ['R364.41'] } }, async () => {
+    const page = judgingPage({
+      subject: 'english', visibleLabels: ['1'], points: [],
+      questions: [{ label: '1', kind: 'choose', sentence: 'Pick the pet.', options: ['cat', 'dog'], meaning: '选宠物', prompt: 'Which one?', answer: 'cat', check: { kind: 'none' } }],
+    });
+    const provider = fakeProvider([JSON.stringify({ reply: 'Look at the word again. Do you understand?' })], 'fake-test-model');
+    const profile = resolveProfile({ grade: 'g-test', age: 9, textbook: '北师大版' }, [GRADE_1, TEST_PACK]);
+    await askJudgingLesson({ provider, effort: 'off', now: () => new Date(), record() {}, profile }, page, 'dog', async () => '', 1);
+    expect(provider.calls).toHaveLength(1);
+    expect(lastPrompt(provider.calls)).toContain('你是耐心的测试年级老师');
+    expect(lastPrompt(provider.calls)).not.toContain('一年级');
   });
 });

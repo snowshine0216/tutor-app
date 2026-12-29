@@ -20,3 +20,5 @@ Follow-ups (the parent's decision, 2026-12-29), fixed after the finish-first tas
 - [ ] A voice chat that is open while the profile changes on another device explains with the old profile, but a photo taken in it is graded with the new one
 - [ ] Before a second grade pack (T152): skill names still written in the grading text, typing the usual age by hand does not count as typed, a refused grade choice jumps back and is not sent again
 - [ ] An earlier reply can replace a newer draft of the child's name
+- [ ] Tests: 设置 passes a new grade on to 练一练 (needed before T152), the grade in the parent-requirements line of a practice prompt, and the no-judging rule when a reading voice session moves to another question
+- [ ] Once after the upgrade: the same video topic asked again within 24 hours makes a new clip (about ¥1.50) instead of reusing the old one, because the key now covers the whole prompt
