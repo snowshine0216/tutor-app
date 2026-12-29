@@ -46,34 +46,34 @@ acs:
       - 'test: web/src/diary/repairs3.test.tsx :: never reports ok from insertIntoDiary when the diary store refuses the append'
       - 'test: web/src/diary/DiarySection.test.tsx :: shows merge notice, too_long panel and lifts maxLength above 5000'
       - 'test: web/src/diary/DiarySection.test.tsx :: invites writing the diary in the bubble only when all tasks are done and today diary is empty'
-      - 'journey: J26 :: 1 type-diary-1280'
-      - 'journey: J26 :: 2 reload-and-other-day-390'
-      - 'journey: J26 :: 1 diary-save-failed-1280'
-      - 'journey: J26 :: 2 diary-error-banner-other-day-390'
-      - 'journey: J26 :: 1 device-a-writes-1280'
-      - 'journey: J26 :: 2 device-b-merges-390'
-      - 'journey: J26 :: 1 overlap-merge-1280'
-      - 'journey: J26 :: 2 overlap-merge-390'
-      - 'journey: J26 :: 1 ime-diary-1280'
-      - 'journey: J26 :: 2 ime-diary-390'
-      - 'journey: J26 :: 1 identical-paragraph-merge-1280'
+      # also journey: J26 :: 1 type-diary-1280
+      # also journey: J26 :: 2 reload-and-other-day-390
+      # also journey: J26 :: 1 diary-save-failed-1280
+      # also journey: J26 :: 2 diary-error-banner-other-day-390
+      # also journey: J26 :: 1 device-a-writes-1280
+      # also journey: J26 :: 2 device-b-merges-390
+      # also journey: J26 :: 1 overlap-merge-1280
+      # also journey: J26 :: 2 overlap-merge-390
+      # also journey: J26 :: 1 ime-diary-1280
+      # also journey: J26 :: 2 ime-diary-390
+      # also journey: J26 :: 1 identical-paragraph-merge-1280
   - id: VOICE
     text: 'Speak, edit, 放进日记 and 放进备注.'
     kind: ui
     evidence:
-      - 'test: web/src/dictation/wav.test.ts :: encodes valid 16 kHz mono 16-bit PCM WAV bytes with matching length'
-      - 'test: web/src/dictation/diff.test.ts :: marks only changed characters between heard and corrected text'
-      - 'test: web/src/dictation/VoiceBox.test.tsx :: shows mark highlight and toggle when corrected'
-      - 'test: web/src/dictation/VoiceBox.test.tsx :: hides correction banner and toggle when unchanged'
-      - 'test: web/src/dictation/repairs.test.ts :: asks before replacing an unused result and keeps old result when 重说 fails'
-      - 'test: web/src/dictation/repairs.test.ts :: follows a task rename after parent edit for waiting results'
-      - 'test: web/src/dictation/repairs-ui.test.tsx :: waits during parent edit before inserting into note and follows the renamed task'
-      - 'test: web/src/dictation/repairs-ui.test.tsx :: stops waiting to insert into a note on failed load or after 20 seconds and keeps the text'
-      - 'test: web/src/dictation/repairs-ui.test.tsx :: renders opening message, switch prompt, missing task copy/drop, cooldown, banner and diary unsaved notice'
-      - 'test: web/src/dictation/repairs2.test.tsx :: keeps the new task id when renamed while waiting for the speech reply (B6)'
-      - 'test: web/src/dictation/repairs2.test.tsx :: says 去掉了重复的字。 when correction only removed words (item 11)'
-      - 'test: web/src/dictation/repairs3.test.tsx :: hides ActiveVoiceBanner when SwitchPrompt is visible and shows it otherwise (item 12)'
-      - 'test: web/src/dictation/repairs3.test.tsx :: keeps the target day from the clicked slot and never hardcodes a fixed date'
+      # also test: web/src/dictation/wav.test.ts :: encodes valid 16 kHz mono 16-bit PCM WAV bytes with matching length
+      # also test: web/src/dictation/diff.test.ts :: marks only changed characters between heard and corrected text
+      # also test: web/src/dictation/VoiceBox.test.tsx :: shows mark highlight and toggle when corrected
+      # also test: web/src/dictation/VoiceBox.test.tsx :: hides correction banner and toggle when unchanged
+      # also test: web/src/dictation/repairs.test.ts :: asks before replacing an unused result and keeps old result when 重说 fails
+      # also test: web/src/dictation/repairs.test.ts :: follows a task rename after parent edit for waiting results
+      # also test: web/src/dictation/repairs-ui.test.tsx :: waits during parent edit before inserting into note and follows the renamed task
+      # also test: web/src/dictation/repairs-ui.test.tsx :: stops waiting to insert into a note on failed load or after 20 seconds and keeps the text
+      # also test: web/src/dictation/repairs-ui.test.tsx :: renders opening message, switch prompt, missing task copy/drop, cooldown, banner and diary unsaved notice
+      # also test: web/src/dictation/repairs2.test.tsx :: keeps the new task id when renamed while waiting for the speech reply (B6)
+      # also test: web/src/dictation/repairs2.test.tsx :: says 去掉了重复的字。 when correction only removed words (item 11)
+      # also test: web/src/dictation/repairs3.test.tsx :: hides ActiveVoiceBanner when SwitchPrompt is visible and shows it otherwise (item 12)
+      # also test: web/src/dictation/repairs3.test.tsx :: keeps the target day from the clicked slot and never hardcodes a fixed date
       - 'journey: J26 :: 1 voice-diary-result-1280'
       - 'journey: J26 :: 2 voice-diary-insert-390'
       - 'journey: J26 :: 1 voice-note-insert-1280'
@@ -100,10 +100,10 @@ acs:
       - 'test: web/src/dictation/repairs2.test.tsx :: preserves nonzero PCM samples through openMic worklet frame callback'
       - 'test: web/src/dictation/repairs3.test.tsx :: disables 说日记 when diary failed to load and enables it when ready (B8)'
       - 'test: web/src/dictation/repairs3.test.tsx :: stops mic immediately on leaveIfTarget and ignores other targets (B7 / day change)'
-      - 'journey: J26 :: 1 voice-failed-then-type-390'
-      - 'journey: J26 :: 1 double-tap-insert-1280'
-      - 'journey: J26 :: 2 double-tap-insert-820'
-      - 'journey: J26 :: 1 voice-card-removed-390'
+      # also journey: J26 :: 1 voice-failed-then-type-390
+      # also journey: J26 :: 1 double-tap-insert-1280
+      # also journey: J26 :: 2 double-tap-insert-820
+      # also journey: J26 :: 1 voice-card-removed-390
   - id: PRIVATE
     text: 'Diary text and recordings appear in no log, call record or trace.'
     kind: unit

@@ -8,7 +8,7 @@ acs:
       - 'journey: J24 :: 2 record-task-820'
       - 'journey: J24 :: 3 record-after-reload-390'
       - 'journey: J24 :: 4 undo-and-reload'
-      - 'test: backend/src/routes/tasks-fixes.test.ts :: accepts another write to an emptied off-schedule record but refuses skipped and unrecorded days'
+      # also test: backend/src/routes/tasks-fixes.test.ts :: accepts another write to an emptied off-schedule record but refuses skipped and unrecorded days
   - id: SAVE
     text: 'A slow, failed or late answer never loses or reverts what was entered, and the page says when something is not saved.'
     kind: unit
@@ -24,15 +24,15 @@ acs:
       - 'test: web/src/today/store.races.test.ts :: preserves newer task metadata and untouched fields when an overlapping PUT answers'
       - 'test: web/src/today/store.races.test.ts :: flushes a minutes preset if the editor detaches during composition'
       - 'test: web/src/today/store.races.test.ts :: uses the chosen minutes preset when the superseded composition ends'
-      - 'journey: J24 :: 1 note-failed'
-      - 'journey: J24 :: 2 retry-and-reload'
-      - 'journey: J24 :: 1 switch-away-and-back-390'
-      - 'journey: J24 :: 2 note-after-reload-390'
+      # also journey: J24 :: 1 note-failed
+      # also journey: J24 :: 2 retry-and-reload
+      # also journey: J24 :: 1 switch-away-and-back-390
+      # also journey: J24 :: 2 note-after-reload-390
       - 'test: web/src/today/store.test.ts :: sends waiting fields on suspension while a save runs'
       - 'test: web/src/today/store.races.test.ts :: keeps newer text across reversed suspension answers and reconciles overlapping fields'
       - 'test: web/src/today/store.races.test.ts :: clears a missing-task notice on day change and when leaving'
       - 'test: web/src/today/Today.test.tsx :: gives a failed save the prominent error styling'
-      - 'journey: J24 :: 3 save-when-hidden-390'
+      # also journey: J24 :: 3 save-when-hidden-390
       - 'test: web/src/today/parent-save.test.ts :: waits for the pending note before sending its PATCH'
       - 'test: web/src/today/parent-save.test.ts :: does not send a PATCH if saving the note fails'
       - 'test: qa/e2e/today-form.test.ts :: accepts 200 seeded parent forms at the real task routes and preserves earlier records'
@@ -40,11 +40,11 @@ acs:
       - 'test: web/src/today/parent-save.test.ts :: drops cached tasks while reloading after a parent mutation'
       - 'test: web/src/today/parent-save.test.ts :: blocks the parent PATCH if a pending completion save returns 409'
       - 'test: web/src/today/parent-save.test.ts :: keeps other cards and earlier occurrences mounted during a parent refresh'
-      - 'journey: J24 :: 1 parent-waits-for-note-390'
-      - 'journey: J24 :: 2 parent-note-after-rename-1280'
+      # also journey: J24 :: 1 parent-waits-for-note-390
+      # also journey: J24 :: 2 parent-note-after-rename-1280
       - 'test: web/src/today/parent-review.test.ts :: treats missing edit and delete targets as terminal while other errors stay retryable'
-      - 'journey: J24 :: 1 parent-missing-edit-1280'
-      - 'journey: J24 :: 2 parent-missing-delete-390'
+      # also journey: J24 :: 1 parent-missing-edit-1280
+      # also journey: J24 :: 2 parent-missing-delete-390
       - 'test: web/src/today/unsaved.test.tsx :: renders at most three unsaved lines inside role status and reports the remaining count'
       - 'test: web/src/today/unsaved.test.tsx :: tracks dirty drafts and formats lost record labels'
       - 'test: web/src/today/unsaved.test.tsx :: reports failed, deleted, missing and blocked parent saves left before answering and clears on retry'
@@ -53,12 +53,12 @@ acs:
       - 'test: web/src/today/unsaved.test.tsx :: verifies day-dependent missing notice, unsaved-text parent blocking, and immediate save on blur'
       - 'test: web/src/today/useParentTasks.test.ts :: keeps separate failed add notices across remounts and removes only the one saved via 打开'
       - 'test: web/src/today/unsaved.property.test.ts :: keeps every typed value on the server, in flight, on its card, or named in an unsaved message across 120 seeded two-device histories'
-      - 'journey: J24 :: 1 left-parent-save-failed-1280'
-      - 'journey: J24 :: 2 reopen-left-parent-form-390'
-      - 'journey: J24 :: 1 gone-record-while-away-1280'
-      - 'journey: J24 :: 2 gone-note-while-away-390'
-      - 'journey: J24 :: 1 failed-other-day-banner-1280'
-      - 'journey: J24 :: 1 failed-other-day-banner-390'
+      # also journey: J24 :: 1 left-parent-save-failed-1280
+      # also journey: J24 :: 2 reopen-left-parent-form-390
+      # also journey: J24 :: 1 gone-record-while-away-1280
+      # also journey: J24 :: 2 gone-note-while-away-390
+      # also journey: J24 :: 1 failed-other-day-banner-1280
+      # also journey: J24 :: 1 failed-other-day-banner-390
       - 'test: web/src/today/store.wait.test.ts :: waits for 2 slow tasks without extra publishes and lets parent edits proceed'
       - 'test: web/src/today/store.wait.test.ts :: handles 2 waits alongside a new entry on a third task'
       - 'test: web/src/today/store.wait.test.ts :: handles 5 concurrent waits with slow answers, one failure, and a new entry on another task'
@@ -75,18 +75,18 @@ acs:
       - 'test: web/src/today/useToday.test.ts :: sends unsaved text immediately on pagehide and marks the page hidden'
       - 'test: web/src/today/Today.test.tsx :: handles small review fixes for dates, invalid minutes, empty gone notes, dismiss buttons, and button names'
       - 'test: web/src/today/unsaved-review2.property.test.ts :: keeps IME chosen texts, hidden refusals, date changes and parent notices truthful across 120 seeded histories'
-      - 'journey: J24 :: 1 ime-chosen-saved-1280'
-      - 'journey: J24 :: 1 ime-chosen-saved-390'
-      - 'journey: J24 :: 1 reopen-edit-notice-1280'
-      - 'journey: J24 :: 1 reopen-edit-notice-390'
+      # also journey: J24 :: 1 ime-chosen-saved-1280
+      # also journey: J24 :: 1 ime-chosen-saved-390
+      # also journey: J24 :: 1 reopen-edit-notice-1280
+      # also journey: J24 :: 1 reopen-edit-notice-390
       - 'test: web/src/today/useParentTasks.autoday.test.ts :: turns hidden, refused and dirty parent forms into notices when date moves on by itself'
       - 'test: web/src/today/useParentTasks.faults.test.ts :: keeps the old parent notice until the reopened submit receives a server answer'
       - 'test: web/src/today/useParentTasks.faults.test.ts :: keeps the newest text when a reopened form is blocked by unsaved task text'
       - 'test: web/src/today/useParentTasks.faults.test.ts :: gives separate edit notices for one task distinct keys'
       - 'test: web/src/today/ime.test.tsx :: keeps 没保存。 and 再试一次 when an open syllable is typed after any failed save'
       - 'test: web/src/today/ime.test.tsx :: sends a parked time value when 再试一次 is clicked'
-      - 'journey: J24 :: 1 hidden-parent-refused-next-day-1280'
-      - 'journey: J24 :: 1 hidden-parent-refused-next-day-390'
+      # also journey: J24 :: 1 hidden-parent-refused-next-day-1280
+      # also journey: J24 :: 1 hidden-parent-refused-next-day-390
       - 'test: backend/src/routes/tasks-sync.test.ts :: ignores stale fields from the same device, returns stored state, and never logs metadata'
       - 'test: backend/src/routes/tasks-sync.test.ts :: merges competing notes with diary rule, rejects over-limit merge with 409, and avoids doubling own writes'
       - 'test: web/src/today/t162-sync.test.tsx :: sends writer, growing seq across reload, baseNote, and renders merge notice and too_long panel'
@@ -102,8 +102,8 @@ acs:
       - 'test: qa/e2e/task-sync.test.ts :: recovers a copied browser tab with a new writer id and keeps both notes matching server'
       - 'test: qa/e2e/task-sync.test.ts :: treats repeated same-value stale replies as saved without rotating writer or joining own correction'
       - 'test: backend/src/routes/tasks-t162.test.ts :: reports stale fields and noteOther including containment merges'
-      - 'journey: J24 :: 1 two-devices-note-merge-1280'
-      - 'journey: J24 :: 1 two-devices-note-merge-390'
+      # also journey: J24 :: 1 two-devices-note-merge-1280
+      # also journey: J24 :: 1 two-devices-note-merge-390
   - id: EDIT
     text: 'The parent adds, changes and deletes one-off and repeating tasks, and records of earlier days stay as they were.'
     kind: ui
@@ -117,26 +117,26 @@ acs:
       - 'journey: J24 :: 3 parent-delete-onward-and-one-off-390'
       - 'journey: J24 :: 1 parent-save-refused-1280'
       - 'journey: J24 :: 2 parent-form-retry-390'
-      - 'test: web/src/today/form.test.ts :: requires a weekday in a bounded weekdays add or schedule change'
-      - 'test: web/src/today/parent-review.test.ts :: returns focus to the current edit button after loading or to add when the task is absent'
-      - 'test: web/src/today/parent-review.test.ts :: requires a ready week before opening an existing task'
+      # also test: web/src/today/form.test.ts :: requires a weekday in a bounded weekdays add or schedule change
+      # also test: web/src/today/parent-review.test.ts :: returns focus to the current edit button after loading or to add when the task is absent
+      # also test: web/src/today/parent-review.test.ts :: requires a ready week before opening an existing task
       - 'journey: J24 :: 1 parent-focus-after-cancel-1280'
       - 'journey: J24 :: 2 parent-focus-after-save-delete-390'
       - 'journey: J24 :: 1 parent-edit-paused-during-refresh-1280'
       - 'journey: J24 :: 2 parent-edit-from-fresh-data-390'
-      - 'test: web/src/today/form.test.ts :: sends scope day when deleting a one-off task'
-      - 'test: qa/e2e/today-form.test.ts :: keeps records of 2, 3 and 4 March when deleting a daily task changed to one-off on 1 March'
+      # also test: web/src/today/form.test.ts :: sends scope day when deleting a one-off task
+      # also test: qa/e2e/today-form.test.ts :: keeps records of 2, 3 and 4 March when deleting a daily task changed to one-off on 1 March
       - 'journey: J24 :: 1 delete-changed-one-off-1280'
       - 'journey: J24 :: 1 delete-changed-one-off-390'
-      - 'test: backend/src/routes/tasks-fixes.test.ts :: refuses edits and new tasks that leave no visible day with 400 no_days without writing'
-      - 'test: backend/src/tasks/days.test.ts :: counts a day that has only a photo as visible unless skipped or before fromDay'
-      - 'test: backend/src/tasks/days.test.ts :: looks past a deleted day when checking whether a rule has a visible day'
-      - 'test: backend/src/routes/tasks-sync.test.ts :: makes POST and split PATCH idempotent by client UUID and rejects foreign or malformed ids'
-      - 'test: backend/src/routes/tasks-sync.test.ts :: refuses create and edit days after 2099-12-31 with 400'
-      - 'test: web/src/today/t162-forms.test.tsx :: refuses dates after 2099-12-31 at the form field'
-      - 'test: web/src/today/t162-forms.test.tsx :: keeps a client UUID across retries and updates the single task when changed after a lost answer'
-      - 'test: qa/e2e/task-idempotency.test.ts :: never creates duplicate tasks and stores the newest text across 80 seeded histories'
-      - 'test: qa/e2e/task-scope.test.ts :: propagates day->onward, refuses onward->day with OnwardAlreadySavedError, and keeps same scope'
+      # also test: backend/src/routes/tasks-fixes.test.ts :: refuses edits and new tasks that leave no visible day with 400 no_days without writing
+      # also test: backend/src/tasks/days.test.ts :: counts a day that has only a photo as visible unless skipped or before fromDay
+      # also test: backend/src/tasks/days.test.ts :: looks past a deleted day when checking whether a rule has a visible day
+      # also test: backend/src/routes/tasks-sync.test.ts :: makes POST and split PATCH idempotent by client UUID and rejects foreign or malformed ids
+      # also test: backend/src/routes/tasks-sync.test.ts :: refuses create and edit days after 2099-12-31 with 400
+      # also test: web/src/today/t162-forms.test.tsx :: refuses dates after 2099-12-31 at the form field
+      # also test: web/src/today/t162-forms.test.tsx :: keeps a client UUID across retries and updates the single task when changed after a lost answer
+      # also test: qa/e2e/task-idempotency.test.ts :: never creates duplicate tasks and stores the newest text across 80 seeded histories
+      # also test: qa/e2e/task-scope.test.ts :: propagates day->onward, refuses onward->day with OnwardAlreadySavedError, and keeps same scope
       - 'journey: J24 :: 1 lost-add-answer-retry-1280'
       - 'journey: J24 :: 1 lost-add-answer-retry-390'
   - id: H1
