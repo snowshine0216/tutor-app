@@ -220,3 +220,43 @@ cards:
         date: '2026-12-29'
         change: 'approved by the parent: does not apply when she gives the final answer before the method is needed'
         fingerprint: '8dffce5cc383'
+  - id: K-note
+    question: 'Does the explanation use the method of the note on this question''s own numbers or words?'
+    scope: single
+    examples:
+      pass: '13 − 8, note 平十法: “13 先减 3 是 10，10 再减 5 是 5。”'
+      pass_borderline: 'uses the method without its name'
+      fail: 'says 平十法, then uses 破十法'
+      fail_borderline: 'shows the method on other numbers, not on 13 − 8'
+    ignore: 'whether the note was learned or to review.'
+    not_applicable: 'no note fits the question'
+    checked_by: 'you and a second reader.'
+    history:
+      - version: draft-1
+        date: '2026-12-28'
+        change: first draft, from T148 SPEC section 5
+        fingerprint: ff4ddbd7a0ac
+      - version: '1.0'
+        date: '2026-12-28'
+        change: approved by the parent, wording unchanged
+        fingerprint: ff4ddbd7a0ac
+  - id: E-mistake
+    question: 'Does the explanation deal with the mistake in her answer?'
+    scope: single
+    examples:
+      pass: '13 − 8 = 6: “6 多了 1 个。3 加 2 是 5，再数一次。”'
+      pass_borderline: 'names the mistake only in its last sentence'
+      fail: 'explains 13 − 8 well and never mentions her 6'
+      fail_borderline: '“6 不对哦。” It does not say why'
+    ignore: 'tone, length, and whether a note was used.'
+    not_applicable: 'she left it blank'
+    checked_by: 'you and a second reader.'
+    history:
+      - version: draft-1
+        date: '2026-12-28'
+        change: first draft, from T148 SPEC section 5
+        fingerprint: 69d7578f26e0
+      - version: '1.0'
+        date: '2026-12-28'
+        change: approved by the parent, wording unchanged
+        fingerprint: 69d7578f26e0
