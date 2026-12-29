@@ -1,5 +1,5 @@
 task: T162
-since: b91230be7d271ad654183faed4e7222f20c79007
+since: 01c927c44db6d86ffe6c81a6afd9248c855d3167
 acs:
   - id: DO
     text: 'Done, time, difficulty and note survive a reload.'

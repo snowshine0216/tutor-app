@@ -1,5 +1,5 @@
 task: T165
-since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+since: 01c927c44db6d86ffe6c81a6afd9248c855d3167
 acs:
   - id: ZOOM
     text: '日, 周 and 月 show the same tasks, diary days and totals as the stored records, up to today.'
