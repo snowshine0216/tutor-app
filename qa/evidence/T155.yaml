@@ -22,7 +22,8 @@ acs:
   - id: CARDS
     text: 'Yes if the parent approved the three cards and the labels are reported.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-29 "agree, approve the three cards as they are", then "agree, update the labels and the two cards" (T-lead 1.1, K-use 2.0). Labels and agreement are in docs/qa/rubrics.md'
   - id: H2
     text: 'Yes if the parent and child tried one talk by voice.'
     kind: human
