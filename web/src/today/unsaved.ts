@@ -4,6 +4,8 @@ import { formFor, type FormDraft } from './form';
 import { isPhotoBusy } from './photo-state';
 import { isUnsaved, type Entry } from './saving';
 import type { TodaySnapshot } from './store';
+import type { DiaryDayState } from '../diary/logic';
+import { diaryUnsavedItems, type DiaryUnsavedItem } from './unsaved-diary';
 import { difficulties } from './view';
 import { taskKey } from './writes';
 
@@ -30,7 +32,8 @@ export type UnsavedItem =
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
   | { kind: 'failed'; key: string; entry: Entry; text: string }
-  | { kind: 'photo'; key: string; day: string; id: string; title: string; canRetry: boolean; busy?: boolean; retrying?: boolean; text: string };
+  | { kind: 'photo'; key: string; day: string; id: string; title: string; canRetry: boolean; busy?: boolean; retrying?: boolean; text: string }
+  | DiaryUnsavedItem;
 
 const doneLabel = (done: boolean) => done ? '做完了' : '没做完';
 const minutesLabel = (minutes: number | null) => minutes === null ? '清空了用时' : `${minutes} 分钟`;
@@ -141,7 +144,7 @@ const photoKeys = (state: TodaySnapshot) => [
   ...new Set([...Object.keys(state.heldPhotos ?? {}), ...Object.keys(state.photos ?? {})]),
 ];
 
-export const unsavedItems = (state: TodaySnapshot): UnsavedItem[] => [
+export const unsavedItems = (state: TodaySnapshot, diaryEntries?: Readonly<Record<string, DiaryDayState>>): UnsavedItem[] => [
   ...(state.parentNotices ?? []).map((notice): UnsavedItem => ({
     kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
   })),
@@ -150,6 +153,7 @@ export const unsavedItems = (state: TodaySnapshot): UnsavedItem[] => [
     .filter((entry) => entry.day !== state.day)
     .flatMap(entryItem),
   ...photoKeys(state).flatMap((key) => photoItem(state, key)),
+  ...diaryUnsavedItems(diaryEntries, state.day),
 ];
 
 export const visibleUnsaved = (items: readonly UnsavedItem[], limit = 3) => ({

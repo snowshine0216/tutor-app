@@ -1,49 +1,12 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { addTask, button, checkWavPayload, diaryBox, diarySection, noHorizontalScroll, shortLabel, voiceEditBox } from './j26-helpers';
+import { addTask, button, checkOtherDayDiary, checkWavPayload, diaryBox, diarySection, noHorizontalScroll, saveDiary, verifyDiaryRetry, voiceEditBox } from './j26-helpers';
+import { runDoubleTapInsert, runImeDiary, runOverlapMerge, runVoiceSwitchGuard, stubFontsAndClock } from './j26-repairs';
 import { consoleErrors, step } from './steps';
 
-test.use({
-  timezoneId: 'Asia/Singapore',
-  launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] },
-});
+test.use({ timezoneId: 'Asia/Singapore', launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
-
-const stubFontsAndClock = async (page: Page, day: string) => {
-  await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
-  await page.clock.setFixedTime(new Date(`${day}T10:00:00+08:00`));
-  await page.goto('/today');
-};
-
-const checkOtherDayDiary = async (page: Page) => {
-  await page.reload();
-  await expect(diaryBox(page)).toHaveValue('今天去了植物园。');
-  await button(page, '‹ 前一天').click();
-  await expect(diaryBox(page)).toHaveValue('');
-  await diaryBox(page).fill('昨天下雨了。');
-  await diaryBox(page).blur();
-  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
-  await button(page, '回到今天').click();
-  await expect(diaryBox(page)).toHaveValue('今天去了植物园。');
-  await noHorizontalScroll(page, 390);
-};
-
-const saveDiary = async (page: Page, text: string) => {
-  await diaryBox(page).fill(text);
-  await diaryBox(page).blur();
-  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
-};
-
-const verifyDiaryRetry = async (page: Page, day: string) => {
-  await button(page, '后一天 ›').click();
-  await expect(diarySection(page).getByRole('alert')).toContainText(`${shortLabel(day)}的日记还没保存。`);
-  await noHorizontalScroll(page, 390);
-  await diarySection(page).getByRole('alert').getByRole('button', { name: '再试一次' }).click();
-  await expect(diarySection(page).getByRole('alert')).toHaveCount(0);
-  await page.reload();
-  await expect(diaryBox(page)).toHaveValue('没网时写的话。');
-};
 
 const runMergePair = async (pageA: Page, pageB: Page, info: TestInfo) => {
   await step(pageA, info, 1, 'device-a-writes-1280', () => saveDiary(pageA, '妈妈设备写的第一段。'));
@@ -68,10 +31,20 @@ const recordAndCheckDiary = async (page: Page, readBody: () => string | null) =>
   checkWavPayload(readBody());
 };
 
+const insertEditedDiary = async (page: Page) => {
+  await voiceEditBox(page).fill('今天去公园玩，很开心！');
+  await button(page, '放进日记').click();
+  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
+  await page.reload();
+  await expect(diaryBox(page)).toHaveValue('今天去公园玩，很开心！');
+  await noHorizontalScroll(page, 390);
+};
+
 const insertVoiceNote = async (page: Page) => {
   const card = page.getByRole('article').filter({ hasText: 'J26 语音备注任务' });
   await card.getByRole('button', { name: '记一记' }).click();
   await card.getByRole('button', { name: '🎤 用说的' }).click();
+  await expect(card).toContainText('正在听……慢慢说');
   await page.waitForTimeout(700);
   await card.getByRole('button', { name: '说完了' }).click();
   await expect(card).toContainText('改好的字用黄色标出来了');
@@ -81,6 +54,7 @@ const insertVoiceNote = async (page: Page) => {
 
 const failSpeechThenType = async (page: Page) => {
   await button(page, '🎤 说日记').click();
+  await expect(diarySection(page)).toContainText('正在听……慢慢说');
   await page.waitForTimeout(700);
   await button(page, '说完了').click();
   await expect(diarySection(page)).toContainText('没有听成功。可以再说一次，或者打字。');
@@ -119,8 +93,7 @@ test('J26 b refused diary save warns on another day and retries cleanly', async 
 
 test('J26 c two devices writing the same day keep both texts', async ({ browser }, info) => {
   const day = '2027-03-01';
-  const ctxA = await browser.newContext({ timezoneId: 'Asia/Singapore', viewport: { width: 1280, height: 800 } });
-  const ctxB = await browser.newContext({ timezoneId: 'Asia/Singapore', viewport: { width: 390, height: 844 } });
+  const [ctxA, ctxB] = [await browser.newContext({ timezoneId: 'Asia/Singapore', viewport: { width: 1280, height: 800 } }), await browser.newContext({ timezoneId: 'Asia/Singapore', viewport: { width: 390, height: 844 } })];
   const [pageA, pageB] = [await ctxA.newPage(), await ctxB.newPage()];
   const [errorsA, errorsB] = [consoleErrors(pageA), consoleErrors(pageB)];
   try {
@@ -129,15 +102,6 @@ test('J26 c two devices writing the same day keep both texts', async ({ browser 
     expect([errorsA, errorsB]).toEqual([[], []]);
   } finally { await ctxA.close(); await ctxB.close(); }
 });
-
-const insertEditedDiary = async (page: Page) => {
-  await voiceEditBox(page).fill('今天去公园玩，很开心！');
-  await button(page, '放进日记').click();
-  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
-  await page.reload();
-  await expect(diaryBox(page)).toHaveValue('今天去公园玩，很开心！');
-  await noHorizontalScroll(page, 390);
-};
 
 test('J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -178,4 +142,36 @@ test('J26 f speech failure still shows retry and lets her type', async ({ page }
   await stubFontsAndClock(page, '2027-03-22');
   await step(page, info, 1, 'voice-failed-then-type-390', () => failSpeechThenType(page));
   expect(errors).toEqual(['HTTP 502 /api/dictation', 'console: Failed to load resource: the server responded with a status of 502 (Bad Gateway)']);
+});
+
+test('J26 g overlapping two-device merge keeps every character', async ({ browser }, info) => {
+  const [ctxA, ctxB] = [await browser.newContext({ timezoneId: 'Asia/Singapore' }), await browser.newContext({ timezoneId: 'Asia/Singapore' })];
+  const [pageA, pageB] = [await ctxA.newPage(), await ctxB.newPage()];
+  const [errorsA, errorsB] = [consoleErrors(pageA), consoleErrors(pageB)];
+  try {
+    await step(pageB, info, 1, 'overlap-merge-1280', () => runOverlapMerge(pageA, pageB, '2027-04-05', 1280));
+    await step(pageB, info, 2, 'overlap-merge-390', () => runOverlapMerge(pageA, pageB, '2027-04-06', 390));
+    expect([errorsA, errorsB]).toEqual([[], []]);
+  } finally { await ctxA.close(); await ctxB.close(); }
+});
+
+test('J26 h diary Chinese composition saves chosen text and skips open syllable', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'ime-diary-1280', () => runImeDiary(page, '2027-04-12', 1280));
+  await step(page, info, 2, 'ime-diary-390', () => runImeDiary(page, '2027-04-13', 390));
+  expect(errors).toEqual([]);
+});
+
+test('J26 i unused voice result asks before replacing across diary and note', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'voice-switch-guard-1280', () => runVoiceSwitchGuard(page, '2027-04-19', 1280));
+  await step(page, info, 2, 'voice-switch-guard-390', () => runVoiceSwitchGuard(page, '2027-04-20', 390));
+  expect(errors).toEqual([]);
+});
+
+test('J26 j double tap on 放进日记 inserts once and never starts recording', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'double-tap-insert-1280', () => runDoubleTapInsert(page, '2027-04-26', 1280));
+  await step(page, info, 2, 'double-tap-insert-820', () => runDoubleTapInsert(page, '2027-04-27', 820));
+  expect(errors).toEqual([]);
 });

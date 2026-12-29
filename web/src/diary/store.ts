@@ -1,9 +1,14 @@
-import { canKeepalive, DiaryRequestError, getDiary, putDiary, type DiaryRange } from './api';
+import { appendBatch, settleBatch, type BatchFlight } from '../today/flight';
 import { localDay, mondayOf } from '../today/days';
+import { canKeepalive, getDiary, putDiary, type DiaryPutBody, type DiaryRange } from './api';
 import {
-  DIARY_DEBOUNCE_MS, DIARY_SOFT_LIMIT, emptyDiaryDay,
-  joinAppendedText, reconcileMerge, type DiaryDayState,
+  DIARY_DEBOUNCE_MS, DIARY_SOFT_LIMIT, emptyDiaryDay, isDiaryComposing,
+  joinAppendedText, MAX_DIARY_LENGTH, type DiaryDayState,
 } from './logic';
+import {
+  applyPendingMerges, nextComposeStart, nextTypedDiary, parkDiaryComposition,
+  resolveDiaryFlight, sendableDiaryText, type DiaryFlightResult,
+} from './store-flight';
 import { makeDiaryBox, mergeLoadedWeek, weekEndOf, weekHasWaiting, type WeekReq } from './store-weeks';
 
 type DiaryLoad = 'loading' | 'ready' | 'failed';
@@ -22,6 +27,7 @@ type StoreEnv = {
   writer: string;
   seq: number;
   timers: Map<string, ReturnType<typeof setTimeout>>;
+  flights: Map<string, BatchFlight<DiaryPutBody, DiaryFlightResult>>;
   weekReqs: Map<string, WeekReq>;
   get: () => DiarySnapshot;
   publish: (patch: Partial<DiarySnapshot>) => void;
@@ -49,10 +55,7 @@ const finishWeek = (env: StoreEnv, week: string, req: WeekReq, data?: DiaryRange
   if (env.weekReqs.get(week) !== req) return;
   env.weekReqs.delete(week);
   // Drop any week answer older than a save so stale server reads never overwrite fresh text.
-  if (data && req.epoch < s.epoch) {
-    if (s.visible) loadWeek(env, week);
-    return;
-  }
+  if (data && req.epoch < s.epoch) { if (s.visible) loadWeek(env, week); return; }
   env.publish({
     weeks: { ...s.weeks, [week]: { load: data ? 'ready' : 'failed' } },
     entries: data ? mergeLoadedWeek(s.entries, data) : s.entries,
@@ -80,41 +83,33 @@ const reconcileWeeks = (env: StoreEnv, force: boolean) => {
   });
 };
 
-const handlePutOk = (env: StoreEnv, day: string, sentText: string, reply: { text: string; version: number; merged: boolean }) => {
-  const cur = entryOf(env, day);
-  const nextText = reply.merged ? reconcileMerge(cur.text, sentText, reply.text) : cur.text;
-  const stillDirty = nextText !== reply.text;
-  setEntry(env, day, {
-    ...cur, text: nextText, version: reply.version, dirty: stillDirty, inFlight: undefined,
-    status: stillDirty ? 'idle' : 'saved', mergedNotice: reply.merged || cur.mergedNotice, tooLongOther: undefined,
-  }, true);
-  if (stillDirty && !cur.composing) sendDay(env, day, false);
+const received = (env: StoreEnv, day: string, result: DiaryFlightResult) => {
+  const flight = env.flights.get(day);
+  if (!flight) return;
+  const ordered = settleBatch(flight, result.req, result);
+  if (!ordered) return;
+  env.flights.delete(day);
+  const { next, sendAgain } = resolveDiaryFlight(entryOf(env, day), ordered);
+  setEntry(env, day, next, true);
+  if (sendAgain) sendDay(env, day, false);
 };
 
-const handlePutErr = (env: StoreEnv, day: string, err: unknown) => {
-  const cur = entryOf(env, day);
-  if (err instanceof DiaryRequestError && err.conflict) {
-    // Keep base version unchanged so shortening her text later still triggers a safe merge.
-    setEntry(env, day, {
-      ...cur, inFlight: undefined, dirty: true, status: 'too_long', tooLongOther: err.conflict.text,
-    }, true);
-    return;
-  }
-  setEntry(env, day, { ...cur, inFlight: undefined, dirty: true, status: 'failed' }, true);
-};
-
-function sendDay(env: StoreEnv, day: string, keepalive: boolean) {
+function sendDay(env: StoreEnv, day: string, keepalive: boolean, allowOverlap = false) {
   clearTimer(env, day);
-  const cur = entryOf(env, day);
-  if (cur.inFlight || cur.composing || !cur.dirty) return;
-  if (cur.status === 'failed' || cur.status === 'too_long') return;
+  const raw = entryOf(env, day);
+  const cur = raw.committed && !raw.committed.ready && isDiaryComposing(raw)
+    ? { ...raw, committed: { ...raw.committed, ready: true } } : raw;
+  const text = sendableDiaryText(cur);
+  if (text === undefined || text.length > MAX_DIARY_LENGTH) { if (cur !== raw) setEntry(env, day, cur); return; }
+  if (cur.inFlight && (!allowOverlap || cur.inFlight.text === text)) return;
   env.seq += 1;
-  const body = { text: cur.text, base: cur.version, writer: env.writer, seq: env.seq };
-  setEntry(env, day, { ...cur, inFlight: { text: cur.text, seq: env.seq }, status: 'saving' }, true);
-  const allowKeepalive = keepalive && canKeepalive(JSON.stringify(body));
-  void env.api.put(day, body, { keepalive: allowKeepalive }).then(
-    (reply) => handlePutOk(env, day, body.text, reply),
-    (err) => handlePutErr(env, day, err),
+  const body: DiaryPutBody = { text, base: cur.version, writer: env.writer, seq: env.seq };
+  setEntry(env, day, { ...cur, inFlight: { text, seq: env.seq }, status: 'saving' }, true);
+  env.flights.set(day, appendBatch(env.flights.get(day), body));
+  const useKeepalive = keepalive && canKeepalive(JSON.stringify(body));
+  void env.api.put(day, body, { keepalive: useKeepalive }).then(
+    (reply) => received(env, day, { req: body, reply }),
+    (err) => received(env, day, { req: body, err }),
   );
 }
 
@@ -123,30 +118,47 @@ const scheduleSave = (env: StoreEnv, day: string) => {
   env.timers.set(day, setTimeout(() => sendDay(env, day, false), DIARY_DEBOUNCE_MS));
 };
 
-const flushAll = (env: StoreEnv, keepalive: boolean) => {
-  Object.entries(env.get().entries).forEach(([day, entry]) => {
-    if (entry.dirty && !entry.composing && !entry.inFlight && entry.status !== 'failed' && entry.status !== 'too_long') {
-      sendDay(env, day, keepalive);
-    }
-  });
+const flushDay = (env: StoreEnv, day: string, keepalive: boolean, allowOverlap: boolean, park: boolean) => {
+  const cur = entryOf(env, day);
+  const committed = cur.committed ? { ...cur.committed, ready: true } : cur.committed;
+  const hold = cur.hold === 'composition' ? 'composition-flush' : cur.hold;
+  if (committed !== cur.committed || hold !== cur.hold) setEntry(env, day, { ...cur, committed, hold });
+  sendDay(env, day, keepalive, allowOverlap);
+  if (park && isDiaryComposing(entryOf(env, day))) setEntry(env, day, parkDiaryComposition(entryOf(env, day)));
 };
 
+const flushAll = (env: StoreEnv, keepalive: boolean, park = false) =>
+  Object.keys(env.get().entries).forEach((day) => flushDay(env, day, keepalive, true, park));
+
 const typeDiary = (env: StoreEnv, day: string, text: string, composing: boolean) => {
-  const cur = entryOf(env, day);
-  const status = composing ? cur.status : (cur.status === 'failed' || cur.status === 'too_long' ? 'idle' : cur.status);
-  const next: DiaryDayState = { ...cur, text, dirty: true, composing, status };
+  const { next, action } = nextTypedDiary(entryOf(env, day), text, composing);
   setEntry(env, day, next);
-  if (composing) { clearTimer(env, day); return; }
-  if (!next.inFlight) scheduleSave(env, day);
+  if (action === 'send') sendDay(env, day, false);
+  else if (action === 'schedule') scheduleSave(env, day);
+  else if (action === 'cancel') clearTimer(env, day);
 };
 
 const appendDiary = (env: StoreEnv, day: string, added: string): { ok: boolean } => {
-  const cur = entryOf(env, day);
-  const joined = joinAppendedText(cur.text, added, DIARY_SOFT_LIMIT);
+  const joined = joinAppendedText(entryOf(env, day).text, added, DIARY_SOFT_LIMIT);
   if (!joined.ok) return { ok: false };
   typeDiary(env, day, joined.text, false);
   sendDay(env, day, false);
   return { ok: true };
+};
+
+const switchDay = (env: StoreEnv, day: string) => {
+  const prev = env.get().day;
+  if (prev === day) return;
+  env.publish({ day });
+  flushDay(env, prev, false, false, true);
+  reconcileWeeks(env, false);
+};
+
+const retryDay = (env: StoreEnv, day: string) => {
+  const cur = applyPendingMerges(entryOf(env, day));
+  if (cur.status === 'too_long') { setEntry(env, day, cur); return; }
+  setEntry(env, day, { ...cur, status: 'idle', hold: undefined, composing: false, dirty: true });
+  sendDay(env, day, false);
 };
 
 const navMethods = (env: StoreEnv) => ({
@@ -155,28 +167,21 @@ const navMethods = (env: StoreEnv) => ({
     env.publish({ visible: true, today, day: s.day === s.today ? today : s.day });
     reconcileWeeks(env, true);
   },
-  select: (day: string) => {
-    if (env.get().day === day) return;
-    sendDay(env, env.get().day, false);
-    env.publish({ day });
-    reconcileWeeks(env, false);
-  },
-  suspend: () => flushAll(env, true),
-  leave: () => { flushAll(env, false); env.publish({ visible: false }); env.weekReqs.clear(); },
-});
-
-const storeMethods = (env: StoreEnv) => ({
-  ...navMethods(env),
-  compose: (day: string) => { clearTimer(env, day); setEntry(env, day, { ...entryOf(env, day), composing: true }); },
-  type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
-  flush: (day: string) => sendDay(env, day, false),
-  retry: (day: string) => { setEntry(env, day, { ...entryOf(env, day), status: 'idle', dirty: true }); sendDay(env, day, false); },
-  retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
-  append: (day: string, added: string) => appendDiary(env, day, added),
+  select: (day: string) => switchDay(env, day),
+  suspend: () => flushAll(env, true, false),
+  leave: () => { flushAll(env, false, true); env.publish({ visible: false }); env.weekReqs.clear(); },
 });
 
 export const createDiaryStore = (api: Api = { get: getDiary, put: putDiary }, first = localDay(new Date())) => {
   const box = makeDiaryBox(first);
-  const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), weekReqs: new Map(), ...box };
-  return { subscribe: box.subscribe, snapshot: box.get, ...storeMethods(env) };
+  const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), flights: new Map(), weekReqs: new Map(), ...box };
+  return {
+    subscribe: box.subscribe, snapshot: box.get, ...navMethods(env),
+    compose: (day: string) => setEntry(env, day, nextComposeStart(entryOf(env, day))),
+    type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
+    flush: (day: string) => flushDay(env, day, false, false, false),
+    retry: (day: string) => retryDay(env, day),
+    retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
+    append: (day: string, added: string) => appendDiary(env, day, added),
+  };
 };

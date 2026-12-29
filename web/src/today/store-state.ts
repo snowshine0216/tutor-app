@@ -5,6 +5,7 @@ import type { GoneRecord, ParentNotice } from './unsaved';
 import type { Entries } from './writes';
 
 export type AffectedTask = { id: string; day: string; scope: 'day' | 'onward' };
+type TaskRename = { oldId: string; newId: string; day: string; scope: 'day' | 'onward'; seq: number };
 
 export type Load = 'loading' | 'ready' | 'failed';
 export type WeekState = { load: Load; data?: Week; overlapsSave?: boolean };
@@ -17,6 +18,7 @@ export type TodaySnapshot = {
   visible: boolean; autoDay?: number;
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
+  lastRename?: TaskRename;
   photos?: PhotoStates;
   heldPhotos?: HeldPhotos;
   checkMessages?: Readonly<Record<string, string>>;

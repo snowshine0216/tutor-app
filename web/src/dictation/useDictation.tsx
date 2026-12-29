@@ -1,13 +1,14 @@
-import { createContext, useContext, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openMic } from '../audio/mic';
-import { joinAppendedText, NOTE_LIMIT } from '../diary/logic';
 import type { useDiary } from '../diary/useDiary';
 import { useKept } from '../keep';
 import type { useToday } from '../today/useToday';
-import { dayTasks } from '../today/view';
 import { useTutor } from '../tutor';
 import { prepareAudioContext } from '../voice/playback';
-import { createDictationStore, defaultPostDictation, type DictationTarget, type InsertResult } from './store';
+import { insertIntoDiary, insertIntoNote, isTaskMissing } from './insert';
+import { createDictationStore, defaultPostDictation, sameTarget, type DictationTarget, type InsertResult } from './store';
+import { INSERT_COOLDOWN_MS } from './store-types';
+import { VoiceBanner } from './VoiceBanner';
 import { VoiceBox } from './VoiceBox';
 
 type Store = ReturnType<typeof createDictationStore>;
@@ -16,6 +17,9 @@ type CtxValue = {
   dictation: Store;
   today: ReturnType<typeof useToday>;
   diary: ReturnType<typeof useDiary>;
+  recentlyInserted: DictationTarget | null;
+  markInserted: (target: DictationTarget) => void;
+  goTo: (target: DictationTarget) => void;
 };
 
 const DictationCtx = createContext<CtxValue | null>(null);
@@ -26,7 +30,7 @@ const makeBrowserMic = async (onFrame: (frame: Int16Array) => void) => {
   return openMic(ctx, onFrame, () => undefined);
 };
 
-const attachLifecycle = (store: Store) => {
+export const attachDictationLifecycle = (store: Store) => {
   const onHide = () => { if (document.visibilityState === 'hidden') store.leave(); };
   document.addEventListener('visibilitychange', onHide);
   window.addEventListener('pagehide', store.leave);
@@ -37,45 +41,106 @@ const attachLifecycle = (store: Store) => {
   };
 };
 
-const insertIntoDiary = (diary: ReturnType<typeof useDiary>, day: string, text: string): InsertResult =>
-  diary.store.append(day, text).ok ? 'ok' : 'too_long';
+const syncTodaySnapshot = (
+  today: ReturnType<typeof useToday>, dictation: Store, refs: { day: string; renameSeq: number },
+) => {
+  const ts = today.store.snapshot();
+  if (ts.day !== refs.day) { refs.day = ts.day; dictation.leave(); }
+  if (ts.lastRename && ts.lastRename.seq !== refs.renameSeq) {
+    refs.renameSeq = ts.lastRename.seq;
+    dictation.retargetTask(ts.lastRename.oldId, ts.lastRename.newId, ts.lastRename.day, ts.lastRename.scope);
+  }
+  const ds = dictation.snapshot();
+  if (ds.phase === 'result' && ds.target?.kind === 'note') {
+    dictation.markTaskMissing(isTaskMissing(today.store, ds.target.day, ds.target.taskId));
+  }
+};
 
-const insertIntoNote = (today: ReturnType<typeof useToday>, day: string, taskId: string, text: string): InsertResult => {
-  const task = dayTasks(today.store.snapshot(), day).find((t) => t.id === taskId);
-  if (!task) return 'missing';
-  const joined = joinAppendedText(task.note, text, NOTE_LIMIT);
-  if (!joined.ok) return 'too_long';
-  const actions = today.store.actions(day, task);
-  actions.set({ note: joined.text });
-  actions.flush('note');
-  return 'ok';
+const useSyncTodayToDictation = (today: ReturnType<typeof useToday>, dictation: Store) => {
+  const refs = useRef({ day: today.store.snapshot().day, renameSeq: today.store.snapshot().lastRename?.seq ?? 0 });
+  useEffect(() => {
+    const sync = () => syncTodaySnapshot(today, dictation, refs.current);
+    sync();
+    return today.store.subscribe(sync);
+  }, [dictation, today.store]);
+};
+
+const useInsertCooldown = () => {
+  const [recentlyInserted, setRecentlyInserted] = useState<DictationTarget | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const markInserted = (target: DictationTarget) => {
+    setRecentlyInserted(target);
+    if (timer.current !== undefined) clearTimeout(timer.current);
+    timer.current = setTimeout(() => setRecentlyInserted(null), INSERT_COOLDOWN_MS);
+  };
+  useEffect(() => () => { if (timer.current !== undefined) clearTimeout(timer.current); }, []);
+  return { recentlyInserted, markInserted };
 };
 
 export const DictationProvider = ({
-  day, today, diary, children,
-}: { day: string; today: ReturnType<typeof useToday>; diary: ReturnType<typeof useDiary>; children: ReactNode }) => {
+  day, today, diary, onGoTo, children,
+}: {
+  day: string;
+  today: ReturnType<typeof useToday>;
+  diary: ReturnType<typeof useDiary>;
+  onGoTo: (target: DictationTarget) => void;
+  children: ReactNode;
+}) => {
   const { stopSpeech } = useTutor();
-  const stopRef = useRef(stopSpeech);
-  stopRef.current = stopSpeech;
+  const stopRef = useRef(stopSpeech); stopRef.current = stopSpeech;
   const [kept, keep] = useKept<Store | null>('today-dictation', null);
   const [fallback] = useState(() => kept ?? createDictationStore({
-    openMic: makeBrowserMic,
-    post: defaultPostDictation,
-    stopSpeech: () => stopRef.current(),
+    openMic: makeBrowserMic, post: defaultPostDictation, stopSpeech: () => stopRef.current(),
   }));
   const dictation = kept ?? fallback;
+  const cooldown = useInsertCooldown();
   useLayoutEffect(() => { if (!kept) keep(dictation); }, [dictation, keep, kept]);
-  useLayoutEffect(() => attachLifecycle(dictation), [dictation]);
-  return <DictationCtx.Provider value={{ day, dictation, today, diary }}>{children}</DictationCtx.Provider>;
+  useLayoutEffect(() => attachDictationLifecycle(dictation), [dictation]);
+  useSyncTodayToDictation(today, dictation);
+  return <DictationCtx.Provider value={{ day, dictation, today, diary, ...cooldown, goTo: onGoTo }}>
+    {children}
+  </DictationCtx.Provider>;
 };
 
-const VoiceSlot = ({
-  ctx, target, primary = false,
-}: { ctx: CtxValue; target: DictationTarget; primary?: boolean }) => {
+export const useDictationControl = () => useContext(DictationCtx)?.dictation;
+
+export const stopIfRecordingTask = (dictation: Store | undefined, day: string, taskId: string) => {
+  const ds = dictation?.snapshot();
+  if (!ds || (ds.phase !== 'opening' && ds.phase !== 'listening')) return;
+  if (ds.target?.kind === 'note' && ds.target.day === day && ds.target.taskId === taskId) dictation?.stop();
+};
+
+export const ActiveVoiceBanner = ({
+  day, expanded, editingTaskId,
+}: { day: string; expanded: Readonly<Record<string, boolean>>; editingTaskId?: string }) => {
+  const ctx = useContext(DictationCtx);
+  const state = useSyncExternalStore(
+    ctx?.dictation.subscribe ?? (() => () => undefined),
+    ctx?.dictation.snapshot ?? (() => { throw new Error('missing'); }),
+    ctx?.dictation.snapshot ?? (() => { throw new Error('missing'); }),
+  );
+  if (!ctx || !state.target) return null;
+  const t = state.target;
+  const slotVisible = t.day === day && (
+    t.kind === 'diary' || (
+      !state.missingTask && editingTaskId !== t.taskId && Boolean(expanded[`${t.day}/${t.taskId}`])
+    )
+  );
+  return <VoiceBanner state={state} visible={slotVisible}
+    onStop={ctx.dictation.stop} onDrop={ctx.dictation.drop} onGoTo={ctx.goTo} />;
+};
+
+const VoiceSlot = ({ ctx, target, primary = false }: { ctx: CtxValue; target: DictationTarget; primary?: boolean }) => {
   const state = useSyncExternalStore(ctx.dictation.subscribe, ctx.dictation.snapshot, ctx.dictation.snapshot);
-  const insert = (t: DictationTarget, text: string): InsertResult =>
-    t.kind === 'diary' ? insertIntoDiary(ctx.diary, t.day, text) : insertIntoNote(ctx.today, t.day, t.taskId, text);
-  return <VoiceBox target={target} state={state} actions={ctx.dictation} insert={insert} primary={primary} />;
+  const insert = (t: DictationTarget, text: string): InsertResult | Promise<InsertResult> => {
+    const out = t.kind === 'diary'
+      ? insertIntoDiary(ctx.diary.store, t.day, text)
+      : insertIntoNote(ctx.today.store, ctx.dictation, t.day, t.taskId, text);
+    const track = (r: InsertResult) => { if (r === 'ok') ctx.markInserted(t); return r; };
+    return out instanceof Promise ? out.then(track) : track(out);
+  };
+  return <VoiceBox target={target} state={state} actions={ctx.dictation} insert={insert}
+    primary={primary} recentlyInserted={sameTarget(ctx.recentlyInserted, target)} onGoTo={ctx.goTo} />;
 };
 
 export const DiaryVoice = ({ day }: { day: string }) => {

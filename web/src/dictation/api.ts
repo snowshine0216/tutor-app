@@ -10,7 +10,13 @@ export const ERROR_TEXT = {
 export const NOTICE_TEXT = {
   autoStopped: '已经说了 2 分钟，先写下来。',
   tooLong: '放不下了，请先删短一点。',
-  missingTask: '这个任务这天已经没有了，你说的字还在这里。',
+  missingTask: '这个任务不在了。',
+  switchPrompt: '上一段话还没放好，先放好还是不要了？',
+  openingMic: '正在打开麦克风…',
+  insertFailed: '没能放进去，请再试一次。',
+  inserting: '正在放进去…',
+  copied: '已复制。',
+  copyManual: '没能自动复制，请长按文字复制。',
 } as const;
 
 export class DictationHttpError extends Error {

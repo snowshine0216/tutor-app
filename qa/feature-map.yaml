@@ -1370,9 +1370,13 @@ journeys:
       - j26-diary-save
       - j26-diary-retry
       - j26-diary-merge
+      - j26-diary-overlap-merge
+      - j26-diary-ime
       - j26-voice-diary
       - j26-voice-note
       - j26-voice-error
+      - j26-voice-switch-guard
+      - j26-voice-double-tap
     routes:
       - /today
       - /api/diary
@@ -1387,6 +1391,10 @@ journeys:
       - J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit
       - J26 e voice for a task note inserts into the task and survives reload
       - J26 f speech failure still shows retry and lets her type
+      - J26 g overlapping two-device merge keeps every character
+      - J26 h diary Chinese composition saves chosen text and skips open syllable
+      - J26 i unused voice result asks before replacing across diary and note
+      - J26 j double tap on 放进日记 inserts once and never starts recording
     steps:
       - 1 device-a-writes-1280
       - 2 device-b-merges-390
@@ -1398,6 +1406,14 @@ journeys:
       - 2 voice-diary-insert-390
       - 1 voice-note-insert-1280
       - 1 voice-failed-then-type-390
+      - 1 overlap-merge-1280
+      - 2 overlap-merge-390
+      - 1 ime-diary-1280
+      - 2 ime-diary-390
+      - 1 voice-switch-guard-1280
+      - 2 voice-switch-guard-390
+      - 1 double-tap-insert-1280
+      - 2 double-tap-insert-820
     caseSteps:
       J26 a diary text survives reload and each day keeps its own entry:
         - 1 type-diary-1280
@@ -1415,6 +1431,18 @@ journeys:
         - 1 voice-note-insert-1280
       J26 f speech failure still shows retry and lets her type:
         - 1 voice-failed-then-type-390
+      J26 g overlapping two-device merge keeps every character:
+        - 1 overlap-merge-1280
+        - 2 overlap-merge-390
+      J26 h diary Chinese composition saves chosen text and skips open syllable:
+        - 1 ime-diary-1280
+        - 2 ime-diary-390
+      J26 i unused voice result asks before replacing across diary and note:
+        - 1 voice-switch-guard-1280
+        - 2 voice-switch-guard-390
+      J26 j double tap on 放进日记 inserts once and never starts recording:
+        - 1 double-tap-insert-1280
+        - 2 double-tap-insert-820
     acIds:
       - T164.DIARY
       - T164.VOICE

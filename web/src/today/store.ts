@@ -192,6 +192,8 @@ export const createTodayStore = (api: TodayApi = { get: getWeek, put: putDay }, 
     suspend: () => { if (box.snapshot().visible) box.publish({ visible: false }); writes.suspend(); },
     retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
     lockTask: (id: string) => lockTask(reader, id),
+    notifyRenamed: (r: { oldId: string; newId: string; day: string; scope: 'day' | 'onward' }) =>
+      box.publish({ lastRename: { ...r, seq: (box.snapshot().lastRename?.seq ?? 0) + 1 } }),
     waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),
   };
 };

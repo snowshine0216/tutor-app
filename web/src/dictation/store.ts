@@ -1,57 +1,26 @@
+import { dictationErrorMessage, ERROR_TEXT, NOTICE_TEXT, postDictation, type DictationReply } from './api';
 import {
-  dictationErrorMessage, ERROR_TEXT, NOTICE_TEXT, postDictation, type DictationReply,
-} from './api';
+  clearReqTimer, dropFrames, dropSession, finishInsert, releaseMic, restoreOrIdle, retargetTask, type Runtime,
+} from './store-runtime';
 import {
-  IDLE_DICTATION, MAX_RECORD_MS, REQUEST_TIMEOUT_MS, sameTarget,
-  type DictationDeps, type DictationPhase, type DictationSnapshot, type DictationTarget, type InsertResult,
+  fromKeptResult, IDLE_DICTATION, MAX_RECORD_MS, REQUEST_TIMEOUT_MS, sameTarget, toKeptResult,
+  type DictationDeps, type DictationSnapshot, type DictationTarget, type InsertResult, type KeptResult,
 } from './store-types';
 import { bytesToBase64, concatInt16, encodeWav16k, MAX_SAMPLES, MIN_SAMPLES } from './wav';
 
 export { sameTarget };
 export type { DictationDeps, DictationSnapshot, DictationTarget, InsertResult };
 
-type Runtime = {
-  deps: DictationDeps;
-  session: number;
-  mic: { stop: () => void } | null;
-  frames: Int16Array[];
-  samples: number;
-  abort: AbortController | null;
-  maxTimer?: ReturnType<typeof setTimeout>;
-  tickTimer?: ReturnType<typeof setInterval>;
-  reqTimer?: ReturnType<typeof setTimeout>;
-  get: () => DictationSnapshot;
-  publish: (next: DictationSnapshot) => void;
-};
-
-const clearRecTimers = (r: Runtime) => {
-  if (r.maxTimer !== undefined) { clearTimeout(r.maxTimer); r.maxTimer = undefined; }
-  if (r.tickTimer !== undefined) { clearInterval(r.tickTimer); r.tickTimer = undefined; }
-};
-
-const clearReqTimer = (r: Runtime) => {
-  if (r.reqTimer !== undefined) { clearTimeout(r.reqTimer); r.reqTimer = undefined; }
-};
-
-const releaseMic = (r: Runtime) => {
-  clearRecTimers(r);
-  const mic = r.mic;
-  r.mic = null;
-  mic?.stop();
-};
-
-const dropFrames = (r: Runtime) => { r.frames = []; r.samples = 0; };
-
 const fail = (r: Runtime, target: DictationTarget, error: string, autoStopped = false) => {
+  const kept = r.get().keptResult;
   releaseMic(r); dropFrames(r); clearReqTimer(r); r.abort = null;
-  r.publish({ ...IDLE_DICTATION, phase: 'error', target, error, autoStopped });
+  r.publish(kept ? fromKeptResult(kept, error) : { ...IDLE_DICTATION, phase: 'error', target, error, autoStopped });
 };
 
 const finishPost = (r: Runtime, session: number, target: DictationTarget, autoStopped: boolean, reply: DictationReply) => {
   clearReqTimer(r);
   if (r.session !== session) return;
-  r.abort = null;
-  dropFrames(r);
+  r.abort = null; dropFrames(r);
   const version = reply.corrected ? 'fixed' : 'heard';
   const edits = { fixed: reply.text, heard: reply.heard };
   r.publish({
@@ -61,19 +30,22 @@ const finishPost = (r: Runtime, session: number, target: DictationTarget, autoSt
   });
 };
 
+const cancelOpening = (r: Runtime) => {
+  r.session += 1; releaseMic(r); dropFrames(r); clearReqTimer(r); restoreOrIdle(r);
+};
+
 const stopAndSend = (r: Runtime, autoStopped: boolean) => {
   const s = r.get();
+  if (s.phase === 'opening') { cancelOpening(r); return; }
   if (s.phase !== 'listening' || !s.target) return;
-  const { target } = s;
+  const { target, keptResult } = s;
   const { frames, samples } = r;
-  releaseMic(r);
-  dropFrames(r);
+  releaseMic(r); dropFrames(r);
   if (samples < MIN_SAMPLES) { fail(r, target, ERROR_TEXT.nothingHeard, autoStopped); return; }
   const session = r.session;
-  const abort = new AbortController();
-  r.abort = abort;
+  const abort = new AbortController(); r.abort = abort;
   const wav = bytesToBase64(encodeWav16k(concatInt16(frames, MAX_SAMPLES)));
-  r.publish({ ...IDLE_DICTATION, phase: 'waiting', target, autoStopped });
+  r.publish({ ...IDLE_DICTATION, phase: 'waiting', target, autoStopped, keptResult });
   r.reqTimer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
   void r.deps.post(wav, abort.signal).then(
     (reply) => finishPost(r, session, target, autoStopped, reply),
@@ -83,8 +55,7 @@ const stopAndSend = (r: Runtime, autoStopped: boolean) => {
 
 const onFrame = (r: Runtime, session: number, frame: Int16Array) => {
   if (r.session !== session || r.get().phase !== 'listening' || r.samples >= MAX_SAMPLES) return;
-  r.frames = [...r.frames, frame];
-  r.samples += frame.length;
+  r.frames = [...r.frames, frame]; r.samples += frame.length;
 };
 
 const bindTimers = (r: Runtime, session: number) => {
@@ -96,25 +67,40 @@ const bindTimers = (r: Runtime, session: number) => {
   r.maxTimer = setTimeout(() => { if (r.session === session) stopAndSend(r, true); }, MAX_RECORD_MS);
 };
 
-const startSession = (r: Runtime, target: DictationTarget) => {
-  const s = r.get();
-  if (s.phase === 'listening' || s.phase === 'waiting') return;
-  const session = r.session + 1;
-  r.session = session;
-  dropFrames(r);
-  r.deps.stopSpeech();
-  r.publish({ ...IDLE_DICTATION, phase: 'listening', target });
+const onMicOpened = (r: Runtime, session: number, mic: { stop: () => void }) => {
+  if (r.session !== session || r.get().phase !== 'opening') { mic.stop(); return; }
+  r.mic = mic;
+  r.publish({ ...r.get(), phase: 'listening', elapsedSec: 0 });
   bindTimers(r, session);
+};
+
+const startSession = (r: Runtime, target: DictationTarget, keptResult?: KeptResult) => {
+  const s = r.get();
+  if (s.phase === 'opening' || s.phase === 'listening' || s.phase === 'waiting' || s.inserting) return;
+  if (s.phase === 'result' && s.target && !keptResult) {
+    if (!sameTarget(s.target, target)) r.publish({ ...s, pendingSwitch: target });
+    return;
+  }
+  const session = r.session + 1;
+  r.session = session; dropFrames(r); r.deps.stopSpeech();
+  r.publish({ ...IDLE_DICTATION, phase: 'opening', target, keptResult });
   void r.deps.openMic((frame) => onFrame(r, session, frame)).then(
-    (mic) => { if (r.session !== session || r.get().phase !== 'listening') mic.stop(); else r.mic = mic; },
+    (mic) => onMicOpened(r, session, mic),
     () => { if (r.session === session) fail(r, target, ERROR_TEXT.micDenied); },
   );
 };
 
-const editResult = (r: Runtime, text: string) => {
+const applyInsert = (r: Runtime, fn: (target: DictationTarget, text: string) => InsertResult | Promise<InsertResult>) => {
   const s = r.get();
-  if (s.phase !== 'result') return;
-  r.publish({ ...s, text, edits: { ...s.edits, [s.version]: text }, notice: '' });
+  if (s.phase !== 'result' || !s.target || s.inserting) return;
+  const session = r.session;
+  const res = fn(s.target, s.text);
+  if (res instanceof Promise) {
+    r.publish({ ...s, inserting: true, notice: '' });
+    void res.then((out) => finishInsert(r, session, out), () => finishInsert(r, session, 'blocked'));
+    return;
+  }
+  finishInsert(r, session, res);
 };
 
 const toggleVersion = (r: Runtime) => {
@@ -124,36 +110,33 @@ const toggleVersion = (r: Runtime) => {
   r.publish({ ...s, version, text: s.edits[version], notice: '' });
 };
 
-const applyInsert = (r: Runtime, fn: (target: DictationTarget, text: string) => InsertResult) => {
+const againAction = (r: Runtime) => {
   const s = r.get();
-  if (s.phase !== 'result' || !s.target) return;
-  const res = fn(s.target, s.text);
-  if (res === 'too_long') { r.publish({ ...s, notice: NOTICE_TEXT.tooLong }); return; }
-  if (res === 'missing') { r.publish({ ...s, notice: NOTICE_TEXT.missingTask }); return; }
-  r.publish(IDLE_DICTATION);
+  if ((s.phase !== 'result' && s.phase !== 'error') || !s.target || s.inserting) return;
+  const kept = toKeptResult(s);
+  r.publish({ ...IDLE_DICTATION, target: s.target, keptResult: kept });
+  startSession(r, s.target, kept);
 };
 
-const dropSession = (r: Runtime) => {
-  r.session += 1;
-  releaseMic(r); dropFrames(r); clearReqTimer(r);
-  r.abort?.abort(); r.abort = null;
-  r.publish(IDLE_DICTATION);
+const markMissing = (r: Runtime, missing: boolean) => {
+  const s = r.get();
+  if (s.phase !== 'result' || s.target?.kind !== 'note' || s.missingTask === missing) return;
+  const notice = missing ? NOTICE_TEXT.missingTask : (s.notice === NOTICE_TEXT.missingTask ? '' : s.notice);
+  r.publish({ ...s, missingTask: missing, notice });
 };
 
 const dictationMethods = (r: Runtime) => ({
   start: (target: DictationTarget) => startSession(r, target),
   stop: () => stopAndSend(r, false),
-  leave: () => { if (r.get().phase === 'listening') stopAndSend(r, false); },
-  edit: (text: string) => editResult(r, text),
+  leave: () => { if (r.get().phase === 'opening' || r.get().phase === 'listening') stopAndSend(r, false); },
+  edit: (text: string) => { const s = r.get(); if (s.phase === 'result') r.publish({ ...s, text, edits: { ...s.edits, [s.version]: text }, notice: '' }); },
   toggleVersion: () => toggleVersion(r),
-  again: () => {
-    const s = r.get();
-    if ((s.phase !== 'result' && s.phase !== 'error') || !s.target) return;
-    r.publish(IDLE_DICTATION);
-    startSession(r, s.target);
-  },
+  again: () => againAction(r),
+  cancelSwitch: () => { const s = r.get(); if (s.pendingSwitch) r.publish({ ...s, pendingSwitch: undefined }); },
+  retargetTask: (oldId: string, newId: string, day: string, scope: 'day' | 'onward') => retargetTask(r, oldId, newId, day, scope),
+  markTaskMissing: (missing: boolean) => markMissing(r, missing),
   drop: () => dropSession(r),
-  applyInsert: (fn: (target: DictationTarget, text: string) => InsertResult) => applyInsert(r, fn),
+  applyInsert: (fn: (target: DictationTarget, text: string) => InsertResult | Promise<InsertResult>) => applyInsert(r, fn),
 });
 
 export const createDictationStore = (deps: DictationDeps) => {

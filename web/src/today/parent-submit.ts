@@ -19,6 +19,7 @@ type ParentSaveStore = {
   lockTask: (id: string) => (() => void) | undefined;
   waitForTask: (id: string) => Promise<boolean>;
   refresh: (affected?: { id: string; day: string; scope: 'day' | 'onward' }) => void;
+  notifyRenamed?: (r: { oldId: string; newId: string; day: string; scope: 'day' | 'onward' }) => void;
   addParentNotice: (notice: ParentNotice) => void;
   dismissParentNotice: (key: string) => void;
 };
@@ -93,6 +94,15 @@ const stayOf = (access: ParentSaveAccess, revision: number, day: string): StillH
   return { here: same && onScreen(access.store, day), same };
 };
 
+const applySavedEffects = (access: ParentSaveAccess, job: ParentSaveJob, editedId?: string) => {
+  refreshAfterForm(access.store, job.request, job.task?.id);
+  if (editedId && job.task && editedId !== job.task.id && 'day' in job.request.payload) {
+    access.store.notifyRenamed?.({
+      oldId: job.task.id, newId: editedId, day: job.request.payload.day, scope: job.request.payload.scope,
+    });
+  }
+};
+
 const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeof sendForm) => {
   const revision = access.revision.current;
   access.running.current = true;
@@ -100,7 +110,7 @@ const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeo
   access.setFeedback({ text: job.deleting ? '正在删除…' : '正在保存…' });
   try {
     const { result, editedId } = await sendWhenSaved(access.store, job.request, send, job.task?.id);
-    if (result === 'saved') refreshAfterForm(access.store, job.request, job.task?.id);
+    if (result === 'saved') applySavedEffects(access, job, editedId);
     reportResult(access, job, stayOf(access, revision, job.day), result, editedId);
   } catch (error) {
     reportError(access, job, stayOf(access, revision, job.day), error);
