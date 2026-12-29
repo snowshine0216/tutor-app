@@ -145,7 +145,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - no line scolds, and a reply the script marks as clear is never answered with “没听清楚” or its English equivalent
 - after an interruption the next question belongs to the same step
 
-**Checked by you and a second reader, 20 examples per card.** Drafts until you approve them:
+**Checked by you and a second reader, 20 examples per card.** Approved by the parent on 2026-12-29, wording unchanged:
 
 | Card | Question | FAIL example |
 |---|---|---|

@@ -1,4 +1,4 @@
-# The only source of the rubric wording (docs/SPEC-rubrics.md). The first six are copied from plan B; G-start is from T156.
+# The only source of the rubric wording (docs/SPEC-rubrics.md). The first six are copied from plan B; G-start is from T156; T-lead, T-answer and K-use are from T149.
 # Changing a card needs a new history entry: see docs/qa/rubrics.md.
 cards:
   - id: E-method
@@ -166,6 +166,10 @@ cards:
         date: '2026-12-27'
         change: first draft, from T149 SPEC section 5
         fingerprint: ebfe5277e920
+      - version: '1.0'
+        date: '2026-12-29'
+        change: approved by the parent, wording unchanged
+        fingerprint: ebfe5277e920
   - id: T-answer
     question: 'When she asks something, does she get an answer before the step goes on?'
     scope: multi
@@ -183,6 +187,10 @@ cards:
         date: '2026-12-27'
         change: first draft, from T149 SPEC section 5
         fingerprint: cbe141afd5bd
+      - version: '1.0'
+        date: '2026-12-29'
+        change: approved by the parent, wording unchanged
+        fingerprint: cbe141afd5bd
   - id: K-use
     question: 'Is the method of the note applied to this question''s own numbers?'
     scope: multi
@@ -199,4 +207,8 @@ cards:
       - version: draft-1
         date: '2026-12-27'
         change: first draft, from T149 SPEC section 5
+        fingerprint: 99bb21bea419
+      - version: '1.0'
+        date: '2026-12-29'
+        change: approved by the parent, wording unchanged
         fingerprint: 99bb21bea419

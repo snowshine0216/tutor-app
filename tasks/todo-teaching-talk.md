@@ -16,7 +16,8 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
   - Accept: HIDE the answer display, answer field and character help wait for reveal, and the recap line follows the last step (ui), TALK the voice and typed talks work at 1280 and 390 px with follow-up off (ui), CARDS the parent approves and labels the three cards (human), H2 the parent and child try a talk by voice (human).
   - [x] Slice 1 implements typing, tap controls and read-aloud.
   - [x] Slice 2 adds microphone input and interruption, with J21 covering both widths with follow-up off.
-  - [ ] Family voice trial and parent approval and labels for all three draft cards.
+  - [x] Parent approved T-lead, T-answer and K-use on 2026-12-29, wording unchanged.
+  - [ ] Labels for the three cards, and the family voice trial.
 
 ## Follow-ups
 
