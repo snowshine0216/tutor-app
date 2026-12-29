@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useKept } from '../keep';
 import { useTutor } from '../tutor';
 import { CalendarCard } from '../calendar/CalendarCard';
@@ -32,11 +32,13 @@ type TodayView = ReturnType<typeof useTodayView>;
 
 const useTodayBubble = (text: string | undefined) => {
   const { say, clearBubble } = useTutor();
+  const lastText = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (text === undefined) return;
+    lastText.current = text;
     say(text);
-    return () => clearBubble(text);
-  }, [text, say, clearBubble]);
+  }, [text, say]);
+  useEffect(() => () => { if (lastText.current !== undefined) clearBubble(lastText.current); }, [clearBubble]);
 };
 
 const useSyncDiaryDay = (store: View['store'], diaryStore: DiaryView['store']) => {
@@ -124,12 +126,11 @@ const TodayBody = ({ view, diary, parent, expanded, expand }: {
   const cal = useTodayView(view, diary, parent);
   const handlers = unsavedHandlers(view, diary, parent, expand, cal);
   const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
-  const items = unsavedItems(view.state, diary.state.entries, editing);
+  const items = unsavedItems(view.state, diary.state.entries, editing, cal.zoom !== 'day' ? parent.currentNotice() : undefined);
   return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(cal, expand)}>
     <div className="today-page" onInputCapture={() => view.store.cancelCheck()}>
       <Calendar view={view} diary={diary} cal={cal} />
-      <ActiveVoiceBanner day={day} dayShown={cal.zoom === 'day'} expanded={expanded}
-        editingTaskId={parent.editor?.day === day ? parent.editor.task?.id : undefined} />
+      <ActiveVoiceBanner day={day} dayShown={cal.zoom === 'day'} expanded={expanded} editingTaskId={editing?.id} />
       <UnsavedNotice items={items} handlers={handlers} />
       <div className="today-day-content" hidden={cal.zoom !== 'day'}>
         <Tasks view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} />
@@ -148,6 +149,7 @@ export const Today = () => {
   useSyncDiaryDay(view.store, diary.store);
   const { today, weeks } = view.state;
   const diaryEmpty = diary.state.weeks[mondayOf(today)]?.load === 'ready' && !(diary.state.entries[today]?.text.trim());
-  useTodayBubble(weeks[mondayOf(today)]?.data && todayLine(activeTasks(view.state, today), diaryEmpty));
+  const bubble = weeks[mondayOf(today)]?.load === 'ready' ? todayLine(activeTasks(view.state, today), diaryEmpty) : undefined;
+  useTodayBubble(bubble);
   return <TodayBody view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} />;
 };

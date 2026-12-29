@@ -1,4 +1,4 @@
-import { activeWeeks, bumpWeek, isAffectedWeek, markWeeksOld, weekEpochOf } from '../calendar/week-watch';
+import { activeWeeks, bumpWeek, enteringWeeks, isAffectedWeek, markWeeksOld, weekEpochOf } from '../calendar/week-watch';
 import { getWeek, putDay, type TaskPutReply, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
@@ -100,6 +100,9 @@ const show = (reader: Reader, today: string) => {
 const select = (reader: Reader, closeEditors: () => void, day: string) => {
   const previous = reader.snapshot().day;
   if (day === previous) return;
+  const prevActive = wanted(reader);
+  const before = mondayOf(previous), after = mondayOf(day);
+  const keepBefore = before !== after && reader.requests.has(before) ? [before] : [];
   cancelCheck(reader);
   closeEditors();
   reader.publish({ day, goneNotice: undefined });
@@ -165,6 +168,7 @@ const photoCallbacks = (reader: Reader, api: PhotoApi) => ({
 const writerFor = (reader: Reader, put: typeof putDay, makeMeta?: MetaProvider) => createWrites({
   put, makeMeta, entries: () => reader.snapshot().entries,
   blocked: (id) => reader.snapshot().lockedIds?.has(id) === true,
+  onUserAction: () => cancelCheck(reader),
   change: (key, entry, started) => change(reader, key, entry, started),
   settled: (key, entry, task) => settled(reader, key, entry, task),
 });
@@ -179,14 +183,13 @@ const buildStoreView = (reader: Reader, box: ReturnType<typeof stateBox>, writes
   suspend: () => { if (box.snapshot().visible) { cancelCheck(reader); box.publish({ visible: false }); } writes.suspend(); },
   retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
   setDayShown: (dayShown: boolean) => { if (box.snapshot().dayShown !== dayShown) { cancelCheck(reader); box.publish({ dayShown }); } },
-  watchWeeks: (weeks: readonly string[]) => { reader.watched = new Set(weeks); reconcile(reader, new Set()); },
+  watchWeeks: (weeks: readonly string[]) => { const prev = wanted(reader); reader.watched = new Set(weeks); reconcile(reader, enteringWeeks(prev, wanted(reader))); },
   retryWeek: (week: string) => { if (!reader.requests.has(week)) load(reader, week); },
   lockTask: (id: string) => lockTask(reader, id), notifyRenamed: (r: TaskRenameInfo) => notifyRenamed(reader, r),
   waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id, writes.retryFailedTask),
   checkToken: () => reader.checkToken, cancelCheck: () => cancelCheck(reader),
   clearCheckMessage: (msg: string) => { const next = clearCheckMessagesMatching(box.snapshot().checkMessages, msg); if (next) box.publish({ checkMessages: next }); },
 });
-
 export const createTodayStore = (api?: TodayApi, first = localDay(new Date())) => {
   const resolved: TodayApi = api ?? { get: getWeek, put: putDay, makeMeta: sessionWriteMeta };
   const box = stateBox(first);

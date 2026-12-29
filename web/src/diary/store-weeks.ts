@@ -1,13 +1,10 @@
 import { activeWeeks, markWeeksOld } from '../calendar/week-watch';
-import { addDays, mondayOf } from '../today/days';
+import { addDays } from '../today/days';
 import type { DiaryRange } from './api';
 import { hasWaitingDiary, type DiaryDayState } from './logic';
 import type { DiarySnapshot } from './store';
 
 export type WeekReq = { epoch: number };
-
-const weekHasWaiting = (state: DiarySnapshot, week: string) =>
-  Object.entries(state.entries).some(([day, entry]) => mondayOf(day) === week && hasWaitingDiary(entry));
 
 export const diaryShowPatch = (s: DiarySnapshot, today: string, watched: ReadonlySet<string>) => {
   const day = s.day === s.today ? today : s.day;
@@ -18,8 +15,8 @@ export const diaryShowPatch = (s: DiarySnapshot, today: string, watched: Readonl
 export const shouldLoadDiaryWeek = (
   s: DiarySnapshot, week: string, activeReq: boolean, forced: boolean,
 ) => {
+  if (forced) return true;
   const loaded = s.weeks[week]?.load;
-  if (forced) return !weekHasWaiting(s, week) || loaded === 'loading';
   return !activeReq && (!loaded || loaded === 'loading');
 };
 

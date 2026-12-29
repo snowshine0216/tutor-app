@@ -23,6 +23,8 @@ export type StatefulMods = {
   dayInfoFor: (t: unknown, d: DiarySnapshot, day: string) => { day: string; tasks: readonly Task[]; hasDiary: boolean };
   computeTotals: (days: readonly string[], today: string, zoom: 'day' | 'week' | 'month', anchor: string, read: (d: string) => { day: string; tasks: readonly Task[]; hasDiary: boolean; diaryText: string }) => unknown;
   rangeLoadStatus: (days: readonly string[], t: unknown, d: DiarySnapshot) => { status: string; failedTaskWeeks: string[]; failedDiaryWeeks: string[] };
+  activeTasks?: (t: unknown, day: string) => readonly Task[];
+  todayLine?: (tasks: readonly Task[], diaryEmpty?: boolean) => string;
 };
 type Env = {
   app: TestApp; rand: () => number; today: string; zoom: 'day' | 'week' | 'month'; hidden: boolean;
@@ -32,18 +34,13 @@ type Env = {
 };
 
 const flushMicro = async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); };
-const httpErr = (status: number, body: { code?: string }) =>
-  Object.assign(new Error(body.code ?? 'http'), { status, code: body.code });
-
+const httpErr = (status: number, body: { code?: string }) => Object.assign(new Error(body.code ?? 'http'), { status, code: body.code });
 const enqueue = <T,>(env: Env, exec: () => Promise<T>): Promise<T> => new Promise((resolve, reject) => {
   const shouldFail = env.rand() < env.failRate;
-  env.queue.push({
-    run: () => {
-      if (shouldFail) { reject(Object.assign(new Error('net'), { status: 500 })); return; }
-      env.inFlight += 1;
-      void exec().then(resolve, reject).finally(() => { env.inFlight -= 1; });
-    },
-  });
+  env.queue.push({ run: () => {
+    if (shouldFail) { reject(Object.assign(new Error('net'), { status: 500 })); return; }
+    env.inFlight += 1; void exec().then(resolve, reject).finally(() => { env.inFlight -= 1; });
+  } });
 });
 
 const makeApi = (app: TestApp, ref: { current?: Env }) => ({
@@ -130,7 +127,11 @@ const childAction = (env: Env) => {
 };
 
 const toggleVisibility = (env: Env) => {
-  if (!env.hidden) { env.todayStore.suspend(); env.diaryStore.suspend(); env.hidden = true; return; }
+  if (!env.hidden) {
+    if (env.rand() < 0.5) { env.todayStore.leave(); env.diaryStore.leave(); }
+    else { env.todayStore.suspend(); env.diaryStore.suspend(); }
+    env.hidden = true; return;
+  }
   env.todayStore.show(env.today); env.diaryStore.show(env.today); env.hidden = false; env.secondDeviceDirty = false;
 };
 
@@ -168,8 +169,12 @@ const assertParity = (mods: StatefulMods, env: Env, tag: string) => {
     expect({ d, n: a.tasks.length, ok: a.tasks.filter((t) => t.done).length, diary: a.hasDiary }, tag).toEqual({ d, n: e.total, ok: e.done, diary: e.hasDiary });
   });
   expect(mods.computeTotals(days, env.today, env.zoom, ts.day, read), tag).toEqual(indepTotals(truth, days, env.today, env.zoom, ts.day));
+  if (mods.activeTasks && mods.todayLine && ts.weeks[isoMonday(env.today)]?.load === 'ready') {
+    const td = truth(env.today), empty = ds.weeks[isoMonday(env.today)]?.load === 'ready' && !(ds.entries[env.today]?.text.trim());
+    const want = !td.total ? '今天没有任务。' : td.done === td.total ? (empty ? '今天的任务都做完啦！来写日记吧。' : '今天的任务都做完啦！') : `今天有 ${td.total} 件事，已经做完 ${td.done} 件。`;
+    expect(mods.todayLine(mods.activeTasks(ts, env.today), empty), tag).toBe(want);
+  }
 };
-
 const settleAndAssert = async (mods: StatefulMods, env: Env, tag: string) => {
   const prevRate = env.failRate; env.failRate = 0;
   try {
@@ -185,15 +190,10 @@ const settleAndAssert = async (mods: StatefulMods, env: Env, tag: string) => {
     assertParity(mods, env, tag);
   } finally { env.failRate = prevRate; }
 };
-
 export const runStatefulSeed = async (mods: StatefulMods, seed: number) => {
   const { env, close } = await createEnv(mods, seed);
   try {
-    for (let step = 0; step < 30; step += 1) {
-      await randomAction(env);
-      await flushMicro();
-      if (step % 5 === 4) await settleAndAssert(mods, env, `seed=${seed} step=${step}`);
-    }
+    for (let step = 0; step < 30; step += 1) { await randomAction(env); await flushMicro(); if (step % 5 === 4) await settleAndAssert(mods, env, `seed=${seed} step=${step}`); }
     await settleAndAssert(mods, env, `seed=${seed} final`);
   } finally { await close(); }
 };

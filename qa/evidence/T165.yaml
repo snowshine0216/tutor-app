@@ -25,6 +25,11 @@ acs:
       - 'test: web/src/calendar/repairs-ui.test.tsx :: moves focus to the day heading when opening a day from week/month or disabling -/+'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
       - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
+      - 'test: qa/e2e/calendar-parity.test.ts :: catches off-screen parent saves, revisited months after another device, failed diary reload on return and cat bubble'
+      - 'test: web/src/calendar/dates.test.ts :: uses the device date rather than UTC at 07:30 in Asia/Singapore and late evening in New York'
+      - 'test: web/src/calendar/review2-weeks.test.ts :: reloads a diary week even when one entry is waiting and keeps that entry'
+      - 'test: web/src/calendar/review2-weeks.test.ts :: reloads weeks entering the screen and marks them loading while staying weeks stay put'
+      - 'test: web/src/calendar/review2-weeks.test.ts :: keeps the cat greeting off tasks while today week is loading or failed after a rename'
   - id: OPEN
     text: 'The app opens on 今天, and every other way into the app still works.'
     kind: ui
@@ -47,6 +52,20 @@ acs:
       - 'journey: J27 :: 3 repeating-month-total-390'
       - 'journey: J27 :: 4 plus-zoom-focus-390'
       - 'journey: J27 :: 5 form-kept-across-months-390'
+      - 'journey: J27 :: 1 tab-keeps-form-1280'
+      - 'journey: J27 :: 2 tab-keeps-form-390'
+      - 'journey: J27 :: 1 refused-form-across-zoom-1280'
+      - 'journey: J27 :: 2 invalid-minutes-notice-1280'
+      - 'journey: J27 :: 3 expand-more-notices-1280'
+      - 'journey: J27 :: 1 day-820'
+      - 'journey: J27 :: 2 week-820'
+      - 'journey: J27 :: 3 month-820'
+      - 'journey: J27 :: 4 revisit-month-fresh-820'
+      - 'journey: J27 :: 1 diary-failed-cache-usable-1280'
+      - 'journey: J27 :: 2 greeting-not-zero-on-rename-1280'
+      - 'journey: J27 :: 1 slow-check-over-month-1280'
+      - 'journey: J27 :: 2 too-many-photos-month-1280'
+      - 'journey: J27 :: 3 mic-stops-on-month-1280'
   - id: NOW
     text: 'What was just entered counts at once, a week that could not be loaded is never counted as zero, and changing the view never loses unsaved text.'
     kind: unit
@@ -66,6 +85,14 @@ acs:
       - 'test: web/src/calendar/day-change-form.test.ts :: keeps dirty parent forms as notices on day changes without duplicates or blank titles'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
       - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
+      - 'test: web/src/calendar/review2-notices.test.tsx :: names 601 and open-syllable minutes in notices when the card is hidden'
+      - 'test: web/src/calendar/review2-notices.test.tsx :: names 409 too_many_photos in notices when switching to month'
+      - 'test: web/src/calendar/review2-notices.test.tsx :: deduplicates a derived open parent form notice in week/month view'
+      - 'test: web/src/calendar/review2-notices.test.tsx :: renders 还有 1 条 as a button to show all notices'
+      - 'test: web/src/calendar/review2-notices.test.tsx :: shows 日记没有加载出来 and retry while keeping cached text editable'
+      - 'test: web/src/calendar/review2-parent.test.ts :: keeps a changed or refused parent form as a notice when leaving the tab'
+      - 'test: web/src/calendar/review2-parent.test.ts :: derives an open changed or refused parent form in week/month without losing it on 打开'
+      - 'test: web/src/calendar/review2-weeks.test.ts :: cancels a slow 检查这张 over a month round-trip even after returning to day'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

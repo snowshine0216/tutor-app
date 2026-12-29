@@ -1,5 +1,5 @@
 import type { Task } from './api';
-import { isUnsaved, type Entry } from './saving';
+import { hasUnsavableMinutes, isUnsaved, type Entry } from './saving';
 import { TaskDetails } from './TaskDetails';
 import type { TaskPhotoControls } from './TaskPhotos';
 import { repeatLabel, saveMessage, subjects, summary } from './view';
@@ -53,21 +53,26 @@ const MergeNotices = ({ entry }: { entry?: Entry }) => (
   </>
 );
 
+const CardErrors = ({ open, entry, photo }: Pick<Props, 'open' | 'entry' | 'photo'>) => {
+  if (open) return null;
+  const lines = [
+    hasUnsavableMinutes(entry) ? '用时还没保存。' : undefined,
+    photo?.state?.error ? photo.state.message : undefined,
+    photo?.held?.message,
+    photo?.checkMessage,
+  ].filter(Boolean);
+  return <>{lines.map((line, i) => <p key={i} className="today-save-status today-save-failed" role="status">{line}</p>)}</>;
+};
+
 export const TaskCard = (props: Props) => {
   const message = saveMessage(props.entry);
-  const photoError = !props.open && props.photo?.state?.error ? props.photo.state.message : undefined;
-  const heldError = !props.open ? props.photo?.held?.message : undefined;
-  const checkError = !props.open ? props.photo?.checkMessage : undefined;
   const statusClass = message === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status';
   const canRetry = isUnsaved(props.entry) && props.entry?.status !== 'too_long';
   return <article className={props.task.done ? 'today-task today-task-done' : 'today-task'}>
     <TaskControls {...props} />
     <MergeNotices entry={props.entry} />
     <p className={statusClass} role="status">{message}</p>
-    {canRetry && <button type="button" className="today-button" disabled={props.locked}
-      onClick={props.actions.retry}>再试一次</button>}
-    {photoError && <p className="today-save-status today-save-failed" role="status">{photoError}</p>}
-    {heldError && <p className="today-save-status today-save-failed" role="status">{heldError}</p>}
-    {checkError && <p className="today-save-status today-save-failed" role="status">{checkError}</p>}
+    {canRetry && <button type="button" className="today-button" disabled={props.locked} onClick={props.actions.retry}>再试一次</button>}
+    <CardErrors open={props.open} entry={props.entry} photo={props.photo} />
   </article>;
 };

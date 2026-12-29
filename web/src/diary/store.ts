@@ -1,4 +1,4 @@
-import { activeWeeks, bumpWeek, weekEpochOf } from '../calendar/week-watch';
+import { activeWeeks, bumpWeek, enteringWeeks, weekEpochOf } from '../calendar/week-watch';
 import { appendBatch, settleBatch, type BatchFlight } from '../today/flight';
 import { localDay, mondayOf } from '../today/days';
 import { canKeepalive, getDiary, putDiary, type DiaryPutBody, type DiaryRange } from './api';
@@ -37,9 +37,7 @@ type StoreEnv = {
 };
 
 const makeWriter = () =>
-  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-    ? crypto.randomUUID()
-    : `w-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `w-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 
 const entryOf = (env: StoreEnv, day: string): DiaryDayState => env.get().entries[day] ?? emptyDiaryDay();
 
@@ -57,10 +55,7 @@ const finishWeek = (env: StoreEnv, week: string, req: WeekReq, data?: DiaryRange
   env.weekReqs.delete(week);
   // Drop any week answer older than a save so stale server reads never overwrite fresh text.
   if (data && req.epoch < weekEpochOf(env.weekEpochs, week)) { if (s.visible) loadWeek(env, week); return; }
-  env.publish({
-    weeks: { ...s.weeks, [week]: { load: data ? 'ready' : 'failed' } },
-    entries: data ? mergeLoadedWeek(s.entries, data) : s.entries,
-  });
+  env.publish({ weeks: { ...s.weeks, [week]: { load: data ? 'ready' : 'failed' } }, entries: data ? mergeLoadedWeek(s.entries, data) : s.entries });
 };
 
 const loadWeek = (env: StoreEnv, week: string) => {
@@ -68,18 +63,16 @@ const loadWeek = (env: StoreEnv, week: string) => {
   const req: WeekReq = { epoch: weekEpochOf(env.weekEpochs, week) };
   env.weekReqs.set(week, req);
   env.publish({ weeks: { ...s.weeks, [week]: { load: 'loading' } } });
-  void env.api.get(week, weekEndOf(week)).then(
-    (data) => finishWeek(env, week, req, data),
-    () => finishWeek(env, week, req),
-  );
+  void env.api.get(week, weekEndOf(week)).then((data) => finishWeek(env, week, req, data), () => finishWeek(env, week, req));
 };
 
-const reconcileWeeks = (env: StoreEnv, force: boolean) => {
+const reconcileWeeks = (env: StoreEnv, refresh: boolean | ReadonlySet<string>) => {
   const s = env.get();
   const active = activeWeeks(s.visible, s.day, s.today, env.watched);
   env.weekReqs.forEach((_req, week) => { if (!active.has(week)) env.weekReqs.delete(week); });
   active.forEach((week) => {
-    if (shouldLoadDiaryWeek(s, week, env.weekReqs.has(week), force)) loadWeek(env, week);
+    const forced = refresh === true || (refresh !== false && refresh.has(week));
+    if (shouldLoadDiaryWeek(s, week, env.weekReqs.has(week), forced)) loadWeek(env, week);
   });
 };
 
@@ -153,11 +146,13 @@ const appendDiary = (env: StoreEnv, day: string, added: string): { ok: boolean }
 };
 
 const switchDay = (env: StoreEnv, day: string) => {
-  const prev = env.get().day;
-  if (prev === day) return;
+  const s = env.get();
+  if (s.day === day) return;
+  const prevActive = activeWeeks(s.visible, s.day, s.today, env.watched);
   env.publish({ day });
-  flushDay(env, prev, false, false, true);
-  reconcileWeeks(env, false);
+  flushDay(env, s.day, false, false, true);
+  const next = env.get();
+  reconcileWeeks(env, enteringWeeks(prevActive, activeWeeks(next.visible, next.day, next.today, env.watched)));
 };
 
 const retryDay = (env: StoreEnv, day: string) => {
@@ -168,30 +163,28 @@ const retryDay = (env: StoreEnv, day: string) => {
 };
 
 const navMethods = (env: StoreEnv) => ({
-  show: (today: string) => {
-    env.publish(diaryShowPatch(env.get(), today, env.watched));
-    reconcileWeeks(env, true);
-  },
+  show: (today: string) => { env.publish(diaryShowPatch(env.get(), today, env.watched)); reconcileWeeks(env, true); },
   select: (day: string) => switchDay(env, day),
   suspend: () => flushAll(env, true, false),
   leave: () => { flushAll(env, false, true); env.publish({ visible: false }); env.weekReqs.clear(); },
 });
 
+const watchDiaryWeeks = (env: StoreEnv, weeks: readonly string[]) => {
+  const s = env.get();
+  const prev = activeWeeks(s.visible, s.day, s.today, env.watched);
+  env.watched = new Set(weeks);
+  reconcileWeeks(env, enteringWeeks(prev, activeWeeks(s.visible, s.day, s.today, env.watched)));
+};
+
 export const createDiaryStore = (api: Api = { get: getDiary, put: putDiary }, first = localDay(new Date())) => {
   const box = makeDiaryBox(first);
-  const env: StoreEnv = {
-    api, writer: makeWriter(), seq: 0, timers: new Map(), flights: new Map(), weekReqs: new Map(),
-    watched: new Set(), weekEpochs: new Map(), ...box,
-  };
+  const env: StoreEnv = { api, writer: makeWriter(), seq: 0, timers: new Map(), flights: new Map(), weekReqs: new Map(), watched: new Set(), weekEpochs: new Map(), ...box };
   return {
     subscribe: box.subscribe, snapshot: box.get, ...navMethods(env),
     compose: (day: string) => setEntry(env, day, nextComposeStart(entryOf(env, day))),
     type: (day: string, text: string, composing: boolean) => typeDiary(env, day, text, composing),
-    flush: (day: string) => flushDay(env, day, false, false, false),
-    retry: (day: string) => retryDay(env, day),
-    retryLoad: (day: string) => loadWeek(env, mondayOf(day)),
-    watchWeeks: (weeks: readonly string[]) => { env.watched = new Set(weeks); reconcileWeeks(env, false); },
-    retryWeek: (week: string) => { if (!env.weekReqs.has(week)) loadWeek(env, week); },
-    append: (day: string, added: string) => appendDiary(env, day, added),
+    flush: (day: string) => flushDay(env, day, false, false, false), retry: (day: string) => retryDay(env, day),
+    retryLoad: (day: string) => loadWeek(env, mondayOf(day)), watchWeeks: (weeks: readonly string[]) => watchDiaryWeeks(env, weeks),
+    retryWeek: (week: string) => { if (!env.weekReqs.has(week)) loadWeek(env, week); }, append: (day: string, added: string) => appendDiary(env, day, added),
   };
 };

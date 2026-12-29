@@ -5,6 +5,7 @@ import { addDays } from '../../web/src/today/days';
 import { countedDays, rangeDays, weeksForDays, type CalendarZoom } from '../../web/src/calendar/dates';
 import { int, makeApp, mulberry32, pick, randomStep, readDbTruth, type TestApp } from './calendar-parity-helpers';
 import { runStatefulSeed, type StatefulMods } from './calendar-stateful.helper';
+import { runTargetedParityScenarios, type ParityMods } from './calendar-stateful-scenarios';
 
 type DayInfoLike = { day: string; tasks: readonly Task[]; hasDiary: boolean; diaryText: string };
 type TotalsLike = { done: number; total: number; minutes: number; diaryDays: number; future: boolean };
@@ -17,15 +18,22 @@ type WebMods = {
   dayInfoFor: (t: unknown, d: DiarySnapshot, day: string) => DayInfoLike;
   computeTotals: (days: readonly string[], today: string, zoom: CalendarZoom, anchor: string, read: (d: string) => DayInfoLike) => TotalsLike;
   rangeLoadStatus: (days: readonly string[], t: unknown, d: DiarySnapshot) => { status: string };
+  activeTasks: (t: unknown, day: string) => readonly Task[];
+  todayLine: (tasks: readonly Task[], diaryEmpty?: boolean) => string;
 };
 
 // Runtime URL avoids pulling web DOM types (via today/photo-state.ts) into qa's Node-only tsc.
 const loadWebMods = async (): Promise<WebMods> => {
-  const [storeMod, totalsMod] = await Promise.all([
+  const [storeMod, totalsMod, viewMod] = await Promise.all([
     import(new URL('../../web/src/today/store.ts', import.meta.url).href),
     import(new URL('../../web/src/calendar/totals.ts', import.meta.url).href),
+    import(new URL('../../web/src/today/view.ts', import.meta.url).href),
   ]);
-  return { createTodayStore: storeMod.createTodayStore, dayInfoFor: totalsMod.dayInfoFor, computeTotals: totalsMod.computeTotals, rangeLoadStatus: totalsMod.rangeLoadStatus };
+  return {
+    createTodayStore: storeMod.createTodayStore, dayInfoFor: totalsMod.dayInfoFor,
+    computeTotals: totalsMod.computeTotals, rangeLoadStatus: totalsMod.rangeLoadStatus,
+    activeTasks: viewMod.activeTasks, todayLine: viewMod.todayLine,
+  };
 };
 
 const waitUntil = async (fn: () => boolean) => {
@@ -110,5 +118,10 @@ describe('calendar parity with real task and diary routes', () => {
     let ran = 0;
     for (let seed = 1; seed <= 30; seed += 1) { await runStatefulSeed(mods, seed); ran += 1; }
     expect(ran).toBe(30);
+  });
+
+  it('catches off-screen parent saves, revisited months after another device, failed diary reload on return and cat bubble', { meta: { guards: ['R396.34'] }, timeout: 20_000 }, async () => {
+    const web = await loadWebMods();
+    expect(await runTargetedParityScenarios(web as unknown as ParityMods)).toBe(2);
   });
 });

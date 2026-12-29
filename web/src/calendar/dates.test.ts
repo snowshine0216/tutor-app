@@ -87,4 +87,16 @@ describe('calendar dates', () => {
       if (original === undefined) delete process.env.TZ; else process.env.TZ = original;
     }
   });
+
+  it('uses the device date rather than UTC at 07:30 in Asia/Singapore and late evening in New York', { meta: { guards: ['R396.33'] } }, () => {
+    const original = process.env.TZ;
+    try {
+      process.env.TZ = 'Asia/Singapore';
+      expect(localDay(new Date('2026-12-29T07:30:00+08:00'))).toBe('2026-12-29');
+      process.env.TZ = 'America/New_York';
+      expect(localDay(new Date('2026-12-28T23:30:00-05:00'))).toBe('2026-12-28');
+    } finally {
+      if (original === undefined) delete process.env.TZ; else process.env.TZ = original;
+    }
+  });
 });

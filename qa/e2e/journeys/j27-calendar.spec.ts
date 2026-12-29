@@ -1,9 +1,11 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { addTask, bubbleFromApi, button, dayAriaFromApi, noSideScroll, rangeSummary, tapSizesOk } from './j27-helpers';
 import { runFormAndPlus1280, runPhotoAndRepeat1280, runRepairs390 } from './j27-repairs';
+import { checkTabKeepsForm, runB2B6N3, runRevisitAnd820 } from './j27-review2';
+import { runB3AndN2, runB7AndB8AndMic } from './j27-review2b';
 import { consoleErrors, step } from './steps';
 
-test.use({ timezoneId: 'Asia/Singapore' });
+test.use({ timezoneId: 'Asia/Singapore', launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
 });
@@ -153,5 +155,43 @@ test('J27 preserves form, names failed photo, refreshes repeating total and rest
   await runRepairs390(page, info);
   expect(errors).toEqual([
     expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+  ]);
+});
+
+test('J27 keeps a changed parent form across tab switches at 1280 and 390px', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'tab-keeps-form-1280', () => checkTabKeepsForm(page, 1280, '2028-06-14', '周末读书'));
+  await step(page, info, 2, 'tab-keeps-form-390', () => checkTabKeepsForm(page, 390, '2028-06-21', '手机读书'));
+  expect(errors).toEqual([]);
+});
+
+test('J27 keeps refused form across zoom, names 601 minutes and expands more notices', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runB2B6N3(page, info);
+  expect(errors).toEqual([
+    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+  ]);
+});
+
+test('J27 hides day cards in week/month, updates revisited month and renders 820px views', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runRevisitAnd820(page, info);
+  expect(errors).toEqual([]);
+});
+
+test('J27 keeps greeting off zero on failed rename and shows cached diary retry banner', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runB3AndN2(page, info);
+  expect(errors).toEqual([
+    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+  ]);
+});
+
+test('J27 cancels slow check over month, shows 6-photo limit in month and stops mic on zoom', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runB7AndB8AndMic(page, info);
+  expect(errors).toEqual([
+    expect.stringMatching(/^HTTP 409 .*\/photos$/), 'console: Failed to load resource: the server responded with a status of 409 (Conflict)',
   ]);
 });

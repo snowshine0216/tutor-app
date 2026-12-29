@@ -11,6 +11,9 @@ export const activeWeeks = (
   visible: boolean, day: string, today: string, watched: ReadonlySet<string>,
 ) => (visible ? new Set([mondayOf(day), mondayOf(today), ...watched]) : new Set<string>());
 
+export const enteringWeeks = (prev: ReadonlySet<string>, next: ReadonlySet<string>): Set<string> =>
+  new Set([...next].filter((week) => !prev.has(week)));
+
 export const isAffectedWeek = (week: string, affected?: { day: string; scope: 'day' | 'onward' }) =>
   !affected || (affected.scope === 'day' ? week === mondayOf(affected.day) : week >= mondayOf(affected.day));
 

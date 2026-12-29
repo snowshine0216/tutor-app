@@ -40,11 +40,11 @@ export const minutesValue = (raw: string): number | null | undefined => {
   return value >= 1 && value <= 600 ? value : undefined;
 };
 
-export const hasInvalidMinutes = (entry?: Entry): boolean => Boolean(
-  entry && entry.rawMinutes !== undefined
-  && minutesValue(entry.rawMinutes) === undefined
-  && !isComposing(entry.held.minutes),
-);
+export const hasUnsavableMinutes = (entry?: Entry): boolean =>
+  Boolean(entry && entry.rawMinutes !== undefined && minutesValue(entry.rawMinutes) === undefined);
+
+export const hasInvalidMinutes = (entry?: Entry): boolean =>
+  hasUnsavableMinutes(entry) && !isComposing(entry?.held.minutes);
 
 export const hasParkedDraft = (entry?: Entry): boolean => {
   if (!entry) return false;

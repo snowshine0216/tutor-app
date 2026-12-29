@@ -13,6 +13,7 @@ type DayEntry = { day: string; base: Task };
 
 const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
   openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => {
+    if (parent.openEditorKey === notice.key) { cal.showDay(); return; }
     cal.showDay(); store.select(notice.day); diary.store.select(notice.day); parent.openNotice(notice);
   },
   viewEntry: (entry: DayEntry) => {
@@ -27,7 +28,7 @@ const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTask
 
 export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
   ...navigation(view, diary, parent, expand, cal),
-  dismissParent: view.store.dismissParentNotice,
+  dismissParent: (key: string) => { view.store.dismissParentNotice(key); parent.dismissOpen(key); },
   dismissGone: view.store.dismissGoneRecord,
   dismissGoneNote: view.store.dismissGoneNote,
   retryEntry: (entry: DayEntry) => view.store.actions(entry.day, entry.base).retry(),
@@ -35,5 +36,6 @@ export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTask
   dismissPhoto: view.store.dismissPhoto,
   retryDiary: diary.store.retry,
   openDisabled: parent.dirty || parent.busy,
+  openEditorKey: parent.openEditorKey,
   lockedIds: view.state.lockedIds,
 });

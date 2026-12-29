@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import type { Entry } from './saving';
 import { visibleUnsaved, type ParentNotice, type UnsavedItem } from './unsaved';
 import './unsaved.css';
@@ -14,13 +15,14 @@ type UnsavedHandlers = {
   retryDiary?: (day: string) => void;
   viewDiary?: (day: string) => void;
   openDisabled: boolean;
+  openEditorKey?: string;
   lockedIds?: ReadonlySet<string>;
 };
 
 const ParentRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'parent' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    <button type="button" className="today-button" disabled={handlers.openDisabled}
+    <button type="button" className="today-button" disabled={handlers.openDisabled && item.notice.key !== handlers.openEditorKey}
       onClick={() => handlers.openParent(item.notice)}>打开</button>
     <button type="button" className="today-button" onClick={() => handlers.dismissParent(item.key)}>
       {item.notice.missing ? '知道了' : '不要了'}
@@ -38,7 +40,7 @@ const GoneRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone-
 const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone-note' | 'failed' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    {item.kind === 'failed' && item.entry.status !== 'too_long' && <button type="button" className="today-button"
+    {item.kind === 'failed' && item.entry.status !== 'too_long' && item.canRetry !== false && <button type="button" className="today-button"
       disabled={handlers.lockedIds?.has(item.entry.base.id)} onClick={() => handlers.retryEntry(item.entry)}>再试一次</button>}
     {item.kind === 'gone-note' && <button type="button" className="today-button"
       onClick={() => handlers.dismissGoneNote(item.key)}>知道了</button>}
@@ -75,14 +77,16 @@ const ItemRow = ({ item, handlers }: { item: UnsavedItem; handlers: UnsavedHandl
 };
 
 export const UnsavedNotice = ({ items, handlers }: { items: readonly UnsavedItem[]; handlers: UnsavedHandlers }) => {
+  const [expanded, setExpanded] = useState(false);
+  useEffect(() => { if (items.length <= 3) setExpanded(false); }, [items.length]);
   if (!items.length) return null;
-  const { shown, more } = visibleUnsaved(items);
+  const { shown, more } = visibleUnsaved(items, expanded ? items.length : 3);
   return <div className="today-unsaved" role="status">
     <ul className="today-unsaved-list">
       {shown.map((item) => <li key={item.kind + ':' + item.key} className="today-unsaved-item">
         <ItemRow item={item} handlers={handlers} />
       </li>)}
     </ul>
-    {more > 0 && <p className="today-unsaved-more">还有 {more} 条</p>}
+    {more > 0 && <button type="button" className="today-button today-unsaved-more" onClick={() => setExpanded(true)}>还有 {more} 条</button>}
   </div>;
 };

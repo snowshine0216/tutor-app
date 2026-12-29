@@ -59,8 +59,8 @@ export const DiarySection = ({ day, today, diary, voice }: Props) => {
   const { state, store } = diary;
   const entry = state.entries[day];
   const weekLoad = state.weeks[mondayOf(day)]?.load ?? 'loading';
-  const loadFailed = weekLoad === 'failed' && !entry;
-  const disabled = loadFailed || (weekLoad === 'loading' && !entry);
+  const loadFailed = weekLoad === 'failed';
+  const disabled = (weekLoad === 'failed' || weekLoad === 'loading') && !entry;
   return <section className="today-panel" aria-label="日记">
     <div className="today-heading">
       <h2>{day === today ? '今天的日记' : '这天的日记'}</h2>

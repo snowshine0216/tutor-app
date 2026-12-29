@@ -1,7 +1,7 @@
 import type { Patch, Task } from './api';
 import { shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
-import { isUnsaved, minutesValue, type Entry } from './saving';
+import { hasUnsavableMinutes, isUnsaved, minutesValue, type Entry } from './saving';
 import type { LastSubmittedForm } from './parent-idempotency';
 import type { TodaySnapshot } from './store';
 import type { DiaryDayState } from '../diary/logic';
@@ -34,7 +34,7 @@ export type UnsavedItem =
   | { kind: 'parent'; key: string; notice: ParentNotice; text: string }
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
-  | { kind: 'failed'; key: string; entry: Entry; text: string }
+  | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean }
   | PhotoUnsavedItem
   | DiaryUnsavedItem;
 
@@ -100,33 +100,44 @@ const goneItem = (record: GoneRecord): UnsavedItem => ({
   detail: record.lost.join(' · '),
 });
 
-const entryItem = (entry: Entry): UnsavedItem[] => {
+const entryItem = (entry: Entry, cardHidden: boolean, dayHidden: boolean): UnsavedItem[] => {
   const key = taskKey(entry.day, entry.base.id);
   const when = shortDayLabel(entry.day);
-  if (entry.status === 'gone-note') {
+  if (dayHidden && entry.status === 'gone-note') {
     return entry.pending.note ? [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }] : [];
   }
-  if (entry.status === 'too_long') {
-    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的备注放不下，请删短一点再保存。` }];
+  if (dayHidden && entry.status === 'too_long') {
+    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的备注放不下，请删短一点再保存。`, canRetry: false }];
   }
-  if (isUnsaved(entry)) {
+  if (dayHidden && isUnsaved(entry)) {
     return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
   }
+  if (cardHidden && hasUnsavableMinutes(entry)) {
+    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的用时还没保存。`, canRetry: false }];
+  }
   return [];
+};
+
+const mergeParentNotices = (stored: readonly ParentNotice[] | undefined, open?: ParentNotice): ParentNotice[] => {
+  const rest = (stored ?? []).filter((n) => n.key !== open?.key);
+  return open ? [...rest, open] : rest;
 };
 
 export const unsavedItems = (
   state: TodaySnapshot,
   diaryEntries?: Readonly<Record<string, DiaryDayState>>,
   editing?: EditingTask,
+  openParent?: ParentNotice,
 ): UnsavedItem[] => [
-  ...(state.parentNotices ?? []).map((notice): UnsavedItem => ({
+  ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => ({
     kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
   })),
   ...(state.goneRecords ?? []).map(goneItem),
-  ...Object.values(state.entries)
-    .filter((entry) => entry.day !== state.day || state.dayShown === false)
-    .flatMap(entryItem),
+  ...Object.values(state.entries).flatMap((entry) => {
+    const dayHidden = entry.day !== state.day || state.dayShown === false;
+    const cardHidden = dayHidden || (editing?.day === entry.day && editing.id === entry.base.id);
+    return entryItem(entry, cardHidden, dayHidden);
+  }),
   ...photoUnsavedItems(state, editing),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
 ];
