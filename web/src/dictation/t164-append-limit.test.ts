@@ -50,4 +50,17 @@ describe('T164 follow-up: speaking uses the same diary length limits as typing',
     await checkRefused(dict, '满'.repeat(19_999));
     await checkRefused(dict, '短'.repeat(4999));
   });
+
+  it('accepts speech reaching exactly 20000 chars on a merged diary above 5000 and refuses 20001', { meta: { guards: ['R397.47'] } }, async () => {
+    const exactBase = '字'.repeat(19_997);
+    const { store: okStore, puts } = makeDiary(exactBase);
+    okStore.show(DAY); await flush();
+    const okDict = await makeDictation();
+    okDict.applyInsert((t, text) => insertIntoDiary(okStore, t.day, text));
+    expect(okStore.snapshot().entries[DAY]?.text).toBe(`${exactBase}\n你好`);
+    expect(okStore.snapshot().entries[DAY]?.text).toHaveLength(20_000);
+    expect(puts).toEqual([`${exactBase}\n你好`]);
+    const refuseDict = await makeDictation();
+    await checkRefused(refuseDict, '字'.repeat(19_998));
+  });
 });
