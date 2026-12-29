@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { ENGLISH_AND_STEP_QUESTIONS } from './questions-en-fixture';
-import { JUDGED_FORM_QUESTIONS } from './questions-forms-fixture';
-import { MORE_QUESTIONS } from './questions-more-fixture';
-import { ENGLISH_UNIT_QUESTIONS } from './questions-units-en-fixture';
-import { CHINESE_UNIT_QUESTIONS } from './questions-units-zh-fixture';
-import { CHINESE_QUESTIONS } from './questions-zh-fixture';
+import { ENGLISH_AND_STEP_QUESTIONS } from './__fixtures__/questions-en-fixture';
+import { JUDGED_FORM_QUESTIONS } from './__fixtures__/questions-forms-fixture';
+import { MORE_QUESTIONS } from './__fixtures__/questions-more-fixture';
+import { ENGLISH_UNIT_QUESTIONS } from './__fixtures__/questions-units-en-fixture';
+import { CHINESE_UNIT_QUESTIONS } from './__fixtures__/questions-units-zh-fixture';
+import { CHINESE_QUESTIONS } from './__fixtures__/questions-zh-fixture';
 import { wordOperationFits } from './question-operation';
 import { spokenNumbers } from './spoken-numbers';
 

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ADD, SUBTRACT } from './operation-questions-fixture';
+import { ADD, SUBTRACT } from './__fixtures__/operation-questions-fixture';
 import { wordOperationFits } from './question-operation';
 import { spokenNumbers } from './spoken-numbers';
 
