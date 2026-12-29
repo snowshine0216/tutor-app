@@ -1,11 +1,12 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { TaskRequestError, type Task, type Week } from './api';
-import { day as DAY, task } from './fixtures.test-helper';
+import { day as DAY, deferred, task } from './fixtures.test-helper';
 import { buildRequest, formFor } from './form';
 import { submitParentSave } from './parent-submit';
 import { createTodayStore } from './store';
 import { makeAccess } from './t162-forms.helper';
+import { remapPhotoRecord } from './photo-store-ops';
 import { TaskCard } from './TaskCard';
 import { unsavedItems, type UnsavedItem } from './unsaved';
 import { UnsavedNotice } from './UnsavedNotice';
@@ -21,21 +22,59 @@ const daily: Task = { ...task, id: 'rep-1', title: '每天口算', repeat: 'dail
 const splitTask: Task = { ...daily, id: 'rep-day-2', title: '今天改题', repeat: 'none' };
 const weekOf = (rows: Task[], d = DAY): Week => ({ days: [{ day: d, tasks: rows }] });
 
-const checkSplitCarry = async () => {
+const checkSplitCarry = async (nextTitle = splitTask.title) => {
   let rows: Task[] = [daily];
   const store = createTodayStore({
     get: async () => weekOf(rows),
-    put: async (id, _d, patch) => ({ ...(rows.find((r) => r.id === id) ?? splitTask), ...patch }),
+    put: async (id, _d, patch) => ({ ...(rows.find((r) => r.id === id) ?? { ...splitTask, title: nextTitle }), ...patch }),
   }, DAY);
   store.show(DAY); await flush();
   store.actions(DAY, daily).type('minutes', '601', false);
-  const draft = { ...formFor(DAY, daily), title: splitTask.title, scope: 'day' as const };
+  const draft = { ...formFor(DAY, daily), title: nextTitle, scope: 'day' as const };
   const { access } = makeAccess(store);
   await submitParentSave(access, { key: 'edit-1', day: DAY, request: buildRequest(draft, DAY, daily).request!, deleting: false, draft, task: daily }, async () => {
-    rows = [splitTask]; return { id: splitTask.id };
+    rows = [{ ...splitTask, title: nextTitle }]; return { id: splitTask.id };
   });
   await flush();
   return store;
+};
+
+const assertNoticeTitle = (store: ReturnType<typeof createTodayStore>, d: string, id: string, title: string) => {
+  const found = unsavedItems({ ...store.snapshot(), dayShown: false }).find((i) => i.key === taskKey(d, id));
+  expect(found).toMatchObject({ kind: 'failed', text: expect.stringContaining(`「${title}」的用时还没保存。`) });
+};
+
+const checkRenamedMinutesTitle = async (
+  base: Task, scope: 'day' | 'onward', newId: string, newTitle: string,
+  dayRows: (t: Task) => Week, detail = base.detail, earlierDay?: string,
+) => {
+  let rows: Task[] = [base];
+  let held: ReturnType<typeof deferred<Week>> | undefined;
+  const store = createTodayStore({ get: async () => (held ? held.promise : dayRows(rows[0]!)), put: async () => rows[0]! }, DAY);
+  store.show(DAY); await flush();
+  store.actions(DAY, base).type('minutes', '601', false);
+  if (earlierDay) store.actions(earlierDay, base).type('minutes', '601', false);
+  const draft = { ...formFor(DAY, base), title: newTitle, detail, scope };
+  held = deferred<Week>();
+  await submitParentSave(makeAccess(store).access, { key: 'ren-1', day: DAY, request: buildRequest(draft, DAY, base).request!, deleting: false, draft, task: base }, async () => {
+    rows = [{ ...base, id: newId, title: newTitle, detail, ...(scope === 'day' ? { repeat: 'none' as const } : {}) }]; return { id: newId };
+  });
+  assertNoticeTitle(store, DAY, newId, newTitle);
+  if (earlierDay) assertNoticeTitle(store, earlierDay, base.id, base.title);
+  held.resolve(dayRows(rows[0]!)); await flush();
+  assertNoticeTitle(store, DAY, newId, newTitle);
+};
+
+const checkRenameTitles = async () => {
+  await checkRenamedMinutesTitle(daily, 'day', splitTask.id, '今天改题', (t) => weekOf([t]));
+  await checkRenamedMinutesTitle(daily, 'day', splitTask.id, daily.title, (t) => weekOf([t]), '只改说明');
+  const prev = '2026-12-27';
+  await checkRenamedMinutesTitle(daily, 'onward', daily.id, '以后改题', (t) => ({ days: [{ day: prev, tasks: [daily] }, { day: DAY, tasks: [t] }] }), daily.detail, prev);
+  const oneOff: Task = { ...task, id: 'one-1', title: '单次旧名', repeat: 'none' };
+  await checkRenamedMinutesTitle(oneOff, 'onward', oneOff.id, '单次新名', (t) => weekOf([t]));
+  const photos = { [taskKey(DAY, daily.id)]: { title: daily.title, busy: 'idle' as const, error: true, message: '没存好' } };
+  expect(remapPhotoRecord(photos, { oldId: daily.id, newId: splitTask.id, day: DAY, scope: 'day', title: '新照片名' })?.[taskKey(DAY, splitTask.id)]?.title).toBe('新照片名');
+  expect(remapPhotoRecord(photos, { oldId: daily.id, newId: daily.id, day: DAY, scope: 'onward', title: '同号新名' })?.[taskKey(DAY, daily.id)]?.title).toBe('同号新名');
 };
 
 const assertSplitEditableAndClearable = async (store: ReturnType<typeof createTodayStore>) => {
@@ -105,4 +144,5 @@ describe('T162 follow-ups', () => {
   });
   it('says the task is gone with 不要了 (no 去看看) when 601 is typed and another device deletes it', { meta: { guards: ['R397.38'] } }, checkGoneMinutes);
   it('names a failed save and a too_long note while covered by ParentForm without doubling when visible', { meta: { guards: ['R397.39'] } }, checkCoveredSaves);
+  it('updates the task title in unsavable minutes notices immediately and after reload on split, kept-title split, onward and one-off renames', { meta: { guards: ['R397.46'] } }, checkRenameTitles);
 });

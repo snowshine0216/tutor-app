@@ -4,9 +4,9 @@ import { nextHeldPhotos, nextPhotoStates } from './photo-actions';
 import { isPhotoBusy } from './photo-state';
 import { hasUnsavableMinutes, type Entry } from './saving';
 import { withPhotoWeek, type TodaySnapshot } from './store-state';
-import type { Entries } from './writes';
+import { taskKey, type Entries } from './writes';
 
-export type TaskRenameInfo = { oldId: string; newId: string; day: string; scope: 'day' | 'onward' };
+export type TaskRenameInfo = { oldId: string; newId: string; day: string; scope: 'day' | 'onward'; title?: string };
 
 const renamedKey = (key: string, info: TaskRenameInfo) => {
   const slash = key.indexOf('/');
@@ -19,28 +19,55 @@ const renamedKey = (key: string, info: TaskRenameInfo) => {
 const shouldSkipRename = (value: unknown) =>
   typeof value === 'object' && value !== null && 'missing' in value && (value as { missing?: boolean }).missing === true;
 
+const withTitle = <T,>(value: T, title?: string): T => (
+  title !== undefined && typeof value === 'object' && value !== null && 'title' in value
+    && typeof (value as { title?: unknown }).title === 'string' && (value as { title: string }).title !== title
+    ? { ...value, title }
+    : value
+);
+
+const remapRecordPair = <T,>(
+  key: string, value: T, info: TaskRenameInfo, record: Readonly<Record<string, T>>,
+): [string, T] => {
+  const next = shouldSkipRename(value) ? undefined : renamedKey(key, info);
+  if (!next || (next !== key && next in record)) return [key, value];
+  return [next, withTitle(value, info.title)];
+};
+
 export const remapPhotoRecord = <T,>(
   record: Readonly<Record<string, T>> | undefined, info: TaskRenameInfo,
 ): Readonly<Record<string, T>> | undefined => {
   if (!record) return record;
   const entries = Object.entries(record);
-  if (!entries.some(([key, value]) => !shouldSkipRename(value) && renamedKey(key, info) !== undefined)) return record;
-  const out: Record<string, T> = {};
-  for (const [key, value] of entries) {
-    const next = shouldSkipRename(value) ? undefined : renamedKey(key, info);
-    if (!next) { out[key] = value; continue; }
-    if (!(next in record)) out[next] = value;
-  }
-  return out;
+  const mapped = entries.map(([key, value]) => remapRecordPair(key, value, info, record));
+  const changed = mapped.some(([k, v], i) => k !== entries[i]![0] || v !== entries[i]![1]);
+  return changed ? Object.fromEntries(mapped) : record;
+};
+
+const remapEntry = (k: string, e: Entry, info: TaskRenameInfo, entries: Entries): [string, Entry] => {
+  const next = !e.sent && hasUnsavableMinutes(e) ? renamedKey(k, info) : undefined;
+  if (!next || (next !== k && next in entries)) return [k, e];
+  const title = info.title ?? e.base.title;
+  if (next === k && title === e.base.title) return [k, e];
+  return [next, { ...e, base: { ...e.base, id: info.newId, title } }];
 };
 
 export const remapUnsavableEntries = (entries: Entries, info: TaskRenameInfo): Entries => {
   const pairs = Object.entries(entries);
-  const canMove = (k: string, e: Entry) => !e.sent && hasUnsavableMinutes(e) && renamedKey(k, info) !== undefined;
-  if (!pairs.some(([k, e]) => canMove(k, e))) return entries;
-  return Object.fromEntries(pairs.map(([k, e]): [string, Entry] => {
-    const next = canMove(k, e) ? renamedKey(k, info) : undefined;
-    return next && !(next in entries) ? [next, { ...e, base: { ...e.base, id: info.newId } }] : [k, e];
+  const mapped = pairs.map(([k, e]) => remapEntry(k, e, info, entries));
+  const changed = mapped.some(([k, e], i) => k !== pairs[i]![0] || e !== pairs[i]![1]);
+  return changed ? Object.fromEntries(mapped) : entries;
+};
+
+export const recoveredEntries = (entries: Entries, data: Week): Entries => {
+  const present = new Map(data.days.flatMap(({ day, tasks }) => tasks.map((t) => [taskKey(day, t.id), t] as const)));
+  return Object.fromEntries(Object.entries(entries).flatMap(([key, entry]): [string, Entry][] => {
+    const task = present.get(key);
+    if (!task) return [[key, entry]];
+    if (entry.status === 'gone') return [];
+    const base = entry.base.title === task.title ? entry.base : { ...entry.base, title: task.title };
+    const status = entry.status === 'gone-note' ? 'failed' : entry.status;
+    return [[key, base === entry.base && status === entry.status ? entry : { ...entry, base, status }]];
   }));
 };
 

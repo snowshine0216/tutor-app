@@ -126,6 +126,8 @@ acs:
       - 'test: web/src/today/t162-followup.test.tsx :: carries 601 minutes to the new task id on 只改这一天 and clears when fixed or emptied'
       - 'test: web/src/today/t162-followup.test.tsx :: says the task is gone with 不要了 (no 去看看) when 601 is typed and another device deletes it'
       - 'test: web/src/today/t162-followup.test.tsx :: names a failed save and a too_long note while covered by ParentForm without doubling when visible'
+      - 'test: web/src/today/t162-followup.test.tsx :: updates the task title in unsavable minutes notices immediately and after reload on split, kept-title split, onward and one-off renames'
+      - 'test: web/src/today/t165-followup.test.tsx :: names B while saving a reopened notice A edited to B, then B on failure and nothing on success'
       # also journey: J24 :: 1 minutes-follow-split-1280
       # also journey: J24 :: 1 minutes-follow-split-390
       # also journey: J24 :: 2 minutes-gone-dismiss-1280

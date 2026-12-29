@@ -25,6 +25,7 @@ export type TodaySnapshot = {
   goneRecords?: readonly GoneRecord[];
   parentNotices?: readonly ParentNotice[];
   savingNoticeKeys?: ReadonlySet<string>;
+  savingNoticeTitles?: Readonly<Record<string, string>>;
 };
 
 export const isDayShown = (

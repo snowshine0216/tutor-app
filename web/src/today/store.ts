@@ -3,13 +3,13 @@ import { getWeek, putDay, type TaskPutReply, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
 import { withoutTaskPhoto, withTaskPhotos, type HeldPhoto, type TaskPhotoState } from './photo-state';
-import { clearCheckMessagesMatching, dismissPhotoState, nextPhotoWeeks, remapPhotoRecord, remapUnsavableEntries, type TaskRenameInfo } from './photo-store-ops';
+import { clearCheckMessagesMatching, dismissPhotoState, nextPhotoWeeks, recoveredEntries, remapPhotoRecord, remapUnsavableEntries, type TaskRenameInfo } from './photo-store-ops';
 import { isDayShown, stateBox, updateWeek, withoutTask, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
 import { waitForTask } from './wait-task';
 import { sessionWriteMeta, type MetaProvider } from './write-meta';
-import { createWrites, taskKey, type Entries } from './writes';
+import { createWrites, type Entries } from './writes';
 
 export type { Load, TodaySnapshot };
 type Request = { epoch: number; week: number };
@@ -18,13 +18,6 @@ type Reader = ReturnType<typeof stateBox> & {
   weekEpochs: Map<string, number>; loadedWeeks: Map<string, number>; checkToken: number;
 };
 
-const recoveredEntries = (entries: Entries, data: Week): Entries => {
-  const present = new Set(data.days.flatMap(({ day, tasks }) => tasks.map(({ id }) => taskKey(day, id))));
-  return Object.fromEntries(Object.entries(entries).flatMap(([key, entry]): [string, Entry][] => {
-    if (!present.has(key)) return [[key, entry]];
-    return entry.status === 'gone' ? [] : [[key, entry.status === 'gone-note' ? { ...entry, status: 'failed' } : entry]];
-  }));
-};
 const wanted = (reader: Reader, state = reader.snapshot()) =>
   activeWeeks(state.visible, state.day, state.today, reader.watched);
 const overlapsSave = (entries: Entries, week: string) =>
@@ -127,7 +120,7 @@ const lockTask = (reader: Reader, id: string) => {
 const notifyRenamed = (reader: Reader, r: TaskRenameInfo) => {
   const state = reader.snapshot();
   reader.publish({
-    lastRename: { ...r, seq: (state.lastRename?.seq ?? 0) + 1 },
+    lastRename: r.oldId === r.newId ? state.lastRename : { ...r, seq: (state.lastRename?.seq ?? 0) + 1 },
     entries: remapUnsavableEntries(state.entries, r),
     photos: remapPhotoRecord(state.photos, r),
     heldPhotos: remapPhotoRecord(state.heldPhotos, r),

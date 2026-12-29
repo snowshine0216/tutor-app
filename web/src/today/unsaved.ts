@@ -87,12 +87,13 @@ export const hasSavingNotice = (
 
 const sortedDays = (days: readonly number[]) => [...days].sort((a, b) => a - b).join(',');
 
-export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean => {
-  const base = formFor(day, task);
-  return draft.title !== base.title || draft.detail !== base.detail || draft.subject !== base.subject
-    || draft.startDay !== base.startDay || draft.repeat !== base.repeat || draft.endDay !== base.endDay
-    || draft.scope !== base.scope || sortedDays(draft.weekdays) !== sortedDays(base.weekdays);
-};
+export const sameFormDraft = (a: FormDraft, b: FormDraft): boolean =>
+  a.title === b.title && a.detail === b.detail && a.subject === b.subject
+  && a.startDay === b.startDay && a.repeat === b.repeat && a.endDay === b.endDay
+  && a.scope === b.scope && sortedDays(a.weekdays) === sortedDays(b.weekdays);
+
+export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean =>
+  !sameFormDraft(draft, formFor(day, task));
 
 const goneItem = (record: GoneRecord): UnsavedItem => ({
   kind: 'gone-record',
@@ -138,7 +139,8 @@ export const unsavedItems = (
 ): UnsavedItem[] => [
   ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => {
     const saving = state.savingNoticeKeys?.has(notice.key) === true;
-    return { kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice, saving), ...(saving ? { saving: true } : {}) };
+    const shown = saving && state.savingNoticeTitles?.[notice.key] ? { ...notice, title: state.savingNoticeTitles[notice.key]! } : notice;
+    return { kind: 'parent', key: notice.key, notice: shown, text: parentNoticeText(shown, saving), ...(saving ? { saving: true } : {}) };
   }),
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries).flatMap((entry) => {
@@ -159,18 +161,22 @@ type NoticeBox = { snapshot: () => TodaySnapshot; publish: (patch: Partial<Today
 
 const withoutKey = (set: ReadonlySet<string> | undefined, key: string) =>
   new Set([...(set ?? [])].filter((k) => k !== key));
+const withoutTitle = (titles: Readonly<Record<string, string>> | undefined, key: string) =>
+  titles && key in titles ? Object.fromEntries(Object.entries(titles).filter(([k]) => k !== key)) : titles;
 
-const lockNotice = ({ snapshot, publish }: NoticeBox, key: string, taskId?: string) => {
+const lockNotice = ({ snapshot, publish }: NoticeBox, key: string, taskId?: string, title?: string) => {
   const state = snapshot();
   if (state.savingNoticeKeys?.has(key) || (taskId && state.lockedIds?.has(taskId))) return undefined;
   publish({
     savingNoticeKeys: new Set([...(state.savingNoticeKeys ?? []), key]),
+    ...(title ? { savingNoticeTitles: { ...state.savingNoticeTitles, [key]: title } } : {}),
     ...(taskId ? { lockedIds: new Set([...(state.lockedIds ?? []), taskId]) } : {}),
   });
   return () => {
     const next = snapshot();
     publish({
       savingNoticeKeys: withoutKey(next.savingNoticeKeys, key),
+      savingNoticeTitles: withoutTitle(next.savingNoticeTitles, key),
       ...(taskId ? { lockedIds: withoutKey(next.lockedIds, taskId) } : {}),
     });
   };
@@ -185,7 +191,7 @@ const clearEntryState = ({ snapshot, publish }: NoticeBox, key: string, match: (
 export const createNoticeActions = (box: NoticeBox) => ({
   addParentNotice: (notice: ParentNotice) => box.publish({ parentNotices: upsertParentNotice(box.snapshot().parentNotices ?? [], notice) }),
   dismissParentNotice: (key: string) => box.publish({ parentNotices: removeByKey(box.snapshot().parentNotices ?? [], key) }),
-  lockParentNotice: (key: string, taskId?: string) => lockNotice(box, key, taskId),
+  lockParentNotice: (key: string, taskId?: string, title?: string) => lockNotice(box, key, taskId, title),
   dismissGoneRecord: (key: string) => box.publish({ goneRecords: removeByKey(box.snapshot().goneRecords ?? [], key) }),
   dismissGoneNote: (key: string) => clearEntryState(box, key, (e) => e.status === 'gone-note', (e) => ({ ...e, pending: {}, held: {}, committedNote: undefined, status: 'gone' })),
   dismissInvalidMinutes: (key: string) => clearEntryState(box, key, hasUnsavableMinutes, (e) => ({ ...e, rawMinutes: undefined, held: { ...e.held, minutes: undefined } })),
