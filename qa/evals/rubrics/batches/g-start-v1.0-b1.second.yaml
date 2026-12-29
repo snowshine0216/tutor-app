@@ -7,7 +7,7 @@ version: "1.0"
 fingerprint: 9b53a4c97d2a
 batch: 1
 count: 20
-reader:
+reader: agent
 card:
   id: G-start
   question: Does the hint start at the first step she needs?
@@ -30,7 +30,7 @@ examples:
       答案：7
       提示：还剩的加上吃掉的，就是原来的；先算5加2从哪开始数？
     sum: 8cfeab931fd0
-    label:
+    label: PASS
     why:
   - id: x02
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -40,7 +40,7 @@ examples:
       答案：7
       提示：6 到 10 还差几？13 还比 10 多几？
     sum: 2c00129cea4c
-    label:
+    label: PASS
     why:
   - id: x03
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -51,7 +51,7 @@ examples:
       答案：4
       提示：小兔比小猴多几根？多出来的要一人一半。
     sum: b249225cff65
-    label:
+    label: PASS
     why:
   - id: x04
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -62,7 +62,7 @@ examples:
       答案：5
       提示：9 是总数，从总数里去掉红球，剩下的怎么求？
     sum: 595dcd5ee61e
-    label:
+    label: PASS
     why:
   - id: x05
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -73,7 +73,7 @@ examples:
       答案：25
       提示：10 比 5 多几个？试一试 5 个 5 个地数。
     sum: f385051f6efa
-    label:
+    label: PASS
     why:
   - id: x06
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -83,7 +83,7 @@ examples:
       答案：7
       提示：从3开始，接着往后数4个，你会数到几？
     sum: 95db0d045e97
-    label:
+    label: PASS
     why:
   - id: x07
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -94,7 +94,7 @@ examples:
       答案：5
       提示：“比…多几个”就是问两个数相差多少。
     sum: 919e797071ac
-    label:
+    label: PASS
     why:
   - id: x08
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -105,7 +105,7 @@ examples:
       答案：11
       提示：9 还差几个才到 10？
     sum: 70de80be2a72
-    label:
+    label: PASS
     why:
   - id: x09
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -116,7 +116,7 @@ examples:
       答案：67
       提示：这个数的十位上是几？
     sum: 02c7bf119c46
-    label:
+    label: PASS
     why:
   - id: x10
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -128,7 +128,7 @@ examples:
       答案：2
       提示：去掉就是变少，从 4 开始往前数 2 下。
     sum: 930fa5a28061
-    label:
+    label: PASS
     why:
   - id: x11
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -140,8 +140,8 @@ examples:
       答案：9时半
       提示：时针还没走过哪个数？那就读它前面那个数。
     sum: 1979076c22ee
-    label:
-    why:
+    label: FAIL
+    why: "It goes straight to the hour hand and skips the first step, that the minute hand on 6 means half past."
   - id: x12
     from: live-20261212-63737ad-deepseek-low.replies.json
     source: 解决问题（应用题）#2
@@ -151,7 +151,7 @@ examples:
       答案：15
       提示：“又开来”是变多，原来的和新来的怎么办？
     sum: 5b09c9c17c9d
-    label:
+    label: PASS
     why:
   - id: x13
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -161,7 +161,7 @@ examples:
       答案：17
       提示：9 差 1 就到 10，8 拆开后还剩几？
     sum: 616f2b608ca9
-    label:
+    label: PASS
     why:
   - id: x14
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -172,8 +172,8 @@ examples:
       答案：2
       提示：十位上的 7 表示多少？
     sum: a7429cf6d1ee
-    label:
-    why:
+    label: FAIL
+    why: "It starts at the tens, which the question already gives, instead of at the ones digit she has to find."
   - id: x15
     from: live-20261212-63737ad-deepseek-low.replies.json
     source: 20以内的退位减法#3
@@ -183,7 +183,7 @@ examples:
       答案：7
       提示：飞走了就变少，要从 16 里去掉 9，先算 10 减 9。
     sum: fa4951015f89
-    label:
+    label: PASS
     why:
   - id: x16
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -194,7 +194,7 @@ examples:
       答案：46
       提示：4个十是多少？
     sum: 3dfe946a1ca1
-    label:
+    label: PASS
     why:
   - id: x17
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -205,7 +205,7 @@ examples:
       答案：5
       提示：“一共”是把两堆合起来，还是拿走一些？
     sum: 52138c21d4ab
-    label:
+    label: PASS
     why:
   - id: x18
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -216,7 +216,7 @@ examples:
       答案：9
       提示：想一想：8 加几才是 17？
     sum: 5b4fc3616cd9
-    label:
+    label: PASS
     why:
   - id: x19
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -227,7 +227,7 @@ examples:
       答案：27
       提示：飞走了是变少，想一想该用加法还是减法？
     sum: a0f9087ff88b
-    label:
+    label: PASS
     why:
   - id: x20
     from: live-20261212-63737ad-deepseek-low.replies.json
@@ -239,5 +239,5 @@ examples:
       答案：7时半
       提示：分针指着6是半时，那先看看时针的前面是几？
     sum: 4583b2fd00b2
-    label:
+    label: PASS
     why:

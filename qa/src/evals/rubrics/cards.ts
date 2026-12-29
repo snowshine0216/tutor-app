@@ -4,11 +4,12 @@ import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-// The approved 1.0 entries remain fixed when later versions are added.
-const APPROVED_FINGERPRINTS = new Map([
-  ['E-method', '9870331a269d'], ['G-leak', 'b5f4dc813dea'], ['V-progress', '44356cb9fdc4'],
-  ['V-letter', '52cd574aeaf5'], ['V-ask', '1155140e70f7'], ['T-step', '5fea552344bf'],
-  ['G-start', '9b53a4c97d2a'],
+// Approved entries remain fixed when later versions are added.
+const APPROVED_FINGERPRINTS = new Map<string, Readonly<Record<string, string>>>([
+  ['E-method', { '1.0': '9870331a269d' }], ['G-leak', { '1.0': 'b5f4dc813dea' }],
+  ['V-progress', { '1.0': '44356cb9fdc4' }], ['V-letter', { '1.0': '52cd574aeaf5' }],
+  ['V-ask', { '1.0': '1155140e70f7' }], ['T-step', { '1.0': '5fea552344bf' }],
+  ['G-start', { '1.0': '9b53a4c97d2a', '1.1': '1774987516b6' }],
 ]);
 const IDS = [...APPROVED_FINGERPRINTS.keys()];
 
@@ -58,9 +59,11 @@ const historyProblem = (c: Card): string | undefined => {
   if (bad >= 0) return `history: ${versions[bad]} cannot follow ${versions[bad - 1] ?? 'nothing'}; use ${nextVersions(versions[bad - 1]).join(' or ')}`;
   const now = fingerprintOf(c);
   if (currentOf(c).fingerprint !== now) return `the wording does not match the last history entry. Undo the change, or add a new history entry with fingerprint ${now}`;
-  const approved = c.history.find((h) => h.version === '1.0');
-  const pinned = APPROVED_FINGERPRINTS.get(c.id);
-  if (pinned && approved && approved.fingerprint !== pinned) return `approved 1.0 fingerprint must stay ${pinned}. Restore that history entry and add a new version for wording changes.`;
+  const pins = APPROVED_FINGERPRINTS.get(c.id);
+  for (const { version, fingerprint } of c.history) {
+    const pinned = pins?.[version];
+    if (pinned && fingerprint !== pinned) return `approved ${version} fingerprint must stay ${pinned}. Restore that history entry and add a new version for wording changes.`;
+  }
   return undefined;
 };
 

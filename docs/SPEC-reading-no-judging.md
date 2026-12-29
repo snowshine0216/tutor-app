@@ -69,12 +69,23 @@ Decided on 2026-12-29:
 
 3. The list of correction guards in section 7 is agreed.
 4. **Last round.** T150 merges without further fixes. The table in section 2 and the committed tests decide the criteria. Any other problem a review finds does not
-   fail a criterion of T150: the review reports it with exact steps, and it becomes a follow-up in `tasks/todo-reading-no-judging.md`, fixed after the finish-first tasks are done.
-
+   fail a criterion of T150: the review reports it with exact steps, and it is written down in item 6.
 5. **Known limit, accepted and not a follow-up.** The code recognises requests for help by their wording. A request it does not recognise is taken as an answer
    and gets the “write it down” line, where the model helped before. Examples: 这题要做什么, 这题要我做什么, 用中文说, tell me in Chinese, 再来一遍, 慢一点, 有哪些选项.
    A review found 18 such wordings among 58 everyday ones. No answer is shown, and nothing is judged or saved. This only happens with the follow-up switch on.
+   In automatic mode the line also asks 要看下一题吗, so a 好 after it moves her on.
    The parent's reason: the switch is unlikely to be turned on, and if it is, new features will replace this talk.
+6. **Other known limits, accepted for the same reason and not planned for fixing.** Read this list before turning the switch on.
+   - An out-of-date question number (`n=99`) with 下一题 gives question 2 of a two-question page; the older fallback picks question 1.
+   - `next_question` called by the voice model right after an answer, before 好, moves on in the tool code. The relay stops it in the app.
+   - 再说一次 and 没听清 reach the voice model instead of the ready-made repeat.
+   - 下一题吧, 下一道题 and "next question" get the “write it down” line and do not move on. The exact 下一题 works.
+   - "check my answer", 5对吧 and 答案 get the “write it down” line instead of “check it later”.
+   - On English and 语文 pages a guess with a question mark (“p?”) or "what is the correct answer" reaches the model. It has no key and is told not to judge,
+     but no code checks its reply.
+   - Not tested: that the `next_question` result never holds the answer key (the code is right today), and the invitation 要看下一题吗 after a typed answer.
+     14 of 30 faults put in by the review survived the unit tests, in the session state, page behaviour, reply text and voice instructions.
+   - No voice trial with the live model was made.
 
 ## 7. Correction guards this task touches
 

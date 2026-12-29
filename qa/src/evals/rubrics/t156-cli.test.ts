@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, expect, it } from 'vitest';
 import { parse, stringify } from 'yaml';
+import { labelName, readCards } from './cards';
 import { main, type Places } from './cli';
+import { draftCards } from './fixture';
 import { readSheet } from './sheet';
 
 const at = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -20,6 +22,8 @@ const args = (cmd: string, rubric: string, batch = 1) => [cmd, '--rubric', rubri
 const make = (p: Places, rubric: string, batch = 1) => main([...args('sheet', rubric, batch), '--count', '20'], p);
 const read = (dir: string, name: string) => readSheet(readFileSync(join(dir, name), 'utf8'), name);
 const keys = (rows: ReturnType<typeof read>['rows']) => rows.flatMap((r) => [`${r.from}|${r.source}`, r.show]);
+const startName = (p: Places) =>
+  labelName(readCards(readFileSync(p.cards, 'utf8'), p.cards).find((c) => c.id === 'G-start')!);
 
 const bump = (p: Places, rubric: string, version: string) => {
   const doc = parse(readFileSync(p.cards, 'utf8'));
@@ -28,16 +32,9 @@ const bump = (p: Places, rubric: string, version: string) => {
   writeFileSync(p.cards, stringify(doc));
 };
 
-const asDraft = (p: Places, rubric: string) => {
-  const doc = parse(readFileSync(p.cards, 'utf8'));
-  const card = doc.cards.find((c: { id: string }) => c.id === rubric);
-  card.history = card.history.slice(0, 1);
-  writeFileSync(p.cards, stringify(doc));
-};
-
 it('START: the G-start draft cannot be labelled or compared', () => {
   const p = places('draft');
-  asDraft(p, 'G-start');
+  writeFileSync(p.cards, draftCards(readFileSync(p.cards, 'utf8'), 'G-start'));
   for (const cmd of ['sheet', 'agree']) {
     expect(main(args(cmd, 'G-start'), p)).toEqual({ code: 1, out: expect.stringMatching(/G-start is draft-1.*parent approves/) });
   }
@@ -49,18 +46,18 @@ it('START: G-leak and G-start draw from the same hints and exclude each other’
   expect(make(p, 'G-leak').code).toBe(0);
   expect(make(p, 'G-start').code).toBe(0);
   expect(make(p, 'G-leak', 2).code).toBe(0);
-  const [leak, start, later] = ['g-leak-v1.0-b1', 'g-start-v1.0-b1', 'g-leak-v1.0-b2']
+  const [leak, start, later] = ['g-leak-v1.0-b1', `${startName(p)}-b1`, 'g-leak-v1.0-b2']
     .map((f) => keys(read(p.batches, `${f}.parent.yaml`).rows));
   expect(start.filter((x) => leak.includes(x))).toEqual([]);
   expect(later.filter((x) => start.includes(x))).toEqual([]);
-  expect(read(p.batches, 'g-start-v1.0-b1.parent.yaml').rows.every((r) => r.show.includes('提示：'))).toBe(true);
+  expect(read(p.batches, `${startName(p)}-b1.parent.yaml`).rows.every((r) => r.show.includes('提示：'))).toBe(true);
 });
 
 it('START: G-start agreement reports no code check', () => {
   const p = places('start-agree');
   expect(make(p, 'G-start').code).toBe(0);
   for (const role of ['parent', 'second']) {
-    const file = join(p.batches, `g-start-v1.0-b1.${role}.yaml`);
+    const file = join(p.batches, `${startName(p)}-b1.${role}.yaml`);
     const labelled = readFileSync(file, 'utf8').replace(/^( +label:)$/gm, '$1 PASS').replace(/^reader:$/m, 'reader: person');
     writeFileSync(file, labelled);
   }

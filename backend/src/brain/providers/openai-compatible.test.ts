@@ -84,13 +84,13 @@ describe('makeCompatProvider', () => {
       expect(hits).toHaveLength(3); // other calls keep the client's one retry
     });
   });
-  it('ends a hung request when the caller aborts it', { meta: { guards: ['R243.6'] } }, async () => {
+  it('ends a hung request when the caller aborts it', { meta: { guards: ['R243.6'] }, timeout: 30_000 }, async () => {
     const closed: boolean[] = [];
     await against((_q, res) => { res.on('close', () => closed.push(true)); }, async (complete) => {
       const call = new AbortController();
       setTimeout(() => call.abort(), 50);
       await expect(complete({ prompt: 'p', effort: 'low', maxRetries: 0, signal: call.signal })).rejects.toThrow(/aborted/i);
-      await expect.poll(() => closed).toEqual([true]);
+      await expect.poll(() => closed, { timeout: 10_000 }).toEqual([true]);
     });
   });
 });

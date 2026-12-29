@@ -1,6 +1,7 @@
 // Made-up recordings and cards for the rubric tests.
 import { parse, stringify } from 'yaml';
 import type { PracticeRecorded } from '../practice-jobs';
+import { fingerprintOf, type Card } from './cards';
 
 const usage = { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 };
 const base = { provider: 'deepseek' as const, model: 'm', effort: 'low' };
@@ -19,8 +20,10 @@ export const hintRec = (id: string, items: readonly { q: string; hint: string; a
   }],
 } as PracticeRecorded);
 
-/** The committed cards as they were before approval, each with its first draft only: only for tests. */
-export const draftCards = (committed: string): string => {
-  const doc = parse(committed) as { cards: { history: object[] }[] };
-  return stringify({ cards: doc.cards.map((c) => ({ ...c, history: c.history.slice(0, 1) })) });
+/** Turn current wording into a draft for tests. */
+export const draftCards = (committed: string, id?: string): string => {
+  const doc = parse(committed) as { cards: Card[] };
+  return stringify({ cards: doc.cards.map((c) => id && c.id !== id ? c : ({
+    ...c, history: [{ ...c.history[0], fingerprint: fingerprintOf(c) }],
+  })) });
 };
