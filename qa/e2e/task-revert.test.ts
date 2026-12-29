@@ -1,66 +1,8 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { FastifyInstance } from 'fastify';
-import { buildServer } from '../../backend/src/server';
-import { openDb, type Db } from '../../backend/src/store/db';
-import { testConfig } from '../../backend/src/test-config';
-import { TaskRequestError, type Task } from '../../web/src/today/api';
-import { buildRequest, formFor, type FormDraft, type FormRequest } from '../../web/src/today/form';
-import { DAY_ALREADY_SAVED_MSG, DayAlreadySavedError, OnwardAlreadySavedError, sendIdempotentForm, sentFormKeys, type LastSubmittedForm } from '../../web/src/today/parent-idempotency';
-import { newClientUuid } from '../../web/src/today/write-meta';
-
-const DAY = '2026-03-04';
-const NEXT = '2026-03-05';
-
-let db: Db;
-let app: FastifyInstance;
-
-beforeAll(async () => {
-  db = openDb(':memory:');
-  app = await buildServer({ db, config: testConfig({}), pickBrain: () => ({ missing: 'X' }), brainFor: () => ({ missing: 'X' }) });
-});
-afterAll(async () => { await app.close(); db.close(); });
-
-const reset = () => { db.exec('DELETE FROM task_days; DELETE FROM task_series'); };
-
-const createTask = async (payload: object): Promise<Task> => {
-  reset();
-  await app.inject({ method: 'POST', url: '/api/tasks', payload });
-  const list = (await app.inject({ url: `/api/tasks?from=${DAY}&to=${DAY}` })).json() as { days: { tasks: Task[] }[] };
-  return list.days[0]!.tasks[0]!;
-};
-
-const dayTasks = async (d: string) =>
-  ((await app.inject({ url: `/api/tasks?from=${d}&to=${d}` })).json() as { days: { tasks: Task[] }[] }).days[0]!.tasks;
-
-type Mode = 'ok' | 'lost' | 'drop';
-type Session = { task?: Task; clientId: string; last?: LastSubmittedForm; sent: FormRequest[]; feedback: string; closed: number };
-const newSession = (task?: Task): Session => ({ task, clientId: newClientUuid(), sent: [], feedback: '', closed: 0 });
-
-const makeSend = (s: Session, modes: readonly Mode[]) => {
-  let i = 0;
-  return async (q: FormRequest) => {
-    const mode = modes[i++] ?? 'ok';
-    s.sent.push(q);
-    if (mode === 'drop') throw new TypeError('dropped');
-    const r = await app.inject({ method: q.method, url: q.url, payload: q.payload as object });
-    if (mode === 'lost') throw new TypeError('lost');
-    if (r.statusCode !== 200) throw new TaskRequestError(r.statusCode, (r.json() as { code?: string }).code);
-    return r.json() as { id?: string };
-  };
-};
-
-const runTry = async (s: Session, draft: FormDraft, modes: readonly Mode[]) => {
-  const built = buildRequest(draft, DAY, s.task, sentFormKeys(s.last));
-  if (!built.request) return { skipped: true as const };
-  try {
-    await sendIdempotentForm(makeSend(s, modes) as never, built.request, s.clientId, s.last, (x) => { s.last = x; });
-    s.feedback = '已保存。'; s.closed += 1;
-  } catch (err) {
-    s.feedback = err instanceof OnwardAlreadySavedError ? err.message : '没有保存好。请再试一次。';
-    if (err instanceof DayAlreadySavedError) expect(err.message).toBe(DAY_ALREADY_SAVED_MSG);
-  }
-  return { skipped: false as const };
-};
+import { describe, expect, it } from 'vitest';
+import type { Task } from '../../web/src/today/api';
+import { formFor, type FormDraft } from '../../web/src/today/form';
+import { DAY_ALREADY_SAVED_MSG } from '../../web/src/today/parent-idempotency';
+import { baseDaily, createTask, DAY, dayTasks, newSession, NEXT, reset, runTry } from './task-form.helper';
 
 const checkRevertField = async (
   name: string, base: object, first: Partial<FormDraft>, second: Partial<FormDraft>, check: (t: Task) => void,
@@ -77,10 +19,6 @@ const checkRevertField = async (
   expect(saved, name).toBeDefined();
   check(saved!);
 };
-
-const baseDaily = (extra: object = {}) => ({
-  title: 'AAA', subject: 'math', detail: 'old', repeat: 'daily', weekdays: [], startDay: '2026-03-02', endDay: null, ...extra,
-});
 
 const checkAllFields = async () => {
   await checkRevertField('title', baseDaily({ repeat: 'none', startDay: DAY, detail: '' }),
@@ -160,15 +98,14 @@ const checkDayToOnwardNone = async () => {
 };
 
 const checkDayToOnwardOtherRepeats = async () => {
-  for (const [repeat, weekdays] of [['daily', []], ['weekdays', []], ['weekly', [4]]] as const) {
-    const task = await createTask(baseDaily({ title: 'CCC', detail: '' }));
+  for (const [repeat, weekdays, later] of [['daily', [], NEXT], ['weekdays', [], NEXT], ['weekly', [3, 6], '2026-03-07']] as const) {
+    const task = await createTask(baseDaily({ title: 'CCC', detail: '', repeat, weekdays: [...weekdays] }));
     const s = newSession(task);
     await runTry(s, { ...formFor(DAY, task), title: 'CCC 1', scope: 'day' }, ['lost']);
-    await runTry(s, { ...formFor(DAY, task), title: 'CCC 2', scope: 'onward', repeat, weekdays: [...weekdays] }, ['ok']);
+    await runTry(s, { ...formFor(DAY, task), title: 'CCC 2', scope: 'onward' }, ['ok']);
     expect(s.feedback, repeat).toBe('已保存。');
-    expect(await dayTasks(DAY), repeat).toHaveLength(1);
-    expect(await dayTasks(NEXT), repeat).toHaveLength(1);
-    expect((await dayTasks(NEXT))[0], repeat).toMatchObject({ title: 'CCC 2', repeat });
+    expect((await dayTasks(DAY)).map((t) => t.title), repeat).toEqual(['CCC 2']);
+    expect(await dayTasks(later), repeat).toEqual([expect.objectContaining({ title: 'CCC 2', repeat })]);
   }
 };
 

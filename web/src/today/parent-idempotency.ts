@@ -5,6 +5,7 @@ import { newClientUuid } from './write-meta';
 
 const ONWARD_ALREADY_SAVED_MSG = '上次的修改已经保存到以后的每一天了，请关掉再打开看看。';
 export const DAY_ALREADY_SAVED_MSG = '上次的修改已经保存到这一天了，请关掉再打开看看。';
+export const EDIT_ALREADY_SAVED_MSG = '上次的内容已经保存了，请关掉再打开看看。';
 
 export class OnwardAlreadySavedError extends Error {
   constructor(message = ONWARD_ALREADY_SAVED_MSG) { super(message); }
@@ -32,7 +33,6 @@ export type LastSubmittedForm = {
 
 const ALL_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'startDay', 'endDay'] as const;
 const NON_SCHEDULE_KEYS = ['title', 'subject', 'detail'] as const;
-const ONWARD_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'endDay'] as const;
 
 const isAddUrl = (req: FormRequest) => req.method === 'POST' && req.url === '/api/tasks';
 
@@ -126,7 +126,7 @@ const patchLaterSeries = async (
   send: typeof sendForm, first: FormRequest, latest: FormRequest,
   state: LastSubmittedForm, probeKey: string, record: (next: LastSubmittedForm) => void,
 ) => {
-  const changed = diffFields({}, basePayload(latest), ONWARD_KEYS);
+  const changed = diffFields({}, basePayload(latest), NON_SCHEDULE_KEYS);
   if (!Object.keys(changed).length) return;
   const changedKey = JSON.stringify(changed);
   let cur = state;
@@ -150,9 +150,16 @@ const checkScope = (last: LastSubmittedForm, latest: FormRequest) => {
   const first = scopeOf(last.request);
   const next = scopeOf(latest);
   if ((first === 'onward' || last.onwardStarted || last.laterNewId || last.laterDay) && next === 'day') throw new OnwardAlreadySavedError();
+  // 不重复 has split the series and recorded later days stay as they are, so nothing more can be joined to it.
+  if (first === 'onward' && basePayload(last.request).repeat === 'none') throw new OnwardAlreadySavedError(EDIT_ALREADY_SAVED_MSG);
   const expanding = first === 'day' && next === 'onward';
-  if (expanding && basePayload(latest).repeat === 'none') throw new DayAlreadySavedError();
+  // The edited day already stands alone, so a new schedule cannot replace it: the parent looks first.
+  if (expanding && basePayload(latest).repeat !== undefined) throw new DayAlreadySavedError();
   return expanding;
+};
+// The first version is stored and has moved the task to other days, so a later change of this day is refused for good.
+const movedAway = (err: unknown): never => {
+  throw isNotOnDay(err) ? new OnwardAlreadySavedError(EDIT_ALREADY_SAVED_MSG) : err;
 };
 const sendFollowup = async (
   send: typeof sendForm, last: LastSubmittedForm, latest: FormRequest, resolvedId: string, record: (next: LastSubmittedForm) => void,
@@ -163,10 +170,11 @@ const sendFollowup = async (
   const patch = buildFollowupPatch(last, latest, resolvedId, patchNewId, expanding ? NON_SCHEDULE_KEYS : ALL_KEYS);
   const nextLast: LastSubmittedForm = { ...last, resolvedId, sentKeys: mergeSentKeys(last, latest), ...(patch ? { patchKey: probeKey, patchNewId } : {}) };
   record(nextLast);
-  const res = patch ? await send(patch) : { id: resolvedId };
+  const res = patch ? await send(patch).catch(movedAway) : { id: resolvedId };
   if (expanding) await patchLaterSeries(send, last.request, latest, nextLast, probeKey, record);
   return { id: res.id ?? resolvedId };
 };
+const hasId = (res: unknown): res is { id: string } => typeof (res as { id?: unknown } | undefined)?.id === 'string';
 const recordAttempt = (last: LastSubmittedForm | undefined, withId: FormRequest, record: (next: LastSubmittedForm) => void) => {
   const sentKeys = mergeSentKeys(last, withId);
   if (!last) record({ request: withId, sentKeys });
@@ -182,8 +190,10 @@ export const sendIdempotentForm = async (
   try { return await send(withId); }
   catch (err) {
     if (!changedAfterTry || !(err instanceof TaskRequestError) || (err.status !== 400 && err.status !== 409)) throw err;
-    const probe = await send(lastSubmitted!.request).catch(() => undefined);
-    if (!probe?.id) throw err;
+    const probe = await send(lastSubmitted!.request).catch((e: unknown) => e);
+    // Both refused as 400: a version sent in between already uses this id, so it is stored.
+    if ([err, probe].every((e) => e instanceof TaskRequestError && e.status === 400)) throw new OnwardAlreadySavedError(EDIT_ALREADY_SAVED_MSG);
+    if (!hasId(probe)) throw err;
     return sendFollowup(send, lastSubmitted!, withId, probe.id, record);
   }
 };

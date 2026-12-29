@@ -83,8 +83,10 @@ const editTask = (draft: FormDraft, day: string, task: Task, text: TextFields, s
   const errors = { ...textErrors(text), ...(changingSchedule ? scheduleErrors(start, schedule) : {}) };
   if (Object.keys(errors).length) return { errors };
   const changed = { ...textChanges(task, text, force), ...(changingSchedule ? schedule : {}) };
-  if (!Object.keys(changed).length) return {};
-  return { request: { method: 'PATCH', url: urlFor(task), payload: { day, scope, ...changed } } };
+  const empty = !Object.keys(changed).length;
+  if (empty && !force.length) return {};
+  // After an unconfirmed try the form must hear from the server before it closes, also when nothing seems to have changed.
+  return { request: { method: 'PATCH', url: urlFor(task), payload: { day, scope, ...(empty ? { title: text.title } : changed) } } };
 };
 
 export const buildRequest = (draft: FormDraft, day: string, task?: Task, forceKeys: readonly string[] = []): Result => {
