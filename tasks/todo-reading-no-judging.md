@@ -9,16 +9,6 @@ Spec: [SPEC-reading-no-judging](../docs/SPEC-reading-no-judging.md), approved by
 - [x] The voice tutor gets no key and no `check_answer`; nothing she says is saved
 - [x] J11 typed and spoken at 1280 and 390 px, feature map
 - [ ] Review, full verify, independent grade
-- [ ] Later: a voice trial with the live model, then delete the old checker (its guards need the parent)
+- [ ] Only if the switch is to be turned on: read section 6 of the spec, make a voice trial with the live model, then delete the old checker (its guards need the parent)
 
-Follow-ups, fixed after the finish-first tasks (the parent's decision, 2026-12-29: no more fixes in T150):
-
-- [ ] An out-of-date question number (`n=99`) with 下一题 gives question 2 of a two-question page; the existing fallback picks question 1
-- [ ] `next_question` called by the voice model right after an answer, before 好, moves on in the tool code (the relay stops it in the app)
-- [ ] 再说一次 and 没听清 reach the voice model instead of the ready-made repeat
-- [ ] A test for the invitation 要看下一题吗 after a typed answer in automatic mode
-- [ ] A voice trial with the live model
-- [ ] 下一题吧, 下一道题 and "next question" get the “write it down” line and do not move on; the exact 下一题 works
-- [ ] "check my answer", 5对吧 and 答案 get the “write it down” line instead of “check it later”
-- [ ] On English and 语文 pages a guess with a question mark (“p?”) or "what is the correct answer" reaches the model. It has no key and is told not to judge, but no code checks its reply
-- [ ] Unit tests for the state of the reading session (invitation, consent, repeated transcript): 14 of 30 faults put in by the review survived the unit tests
+No follow-ups. On 2026-12-29 the parent accepted the open findings as known limits: section 6, items 5 and 6 of the spec.
