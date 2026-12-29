@@ -1,0 +1,67 @@
+{
+  "statement": {
+    "task": "T154",
+    "candidate": "e7911af38bdf0f652151286c64cb2897c701f26f",
+    "builderId": "agent-builder",
+    "runId": "20261229-032455-e7911af",
+    "policyDigest": "e154cfa0baf63e89509bd4d06f42bfddd724b7201b5db0b5c4c210fbcfed8f87",
+    "criteria": [
+      "CARD",
+      "BATCH",
+      "KEEP10",
+      "H1"
+    ],
+    "evidenceDigest": "7f922ec9db59c7f64b5a6c65c146d55710a5eba27c20dbd08dc76761647a38cb",
+    "runStartedAt": "2026-12-29T03:24:55.323Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "claude-reviewer-t154",
+      "sessionId": "claude-code-agent/claude-reviewer-t154",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T04:01:21.000Z",
+    "counterexample": "In a scratch copy I made the 1.1 pair with the documented command while the filled 1.0 G-start and G-leak sheets were present, to see whether old labels or hints would leak into 1.1. None did: 20 fresh unlabelled hints, 0 labels counted, 40 kept apart, and agree refused the 1.0 pair. A second batch was refused with 'only 0 fresh examples are left'. I also ran R243.6 with its longer limits while the abort signal never reached the SDK, and while the caller was rejected but the connection stayed open: it failed both times.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "CARD",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261229-032455-e7911af/tests.json: cards.test.ts :: CARD: G-start has the approved 1.1 wording and keeps its 1.0 history (found exactly once, passed)",
+          "qa/runs/20261229-032455-e7911af/tests.json: cards.test.ts :: CARD: G-start 1.1 refuses wording edits with a matching fingerprint (found exactly once, passed)",
+          "qa/evals/rubrics/cards.yaml and qa/src/evals/rubrics/cards.ts read against docs/SPEC-rubrics.md section 8"
+        ],
+        "finding": "The card loads as 1.1 with the wording of section 8 and pinned fingerprint 1774987516b6; draft-1 and 1.0 remain with 9b53a4c97d2a. In a scratch copy, removing either pin, checking only the current version or only 1.0, changing the wording and changing the approval date each made a test fail. Follow-ups: (x01) and (x18) on the card mean rows of the 1.0 batch, but the new 1.1 sheet has its own, different x01 and x18, so readers must be told; SPEC section 4 keeps 1.1 for clearer wording and 2.0 for a different PASS or FAIL line, and the new examples arguably move the line, though the parent approved it as 1.1; the 1.1 history entry says only 'approved by the parent', not what changed."
+      },
+      {
+        "id": "BATCH",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261229-032455-e7911af/tests.json: t154-cli.test.ts :: BATCH: G-start 1.0 batch 1 gives 15 of 20 and the five recorded disagreements (found exactly once, passed)",
+          "git diff of both g-start-v1.0-b1 sheets: only label, why and reader lines differ from the base"
+        ],
+        "finding": "Both sheets load and give 15 of 20: only the parent fails x01, x18 and x20, only the second reader fails x11 and x14. Flipping parent x18 or second x14 made the test fail. Follow-up: three edits to the committed sheets survived the tests: x02 set to FAIL on both sheets, the second reader changed from agent to person, and the parent's reason for x01 emptied."
+      },
+      {
+        "id": "KEEP10",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261229-032455-e7911af/tests.json: t154-cli.test.ts :: KEEP10: the filled 1.0 labels do not count for G-start 1.1 (found exactly once, passed)",
+          "qa/runs/20261229-032455-e7911af/tests.json: t154-cli.test.ts :: KEEP10: a new 1.1 pair uses 20 fresh hints from the shared pool (found exactly once, passed)",
+          "npm run eval:rubric -- status, agree and sheet run in a scratch copy"
+        ],
+        "finding": "status shows 0 labels that count and 40 that do not; agree refuses the 1.0 pair with exit 1; the documented sheet command wrote 20 fresh unlabelled hints, the same for both readers, and the 81 rubric tests still passed with that pair present. Counting old versions, ignoring the version in agree, and reusing G-leak or 1.0 hints each made a test fail. Follow-ups: 36 fresh hints exist before the 1.1 pair and 0 after it, so another G-start or G-leak batch needs a new recording and docs/qa/rubrics.md does not say so; the new pair has no clock question, so it cannot test the half-past rule."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-rubrics.md section 8: approved by the parent on 2026-12-28",
+          "qa/evidence/T154.yaml H1: dated parent entry, replied '2 yes'"
+        ],
+        "finding": "A dated parent approval is recorded and the approved wording is what the card holds. This rests on the recorded entry; I cannot authenticate it. Follow-up: the entry cites PROPOSAL.md, which is not in the repository."
+      }
+    ]
+  }
+}
