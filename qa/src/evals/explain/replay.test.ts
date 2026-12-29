@@ -142,4 +142,14 @@ describe('explain eval replay and spend (REPLAY, SPEND)', () => {
     expect(refused.status).toBe(1);
     expect(refused.stderr).toMatch(/ALLOW_SPEND=1/);
   });
+
+  it('a live run without --budget stops before anything is read or called', { timeout: 30_000, meta: { guards: ['R374.29'] } }, () => {
+    const cli = fileURLToPath(new URL('../run.ts', import.meta.url));
+    // No approval here either, so an old build could not have reached a provider: only the reason differs.
+    const run = spawnSync(process.execPath, ['--import', 'tsx', cli, 'explain', '--mode', 'live'], {
+      encoding: 'utf8', env: { PATH: process.env.PATH, ALLOW_SPEND: '0' },
+    });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toMatch(/needs --budget/);
+  });
 });

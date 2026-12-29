@@ -35,6 +35,7 @@ const parseExplainArgs = (argv: readonly string[]) => {
   });
   const mode = (values.mode ?? 'replay') as 'replay' | 'live' | 'estimate';
   if (!['replay', 'live', 'estimate'].includes(mode)) stop(`--mode must be replay, live or estimate (got ${mode})`);
+  if (mode === 'live' && values.budget === undefined) stop('a live run needs --budget <yuan>, for example --budget 2');
   const budgetCny = Number(values.budget ?? '2');
   if (!Number.isFinite(budgetCny) || budgetCny <= 0) stop(`--budget must be positive (got ${values.budget})`);
   return { mode, budgetCny, from: values.from };

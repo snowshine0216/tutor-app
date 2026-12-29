@@ -19,3 +19,11 @@ Follow-ups, fixed after the finish-first tasks:
 - [ ] The hint check counts an answer that is only part of another word (小 in 大小) as given away
 - [ ] The app's hint filter does not catch a Chinese word that is itself the answer
 - [ ] Telling notes: only 4 of 9 explanations show the note's sign (mz1, mz2, mz3, mz6, mz8 do not); the K-note labels decide whether this is weak
+
+From the Codex review of 2026-12-29 (none changes what she sees):
+
+- [ ] note-pick accepts an extra, unrelated note beside the right one
+- [ ] calc-or-empty does not read a false calculation written in words (13 减 8 是 6)
+- [ ] The Markdown report and the rubric sheets show only the Chinese text of an English explanation; the JSON report has both
+- [ ] A recording with a missing picker reply replays as keyword retrieval instead of failing; the proof counts 20 passing rows without looking for the recording
+- [ ] No test sees a change the eval's runner makes to the prompt input (her answer left out)

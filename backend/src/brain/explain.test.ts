@@ -63,4 +63,15 @@ describe('explainItems', () => {
       { explain_zh: '中间是 a。', explain_en: 'It is cat.', hint_zh: '中间听到什么音？' },
     ]);
   });
+  it('an English choice named in a hint never reaches her, and a good English hint does (T148)', { meta: { guards: ['R374.30'] } }, async () => {
+    const { d } = deps(JSON.stringify({ items: [
+      { i: 0, explain_en: 'We say an before a vowel sound.', hint_en: 'Use an.' },
+      { i: 1, explain_en: 'She is one girl.', hint_en: 'Is She one person or more than one?' },
+    ] }));
+    const items = [{ question: 'This is ___ orange. (a / an)', student: 'a', correct: 'an' }, { question: 'She ___ happy.', student: 'are', correct: 'is' }];
+    expect(await explainItems(d, { subject: 'english', worksheetId: 'w', items })).toEqual([
+      { explain_en: 'We say an before a vowel sound.' },
+      { explain_en: 'She is one girl.', hint_en: 'Is She one person or more than one?' },
+    ]);
+  });
 });

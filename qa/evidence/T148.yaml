@@ -37,12 +37,17 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/brain/explain.test.ts :: drops a hint that gives the answer, keeps the explanation and the hints that only point the way (T148)'
+      - 'test: backend/src/brain/explain.test.ts :: an English choice named in a hint never reaches her, and a good English hint does (T148)'
+      - 'test: shared/src/hint-blank.test.ts :: a hint that names the right choice of an English question gives the answer'
+      - 'test: shared/src/hint-blank.test.ts :: a hint that only uses the little word, or offers the choices, is kept'
+      - 'test: shared/src/hint-blank.test.ts :: every other question keeps the filter practice uses'
   - id: SPEND
     text: 'no call without ALLOW_SPEND=1 and a budget; it stops before the budget is passed'
     kind: unit
     evidence:
       - 'test: qa/src/evals/explain/replay.test.ts :: refuses live spend without ALLOW_SPEND=1 or budget and stops before exceeding cap'
       - 'test: qa/src/evals/explain/replay.test.ts :: estimate and unapproved live CLI run without reading .env'
+      - 'test: qa/src/evals/explain/replay.test.ts :: a live run without --budget stops before anything is read or called'
   - id: REPLAY
     text: 'the committed recording passes checks 1 to 4, apart from the problems the parent accepted for that recording'
     kind: eval

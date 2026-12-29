@@ -1,6 +1,6 @@
 // Pure checks for each written explanation (T148, docs/SPEC-explain-eval.md §4).
 // Only checks 1-4 (note-pick, calc-or-empty, learned-claim, hint-leak) can fail the eval.
-import { exampleTrue, hintGivesAnswer, type Entry } from '@tutor/shared';
+import { exampleTrue, explainHintGivesAnswer, type Entry } from '@tutor/shared';
 import type { Explanation } from '../../../../backend/src/brain/explain';
 import { checkExplain, sentencesOf } from '../explain';
 import type { CheckedExplainCase, CheckStatus, ExplainCaseDef, RemovedHint, StyleFinding } from './types';
@@ -34,7 +34,7 @@ const checkLearnedClaim = (text: string, states: readonly Entry['state'][]): Che
 
 const hintStillLeaks = (hint: string, item: ExplainCaseDef): boolean => {
   if (!hint.trim()) return false;
-  if (hintGivesAnswer(hint, { answer: item.correct, q_zh: item.question, q_en: item.question })) return true;
+  if (explainHintGivesAnswer(hint, { question: item.question, answer: item.correct })) return true;
   if (!HAN.test(item.correct)) return false;
   return hint.replace(/\s/g, '').includes(item.correct.replace(/\s/g, ''));
 };

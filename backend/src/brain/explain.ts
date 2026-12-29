@@ -1,5 +1,5 @@
 // D27: explanations and hints for the wrong / blank items of a checked sheet, from the practice & explanations model.
-import { withoutAnswerHints, type Subject } from '@tutor/shared';
+import { explainHintGivesAnswer, type Subject } from '@tutor/shared';
 import { callAndParse, type BrainDeps } from './call';
 import { explainPrompt, type ExplainInput } from './prompts';
 import { parseExplain, type ExplainResult } from './parse';
@@ -23,11 +23,8 @@ export const alignExplanations = (reply: readonly ExplainResult[], count: number
 };
 
 /** A hint is the first thing she hears, so one that gives the answer is dropped, as in practice (T148). */
-const withSafeHints = (e: Explanation, { question, correct }: ExplainInput): Explanation => {
-  const { hint_zh, hint_en, ...rest } = e;
-  const { answer: _a, q_zh: _z, q_en: _e, ...hints } = withoutAnswerHints({ answer: correct, q_zh: question, q_en: question, hint_zh, hint_en });
-  return { ...rest, ...hints };
-};
+const withSafeHints = (e: Explanation, { question, correct }: ExplainInput): Explanation =>
+  Object.fromEntries(Object.entries(e).filter(([field, text]) => !field.startsWith('hint_') || !explainHintGivesAnswer(text, { question, answer: correct })));
 
 export const explainItems = async (d: BrainDeps, input: Input): Promise<Explanation[]> => {
   const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items, d.profile) + (input.context ?? '') }, parseExplain, { purpose: 'explain', ref: input.worksheetId });

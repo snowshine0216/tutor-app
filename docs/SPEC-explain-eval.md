@@ -35,7 +35,7 @@ It uses the app's own path: the note picker, the notes block, the explain prompt
 
 - `npm run eval -- explain`: free replay of the committed recording. Part of the offline step of `npm run verify`.
 - `npm run eval -- explain --mode estimate`: prints the expected cost. No call.
-- `ALLOW_SPEND=1 npm run eval -- explain --mode live --budget 2`: the parent runs it, once. It stops before a call that could pass the budget.
+- `ALLOW_SPEND=1 npm run eval -- explain --mode live --budget 2`: the parent runs it, once. It stops before a call that could pass the budget, and does not start without `--budget`.
 - A changed picker, explain or hint prompt makes the recording out of date. The replay then fails and says so.
 
 ## 4. Checked by code
@@ -45,7 +45,7 @@ It uses the app's own path: the note picker, the notes block, the explain prompt
 1. The right note was not chosen for a question, or an unrelated note was. At most 2 of 20 may differ. The picker has its own eval; this limit only keeps the chain meaningful.
 2. A false calculation, or no explanation.
 3. The explanation says 我们学过 (or “we learned”) without a learned note.
-4. A hint that gives the answer reaches her. The app drops such a hint with the filter practice uses (`explainItems`), so 听讲解 starts with the first step instead. The eval
+4. A hint that gives the answer reaches her. The app drops such a hint with the filter practice uses, and for an English fill-in question with its own rule (`shared/src/hint-blank.ts`) (`explainItems`), so 听讲解 starts with the first step instead. The eval
    does not clean anything itself. It also fails on a Chinese answer named in the hint, which the filter does not catch.
 
 **Shown to the reader, never fails alone**
