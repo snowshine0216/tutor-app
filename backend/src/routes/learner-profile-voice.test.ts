@@ -104,6 +104,7 @@ const checkTalkWiring = async (h: ProfileHarness) => {
 const checkReadingWiring = async (h: ProfileHarness) => {
   const readRes = (await h.app.inject({ method: 'POST', url: '/api/read', payload: { image: 'AAA', focus: '' } })).json();
   await h.app.inject({ method: 'POST', url: '/api/read/ask', payload: { id: readRes.id, question: '怎么做', n: 1 } });
+  expect(h.provider.calls.at(-1)?.prompt).toContain('你是耐心的测试年级老师');
   expect(h.provider.calls.at(-1)?.prompt).toContain('没有相关的学习记录：用熟悉的测试年级方法讲');
   const rws = await openReading(h, readRes.id);
   await putDefaultProfile(h);
