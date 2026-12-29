@@ -108,7 +108,7 @@ acs:
     text: 'Diary text and recordings appear in no log, call record or trace.'
     kind: unit
     evidence:
-      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and non-409 error answers'
+      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and error answers'
   - id: H1
     text: 'Waiting for the parent to review and accept.'
     kind: human
