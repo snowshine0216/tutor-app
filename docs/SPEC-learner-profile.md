@@ -28,7 +28,7 @@ New settings, saved the same way as the others (each field on leaving it, invali
 
 `shared/src/grades/`: one file per grade and one list. A pack is plain data: id, label (zh, en), usual age, skills per subject, the methods paragraph for explaining (for Grade 1 the text on going through ten), how
 a grade is named in the prompts, and which numbers an answer may be. Everything that asks "which grade?" takes the pack from there. No other file names a grade, an age or a textbook for the learner, in code or in prompts:
-grading, explaining, practice, re-marking, photo reading, choosing notes, the notes text ("用熟悉的一年级方法讲"), the voice tutor, `get_method`, the video prompt, and the skill list on 练一练.
+grading, explaining, practice, re-marking, photo reading, choosing notes, the notes text ("用熟悉的一年级方法讲"), the voice tutor, `get_method`, the video prompt, the correction of voice-to-text (T160), and the skill list on 练一练.
 
 A static test keeps it that way: outside the packs, tests and comments, no source file of `shared/src`, `backend/src` or `web/src` contains 一年级, 7 岁, 七岁, `Grade 1`, `7-year-old` or 人教版. A real exception is listed with its reason.
 
