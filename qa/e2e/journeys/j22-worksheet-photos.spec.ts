@@ -94,7 +94,7 @@ const assertRefusalKept = async (page: Page, group: ReturnType<Page['getByRole']
   await page.getByRole('button', { name: '返回修改', exact: true }).click();
   await expect(page.getByLabel('难度')).toHaveValue('challenge');
   await expect(page.getByLabel('其他出题要求')).toHaveValue('保留这些要求');
-  await expect(group.getByRole('checkbox').first()).toBeChecked();
+  await expect(group.getByRole('checkbox')).toHaveCount(0);
   await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
 };
 
