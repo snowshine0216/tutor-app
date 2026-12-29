@@ -164,4 +164,13 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS lab_run_profiles (
      id TEXT PRIMARY KEY,
      profile_key TEXT NOT NULL);`,
+  // 19: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
+  `CREATE TABLE IF NOT EXISTS diary (
+     day TEXT PRIMARY KEY,
+     text TEXT NOT NULL,
+     version INTEGER NOT NULL,
+     writer TEXT NOT NULL,
+     seq INTEGER NOT NULL,
+     updated INTEGER NOT NULL
+   );`,
 ];

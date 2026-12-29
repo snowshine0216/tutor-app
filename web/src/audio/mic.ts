@@ -19,19 +19,30 @@ registerProcessor('mic-tap', MicTap);`;
 
 export type Mic = { stop: () => void };
 
-export const openMic = async (ctx: AudioContext, onFrame: (f: Int16Array) => void, onLevel: (l: number) => void): Promise<Mic> => {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+const stopStream = (stream: MediaStream) => stream.getTracks().forEach((t) => t.stop());
+const abortError = () => new Error('Mic setup aborted');
+
+const raceAbort = <T,>(promise: Promise<T>, signal: AbortSignal | undefined, onAbort: () => void): Promise<T> => {
+  if (!signal) return promise;
+  if (signal.aborted) { onAbort(); return Promise.reject(abortError()); }
+  return new Promise<T>((resolve, reject) => {
+    const handle = () => { onAbort(); reject(abortError()); };
+    signal.addEventListener('abort', handle, { once: true });
+    promise.then(
+      (value) => { signal.removeEventListener('abort', handle); resolve(value); },
+      (err: unknown) => { signal.removeEventListener('abort', handle); reject(err); },
+    );
   });
-  const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
-  const build = async () => {
-    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
-    return { src: ctx.createMediaStreamSource(stream), tap: new AudioWorkletNode(ctx, 'mic-tap') };
-  };
-  const { src, tap } = await build().catch((e: unknown) => {
-    stream.getTracks().forEach((t) => t.stop()); // never leave the mic light on when setup fails
-    throw e;
-  });
+};
+
+const wireMic = (
+  ctx: AudioContext,
+  stream: MediaStream,
+  src: MediaStreamAudioSourceNode,
+  tap: AudioWorkletNode,
+  onFrame: (f: Int16Array) => void,
+  onLevel: (l: number) => void,
+): Mic => {
   let carry: Int16Array = new Int16Array(0); // I/O edge: leftover samples between worklet posts
   tap.port.onmessage = (e: MessageEvent<Float32Array>) => {
     onLevel(level(e.data));
@@ -45,7 +56,32 @@ export const openMic = async (ctx: AudioContext, onFrame: (f: Int16Array) => voi
     stop: () => {
       tap.port.onmessage = null;
       src.disconnect(); tap.disconnect();
-      stream.getTracks().forEach((t) => t.stop());
+      stopStream(stream);
     },
   };
+};
+
+export const openMic = async (
+  ctx: AudioContext,
+  onFrame: (f: Int16Array) => void,
+  onLevel: (l: number) => void,
+  signal?: AbortSignal,
+): Promise<Mic> => {
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+  });
+  let stopped = false;
+  const release = () => { if (!stopped) { stopped = true; stopStream(stream); } };
+  if (signal?.aborted) { release(); throw abortError(); }
+  const url = URL.createObjectURL(new Blob([WORKLET], { type: 'application/javascript' }));
+  const build = async () => {
+    try { await ctx.audioWorklet.addModule(url); } finally { URL.revokeObjectURL(url); }
+    return { src: ctx.createMediaStreamSource(stream), tap: new AudioWorkletNode(ctx, 'mic-tap') };
+  };
+  const nodes = await raceAbort(build(), signal, release).catch((e: unknown) => {
+    release(); // never leave the mic light on when setup fails or aborts
+    throw e;
+  });
+  if (signal?.aborted) { nodes.src.disconnect(); nodes.tap.disconnect(); release(); throw abortError(); }
+  return wireMic(ctx, stream, nodes.src, nodes.tap, onFrame, onLevel);
 };

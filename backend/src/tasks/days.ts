@@ -33,6 +33,7 @@ export type TaskDayRecord = {
 };
 
 const MS_PER_DAY = 86_400_000;
+export const MAX_TASK_DAY = '2099-12-31';
 const DAY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
 const ALL_WEEKDAYS_MASK = 0b1111111;
 
@@ -125,4 +126,34 @@ export const daysInRange = (
 ): string[] => {
   const byDay = new Map(records.map((r) => [r.day, r]));
   return dayRange(from, to).filter((day) => isTaskOnDay(rule, day, byDay.get(day)));
+};
+
+const firstMatchFrom = (rule: TaskRule, from: string, end: string): string | undefined =>
+  [0, 1, 2, 3, 4, 5, 6]
+    .map((offset) => addDays(from, offset))
+    .find((d) => d <= end && ruleMatches(rule, d));
+
+const hasUnblockedMatch = (rule: TaskRule, start: string, end: string, skipped: ReadonlySet<string>): boolean => {
+  const candidates = [start, ...[...skipped].filter((d) => d >= start && d < end).map((d) => addDays(d, 1))]
+    .filter((d) => d <= end)
+    .sort();
+  return candidates.some((cand) => {
+    const hit = firstMatchFrom(rule, cand, end);
+    return hit !== undefined && !skipped.has(hit);
+  });
+};
+
+export const hasVisibleDay = (
+  rule: TaskRule,
+  fromDay: string,
+  records: readonly TaskDayRecord[],
+  photoDays: ReadonlySet<string>,
+): boolean => {
+  if (rule.repeat === 'none') return !records.some((r) => r.day === rule.startDay && r.skipped);
+  if (rule.endDay === null) return true;
+  if (records.some((r) => r.day >= fromDay && !r.skipped && hasRecord(r))) return true;
+  const skipped = new Set(records.filter((r) => r.skipped).map((r) => r.day));
+  if ([...photoDays].some((d) => d >= fromDay && !skipped.has(d))) return true;
+  const start = rule.startDay > fromDay ? rule.startDay : fromDay;
+  return start <= rule.endDay && hasUnblockedMatch(rule, start, rule.endDay, skipped);
 };

@@ -12,6 +12,7 @@ import { PhotoPick } from '../components/PhotoPick';
 import { listenKey, ResultList } from '../check/Items';
 import { ConfirmPanel, saveWithFigures, useCheckFigures } from '../check/ConfirmPanel';
 import { NotesResult, nothingToCheck } from '../check/NotesResult';
+import { CHECK_PREPARING_MSG, useCheckPhoto } from '../check/photo-state';
 
 const SUBJ_KEY = { auto: 'subjAuto', math: 'subjMath', chinese: 'subjChi', english: 'subjEng' } as const;
 
@@ -37,12 +38,20 @@ const ResultHead = ({ items, lang }: { items: GradedItem[]; lang: Lang }) => {
   </div>;
 };
 
+const handleCheckFile = async (checkPhoto: ReturnType<typeof useCheckPhoto>, f?: File) => {
+  if (!f) return;
+  const token = checkPhoto.beginPick();
+  if (token === undefined) return;
+  try { checkPhoto.finishPick(token, await shrinkPhoto(f)); }
+  catch { checkPhoto.failPick(token); }
+};
+
 export const Check = () => {
   const tutor = useTutor();
   const lang = tutor.lang;
   const navigate = useNavigate();
   const lastCheck = useLastCheck();
-  const [photo, setPhoto] = useKept<Photo | null>('check.photo', null);
+  const [photo] = useKept<Photo | null>('check.photo', null);
   const [subject, setSubject] = useKept<Subject>('check.subject', 'auto');
   const [phase, setPhase] = useKept<Phase>('check.phase', 'pick');
   const [res, setRes] = useKept<GradeResult | null>('check.res', null);
@@ -72,14 +81,11 @@ export const Check = () => {
     } finally { setExPending(without); }
   };
 
-  const onFile = async (f?: File) => {
-    if (!f) return;
-    setPhoto(await shrinkPhoto(f));
-    setRes(null); setPhase('pick'); setStatus('');
-  };
+  const checkPhoto = useCheckPhoto();
+  const onFile = (f?: File) => handleCheckFile(checkPhoto, f);
 
   const go = async () => {
-    if (!photo) return;
+    if (!photo || checkPhoto.isBusy() || checkPhoto.isPreparing()) return;
     setPhase('reading'); setStatus(t(lang, 'reading')); setEdits({});
     tutor.think(true); tutor.say(t(lang, 'looking'), { speak: true });
     try {
@@ -97,7 +103,7 @@ export const Check = () => {
   };
 
   const confirm = async () => {
-    if (!res) return;
+    if (!res || checkPhoto.isPreparing()) return;
     const { items, redo } = applyEdits(res.items, edits);
     setPhase('marking'); tutor.think(true);
     const marked = redo.length
@@ -119,9 +125,11 @@ export const Check = () => {
     tutor.say(text, { speak: true, lang: l, key: listenKey(it, l) });
   };
   const practice = (it: GradedItem) => res && navigate('/practice', { state: practiceSeed(res.subject, res.title, it) });
-  const reset = () => { setPhoto(null); setRes(null); setPhase('pick'); setStatus(''); tutor.say(''); };
+  const reset = () => { checkPhoto.reset(); tutor.say(''); };
 
   const busy = phase === 'reading' || phase === 'marking';
+  const preparing = checkPhoto.preparing;
+  const shownStatus = preparing ? CHECK_PREPARING_MSG : status;
 
   return (
     <section className="card check">
@@ -142,15 +150,15 @@ export const Check = () => {
                 </button>
               ))}
             </div>
-            <button className="btn pri" disabled={!photo || busy} onClick={go}>{t(lang, 'go')}</button>
+            <button className="btn pri" disabled={!photo || busy || preparing} onClick={go}>{t(lang, 'go')}</button>
           </div>
         </>
       )}
-      {status && <div className="status" role="status">{status}</div>}
+      {shownStatus && <div className="status" role="status">{shownStatus}</div>}
       {res && res.skipped?.length ? <div className="note skipped" role="note">{skippedNote(res.skipped, lang)}</div> : null}
 
       {res && (phase === 'confirm' || phase === 'marking') && (
-        <ConfirmPanel res={res} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))} figs={figs} figureWait={figureWait} busy={busy} onConfirm={confirm} />
+        <ConfirmPanel res={res} lang={lang} edits={edits} onEdit={(i, v) => setEdits((e) => ({ ...e, [i]: v }))} figs={figs} figureWait={figureWait} busy={busy || preparing} onConfirm={confirm} />
       )}
 
       {res && phase === 'notes' && <NotesResult points={res.points ?? []} subject={res.subject} lang={lang} cut={Boolean(res.skipped?.length)} onReset={reset} />}

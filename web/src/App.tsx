@@ -12,6 +12,7 @@ import { Trace } from './pages/Trace';
 import { Knowledge } from './pages/Knowledge';
 import { Read } from './pages/Read';
 import { Talk } from './pages/Talk';
+import { Today } from './pages/Today';
 import { useTutor } from './tutor';
 
 const TalkEntry = () => {
@@ -20,7 +21,7 @@ const TalkEntry = () => {
   return followup ? <Talk /> : <Navigate to="/check" replace />;
 };
 
-const PAGES: Record<string, () => React.JSX.Element | null> = { '/read': Read, '/parent/knowledge': Knowledge, '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice, '/parent/dashboard': Dashboard, '/parent/trace': Trace, '/talk': TalkEntry };
+const PAGES: Record<string, () => React.JSX.Element | null> = { '/today': Today, '/read': Read, '/parent/knowledge': Knowledge, '/parent/lab': Lab, '/parent/settings': Settings, '/parent/costs': Costs, '/check': Check, '/practice': Practice, '/parent/dashboard': Dashboard, '/parent/trace': Trace, '/talk': TalkEntry };
 
 const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
@@ -61,12 +62,12 @@ export const App = () => {
       <main>
         {inParent && <ParentNav />}
         <Routes>
-          <Route path="/" element={<Navigate to="/check" replace />} />
+          <Route path="/" element={<Navigate to="/today" replace />} />
           {[...CHILD_TABS, ...PARENT_TABS].map((t) => (
             <Route key={t.path} path={t.path} element={pageFor(t.path, t.zh)} />
           ))}
           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
-          <Route path="*" element={<Navigate to="/check" replace />} />
+          <Route path="*" element={<Navigate to="/today" replace />} />
         </Routes>
       </main>
     </>

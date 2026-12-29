@@ -11,7 +11,7 @@ import { caseSteps, declaredSteps } from './journey-steps';
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
 const files = (path: string) => readdirSync(join(root, path)).sort();
-const routes = (line: string) => [...line.matchAll(/`(\/[^\s`]+)`/g)].map(m => m[1]);
+const routes = (line: string) => [...new Set([...line.matchAll(/`(\/[^\s`]+)`/g)].map(m => m[1]))];
 
 const evidenceRefs = () => files('qa/evidence').filter(f => /^T\d+[a-z]*\.yaml$/.test(f)).flatMap(file => {
   const { task, acs } = parse(read('qa/evidence/' + file)) as EvidenceFile;

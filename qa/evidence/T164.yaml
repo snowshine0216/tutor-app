@@ -1,0 +1,128 @@
+task: T164
+since: 90b0b3bf6b9a4658e1e3d9b1527de8f3f40870ea
+acs:
+  - id: DIARY
+    text: 'Typed text survives a reload, and two devices never lose text.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/diary.test.ts :: creates, updates and lists only existing diary days within 62 days'
+      - 'test: backend/src/routes/diary.test.ts :: refuses invalid ranges and strict body violations without changing data'
+      - 'test: backend/src/routes/diary.test.ts :: treats same-writer stale seq as no-op and newer seq as an update after lost answer'
+      - 'test: backend/src/routes/diary.test.ts :: merges concurrent writers and clears row writer so repeats merge again'
+      - 'test: backend/src/routes/diary.test.ts :: returns 409 too_long without changing stored row when merge exceeds 20000'
+      - 'test: backend/src/routes/diary.test.ts :: persists diary rows across schema_version rollback to 16 and re-migration'
+      - 'test: backend/src/diary/sync.property.test.ts :: never drops any line typed and not deleted by its device across 200 seeded histories'
+      - 'test: web/src/diary/logic.test.ts :: reconciles a server merge without ever replacing newer local typing'
+      - 'test: web/src/diary/logic.test.ts :: checks UTF-8 byte size for keepalive (< 60 KB)'
+      - 'test: web/src/diary/store.test.ts :: debounces typing by 600ms, skips IME composition and flushes on blur'
+      - 'test: web/src/diary/store.test.ts :: sends one request per day at a time and keeps newer text when an answer arrives'
+      - 'test: web/src/diary/store.test.ts :: handles merged responses without discarding typing after request start'
+      - 'test: web/src/diary/store.test.ts :: shows read-only other text on 409 too_long and keeps base unchanged'
+      - 'test: web/src/diary/store.test.ts :: marks failed week loads as failed'
+      - 'test: web/src/diary/store.test.ts :: drops stale week loads older than a save'
+      - 'test: web/src/diary/store.test.ts :: flushes with keepalive flag on suspend and keeps waiting text across leave/show'
+      - 'test: web/src/diary/store.test.ts :: does not auto-retry a failed day on day change or blur until retry is pressed'
+      - 'test: web/src/diary/store.property.test.ts :: converges without losing the last typed text across 60 seeded histories'
+      - 'test: web/src/diary/repairs.test.ts :: never strips sent text with replace and keeps both texts whole when unsafe'
+      - 'test: web/src/diary/repairs.test.ts :: marks too_long without cutting text when client-side merge exceeds 20000'
+      - 'test: web/src/diary/repairs.test.ts :: sends text typed while a save is running on suspend, pagehide and leave'
+      - 'test: web/src/diary/repairs.test.ts :: sends text typed while a save is running when leaving to another tab'
+      - 'test: web/src/diary/repairs.test.ts :: saves chosen Chinese text before an open syllable and never sends half pinyin'
+      - 'test: web/src/diary/repairs.test.ts :: flushes committed Chinese text on day change, hiding and pagehide without half pinyin'
+      - 'test: web/src/diary/repairs.test.ts :: does not change box text during composition when a merge arrives and applies it at composition end'
+      - 'test: web/src/diary/repairs.test.ts :: parks composition on day change so the day is never stuck composing forever'
+      - 'test: web/src/diary/full.property.test.ts :: preserves every marked typed and spoken piece across 250 two-device histories'
+      - 'test: web/src/diary/DiarySection.test.tsx :: renders today heading, placeholder, maxLength and status'
+      - 'test: web/src/diary/DiarySection.test.tsx :: disables textarea when load fails and does not repeat other-day failed notices'
+      - 'test: web/src/diary/repairs2.test.ts :: keeps other device text when hiding during composition after a merge and never retains stale committed'
+      - 'test: web/src/diary/repairs2.test.ts :: sends waiting chosen text after flight while composing and shows 正在保存… only with a live request or timer'
+      - 'test: qa/e2e/diary-sync.test.ts :: keeps every mark on the server, freezes box during composition and shows 正在保存… only with a live request or timer across 400 seeds'
+      - 'test: backend/src/routes/diary-t164.test.ts :: returns the exact stored text before the write as other on every merge including containment'
+      - 'test: web/src/diary/repairs3.test.tsx :: keeps other paragraph when contained text was sent and replaced in flight (B4)'
+      - 'test: web/src/diary/repairs3.test.tsx :: sends ordinary diary writes with keepalive when small and resends big bodies on suspend (B1)'
+      - 'test: web/src/diary/repairs3.test.tsx :: marks text above 20000 chars as too_long, never says 已保存, keeps text and warns everywhere (B9)'
+      - 'test: web/src/diary/repairs3.test.tsx :: clears too_long and saves shortened text after 409 conflict without erasing text (B10)'
+      - 'test: web/src/diary/repairs3.test.tsx :: reloads an abandoned loading week after leaving and returning (B12 / F164.15)'
+      - 'test: web/src/diary/repairs3.test.tsx :: never reports ok from insertIntoDiary when the diary store refuses the append'
+      - 'test: web/src/diary/DiarySection.test.tsx :: shows merge notice, too_long panel and lifts maxLength above 5000'
+      - 'test: web/src/diary/DiarySection.test.tsx :: invites writing the diary in the bubble only when all tasks are done and today diary is empty'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText again when undoing after a lost save answer (2a)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when undoing through an intermediate text before any save leaves (2b)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when going back to it during IME composition after a lost answer (2c)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when undoing after changing to another day and back (2d)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends nothing on an ordinary undo when no save failed (2e)'
+      - 'test: web/src/diary/repairs4.test.ts :: stays unsure when a merge held back while composing is joined after a later lost save (2f)'
+      - 'test: web/src/diary/store.property.test.ts :: converges to the reverted text after lost save answers across 80 seeded histories'
+      # also journey: J26 :: 1 type-diary-1280
+      # also journey: J26 :: 2 reload-and-other-day-390
+      # also journey: J26 :: 1 diary-save-failed-1280
+      # also journey: J26 :: 2 diary-error-banner-other-day-390
+      # also journey: J26 :: 1 device-a-writes-1280
+      # also journey: J26 :: 2 device-b-merges-390
+      # also journey: J26 :: 1 overlap-merge-1280
+      # also journey: J26 :: 2 overlap-merge-390
+      # also journey: J26 :: 1 ime-diary-1280
+      # also journey: J26 :: 2 ime-diary-390
+      # also journey: J26 :: 1 identical-paragraph-merge-1280
+      # also journey: J26 :: 1 diary-undo-after-lost-save-1280
+  - id: VOICE
+    text: 'Speak, edit, 放进日记 and 放进备注.'
+    kind: ui
+    evidence:
+      # also test: web/src/dictation/wav.test.ts :: encodes valid 16 kHz mono 16-bit PCM WAV bytes with matching length
+      # also test: web/src/dictation/diff.test.ts :: marks only changed characters between heard and corrected text
+      # also test: web/src/dictation/VoiceBox.test.tsx :: shows mark highlight and toggle when corrected
+      # also test: web/src/dictation/VoiceBox.test.tsx :: hides correction banner and toggle when unchanged
+      # also test: web/src/dictation/repairs.test.ts :: asks before replacing an unused result and keeps old result when 重说 fails
+      # also test: web/src/dictation/repairs.test.ts :: follows a task rename after parent edit for waiting results
+      # also test: web/src/dictation/repairs-ui.test.tsx :: waits during parent edit before inserting into note and follows the renamed task
+      # also test: web/src/dictation/repairs-ui.test.tsx :: stops waiting to insert into a note on failed load or after 20 seconds and keeps the text
+      # also test: web/src/dictation/repairs-ui.test.tsx :: renders opening message, switch prompt, missing task copy/drop, cooldown, banner and diary unsaved notice
+      # also test: web/src/dictation/repairs2.test.tsx :: keeps the new task id when renamed while waiting for the speech reply (B6)
+      # also test: web/src/dictation/repairs2.test.tsx :: says 去掉了重复的字。 when correction only removed words (item 11)
+      # also test: web/src/dictation/repairs3.test.tsx :: hides ActiveVoiceBanner when SwitchPrompt is visible and shows it otherwise (item 12)
+      # also test: web/src/dictation/repairs3.test.tsx :: keeps the target day from the clicked slot and never hardcodes a fixed date
+      - 'journey: J26 :: 1 voice-diary-result-1280'
+      - 'journey: J26 :: 2 voice-diary-insert-390'
+      - 'journey: J26 :: 1 voice-note-insert-1280'
+      - 'journey: J26 :: 1 voice-switch-guard-1280'
+      - 'journey: J26 :: 2 voice-switch-guard-390'
+      - 'journey: J26 :: 1 voice-focus-stays-in-diary-1280'
+  - id: ASK
+    text: 'Nothing is recorded or sent before a tap, recording stops by itself after 2 minutes, a double tap sends once, and every failure leaves typing possible.'
+    kind: unit
+    evidence:
+      - 'test: web/src/dictation/store.test.ts :: never records or sends before a tap, prevents double recording, stops reading aloud, and releases mic'
+      - 'test: web/src/dictation/store.test.ts :: auto-stops at 120 seconds with a notice and keeps edits per version when toggling'
+      - 'test: web/src/dictation/store.test.ts :: maps every failure including too short, mic denied, 503, 422 and 60s timeout'
+      - 'test: web/src/dictation/store.test.ts :: aborts and shows failed error after 60s timeout'
+      - 'test: web/src/dictation/store.test.ts :: keeps the panel open when inserting overflows or task is missing, and counts leaving as stop'
+      - 'test: web/src/dictation/store.test.ts :: releases the mic on every random path across 80 seeded sequences and never double-records'
+      - 'test: web/src/dictation/repairs.test.ts :: shows 正在打开麦克风… and delays listening and clock until openMic resolves'
+      - 'test: web/src/dictation/repairs.test.ts :: stops mic immediately if permission arrives after stop or leave'
+      - 'test: web/src/dictation/repairs.test.ts :: ignores a late answer from a dropped recording and preserves nothing lost'
+      - 'test: web/src/dictation/repairs-ui.test.tsx :: turns mic off on hiding, pagehide and leaving'
+      - 'test: web/src/dictation/repairs-ui.test.tsx :: does not insert into a missing task or a full note/diary'
+      - 'test: web/src/dictation/repairs2.test.tsx :: stops track immediately when cancelled during openMic setup and times out after 10s (B11)'
+      - 'test: web/src/dictation/repairs2.test.tsx :: still records at 1:59 and auto-stops at 2:00'
+      - 'test: web/src/dictation/repairs2.test.tsx :: preserves nonzero PCM samples through openMic worklet frame callback'
+      - 'test: web/src/dictation/repairs3.test.tsx :: disables 说日记 when diary failed to load and enables it when ready (B8)'
+      - 'test: web/src/dictation/repairs3.test.tsx :: stops mic immediately on leaveIfTarget and ignores other targets (B7 / day change)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: keeps edited text and error when 重说 setup times out and then rejects (1a)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: stops late mic and keeps edited text when 重说 setup times out and then opens (1b)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: keeps the second setup timeout and abort signal when the first setup settles late (1c)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: renders the edited text box through the real page component after timeout reject (1d)'
+      # also journey: J26 :: 1 voice-failed-then-type-390
+      # also journey: J26 :: 1 double-tap-insert-1280
+      # also journey: J26 :: 2 double-tap-insert-820
+      # also journey: J26 :: 1 voice-card-removed-390
+  - id: PRIVATE
+    text: 'Diary text and recordings appear in no log, call record or trace.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and error answers'
+  - id: H1
+    text: 'Waiting for the parent to review and accept.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-29 replied "real voice works, start claude review now as the goal is to ship the pr first. so we can defer any non-critical, non-main-path problems with merge pr first. i sign off this pr." in session, after trying the whole 今天 tab with made-up data and then with the real speech model'

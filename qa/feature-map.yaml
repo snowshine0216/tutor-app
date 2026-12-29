@@ -26,7 +26,6 @@ journeys:
       - /api/grade
       - /api/explain
       - /api/attempts
-      - /api/speak
     guide: .claude/skills/verify-tutor/features/j1-check.md
     spec: qa/e2e/journeys/j1-check.spec.ts
     cases:
@@ -126,7 +125,6 @@ journeys:
       - /practice
       - /check
       - /api/practice
-      - /api/attempts
     guide: .claude/skills/verify-tutor/features/j3-practice.md
     spec: qa/e2e/journeys/j3-practice.spec.ts
     cases:
@@ -1149,6 +1147,538 @@ journeys:
         - 4 settings-fail
     acIds:
       - T145.OFF
+  - id: J24
+    title: Today
+    result: opens 今天, saves task records and retries failed saves, and lets parents add, edit and delete one-off
+      and repeating tasks while preserving earlier records.
+    subFeatures:
+      - j24-day-view
+      - j24-record-task
+      - j24-retry-note
+      - j24-switch-tabs
+      - j24-parent-add
+      - j24-parent-edit
+      - j24-parent-delete
+      - j24-parent-retry
+      - j24-parent-refresh
+      - j24-unsaved-notices
+    routes:
+      - /today
+      - /check
+      - /api/tasks
+      - /api/tasks/:id/days/:day
+      - /api/tasks/:id
+      - /api/tasks/:id/delete
+    guide: .claude/skills/verify-tutor/features/j24-today.md
+    spec: qa/e2e/journeys/j24-today.spec.ts
+    cases:
+      - J24 saves done, time, difficulty and note through reload and undo
+      - J24 visits last week and next week with separate daily records
+      - J24 keeps a failed note and saves it on retry
+      - J24 flushes a note on app tab change and keeps it through reload
+      - J24 adds a one-off and a bounded weekly task
+      - J24 edits one occurrence then edits onward without changing earlier work
+      - J24 cancels and confirms day, onward and one-off deletion
+      - J24 keeps a refused form and saves on retry
+      - J24 saves a pending note before renaming onward
+      - J24 keeps a draft when another device removes the task
+      - J24 returns focus after the parent form closes
+      - J24 waits for fresh task data before allowing another edit
+      - J24 keeps later records when deleting a daily task changed to one-off
+      - J24 reports a refused parent save after leaving and reopens the draft
+      - J24 keeps lost record details and notes after leaving a removed task
+      - J24 shows a failed save of another day with retry and view
+      - J24 saves chosen Chinese text while the next syllable stays open
+      - J24 reopens a kept edit draft on fresh 修改 without replacing the notice
+      - J24 keeps a hidden refused add form as a notice the next day
+      - J24 merges competing task notes from two devices
+      - J24 keeps one task when retrying a lost add response
+      - J24 sends a reverted title after a lost edit answer
+    steps:
+      - 1 open-today-820
+      - 2 record-task-820
+      - 3 record-after-reload-390
+      - 4 undo-and-reload
+      - 1 start-daily-record
+      - 2 last-week
+      - 3 next-week-and-back
+      - 1 note-failed
+      - 2 retry-and-reload
+      - 1 switch-away-and-back-390
+      - 2 note-after-reload-390
+      - 3 save-when-hidden-390
+      - 1 parent-add-tasks-1280
+      - 1 parent-add-tasks-390
+      - 2 parent-added-tasks-after-reload-1280
+      - 2 parent-added-tasks-after-reload-390
+      - 1 parent-edit-one-day-1280
+      - 1 parent-edit-one-day-390
+      - 2 parent-edit-onward-1280
+      - 2 parent-edit-onward-390
+      - 1 parent-delete-one-day-1280
+      - 1 parent-delete-one-day-390
+      - 2 parent-confirm-onward-delete-1280
+      - 2 parent-confirm-onward-delete-390
+      - 3 parent-delete-onward-and-one-off-1280
+      - 3 parent-delete-onward-and-one-off-390
+      - 1 parent-save-refused-1280
+      - 1 parent-save-refused-390
+      - 2 parent-form-retry-1280
+      - 2 parent-form-retry-390
+      - 1 parent-waits-for-note-1280
+      - 1 parent-waits-for-note-390
+      - 2 parent-note-after-rename-1280
+      - 2 parent-note-after-rename-390
+      - 1 parent-missing-edit-1280
+      - 1 parent-missing-edit-390
+      - 2 parent-missing-delete-1280
+      - 2 parent-missing-delete-390
+      - 1 parent-focus-after-cancel-1280
+      - 1 parent-focus-after-cancel-390
+      - 2 parent-focus-after-save-delete-1280
+      - 2 parent-focus-after-save-delete-390
+      - 1 parent-edit-paused-during-refresh-1280
+      - 1 parent-edit-paused-during-refresh-390
+      - 2 parent-edit-from-fresh-data-1280
+      - 2 parent-edit-from-fresh-data-390
+      - 1 delete-changed-one-off-1280
+      - 1 delete-changed-one-off-390
+      - 1 left-parent-save-failed-1280
+      - 1 left-parent-save-failed-390
+      - 2 reopen-left-parent-form-1280
+      - 2 reopen-left-parent-form-390
+      - 1 gone-record-while-away-1280
+      - 1 gone-record-while-away-390
+      - 2 gone-note-while-away-1280
+      - 2 gone-note-while-away-390
+      - 1 failed-other-day-banner-1280
+      - 1 failed-other-day-banner-390
+      - 1 ime-chosen-saved-1280
+      - 1 ime-chosen-saved-390
+      - 1 reopen-edit-notice-1280
+      - 1 reopen-edit-notice-390
+      - 2 switch-form-keeps-text-1280
+      - 2 switch-form-keeps-text-390
+      - 1 hidden-parent-refused-next-day-1280
+      - 1 hidden-parent-refused-next-day-390
+      - 1 two-devices-note-merge-1280
+      - 1 two-devices-note-merge-390
+      - 1 lost-add-answer-retry-1280
+      - 1 lost-add-answer-retry-390
+      - 1 revert-field-after-lost-edit-1280
+      - 1 revert-field-after-lost-edit-390
+    caseSteps:
+      J24 saves done, time, difficulty and note through reload and undo:
+        - 1 open-today-820
+        - 2 record-task-820
+        - 3 record-after-reload-390
+        - 4 undo-and-reload
+      J24 visits last week and next week with separate daily records:
+        - 1 start-daily-record
+        - 2 last-week
+        - 3 next-week-and-back
+      J24 keeps a failed note and saves it on retry:
+        - 1 note-failed
+        - 2 retry-and-reload
+      J24 flushes a note on app tab change and keeps it through reload:
+        - 1 switch-away-and-back-390
+        - 2 note-after-reload-390
+        - 3 save-when-hidden-390
+      J24 adds a one-off and a bounded weekly task:
+        - 1 parent-add-tasks-1280
+        - 1 parent-add-tasks-390
+        - 2 parent-added-tasks-after-reload-1280
+        - 2 parent-added-tasks-after-reload-390
+      J24 edits one occurrence then edits onward without changing earlier work:
+        - 1 parent-edit-one-day-1280
+        - 1 parent-edit-one-day-390
+        - 2 parent-edit-onward-1280
+        - 2 parent-edit-onward-390
+      J24 cancels and confirms day, onward and one-off deletion:
+        - 1 parent-delete-one-day-1280
+        - 1 parent-delete-one-day-390
+        - 2 parent-confirm-onward-delete-1280
+        - 2 parent-confirm-onward-delete-390
+        - 3 parent-delete-onward-and-one-off-1280
+        - 3 parent-delete-onward-and-one-off-390
+      J24 keeps a refused form and saves on retry:
+        - 1 parent-save-refused-1280
+        - 1 parent-save-refused-390
+        - 2 parent-form-retry-1280
+        - 2 parent-form-retry-390
+      J24 saves a pending note before renaming onward:
+        - 1 parent-waits-for-note-1280
+        - 1 parent-waits-for-note-390
+        - 2 parent-note-after-rename-1280
+        - 2 parent-note-after-rename-390
+      J24 keeps a draft when another device removes the task:
+        - 1 parent-missing-edit-1280
+        - 1 parent-missing-edit-390
+        - 2 parent-missing-delete-1280
+        - 2 parent-missing-delete-390
+      J24 returns focus after the parent form closes:
+        - 1 parent-focus-after-cancel-1280
+        - 1 parent-focus-after-cancel-390
+        - 2 parent-focus-after-save-delete-1280
+        - 2 parent-focus-after-save-delete-390
+      J24 waits for fresh task data before allowing another edit:
+        - 1 parent-edit-paused-during-refresh-1280
+        - 1 parent-edit-paused-during-refresh-390
+        - 2 parent-edit-from-fresh-data-1280
+        - 2 parent-edit-from-fresh-data-390
+      J24 keeps later records when deleting a daily task changed to one-off:
+        - 1 delete-changed-one-off-1280
+        - 1 delete-changed-one-off-390
+      J24 reports a refused parent save after leaving and reopens the draft:
+        - 1 left-parent-save-failed-1280
+        - 1 left-parent-save-failed-390
+        - 2 reopen-left-parent-form-1280
+        - 2 reopen-left-parent-form-390
+      J24 keeps lost record details and notes after leaving a removed task:
+        - 1 gone-record-while-away-1280
+        - 1 gone-record-while-away-390
+        - 2 gone-note-while-away-1280
+        - 2 gone-note-while-away-390
+      J24 shows a failed save of another day with retry and view:
+        - 1 failed-other-day-banner-1280
+        - 1 failed-other-day-banner-390
+      J24 saves chosen Chinese text while the next syllable stays open:
+        - 1 ime-chosen-saved-1280
+        - 1 ime-chosen-saved-390
+      J24 reopens a kept edit draft on fresh 修改 without replacing the notice:
+        - 1 reopen-edit-notice-1280
+        - 1 reopen-edit-notice-390
+        - 2 switch-form-keeps-text-1280
+        - 2 switch-form-keeps-text-390
+      J24 keeps a hidden refused add form as a notice the next day:
+        - 1 hidden-parent-refused-next-day-1280
+        - 1 hidden-parent-refused-next-day-390
+      J24 merges competing task notes from two devices:
+        - 1 two-devices-note-merge-1280
+        - 1 two-devices-note-merge-390
+      J24 keeps one task when retrying a lost add response:
+        - 1 lost-add-answer-retry-1280
+        - 1 lost-add-answer-retry-390
+      J24 sends a reverted title after a lost edit answer:
+        - 1 revert-field-after-lost-edit-1280
+        - 1 revert-field-after-lost-edit-390
+    acIds:
+      - T162.DO
+      - T162.EDIT
+  - id: J25
+    title: Worksheet photos
+    result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal with distinct
+      accessible names and card focus, retries a refused upload, opens 检查作业 with 检查这张 without calling
+      `/api/grade` until 开始检查 is tapped, abandons a slow 检查这张 load on any other action (leaving, day/view
+      change, card toggle, typing, or opening a parent form), blocks a parent edit on a failing upload, and
+      shows held photos, refused uploads and refused removals in notices when the card is covered or on
+      another day or view.
+    subFeatures:
+      - j25-add-zoom-remove
+      - j25-retry-upload
+      - j25-check-this
+      - j25-slow-check-leave
+      - j25-upload-blocks-edit
+      - j25-slow-check-form
+      - j25-covered-and-away-notices
+      - j25-note-then-slow-check
+    routes:
+      - /api/grade
+      - /today
+      - /check
+      - /parent/dashboard
+      - /api/tasks/:id/days/:day/photos
+      - /api/tasks/:id/days/:day/photos/:name
+      - /api/photos/:name
+    guide: .claude/skills/verify-tutor/features/j25-worksheet-photos.md
+    spec: qa/e2e/journeys/j25-worksheet-photos.spec.ts
+    cases:
+      - J25 adds two worksheet photos, zooms one, keeps days separate and removes one
+      - J25 keeps a refused upload for retry and persists it after reload
+      - J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped
+      - J25 ignores a slow 检查这张 load after leaving for another page
+      - J25 blocks a parent edit on a failing upload and lists the held photo on another day
+      - J25 keeps a parent form when a slow 检查这张 finishes
+      - J25 shows a failed upload notice while the parent form covers its card
+      - J25 shows a refused removal notice on another day and in 周 view
+      - J25 opens slow 检查这张 after typing a note and saves the note
+    steps:
+      - 1 add-two-and-zoom-1280
+      - 1 add-two-and-zoom-390
+      - 2 reload-and-other-day-1280
+      - 2 reload-and-other-day-390
+      - 3 remove-with-confirm-1280
+      - 3 remove-with-confirm-390
+      - 1 upload-refused-1280
+      - 1 upload-refused-390
+      - 2 upload-retried-after-reload-1280
+      - 2 upload-retried-after-reload-390
+      - 1 open-check-no-grade-1280
+      - 1 open-check-no-grade-390
+      - 2 grade-after-tap-1280
+      - 2 grade-after-tap-390
+      - 1 slow-check-after-leave-1280
+      - 1 slow-check-after-leave-390
+      - 1 parent-blocked-by-upload-1280
+      - 1 parent-blocked-by-upload-390
+      - 2 held-photo-other-day-1280
+      - 2 held-photo-other-day-390
+      - 1 slow-check-keeps-parent-form
+      - 1 failed-upload-covered-by-form
+      - 1 refusal-notice-other-day-and-view
+      - 1 slow-check-after-typing-note
+    caseSteps:
+      J25 adds two worksheet photos, zooms one, keeps days separate and removes one:
+        - 1 add-two-and-zoom-1280
+        - 1 add-two-and-zoom-390
+        - 2 reload-and-other-day-1280
+        - 2 reload-and-other-day-390
+        - 3 remove-with-confirm-1280
+        - 3 remove-with-confirm-390
+      J25 keeps a refused upload for retry and persists it after reload:
+        - 1 upload-refused-1280
+        - 1 upload-refused-390
+        - 2 upload-retried-after-reload-1280
+        - 2 upload-retried-after-reload-390
+      J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped:
+        - 1 open-check-no-grade-1280
+        - 1 open-check-no-grade-390
+        - 2 grade-after-tap-1280
+        - 2 grade-after-tap-390
+      J25 ignores a slow 检查这张 load after leaving for another page:
+        - 1 slow-check-after-leave-1280
+        - 1 slow-check-after-leave-390
+      J25 blocks a parent edit on a failing upload and lists the held photo on another day:
+        - 1 parent-blocked-by-upload-1280
+        - 1 parent-blocked-by-upload-390
+        - 2 held-photo-other-day-1280
+        - 2 held-photo-other-day-390
+      J25 keeps a parent form when a slow 检查这张 finishes:
+        - 1 slow-check-keeps-parent-form
+      J25 shows a failed upload notice while the parent form covers its card:
+        - 1 failed-upload-covered-by-form
+      J25 shows a refused removal notice on another day and in 周 view:
+        - 1 refusal-notice-other-day-and-view
+      J25 opens slow 检查这张 after typing a note and saves the note:
+        - 1 slow-check-after-typing-note
+    acIds:
+      - T163.STORE
+      - T163.CHECK
+  - id: J26
+    title: Diary and voice dictation
+    result: saves daily diary entries, shows failed saves across days, merges two devices without losing text, and
+      records speech into an editable box with correction marks for both the diary and task notes.
+    subFeatures:
+      - j26-diary-save
+      - j26-diary-retry
+      - j26-diary-merge
+      - j26-diary-overlap-merge
+      - j26-diary-identical-merge
+      - j26-diary-ime
+      - j26-voice-diary
+      - j26-voice-note
+      - j26-voice-error
+      - j26-voice-switch-guard
+      - j26-voice-double-tap
+      - j26-voice-card-removed
+      - j26-voice-focus
+    routes:
+      - /today
+      - /api/diary
+      - /api/diary/:day
+      - /api/dictation
+    guide: .claude/skills/verify-tutor/features/j26-diary.md
+    spec: qa/e2e/journeys/j26-diary.spec.ts
+    cases:
+      - J26 a diary text survives reload and each day keeps its own entry
+      - J26 b refused diary save warns on another day and retries cleanly
+      - J26 c two devices writing the same day keep both texts
+      - J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit
+      - J26 e voice for a task note inserts into the task and survives reload
+      - J26 f speech failure still shows retry and lets her type
+      - J26 g overlapping two-device merge keeps every character
+      - J26 h diary Chinese composition saves chosen text and skips open syllable
+      - J26 i unused voice result asks before replacing across diary and note
+      - J26 j double tap on 放进日记 inserts once and never starts recording
+      - J26 k identical paragraph on two devices keeps both when edited in flight
+      - J26 l removing a task card while recording stops the microphone immediately
+      - J26 m slow speech reply for a task note never steals focus from the diary
+      - J26 n undoing to previous saved text after a lost save answer resends and persists it
+    steps:
+      - 1 device-a-writes-1280
+      - 2 device-b-merges-390
+      - 1 type-diary-1280
+      - 2 reload-and-other-day-390
+      - 1 diary-save-failed-1280
+      - 2 diary-error-banner-other-day-390
+      - 1 voice-diary-result-1280
+      - 2 voice-diary-insert-390
+      - 1 voice-note-insert-1280
+      - 1 voice-failed-then-type-390
+      - 1 overlap-merge-1280
+      - 2 overlap-merge-390
+      - 1 ime-diary-1280
+      - 2 ime-diary-390
+      - 1 voice-switch-guard-1280
+      - 2 voice-switch-guard-390
+      - 1 double-tap-insert-1280
+      - 2 double-tap-insert-820
+      - 1 identical-paragraph-merge-1280
+      - 1 voice-card-removed-390
+      - 1 voice-focus-stays-in-diary-1280
+      - 1 diary-undo-after-lost-save-1280
+    caseSteps:
+      J26 a diary text survives reload and each day keeps its own entry:
+        - 1 type-diary-1280
+        - 2 reload-and-other-day-390
+      J26 b refused diary save warns on another day and retries cleanly:
+        - 1 diary-save-failed-1280
+        - 2 diary-error-banner-other-day-390
+      J26 c two devices writing the same day keep both texts:
+        - 1 device-a-writes-1280
+        - 2 device-b-merges-390
+      J26 d voice for the diary sends valid WAV, marks corrections and inserts after edit:
+        - 1 voice-diary-result-1280
+        - 2 voice-diary-insert-390
+      J26 e voice for a task note inserts into the task and survives reload:
+        - 1 voice-note-insert-1280
+      J26 f speech failure still shows retry and lets her type:
+        - 1 voice-failed-then-type-390
+      J26 g overlapping two-device merge keeps every character:
+        - 1 overlap-merge-1280
+        - 2 overlap-merge-390
+      J26 h diary Chinese composition saves chosen text and skips open syllable:
+        - 1 ime-diary-1280
+        - 2 ime-diary-390
+      J26 i unused voice result asks before replacing across diary and note:
+        - 1 voice-switch-guard-1280
+        - 2 voice-switch-guard-390
+      J26 j double tap on 放进日记 inserts once and never starts recording:
+        - 1 double-tap-insert-1280
+        - 2 double-tap-insert-820
+      J26 k identical paragraph on two devices keeps both when edited in flight:
+        - 1 identical-paragraph-merge-1280
+      J26 l removing a task card while recording stops the microphone immediately:
+        - 1 voice-card-removed-390
+      J26 m slow speech reply for a task note never steals focus from the diary:
+        - 1 voice-focus-stays-in-diary-1280
+      J26 n undoing to previous saved text after a lost save answer resends and persists it:
+        - 1 diary-undo-after-lost-save-1280
+    acIds:
+      - T164.VOICE
+  - id: J27
+    title: Calendar views and first page
+    result: opens the root path on 今天, zooms between 日, 周 and 月 (including ＋ back to 日 with keyboard focus
+      restored) with accurate totals up to today, retries failed weeks without counting zeros, keeps an open
+      parent form, failed photo notice and unsaved diary text across view changes, and reloads month totals
+      after adding a repeating task.
+    subFeatures:
+      - j27-first-page
+      - j27-week-month
+      - j27-sync-and-tap
+      - j27-load-and-unsaved
+      - j27-form-and-plus
+      - j27-photo-and-repeat
+      - j27-review2-safety
+    routes:
+      - /today
+      - /check
+      - /api/tasks
+      - /api/diary
+      - /api/tasks/:id/days/:day/photos
+    guide: .claude/skills/verify-tutor/features/j27-calendar.md
+    spec: qa/e2e/journeys/j27-calendar.spec.ts
+    cases:
+      - J27 opens root on 今天 with week and month totals
+      - J27 syncs a done mark to week and month and taps a day from month at 390px
+      - J27 shows retry without zeros on a failed week and keeps unsaved diary across month view
+      - J27 keeps form text over zoom changes and restores focus on plus and day open at 1280px
+      - J27 names a failed photo in month and refreshes month total after adding a repeating task at 1280px
+      - J27 preserves form, names failed photo, refreshes repeating total and restores focus at 390px
+      - J27 keeps a changed parent form across tab switches at 1280 and 390px
+      - J27 keeps refused form across zoom, names 601 minutes and expands more notices
+      - J27 hides day cards in week/month, updates revisited month and renders 820px views
+      - J27 keeps greeting off zero on failed rename and shows cached diary retry banner
+      - J27 cancels slow check over month, shows 6-photo limit in month and stops mic on zoom
+    steps:
+      - 1 open-root-1280
+      - 2 week-view-1280
+      - 3 month-view-1280
+      - 4 future-month-1280
+      - 1 mark-done-390
+      - 2 week-after-mark-390
+      - 3 month-tap-day-390
+      - 1 failed-month-week-1280
+      - 2 unsaved-diary-across-month-1280
+      - 1 tab-keeps-form-1280
+      - 2 tab-keeps-form-390
+      - 1 form-over-zoom-1280
+      - 2 plus-zoom-focus-1280
+      - 1 failed-photo-in-month-1280
+      - 2 repeating-month-total-1280
+      - 1 form-over-zoom-390
+      - 2 failed-photo-in-month-390
+      - 3 repeating-month-total-390
+      - 4 plus-zoom-focus-390
+      - 5 form-kept-across-months-390
+      - 1 refused-form-across-zoom-1280
+      - 2 invalid-minutes-notice-1280
+      - 3 expand-more-notices-1280
+      - 1 day-820
+      - 2 week-820
+      - 3 month-820
+      - 4 revisit-month-fresh-820
+      - 1 diary-failed-cache-usable-1280
+      - 2 greeting-not-zero-on-rename-1280
+      - 1 slow-check-over-month-1280
+      - 2 too-many-photos-month-1280
+      - 3 mic-stops-on-month-1280
+    caseSteps:
+      J27 opens root on 今天 with week and month totals:
+        - 1 open-root-1280
+        - 2 week-view-1280
+        - 3 month-view-1280
+        - 4 future-month-1280
+      J27 syncs a done mark to week and month and taps a day from month at 390px:
+        - 1 mark-done-390
+        - 2 week-after-mark-390
+        - 3 month-tap-day-390
+      J27 shows retry without zeros on a failed week and keeps unsaved diary across month view:
+        - 1 failed-month-week-1280
+        - 2 unsaved-diary-across-month-1280
+      J27 keeps form text over zoom changes and restores focus on plus and day open at 1280px:
+        - 1 form-over-zoom-1280
+        - 2 plus-zoom-focus-1280
+      J27 names a failed photo in month and refreshes month total after adding a repeating task at 1280px:
+        - 1 failed-photo-in-month-1280
+        - 2 repeating-month-total-1280
+      J27 preserves form, names failed photo, refreshes repeating total and restores focus at 390px:
+        - 1 form-over-zoom-390
+        - 2 failed-photo-in-month-390
+        - 3 repeating-month-total-390
+        - 4 plus-zoom-focus-390
+        - 5 form-kept-across-months-390
+      J27 keeps a changed parent form across tab switches at 1280 and 390px:
+        - 1 tab-keeps-form-1280
+        - 2 tab-keeps-form-390
+      J27 keeps refused form across zoom, names 601 minutes and expands more notices:
+        - 1 refused-form-across-zoom-1280
+        - 2 invalid-minutes-notice-1280
+        - 3 expand-more-notices-1280
+      J27 hides day cards in week/month, updates revisited month and renders 820px views:
+        - 1 day-820
+        - 2 week-820
+        - 3 month-820
+        - 4 revisit-month-fresh-820
+      J27 keeps greeting off zero on failed rename and shows cached diary retry banner:
+        - 1 diary-failed-cache-usable-1280
+        - 2 greeting-not-zero-on-rename-1280
+      J27 cancels slow check over month, shows 6-photo limit in month and stops mic on zoom:
+        - 1 slow-check-over-month-1280
+        - 2 too-many-photos-month-1280
+        - 3 mic-stops-on-month-1280
+    acIds:
+      - T165.OPEN
   - id: J20
     title: Explain taps
     result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
@@ -1247,24 +1777,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/tasks
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id/delete
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id/days/:day
-    reason: no page yet; T162 adds the page.
-  - routes:
-      - /api/tasks/:id/days/:day/photos
-    reason: no page yet; T163 adds it.
-  - routes:
-      - /api/tasks/:id/days/:day/photos/:name
-    reason: no page yet; T163 adds it.
-  - routes:
-      - /api/dictation
-    reason: no page yet; T164 adds the microphone.

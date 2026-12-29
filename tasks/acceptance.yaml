@@ -107,3 +107,12 @@ T160: [FAIL:unit, FIX:unit, SECRET:unit, HEAR:eval, H1:human]
 T146: [COUNT:unit, APART:unit, SAME:unit, ROUTE:unit, STORE:unit, QUIET:unit, SHOW:unit, PAGE:ui, H1:human]
 # T147 The learner's profile and the Grade 1 pack. Criteria from docs/SPEC-learner-profile.md; the parent asked for it 2026-12-26 and 2026-12-27.
 T147: [SAME:unit, PACK:unit, FLOW:unit, NOTE:unit, SAVE:unit, PAGE:ui, REPLAY:eval, H1:human]
+# T162 今天 page: tasks. DO, EDIT and H1 from docs/SPEC-today-and-worksheets.md; SAVE drafted by the agent, the parent reviews it.
+T162: [DO:ui, EDIT:ui, SAVE:unit, H1:human]
+# T163 Finished worksheet photos and 检查这张. STORE and CHECK from docs/SPEC-today-and-worksheets.md; SAFE drafted by the agent, the parent reviews it.
+T163: [STORE:ui, CHECK:ui, SAFE:unit, H1:human]
+# T164 Diary and voice input. DIARY and VOICE from docs/SPEC-today-and-worksheets.md; ASK and PRIVATE drafted by the agent, the parent reviews them.
+T164: [DIARY:unit, VOICE:ui, ASK:unit, PRIVATE:unit, H1:human]
+
+# T165 周, 月 and first page. ZOOM and OPEN from docs/SPEC-today-and-worksheets.md; NOW drafted by the agent, the parent reviews it.
+T165: [ZOOM:unit, OPEN:ui, NOW:unit, H1:human]

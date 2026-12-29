@@ -64,6 +64,7 @@ Earlier the same day the parent agreed to answers 1 to 4, asked for an editable 
 
 - New tables only. No existing table changes, so an older version still starts after a rollback.
 - Task photos use the same folder as question photos. Today a photo is deleted once no question uses it, so the clean-up and the "may this photo be shown" rule must also count tasks. Otherwise deleting a question can delete the photo of a task. After a rollback the older version does not count tasks, so there this can still happen.
+- While the page stays open, nothing that was entered is lost, and the page says what is not saved yet. Text that could not be saved, and a voice text that was not put anywhere yet, may be gone when the page is reloaded or closed (the parent accepted this on 2026-12-29; no copy is kept in the browser). A save that is already on its way is still finished.
 - The nightly database backup and the weekly photo copy cover the new data without a change.
 
 ## E. Not included
@@ -89,3 +90,8 @@ Login, reminders, moving unfinished tasks by itself, a year view, pinch zoom, di
 | T165 | ZOOM 日, 周 and 月 show the same totals as the stored records (unit); OPEN the app opens on 今天 (ui) |
 
 Every task also has H1: the parent accepts it (human).
+
+**Last round for T162 to T165** (the parent's decision, 2026-12-29). They go to main together as one PR, without further fixes for problems that are not
+critical and not on the main path. A criterion fails when it is false in ordinary use, or when the change loses data, says saved when it is not, spends
+without a tap, shows private data, or weakens an earlier check. Any other problem a review finds is reported with exact steps and becomes a follow-up in
+`tasks/followups-today-and-worksheets.md`.

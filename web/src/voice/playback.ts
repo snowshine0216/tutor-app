@@ -96,6 +96,11 @@ const browserVoice = (text: string, lang: Lang, onStart: () => void, onEnd: () =
   return { stop: () => synth.cancel() };
 };
 
+export const prepareAudioContext = (): AudioContext | null => {
+  audioLife.prepare();
+  return audioLife.ensure();
+};
+
 export const readAloud = makeReader({
   fetchStream: speakStream,
   createStreamPlayer,

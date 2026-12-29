@@ -1,6 +1,6 @@
 // Page state that survives switching tabs: like useState, but stored above the routes by key.
 // Async work (a grade in flight) can finish into it even after the page unmounts.
-import { createContext, useCallback, useContext, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 
 export type Store = Readonly<Record<string, unknown>>;
 
@@ -13,15 +13,34 @@ export const keepUpdate = <T,>(all: Store, key: string, update: SetStateAction<T
   return { ...all, [key]: value };
 };
 
-type Ctx = { all: Store; set: <T>(key: string, update: SetStateAction<T>, initial: T) => void };
+type Ctx = {
+  all: Store;
+  set: <T>(key: string, update: SetStateAction<T>, initial: T) => void;
+  read: () => Store;
+  update: (fn: (all: Store) => Store) => void;
+};
 const KeepCtx = createContext<Ctx | null>(null);
 
 export const KeepProvider = ({ children }: { children: ReactNode }) => {
   const [all, setAll] = useState<Store>({});
-  const set = useCallback(<T,>(key: string, update: SetStateAction<T>, initial: T) =>
-    setAll((a) => keepUpdate(a, key, update, initial)), []);
-  const value = useMemo(() => ({ all, set }), [all, set]);
+  const ref = useRef<Store>(all);
+  const update = useCallback((fn: (prev: Store) => Store) => {
+    const next = fn(ref.current);
+    if (next === ref.current) return;
+    ref.current = next;
+    setAll(next);
+  }, []);
+  const read = useCallback(() => ref.current, []);
+  const set = useCallback(<T,>(key: string, u: SetStateAction<T>, initial: T) =>
+    update((a) => keepUpdate(a, key, u, initial)), [update]);
+  const value = useMemo(() => ({ all, set, read, update }), [all, set, read, update]);
   return <KeepCtx.Provider value={value}>{children}</KeepCtx.Provider>;
+};
+
+export const useKeepStore = () => {
+  const ctx = useContext(KeepCtx);
+  if (!ctx) throw new Error('useKeepStore outside KeepProvider');
+  return ctx;
 };
 
 export const useKept = <T,>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] => {

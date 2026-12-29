@@ -1,0 +1,124 @@
+.cal-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cal-zoom {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.cal-sq {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.cal-seg {
+  display: inline-flex;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--card);
+}
+.cal-seg button {
+  border: 0;
+  background: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 4px 14px;
+  cursor: pointer;
+  font-weight: 700;
+}
+.cal-seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.cal-week, .cal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 14px;
+}
+.cal-week .today-day {
+  align-items: stretch;
+  text-align: left;
+  min-height: 190px;
+  padding: 8px;
+}
+.cal-line {
+  font-size: 13px;
+  line-height: 1.35;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cal-line-done {
+  color: var(--green);
+}
+.cal-di {
+  margin-top: auto;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--soft);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cal-month .today-day {
+  min-height: 74px;
+  padding: 6px 2px;
+}
+.cal-out {
+  opacity: .4;
+}
+.cal-bar {
+  width: 80%;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--line);
+  overflow: hidden;
+}
+.cal-bar i {
+  display: block;
+  height: 100%;
+  background: var(--green);
+}
+.cal-wd {
+  text-align: center;
+  font-size: 13px;
+  color: var(--soft);
+}
+.cal-sum {
+  margin: 14px 0 0;
+  font-weight: 700;
+}
+.cal-sum p {
+  margin: 0;
+}
+.cal-note {
+  font-size: 14px;
+  color: var(--soft);
+  margin: 4px 0 0;
+}
+@media (max-width: 600px) {
+  .cal-week {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cal-week .today-day {
+    min-height: 44px;
+  }
+  .cal-month {
+    gap: 3px;
+  }
+  .cal-month .today-day {
+    min-height: 62px;
+    padding: 4px 1px;
+  }
+  .cal-seg button {
+    padding: 4px 11px;
+  }
+}
