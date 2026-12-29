@@ -1,5 +1,5 @@
 task: T154
-since: ac1acd5a4619663146f99d59756ea42d81715c2b
+since: f10958c7bbef0bd4326396c31375f343e8fc980a
 acs:
   - id: CARD
     text: 'G-start loads with the approved 1.1 wording and pinned fingerprint, and retains its 1.0 history.'
