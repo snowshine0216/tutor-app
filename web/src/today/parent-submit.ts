@@ -89,15 +89,13 @@ const reportResult = (
   access.setFeedback({ text: job.deleting ? '已删除，以前的记录还在。' : '已保存。' });
 };
 
+const failureOf = (error: unknown, job: ParentSaveJob): ParentFeedback =>
+  (error instanceof OnwardAlreadySavedError ? { text: error.message, error: true } : parentFailure(error, job.deleting, job.task?.id));
+
 const reportError = (access: ParentSaveAccess, job: ParentSaveJob, stay: StillHere, error: unknown) => {
-  if (error instanceof OnwardAlreadySavedError) {
-    access.store.refresh();
-    if (stay.here) { access.setFeedback({ text: error.message, error: true }); access.onRefused?.(noticeFor(job, {})); }
-    else if (stay.same) access.onBackgroundSettle?.();
-    return;
-  }
-  const failure = parentFailure(error, job.deleting, job.task?.id);
+  const failure = failureOf(error, job);
   const notice = noticeFor(job, { missing: Boolean(failure.missing) });
+  if (error instanceof OnwardAlreadySavedError) access.store.refresh();
   if (failure.missing) refreshAfterForm(access.store, job.request, job.task?.id);
   if (stay.here) { access.setFeedback(failure); access.onRefused?.(notice); }
   else if (stay.same) access.onBackgroundSettle?.();
