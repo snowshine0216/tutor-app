@@ -36,6 +36,9 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - From the T-lead labels, for the next planner prompt and paid recording: in a word problem she should choose plus or minus before the calculation (birds, pears); she should split the teen number herself (ducks, 14 into 10 and 4); and a question must not state what the next one asks (林, 左右并排).
 - From T-answer x03: “为什么不用 3 减？” asks why not subtract from the 3. The speaker explained why not subtract 3.
 - From the family voice trial of 2026-12-29: she waited about 40 seconds for the lesson, because the first plan took 27 seconds and was refused, and the second took 15. Make planning faster, or say something useful while she waits.
+- From T155's review: the same check open in two tabs shares one talk, so an answer in one tab moves the other on.
+- From T155's review: `/api/check/confirm` sent twice for one check ignores the second set of corrected readings.
+- From T155's review: the same `/api/attempts` request sent twice saves the attempts twice. This was so before T155.
 
 ## Known limits
 

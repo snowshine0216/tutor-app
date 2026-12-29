@@ -12,6 +12,7 @@ acs:
       - 'journey: J21 :: 8 voice-finishes-and-disconnects-1280'
       - 'journey: J21 :: 8 voice-finishes-and-disconnects-390'
       - 'journey: J6 :: 3 how-to-write'
+      - 'test: web/src/check/check-controller-recovery.test.ts :: hides a revealed answer when the talk starts again, and offers a new start after 结束 during 备课'
   - id: TALK
     text: 'Yes if a maths talk by voice, a maths-in-English talk and an English talk run to the end with an interruption, with follow-up off at 1280 and 390 pixels.'
     kind: ui
@@ -28,6 +29,12 @@ acs:
       - 'journey: J21 :: 7 voice-interrupts-reading-390'
       - 'journey: J21 :: 8 voice-finishes-and-disconnects-1280'
       - 'journey: J21 :: 8 voice-finishes-and-disconnects-390'
+      - 'test: web/src/check/check-controller-recovery.test.ts :: says a line again once when a sound cut it off and no reply followed, then waits for her'
+      - 'test: web/src/check/check-controller-recovery.test.ts :: does not repeat a line that was heard to the end, that she answered, or that the mic only echoed'
+      - 'test: web/src/check/check-controller-recovery.test.ts :: says the held line when the voice link closes'
+      - 'test: web/src/check/check-controller-recovery.test.ts :: turns the microphone off when the talk cannot start'
+      - 'test: backend/src/voice/recognition.test.ts :: tells the page that speech ended when no new transcript follows it'
+      - 'test: backend/src/voice/recognition.test.ts :: ends speech after four seconds without a new word, and still passes on a late reply'
   - id: CARDS
     text: 'Yes if the parent approved the three cards and the labels are reported.'
     kind: human

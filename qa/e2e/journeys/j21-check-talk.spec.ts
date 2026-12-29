@@ -47,6 +47,10 @@ const finishTyping = async (page: Page) => {
   await expect(mark(page)).not.toContainText('应该是');
   await type(page, '从 10 里减');
   await expect(mark(page)).toContainText('应该是 5');
+  await button(page, '再讲一次').click();
+  await expect(captions(page)).toContainText('3 够减 8 吗？');
+  await expect(mark(page)).not.toContainText('应该是');
+  await button(page, '结束').click();
 };
 
 const englishMath = async (page: Page, url: string) => {

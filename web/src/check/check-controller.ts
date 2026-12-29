@@ -14,7 +14,7 @@ const NETWORK_ERROR = '刚才没连上。再试一次吧。';
 export const initialTalkView: TalkView = { message: PREPARING, busy: true, retry: false };
 
 type State = { session?: string; pending?: AbortController; busy: boolean; turn?: CheckTurn; reading?: CheckTurn; voice: VoiceState };
-type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; held?: CheckTurn; queued: string[] };
+type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; held?: CheckTurn; spoken?: CheckTurn; again?: boolean; queued: string[] };
 type Runtime = Pick<Tutor, 'say' | 'stopSpeech'> & TalkCallbacks & {
   update: (patch: Partial<TalkView>) => void;
 };
@@ -31,12 +31,12 @@ const waitForPlan = async (target: TalkTarget, signal: AbortSignal): Promise<Che
 
 const stopMic = (voice: VoiceState) => {
   voice.mic?.close();
-  Object.assign(voice, { mic: undefined, bound: undefined, line: '', hearing: false, held: undefined, queued: [] });
+  Object.assign(voice, { mic: undefined, bound: undefined, line: '', hearing: false, held: undefined, spoken: undefined, queued: [] });
 };
 
 const speakTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) => {
   const line = result.lines.at(-1);
-  state.voice.held = undefined;
+  Object.assign(state.voice, { held: undefined, again: state.voice.spoken === result, spoken: result });
   if (!line) return;
   state.voice.line = line.text;
   state.reading = result;
@@ -88,7 +88,9 @@ const request = (state: State, run: Runtime, interrupt: () => void, received: (r
     const result = await work(signal);
     if (!owner.signal.aborted) received(result);
   } catch {
-    if (!owner.signal.aborted) run.update({ message: NETWORK_ERROR, retry: true });
+    if (owner.signal.aborted) return;
+    if (!state.session) stopMic(state.voice); // nobody to listen for
+    run.update({ message: NETWORK_ERROR, retry: true });
   } finally {
     clear();
     if (!owner.signal.aborted) { state.busy = false; run.update({ busy: false }); idle(); }
@@ -104,29 +106,36 @@ const sendEvent = (state: State, run: Runtime, target: TalkTarget, send: ReturnT
     if (immediate) { stopMic(state.voice); run.update({ micMessage: '' }); }
     if (!session && event.type === 'stop') {
       interrupt(); state.pending?.abort(); state.busy = false;
-      run.update({ busy: false, retry: false, turn: undefined, message: '好呀，我们先讲到这里。' });
+      run.update({ busy: false, retry: true, turn: undefined, message: '好呀，我们先讲到这里。' });
       return;
     }
     void send(signal => sendCheckEvent(target, event, session, signal), 20_000);
   };
 
-const micEvents = (voice: VoiceState, run: Runtime, interrupt: () => void, flush: () => void, rearm: () => void) => (event: MicEvent) => {
-  if (event.type === 'speechStarted') { voice.hearing = true; interrupt(); return; }
-  voice.hearing = false;
-  if (event.type === 'transcript') {
-    if (isReadEcho(event.text, voice.line)) return rearm();
+// A sound cuts her line off. The line is kept once, in case the sound brings no reply.
+const cutOff = (state: State, interrupt: () => void) => () => {
+  if (state.reading && !state.voice.again) state.voice.held = state.reading;
+  interrupt();
+};
+
+const echoed = (voice: VoiceState, text: string) => {
+  if (!isReadEcho(text, voice.line)) return false;
+  if (voice.held === voice.spoken) voice.held = undefined; // the mic heard the line itself
+  return true;
+};
+
+const MIC_MESSAGE = { ready: '正在听你说…', unheard: '刚才没听清，请再说一次。', closed: '可以在下面写下你的想法。', unavailable: '可以在下面写下你的想法。' };
+
+const micEvents = (voice: VoiceState, run: Runtime, heard: () => void, flush: () => void, rearm: () => void) => (event: MicEvent) => {
+  voice.hearing = event.type === 'speechStarted';
+  if (event.type === 'speechStarted') return heard();
+  if (event.type === 'transcript' && !echoed(voice, event.text)) {
     voice.queued.push(event.text);
-    run.update({ micMessage: '正在听你说…' });
-    flush();
-    return;
+    run.update({ micMessage: MIC_MESSAGE.ready });
+    return flush();
   }
-  if (event.type === 'unheard') {
-    rearm();
-    return run.update({ micMessage: '刚才没听清，请再说一次。' });
-  }
-  if (event.type === 'speechEnded') return rearm();
-  if (event.type === 'ready') return run.update({ micMessage: '正在听你说…' });
-  run.update({ micMessage: '可以在下面写下你的想法。' });
+  if (event.type in MIC_MESSAGE) run.update({ micMessage: MIC_MESSAGE[event.type as keyof typeof MIC_MESSAGE] });
+  if (event.type !== 'ready') rearm();
 };
 
 const bindMic = (voice: VoiceState, target: TalkTarget, onEvent: (event: MicEvent) => void) => (session: string) => {
@@ -144,6 +153,7 @@ const lifecycle = (state: State, run: Runtime, target: TalkTarget, call: ReturnT
       stopMic(state.voice);
       state.voice.mic = mic;
     }
+    run.answer(''); // a new talk starts with the answer hidden again
     run.update({ message: PREPARING, turn: undefined, micMessage: '' });
     void call(signal => waitForPlan(target, signal), 120_000);
   },
@@ -172,7 +182,7 @@ export const createCheckController = (target: TalkTarget, run: Runtime) => {
     const text = state.voice.queued.shift();
     if (text) send({ type: 'child', text });
   };
-  const bind = bindMic(state.voice, target, micEvents(state.voice, run, interrupt, flush, resume(state, run, clock)));
+  const bind = bindMic(state.voice, target, micEvents(state.voice, run, cutOff(state, interrupt), flush, resume(state, run, clock)));
   const call = request(state, run, interrupt, receive(state, run, clock, bind), flush);
   const send = sendEvent(state, run, target, call, interrupt);
   const talk = lifecycle(state, run, target, call, interrupt);
