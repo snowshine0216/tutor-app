@@ -64,6 +64,15 @@ it('PLAN: giving away leaves fewer, being given leaves more, and an unclear give
   expect([judged(fewer, 7), judged(more, 17), judged(unclear, 17)]).toEqual([fewer, more, unclear]);
 });
 
+it('PLAN: a pronoun is the owner or the receiver by what the question says, and an open one is not judged', { meta: { guards: ['R367.171'] } }, () => {
+  const more = ['我有12个苹果，你给我5个，现在有几个？', '小红有12个苹果，我给她5个，小红现在有几个？', '小红有12个，我给她5个，她现在有几个？', '小红有12个苹果，妈妈又给了5个，现在有几个？', '我有12个，他又给我5个，我现在有几个？'];
+  const fewer = ['小红有12个，她给我5个，她还有几个？', '我有12个，我给你5个，我还有几个？', '我有12个，给了你5个，还有几个？', '小红有12个，给了5个，还有几个？', '小红有12个，送给小明5个，她还有几个？'];
+  const open = ['小红有12个，她给他5个，现在有几个？', '小红有12个，我给她5个，我现在有几个？', '小红有12个，妈妈给我5个，现在有几个？', '有12个苹果，你给我5个，现在有几个？', '小红有12个，送给小明5个，他现在有几个？'];
+  const judged = (questions: readonly string[], value: number) => questions.filter((q) => wordOperationFits(q, value));
+  expect([judged(more, 7), judged(fewer, 17)]).toEqual([[], []]);
+  expect([judged(more, 17), judged(fewer, 7), judged(open, 17), judged(open, 7)]).toEqual([more, fewer, open, open]);
+});
+
 it('STEP: with two equal sides, one sum or 大 or 小 is not yet the comparison', { meta: { guards: ['R367.168'] } }, () => {
   const item: TeachItem = { id: 'c', kind: 'math_zh', question: '8 + 3 ○ 6 + 5', correctAnswer: '=', studentAnswer: '>', check: { kind: 'compare', left: '8+3', right: '6+5' } };
   const sum: TeachStep = { goal: '算', question: '8加3等于几？', hint: '几？', together: '11。', check: { kind: 'calc', expr: '8+3', expected: 11 } };

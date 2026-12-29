@@ -126,6 +126,7 @@ acs:
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: the operation is read from other everyday verbs, and 剩下的 names a number, not a subtraction'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a wrong 写上, a denied say, and an option as the last word are read for any name'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: giving away leaves fewer, being given leaves more, and an unclear giver is not judged'
+      - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a pronoun is the owner or the receiver by what the question says, and an open one is not judged'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
