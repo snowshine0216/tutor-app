@@ -96,7 +96,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
 - [x] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载. (fixed with T165 F165.3)
 - [ ] F164.16 When two devices type on the same day at the same time, an earlier part of a text can appear twice (nothing is lost).
-- [ ] F164.17 A finished voice text that was not put anywhere is gone after the app is closed.
+- [x] F164.17 A finished voice text that was not put anywhere is gone after the app is closed. (accepted by the parent on 2026-12-29, together with text that could not be saved; see "Data safety" in the spec)
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 

@@ -64,6 +64,7 @@ Earlier the same day the parent agreed to answers 1 to 4, asked for an editable 
 
 - New tables only. No existing table changes, so an older version still starts after a rollback.
 - Task photos use the same folder as question photos. Today a photo is deleted once no question uses it, so the clean-up and the "may this photo be shown" rule must also count tasks. Otherwise deleting a question can delete the photo of a task. After a rollback the older version does not count tasks, so there this can still happen.
+- While the page stays open, nothing that was entered is lost, and the page says what is not saved yet. Text that could not be saved, and a voice text that was not put anywhere yet, may be gone when the page is reloaded or closed (the parent accepted this on 2026-12-29; no copy is kept in the browser). A save that is already on its way is still finished.
 - The nightly database backup and the weekly photo copy cover the new data without a change.
 
 ## E. Not included
