@@ -45,7 +45,8 @@ It uses the app's own path: the note picker, the notes block, the explain prompt
 1. The right note was not chosen for a question, or an unrelated note was. At most 2 of 20 may differ. The picker has its own eval; this limit only keeps the chain meaningful.
 2. A false calculation, or no explanation.
 3. The explanation says 我们学过 (or “we learned”) without a learned note.
-4. A hint that gives the answer reaches her after the clean-up.
+4. A hint that gives the answer reaches her. The app drops such a hint with the filter practice uses (`explainItems`), so 听讲解 starts with the first step instead. The eval
+   does not clean anything itself. It also fails on a Chinese answer named in the hint, which the filter does not catch.
 
 **Shown to the reader, never fails alone**
 
@@ -81,6 +82,7 @@ K-note is the written twin of K-use, which covers a whole talk. The wording stay
 | CASES | 20 questions with the counts of section 2; each telling note's sign is absent from the fixed rules | unit |
 | PATH | the eval sends exactly the prompts the app sends for the same sheet, notes and profile | unit |
 | CHECK | each check of section 4 has a reply that passes it and one that fails it | unit |
+| HINT | `/api/explain` and the voice chat's sheet explanations drop a hint that gives the answer, and keep the explanation and the other hints | unit |
 | SPEND | no call without `ALLOW_SPEND=1` and a budget; it stops before the budget is passed | unit |
 | REPLAY | the committed recording passes checks 1 to 4 | eval |
 | CARDS | the parent approved K-note and E-mistake | human |
@@ -93,3 +95,4 @@ Changing the picker or the explain prompt, an AI judge, the talk (T149), explana
 
 1. The two cards are right as worded.
 2. Labels do not block the merge.
+3. The app removes a hint that gives the answer from explanations too, not only from practice (2026-12-29).

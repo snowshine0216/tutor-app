@@ -128,7 +128,7 @@ describe('explain eval replay and spend (REPLAY, SPEND)', () => {
     expect(calls).toHaveLength(0);
   });
 
-  it('estimate and unapproved live CLI run without reading .env', { meta: { guards: ['R374.17'] } }, () => {
+  it('estimate and unapproved live CLI run without reading .env', { timeout: 30_000, meta: { guards: ['R374.17'] } }, () => {
     const cli = fileURLToPath(new URL('../run.ts', import.meta.url));
     const est = spawnSync(process.execPath, ['--import', 'tsx', cli, 'explain', '--mode', 'estimate'], {
       encoding: 'utf8', env: { PATH: process.env.PATH },

@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto';
 import { resolveProfile, type Entry, type ResolvedProfile } from '@tutor/shared';
 import type { BrainProvider, CompleteRequest, CompleteResult, Effort } from '../../../../backend/src/brain/types';
 import { pickPrompt } from '../../../../backend/src/brain/pick-prompt';
+import { alignExplanations } from '../../../../backend/src/brain/explain';
+import { parseExplain } from '../../../../backend/src/brain/parse';
 import { explainSheet } from '../../../../backend/src/memory/explain-notes';
 import type { UsageRow } from '../../../../backend/src/usage/ledger';
 import type { RecordedCall } from '../replies';
@@ -13,6 +15,18 @@ import type { CheckedExplainCase, ExplainNoteDef, ExplainSheetDef, PickCallRecor
 export const digestOf = (text: string): string => createHash('sha256').update(text).digest('hex');
 
 const isError = (c: RecordedCall): c is { error: string } => 'error' in c;
+
+/** The explanations as the model sent them in its last reply, before the app's clean-up. */
+const sentBy = (calls: readonly RecordedCall[], count: number) => {
+  const last = calls.at(-1);
+  return last && !isError(last) ? alignExplanations(parseExplain(last.text), count) : [];
+};
+
+type SheetOutput = Awaited<ReturnType<typeof explainSheet>>;
+const checkSheet = (sheet: ExplainSheetDef, out: SheetOutput, calls: readonly RecordedCall[]) => {
+  const sent = sentBy(calls, sheet.cases.length);
+  return sheet.cases.map((item, k) => checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k], sent: sent[k] }));
+};
 
 const explainInputsOf = (sheet: ExplainSheetDef) =>
   sheet.cases.map((c) => ({
@@ -69,7 +83,7 @@ export const runSheetLive = async (
     { provider: capturing, effort, record: (r) => { usage.push(r); }, now, profile },
     { entries, subject: sheet.subject, worksheetId: sheet.id, items: explainInputsOf(sheet) },
   );
-  const checked = sheet.cases.map((item, k) => checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] }));
+  const checked = checkSheet(sheet, out, explainState.calls);
   const pickCalls = [...pickByDigest.values()].sort((a, b) => a.itemIndex - b.itemIndex);
   const recorded: RecordedSheet = { id: sheet.id, subject: sheet.subject, model: provider.model, effort, pickCalls, explainPromptDigest: explainState.digest, explainCalls: explainState.calls };
   return { recorded, checked, usage };
@@ -122,7 +136,7 @@ export const replaySheet = async (
   try {
     const out = await explainSheet({ provider: replayer, effort: rec.effort as Effort, record: () => {}, now, profile }, { entries, subject: sheet.subject, worksheetId: sheet.id, items: explainInputsOf(sheet) });
     if (ctx.drift.length) return { error: ctx.drift[0] };
-    return { checked: sheet.cases.map((item, k) => checkExplainCase({ item, sheetId: sheet.id, chosen: out.chosen[k].notes, exp: out.explanations[k] })) };
+    return { checked: checkSheet(sheet, out, rec.explainCalls) };
   } catch (e) {
     return { error: ctx.drift[0] ?? (e as Error).message };
   }

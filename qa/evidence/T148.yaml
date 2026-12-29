@@ -6,6 +6,7 @@ acs:
     text: '20 questions with the counts of section 2; each telling note''s sign is absent from the fixed rules'
     kind: unit
     evidence:
+      - 'test: qa/src/evals/explain/cases.test.ts :: never uses the right answer as the sign that a note was used'
       - 'test: qa/src/evals/explain/cases.test.ts :: has 5 sheets of 4 questions matching every count of spec section 2'
       - 'test: qa/src/evals/explain/cases.test.ts :: agrees with shared/src/verify.ts for every computable answer'
       - 'test: qa/src/evals/explain/cases.test.ts :: uses telling-note signs that are absent from the fixed explain rules'
@@ -27,11 +28,16 @@ acs:
       - 'test: qa/src/evals/explain/replay.test.ts :: replays a full scripted recording in a temp directory and formats the full report'
       - 'test: qa/src/evals/explain/replay.test.ts :: rejects an out-of-date pick or explain prompt digest'
       - 'test: qa/src/evals/explain/replay.test.ts :: fails replay on each of checks 1 to 4'
-      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: K-note and E-mistake load as approved 1.0 cards with section 5 wording'
-      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: K-note and E-mistake refuse wording edits with a matching fingerprint'
+      - 'test: qa/src/evals/rubrics/cards-explain.test.ts :: CARDS: K-note and E-mistake load as approved 1.0 cards with section 5 wording'
+      - 'test: qa/src/evals/rubrics/cards-explain.test.ts :: PIN: K-note and E-mistake refuse wording edits with a matching fingerprint'
       - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: makes 20-row K-note and E-mistake sheets with all required fields and no code verdict'
       - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: makes E-method and G-start sheets from the same T148 recording'
       - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: reports no code check when agreeing on K-note or E-mistake sheets'
+  - id: HINT
+    text: 'the app drops a hint that gives the answer from explanations, and keeps the explanation and the other hints'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/explain.test.ts :: drops a hint that gives the answer, keeps the explanation and the hints that only point the way (T148)'
   - id: SPEND
     text: 'no call without ALLOW_SPEND=1 and a budget; it stops before the budget is passed'
     kind: unit

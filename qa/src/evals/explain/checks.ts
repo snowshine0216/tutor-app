@@ -1,6 +1,6 @@
 // Pure checks for each written explanation (T148, docs/SPEC-explain-eval.md §4).
 // Only checks 1-4 (note-pick, calc-or-empty, learned-claim, hint-leak) can fail the eval.
-import { exampleTrue, hintGivesAnswer, withoutAnswerHints, type Entry } from '@tutor/shared';
+import { exampleTrue, hintGivesAnswer, type Entry } from '@tutor/shared';
 import type { Explanation } from '../../../../backend/src/brain/explain';
 import { checkExplain, sentencesOf } from '../explain';
 import type { CheckedExplainCase, CheckStatus, ExplainCaseDef, RemovedHint, StyleFinding } from './types';
@@ -39,17 +39,12 @@ const hintStillLeaks = (hint: string, item: ExplainCaseDef): boolean => {
   return hint.replace(/\s/g, '').includes(item.correct.replace(/\s/g, ''));
 };
 
-const cleanItemHints = (item: ExplainCaseDef, exp: Explanation) => {
-  const cleaned = withoutAnswerHints({
-    answer: item.correct, q_zh: item.question, q_en: item.question,
-    hint_zh: exp.hint_zh, hint_en: exp.hint_en,
+/** Hints the model sent and the app did not pass on. The app cleans them (explainItems); the eval only looks. */
+const removedBy = (sent: Explanation, exp: Explanation): RemovedHint[] =>
+  (['hint_zh', 'hint_en'] as const).flatMap((field) => {
+    const text = sent[field];
+    return text?.trim() && !exp[field] ? [{ field, text, reason: 'hint gives the answer' }] : [];
   });
-  const removed: RemovedHint[] = [
-    ...(exp.hint_zh?.trim() && !cleaned.hint_zh ? [{ field: 'hint_zh' as const, text: exp.hint_zh, reason: 'hint gives the answer' }] : []),
-    ...(exp.hint_en?.trim() && !cleaned.hint_en ? [{ field: 'hint_en' as const, text: exp.hint_en, reason: 'hint gives the answer' }] : []),
-  ];
-  return { keptZh: cleaned.hint_zh ?? '', keptEn: cleaned.hint_en ?? '', removed };
-};
 
 const checkPostCleanupHint = (item: ExplainCaseDef, keptZh: string, keptEn: string): CheckStatus => {
   const leaked = [keptZh, keptEn].find((h) => hintStillLeaks(h, item));
@@ -69,7 +64,10 @@ export type CheckCaseInput = {
   item: ExplainCaseDef;
   sheetId: string;
   chosen: readonly Entry[];
+  /** What the app returns for this question. */
   exp: Explanation;
+  /** What the model sent, before the app's clean-up. */
+  sent?: Explanation;
 };
 
 const runFailChecks = (item: ExplainCaseDef, chosen: readonly Entry[], explainZh: string, explainEn: string, keptZh: string, keptEn: string) => ({
@@ -79,9 +77,9 @@ const runFailChecks = (item: ExplainCaseDef, chosen: readonly Entry[], explainZh
   'hint-leak': checkPostCleanupHint(item, keptZh, keptEn),
 });
 
-export const checkExplainCase = ({ item, sheetId, chosen, exp }: CheckCaseInput): CheckedExplainCase => {
-  const [explainZh, explainEn, hintZh, hintEn] = [exp.explain_zh ?? '', exp.explain_en ?? '', exp.hint_zh ?? '', exp.hint_en ?? ''];
-  const { keptZh, keptEn, removed } = cleanItemHints(item, exp);
+export const checkExplainCase = ({ item, sheetId, chosen, exp, sent = exp }: CheckCaseInput): CheckedExplainCase => {
+  const [explainZh, explainEn, hintZh, hintEn] = [exp.explain_zh ?? '', exp.explain_en ?? '', sent.hint_zh ?? '', sent.hint_en ?? ''];
+  const [keptZh, keptEn] = [exp.hint_zh ?? '', exp.hint_en ?? ''];
   const bothExplain = `${explainZh} ${explainEn}`;
   return {
     item, sheetId,
@@ -90,6 +88,6 @@ export const checkExplainCase = ({ item, sheetId, chosen, exp }: CheckCaseInput)
     checks: runFailChecks(item, chosen, explainZh, explainEn, keptZh, keptEn),
     noteSignFound: item.noteSign ? bothExplain.includes(item.noteSign) : null,
     styleFindings: mathStyleFindings(item, explainZh, keptZh),
-    removedHints: removed,
+    removedHints: removedBy(sent, exp),
   };
 };

@@ -148,7 +148,7 @@
       "note": "三点水多和水有关，木字旁多和树木有关，口字旁多和说话或吃东西有关。",
       "pitfalls": "把偏旁和意思分开记",
       "telling": false,
-      "sign": "三点水"
+      "sign": "和水有关"
     },
     {
       "id": 16,
@@ -474,7 +474,7 @@
           "noteExpect": "learned",
           "expectedNoteId": 15,
           "mistake": "没有把“河”和水联系起来",
-          "noteSign": "三点水",
+          "noteSign": "和水有关",
           "telling": false
         },
         {

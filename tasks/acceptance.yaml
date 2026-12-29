@@ -131,4 +131,4 @@ T172: [SHEET:unit, RECHECK:unit, SAME:unit, WIDE:unit, H1:human]
 # T155 The teaching talk, part 2. Acceptance from docs/SPEC-teaching-talk.md section 8.
 T155: [HIDE:ui, TALK:ui, CARDS:human, H2:human]
 # T148 Written-explanation eval. Criteria from docs/SPEC-explain-eval.md; the parent approved the spec and both cards 2026-12-28.
-T148: [CASES:unit, PATH:unit, CHECK:unit, SPEND:unit, REPLAY:eval, CARDS:human]
+T148: [CASES:unit, PATH:unit, CHECK:unit, HINT:unit, SPEND:unit, REPLAY:eval, CARDS:human]

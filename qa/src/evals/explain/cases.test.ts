@@ -49,4 +49,8 @@ describe('explain eval cases (CASES)', () => {
     };
     expect(validateExplainCases(bad).some((p) => p.includes('fixed rules'))).toBe(true);
   });
+  it('never uses the right answer as the sign that a note was used', { meta: { guards: ['R374.22'] } }, () => {
+    const signed = loaded.cases.filter((c) => c.noteSign);
+    expect(signed.filter((c) => c.correct.includes(c.noteSign!)).map((c) => c.id)).toEqual([]);
+  });
 });

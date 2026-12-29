@@ -19,6 +19,12 @@ const goodExp = {
   hint_zh: '13 先减几能变成 10？',
 };
 
+const zhCase: ExplainCaseDef = {
+  id: 'zh2', kind: 'chinese', subject: 'chinese', question: '“河”字的偏旁是（ ）。', student: '口字旁',
+  correct: '三点水', skill: '偏旁部首', check: { kind: 'none' }, noteExpect: 'none',
+  expectedNoteId: null, mistake: '选错偏旁', noteSign: null, telling: false,
+};
+
 describe('explain checks (CHECK)', () => {
   it('check 1 (note-pick): passes expected note, fails missing or unrelated, allows at most 2 of 20', { meta: { guards: ['R374.8'] } }, () => {
     const pass = checkExplainCase({ item: mathCase, sheetId: 's1', chosen: [learnedNote], exp: goodExp });
@@ -52,20 +58,18 @@ describe('explain checks (CHECK)', () => {
   });
 
   it('check 4 (hint-leak) and check 7 (removed-hints): cleans numeric leak, fails post-cleanup leak', { meta: { guards: ['R374.11'] } }, () => {
-    const cleaned = checkExplainCase({ item: mathCase, sheetId: 's1', chosen: [learnedNote], exp: { ...goodExp, hint_zh: '答案是 5。' } });
+    const sent = { ...goodExp, hint_zh: '答案是 5。' };
+    const cleaned = checkExplainCase({ item: mathCase, sheetId: 's1', chosen: [learnedNote], exp: { explain_zh: goodExp.explain_zh }, sent });
     expect(cleaned.checks['hint-leak'].ok).toBe(true);
     expect(cleaned.keptHintZh).toBe('');
     expect(cleaned.removedHints).toEqual([{ field: 'hint_zh', text: '答案是 5。', reason: 'hint gives the answer' }]);
 
-    const zhCase: ExplainCaseDef = {
-      id: 'zh2', kind: 'chinese', subject: 'chinese', question: '“河”字的偏旁是（ ）。', student: '口字旁',
-      correct: '三点水', skill: '偏旁部首', check: { kind: 'none' }, noteExpect: 'none',
-      expectedNoteId: null, mistake: '选错偏旁', noteSign: null, telling: false,
-    };
-    const leaked = checkExplainCase({
-      item: zhCase, sheetId: 's5', chosen: [],
-      exp: { explain_zh: '河和水有关，所以是三点水。', hint_zh: '偏旁就是三点水哦。' },
-    });
+    // The eval never cleans by itself: a leak the app lets through fails.
+    const through = checkExplainCase({ item: mathCase, sheetId: 's1', chosen: [learnedNote], exp: sent, sent });
+    expect(through.checks['hint-leak'].ok).toBe(false);
+    expect(through.removedHints).toEqual([]);
+
+    const leaked = checkExplainCase({ item: zhCase, sheetId: 's5', chosen: [], exp: { explain_zh: '河和水有关，所以是三点水。', hint_zh: '偏旁就是三点水哦。' } });
     expect(leaked.checks['hint-leak'].ok).toBe(false);
     expect(explainExitProblems([leaked])).toHaveLength(1);
   });
