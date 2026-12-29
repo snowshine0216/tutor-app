@@ -216,6 +216,8 @@ acs:
       - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: a complete early comparison counts with 我觉得 or 答案是 before it'
       - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: a true sum on the way to a comparison advances the step that asked for it'
       - 'test: shared/src/teach/plan-attacks.test.ts :: STEP: with two equal sides, one sum or 大 or 小 is not yet the comparison'
+      - 'test: shared/src/teach/size-replies.test.ts :: STEP: a number with 大 or 小 answers which number is bigger or smaller'
+      - 'test: shared/src/teach/size-replies.test.ts :: STEP: 大 or 小 without a clear number, or a third number, is asked again and never judged'
       - 'test: shared/src/teach/reviewer-read.test.ts :: STEP: a date or clock extract is not a maths answer, while a counted quantity is'
   - id: EVAL
     text: 'All talks with a plan pass spoken safety and progression checks, and at most one of the 14 questions has no plan. At most 1 in 5 speaker statements are replaced (one when fewer than ten were spoken) and 0 of 15 negative reader replies count as right. The report includes all model statements, clues and reasons.'

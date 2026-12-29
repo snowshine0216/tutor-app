@@ -1,10 +1,8 @@
 // A complete comparison of the worksheet sides is the final answer, even on an earlier step.
 import { answerShapes } from './child-language';
-import { comparedSides, comparisonClaimTrue, comparisonValues, comparisonWord } from './child-math';
+import { asksCompare, comparedSides, comparisonClaimTrue, comparisonValues, comparisonWord } from './child-math';
 import { completeEquation } from './math-expression';
 import type { TeachItem, TeachStep } from './types';
-
-const asksCompare = (step: TeachStep): boolean => /○|哪个[大小多少]/.test(`${step.question}${step.questionZh ?? ''}`);
 
 // “8+3=11” works out one side, even when the other side is 11 too.
 const oneSum = (text: string): boolean => {

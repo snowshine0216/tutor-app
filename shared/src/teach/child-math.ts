@@ -2,6 +2,7 @@ import { evalExpr, plausible, truthOf } from '../verify';
 import { completeEquation, EXPRESSION, isInverseAddition, normalizeMath } from './math-expression';
 import { NUMBER_TOKEN, numberReply, numberWord } from './numbers';
 import { splitAsked } from './question-math';
+import { spokenNumbers } from './spoken-numbers';
 import type { TeachItem, TeachStep } from './types';
 
 const splitReply = new RegExp(`^(?:(${NUMBER_TOKEN})?(?:可以|能)?(?:分成|拆成))?(${NUMBER_TOKEN})(?:\\s*和\\s*| and )(${NUMBER_TOKEN})$`);
@@ -51,12 +52,20 @@ const equationAnswer = (text: string, step: TeachStep, item: TeachItem, expected
   return earlyMathAnswer(text, item);
 };
 
-const asksCompare = (step: TeachStep): boolean => /○|哪个[大小多少]/.test(`${step.question}${step.questionZh ?? ''}`);
+export const asksCompare = (step: TeachStep): boolean =>
+  /○|哪(?:一)?个(?:数字?)?(?:比较|更)?[大小多少]/.test(`${step.question}${step.questionZh ?? ''}`);
 
-const pairIn = (text: string): readonly [number, number] | null => {
-  const found = [...text.matchAll(new RegExp(NUMBER_TOKEN, 'gi'))].map((match) => numberWord(match[0])).filter((n): n is number => n !== null);
-  return found.length >= 2 ? [found[0]!, found[1]!] : null;
+const numbersIn = (text: string): readonly number[] => spokenNumbers(text.replace(/哪一个/g, '哪个'));
+
+// The two numbers the question names, or the worksheet's when it names none. A third number makes the pair unclear.
+const comparedPair = (question: string, worksheet: string): readonly [number, number] | null => {
+  const asked = numbersIn(question), found = asked.length ? asked : numbersIn(worksheet);
+  return found.length === 2 ? [found[0]!, found[1]!] : null;
 };
+
+// “7 比较大”, “7更大” and “7这个数大” all say 7大.
+const plainSize = (text: string): string =>
+  text.replace(new RegExp(`^(${NUMBER_TOKEN})\\s*(?:这个|那个)?(?:数字?)?`), '$1').replace(/\s*(?:比较|更)\s*(?=[大小]$)/, '');
 
 const printedComparison = new RegExp(`(${EXPRESSION})\\s*○\\s*(${EXPRESSION})`);
 
@@ -76,16 +85,18 @@ export const comparedSides = (text: string): readonly number[] | null => {
   return values.length && values.every((v) => v !== null) ? values as number[] : null;
 };
 
+const sideClaimTrue = (value: number | null, size: string, left: number, right: number): boolean | null => {
+  if (value !== left && value !== right) return null;
+  if (left === right) return false; // neither side is bigger or smaller
+  return value === (size === '大' ? Math.max(left, right) : Math.min(left, right));
+};
+
 export const comparisonClaimTrue = (text: string, left: number, right: number): boolean | null => {
   const bare = text.replace(/\s+/g, '');
   const sign = comparisonWord(bare);
   if (sign) return sign === '>' ? left > right : sign === '<' ? left < right : left === right;
   const side = bare.match(new RegExp(`^(${NUMBER_TOKEN})([大小])$`));
-  if (side) {
-    const value = numberWord(side[1]!);
-    if (left === right) return value === null ? null : false; // neither side is bigger or smaller
-    return value === null ? null : side[2] === '大' ? value === Math.max(left, right) : value === Math.min(left, right);
-  }
+  if (side) return sideClaimTrue(numberWord(side[1]!), side[2]!, left, right);
   const named = namedComparison(text);
   if (!named) return null;
   const a = evalExpr(named[1]), b = evalExpr(named[3]);
@@ -100,8 +111,8 @@ export const comparisonReply = (text: string, step: TeachStep, item: TeachItem) 
   if (!asksCompare(step)) return null;
   const question = step.questionZh ?? step.question;
   const pair = comparisonValues(question) ?? (question.includes('○') ? comparisonValues(item.question) : null) ??
-    pairIn(`${question} ${item.question}`);
-  const said = pair ? comparisonClaimTrue(text.replace(/吗$/, ''), pair[0], pair[1]) : null;
+    comparedPair(question, item.question);
+  const said = pair ? comparisonClaimTrue(plainSize(text.replace(/吗$/, '')), pair[0], pair[1]) : null;
   if (said === null || !pair) return null;
   const sign = pair[0] > pair[1] ? '>' : pair[0] < pair[1] ? '<' : '=';
   const winner = String(pair[0] >= pair[1] ? pair[0] : pair[1]);
