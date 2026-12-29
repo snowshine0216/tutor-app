@@ -10,11 +10,11 @@ Features first, each with acceptance tests. Deeper verification follows in its o
 | 1 | T157 Add a question | T146 is merged | Both change 学习情况, 答题记录 and the database |
 | 2 | T158 Snapshots in worksheets | T157 is merged | Uses the photos and the 只是收藏 kind from T157 |
 | 3 | T159 Question list | T146, T150 and T151 are merged | All change the same reading page |
-| 4 | T160 Voice to text | the plan and its budget are accepted | New files only; biggest unknown, so early |
+| 4 | T160 Voice to text (server) | the plan and its budget are accepted | New files only; biggest unknown, so early |
 | 5 | T161 Tasks: data and rules | the prototype is approved | New tables and routes, no page yet |
 | 6 | T162 今天 page: tasks | T161 | The tab appears; the app still opens on 检查作业 |
 | 7 | T163 Finished worksheet photos | T162 | |
-| 8 | T164 Diary with voice | T160, T162 | |
+| 8 | T164 Diary with voice | T160, T162 | Adds the microphone and the editable box, here and in the task note |
 | 9 | T165 周, 月 and first page | T164 | The app opens on 今天 only when the page is complete |
 
 PRs 1 to 3 and 4 to 9 are separate lines and can run at the same time in separate worktrees. If T146, T150 or T151 is slow, the 今天 line goes first.

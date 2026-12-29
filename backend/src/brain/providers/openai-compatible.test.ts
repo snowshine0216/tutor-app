@@ -30,6 +30,23 @@ describe('buildBody', () => {
 });
 
 describe('extractUsage', () => {
+  it('accepts only finite nonnegative usage counters and falls back on missing values', { meta: { guards: ['R383.64'] } }, () => {
+    const raw = JSON.parse(JSON.stringify({
+      prompt_tokens: 'synthetic private prompt',
+      completion_tokens: 'synthetic private completion',
+      total_tokens: 'synthetic private total',
+      prompt_cache_hit_tokens: 'synthetic private cache hit',
+      prompt_cache_miss_tokens: 'synthetic private cache miss',
+      prompt_tokens_details: { cached_tokens: 'synthetic private cached' },
+      completion_tokens_details: { reasoning_tokens: 'synthetic private reasoning' },
+    }));
+    expect(extractUsage(raw)).toEqual({ inputTokens: 0, cachedInputTokens: 0, outputTokens: 0, reasoningTokens: 0 });
+    expect(extractUsage({
+      prompt_tokens: -1, completion_tokens: Number.NaN, prompt_cache_hit_tokens: 12,
+      prompt_tokens_details: { cached_tokens: Infinity }, completion_tokens_details: { reasoning_tokens: -Infinity },
+    })).toEqual({ inputTokens: 0, cachedInputTokens: 12, outputTokens: 0, reasoningTokens: 0 });
+    expect(extractUsage({ prompt_tokens_details: { cached_tokens: 0 }, prompt_cache_hit_tokens: 12 }).cachedInputTokens).toBe(0);
+  });
   it('DeepSeek usage (fields per api-docs.deepseek.com create-chat-completion)', () => {
     expect(extractUsage({
       prompt_tokens: 1800, completion_tokens: 700, total_tokens: 2500,

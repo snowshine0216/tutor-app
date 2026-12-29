@@ -15,7 +15,7 @@ const idParam = z.object({ id: z.coerce.number().int() });
 
 // The stored request, or null when it is not a brain call, was cleared, or a photo is gone.
 const replayRequest = (dataDir: string, t: Trace): { prompt: string; images: ImageInput[] } | null => {
-  if (t.kind !== 'brain' || !t.prompt) return null;
+  if (!t.hasPrompt) return null;
   const images = t.images.map((n) => readImage(dataDir, n));
   return images.every((x): x is ImageInput => x !== null) ? { prompt: t.prompt, images } : null;
 };

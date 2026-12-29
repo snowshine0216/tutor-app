@@ -83,4 +83,15 @@ describe('usageSummary', () => {
     expect(usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0.5 }).budget.over).toBe(true);
     expect(usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 100 }).budget.over).toBe(false);
   });
+  it('includes dictation and dictation-fix rows in child totals and purpose breakdown', () => {
+    const db = seed();
+    recordUsage(db, row({ kind: 'voice', provider: 'qwen', model: 'qwen3-asr-flash', purpose: 'dictation', cost: 0.00936, currency: 'CNY' }));
+    recordUsage(db, row({ kind: 'brain', provider: 'qwen', model: 'qwen3.8-flash', purpose: 'dictation-fix', cost: 0.00014, currency: 'CNY' }));
+    const s = usageSummary(db, { period: 'today', now, fx: 7.1, budgetCny: 0 });
+    const baseCny = usageSummary(seed(), { period: 'today', now, fx: 7.1, budgetCny: 0 }).child.cny;
+    expect(s.child.calls).toBe(7);
+    expect(s.child.cny - baseCny).toBeCloseTo(0.0095, 8);
+    expect(s.byPurpose.find((p) => p.key === 'dictation')?.cny).toBeCloseTo(0.00936, 8);
+    expect(s.byPurpose.find((p) => p.key === 'dictation-fix')?.cny).toBeCloseTo(0.00014, 8);
+  });
 });

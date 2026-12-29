@@ -11,6 +11,7 @@ export type BrainDeps = {
   keepImage?: (img: ImageInput) => string; // saves the photo for the trace page, returns its file name
   diagnostic?: (fields: PhotoDiagnostic) => void; // metadata only, supplied by the photo routes
   figures?: boolean; // FIGURES_ENABLED (T108): ask for, parse and stamp figure data; off (the default) is the original behaviour
+  privateText?: boolean; // V6 (T160): omit prompt, images, reply and provider error text from usage/trace/export
 };
 export type FriendlyCode = 'unreadable' | 'provider_error' | 'no_items' | 'provider_unavailable' | 'timeout' | 'bad_reply';
 
@@ -24,10 +25,14 @@ export type CallMeta = { purpose: string; ref: string };
 const MAX_TEXT = 20_000;
 
 // Everything the trace page shows, kept in the local, git-ignored DB: the prompt, the photo names, the raw reply.
-const traceOf = (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>) => ({
-  prompt: req.prompt.slice(0, MAX_TEXT),
-  images: d.keepImage ? (req.images ?? []).map(d.keepImage) : [],
-});
+const traceOf = (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>): Record<string, unknown> => (
+  d.privateText
+    ? { private: true }
+    : {
+      prompt: req.prompt.slice(0, MAX_TEXT),
+      images: d.keepImage ? (req.images ?? []).map(d.keepImage) : [],
+    }
+);
 
 const usageRow = (d: BrainDeps, meta: CallMeta, fields: Partial<UsageRow>): UsageRow => ({
   ts: d.now().getTime(), kind: 'brain', provider: d.provider.id, model: d.provider.model, effort: d.effort,
@@ -58,9 +63,16 @@ const providerReply = async (d: BrainDeps, req: Request, meta: CallMeta, trace: 
     const error = end && req.signal?.aborted && req.signal.reason instanceof FriendlyError
       ? req.signal.reason : new FriendlyError('provider_error', (e as Error).message);
     tracker.finishInFlight(error.code === 'timeout' ? 'timeout' : 'aborted');
-    d.record(usageRow(d, meta, { ok: false, error: error.message, meta: withAttemptInfo(trace, tracker.snapshot()) }));
-    throw error;
+    const safeError = d.privateText ? new FriendlyError(error.code, error.code) : error;
+    d.record(usageRow(d, meta, { ok: false, error: safeError.message, meta: withAttemptInfo(trace, tracker.snapshot()) }));
+    throw safeError;
   }
+};
+
+const PRIVATE_FINISH_REASONS = new Set(['stop', 'length', 'content_filter', 'tool_calls']);
+const finishReasonFor = (d: BrainDeps, reason: CompleteResult['finishReason']): string | undefined => {
+  if (!d.privateText) return reason || undefined;
+  return reason && PRIVATE_FINISH_REASONS.has(reason) ? reason : 'other';
 };
 
 export const callCompletion = async <T>(
@@ -71,7 +83,9 @@ export const callCompletion = async <T>(
   const { value, rejection } = inspect(r);
   const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());
   // Keep local trace/replay data and billing even when the application cannot use the reply.
-  const replyTrace = withAttemptInfo({ ...trace, reply: r.text.slice(0, MAX_TEXT), ...(r.finishReason ? { finishReason: r.finishReason } : {}) }, info);
+  const baseTrace = d.privateText ? trace : { ...trace, reply: r.text.slice(0, MAX_TEXT) };
+  const finishReason = finishReasonFor(d, r.finishReason);
+  const replyTrace = withAttemptInfo({ ...baseTrace, ...(finishReason ? { finishReason } : {}) }, info);
   d.record(usageRow(d, meta, { ...r.usage, cost, currency, latencyMs: r.latencyMs, meta: replyTrace,
     ...(rejection ? { ok: false, error: rejection } : {}) }));
   return value;
@@ -82,8 +96,10 @@ const parsedReply = <T>(parse: (text: string) => T, r: CompleteResult): Inspecti
   catch (error) { return { value: { error }, rejection: 'invalid_reply' }; }
 };
 
-export const callOnce = async <T>(d: BrainDeps, req: Request, meta: CallMeta, parse: (text: string) => T): Promise<T> => {
-  const result = await callCompletion(d, req, meta, r => parsedReply(parse, r));
+export const callOnce = async <T>(
+  d: BrainDeps, req: Request, meta: CallMeta, parse: (text: string) => T, end?: Promise<never>,
+): Promise<T> => {
+  const result = await callCompletion(d, req, meta, r => parsedReply(parse, r), end);
   if ('error' in result) throw result.error;
   return result.value;
 };
