@@ -1,5 +1,5 @@
 task: T146
-since: ac1acd5a4619663146f99d59756ea42d81715c2b
+since: 01c927c44db6d86ffe6c81a6afd9248c855d3167
 acs:
   - id: COUNT
     text: 'The two explanation controls count once per question and reading, including duplicate and late requests.'
