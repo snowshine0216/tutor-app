@@ -40,7 +40,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.27 After a first save that never arrived and a second whose answer was lost, a third changed form is refused with 400 each time (`sendIdempotentForm`). Rare. (Claude review of 8b4d8719)
 - [ ] F162.28 A deleted part of a task note comes back once when the other device had added to it: A saves x, B makes it x y, A comes back and writes x z, A gets x z and x y with the two-devices notice. Nothing is lost. The page sends its older base note (`noteMetaFor` in `web/src/today/writes.ts`). (Claude review of 8b4d8719)
 - [ ] F162.29 Tests missing: the order of saves is kept for each field and not only for each writer (`versions.ts`); the save counter survives a reload (`write-meta.ts`). (Claude review of 8b4d8719)
-- [x] F162.30 A half-typed parent form was dropped without a word when 修改 of another task, ＋ 添加任务 or 改好了 was tapped. It now stays as a notice with 打开, as with a change of day. (R397.23; J24 `switch-form-keeps-text`)
+- [x] F162.30 A half-typed parent form was dropped without a word when 修改 of another task, ＋ 添加任务 or 改好了 was tapped. It now stays as a notice with 打开, as with a change of day. This reverses one line of R396.21, where the agents had 改好了 drop the text like 取消; the parent's rule that nothing entered is lost while the page is open decides it. 取消 still drops it. (R396.21, R397.23; J24 `switch-form-keeps-text`)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
