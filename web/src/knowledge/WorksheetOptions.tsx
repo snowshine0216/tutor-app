@@ -113,7 +113,8 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
       <SavePromptRow requirements={requirements} promptName={saved.promptName} setPromptName={saved.setPromptName} saving={saved.savingPrompt} onSave={() => void saved.save()} />
       {saved.promptStatus && <p className="note" role="status">{saved.promptStatus}</p>}
       {count > 50 && <p role="alert">每张练习单最多 50 道题。</p>}
-      {!sameSubject && <p role="alert">请选择同一科目的知识点。</p>}
+      {!sameSubject && !(mistakes && !mistakes.length) && <p role="alert">请选择同一科目的知识点。</p>}
+      {mistakes && !mistakes.length && <p role="alert">选中的题目已被删除，没有剩下的题目。你的难度、要求和上传图片都还在，再选题目就能继续出练习。</p>}
       {count < entries.length && <p role="alert">题目数至少等于知识点数。</p>}
       <div className="row"><button type="button" className="btn" onClick={() => { photos.clearDraft(); close(); }}>取消</button><button className="btn pri" disabled={!valid || photos.readingPhotos}>生成练习单</button></div>
     </form>

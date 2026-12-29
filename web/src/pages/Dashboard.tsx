@@ -111,7 +111,7 @@ export const Dashboard = () => {
       {!loadError && !s && <p className="note">加载中…</p>}
       {s && <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />}
       {s && <PracticeSelection selected={eligible} valid={canPractise} clear={clearSelection} practise={() => configure(true)} />}
-      {s && (settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
+      {s && (settings || Boolean(restored)) && canPractise && (eligible.length > 0 || Boolean(restored)) && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); formsRef.current?.clearWorksheetDraft(); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
       <DashboardForms ref={formsRef} refresh={() => refresh(r => r + 1)} show={show} onAdded={onAdded} onEdited={() => { setSelected([]); refresh(r => r + 1); show('已保存修改'); }} clearHiddenAdded={() => setHiddenAdded(null)} />

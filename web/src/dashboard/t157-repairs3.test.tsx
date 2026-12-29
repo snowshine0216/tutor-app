@@ -31,6 +31,33 @@ const withNoRandomUuid = (fn: () => void) => {
   }
 };
 
+const checkLateCancelAndPhoto = async () => {
+  const sub = { ...freshAddKept(true), answerLost: true, checking: true, draft: { ...freshAddKept(true).draft, question: '第一版' } };
+  const closed = { ...sub, open: false }, otherId = { ...sub, id: 'other-id' }, changed = { ...sub, draft: { ...sub.draft, question: '第二版' } };
+  expect([freshAddKept(true).checking, applyAddCancelCheck(closed, sub), applyAddCancelCheck(otherId, sub), applyAddCancelCheck(changed, sub)])
+    .toEqual([false, { next: closed, closed: false }, { next: otherId, closed: false }, { next: { ...changed, checking: false }, closed: false }]);
+  expect(applyAddCancelCheck(sub, sub)).toMatchObject({ closed: true, next: { open: false, checking: false } });
+  const editA = freshEditKept(rowOf('e1', '第一题')), editB = freshEditKept(rowOf('e2', '第二题'));
+  expect([applyAddPhotoEvent(closed, sub.id, (p) => ({ ...p, photoError: '坏' })), applyAddPhotoEvent(otherId, sub.id, (p) => ({ ...p, photoError: '坏' })),
+    applyEditPhotoEvent(null, 'e1', (p) => ({ ...p, photoError: '坏' })), applyEditPhotoEvent(editB, 'e1', (p) => ({ ...p, photoError: '坏' })),
+    applyEditPhotoEvent(editA, 'e1', (p) => ({ ...p, photoError: '好' }))?.photoError]).toEqual([closed, otherId, null, editB, '好']);
+};
+
+const checkPhotoReadAndWorksheetUpload = async () => {
+  let finishShrink: (p: { base64: string; mime: string; dataUrl: string }) => void = () => undefined;
+  const shrink = () => new Promise<{ base64: string; mime: string; dataUrl: string }>((r) => { finishShrink = r; });
+  const seen: string[] = [];
+  const reading = handlePickedFile(new File(['x'], 'a.png', { type: 'image/png' }), 'e1',
+    (_ev, id) => { seen.push(`change:${id}`); }, (_m, id) => { seen.push(`err:${id}`); }, (r, id) => { seen.push(`read:${r}:${id}`); }, shrink);
+  finishShrink({ base64: 'AAA', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,AAA' });
+  await reading;
+  expect(seen).toEqual(['read:true:e1', 'read:false:e1', 'err:e1', 'change:e1']);
+  const wsA = draftOf('ws-a'), wsB = draftOf('ws-b');
+  const up = [{ id: 'u1', dataUrl: 'data:image/jpeg;base64,1', base64: '1' }];
+  expect([applyWorksheetUploads(null, 'ws-a', up), applyWorksheetUploads(wsB, 'ws-a', up), applyWorksheetUploads(wsA, 'ws-a', up)])
+    .toEqual([{ next: null, applied: false }, { next: wsB, applied: false }, { next: { ...wsA, uploads: up }, applied: true }]);
+};
+
 describe('T157 third repair round unit tests', () => {
   it('renders DashboardDraftGuard and creates server-valid ids when crypto.randomUUID is missing', { meta: { guards: ['R394.37'] } }, () => {
     const spy = vi.spyOn(Math, 'random');
@@ -48,38 +75,7 @@ describe('T157 third repair round unit tests', () => {
   });
 
   it('drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form', { meta: { guards: ['R394.39'] } }, async () => {
-    const sub = { ...freshAddKept(true), answerLost: true, checking: true, draft: { ...freshAddKept(true).draft, question: '第一版' } };
-    const closed = { ...sub, open: false };
-    const otherId = { ...sub, id: 'other-id' };
-    const changed = { ...sub, draft: { ...sub.draft, question: '第二版' } };
-    expect(freshAddKept(true).checking).toBe(false);
-    expect(applyAddCancelCheck(closed, sub)).toEqual({ next: closed, closed: false });
-    expect(applyAddCancelCheck(otherId, sub)).toEqual({ next: otherId, closed: false });
-    expect(applyAddCancelCheck(changed, sub)).toEqual({ next: { ...changed, checking: false }, closed: false });
-    expect(applyAddCancelCheck(sub, sub)).toMatchObject({ closed: true, next: { open: false, checking: false } });
-
-    const editA = freshEditKept(rowOf('e1', '第一题'));
-    const editB = freshEditKept(rowOf('e2', '第二题'));
-    expect(applyAddPhotoEvent(closed, sub.id, (p) => ({ ...p, photoError: '坏' }))).toBe(closed);
-    expect(applyAddPhotoEvent(otherId, sub.id, (p) => ({ ...p, photoError: '坏' }))).toBe(otherId);
-    expect(applyEditPhotoEvent(null, 'e1', (p) => ({ ...p, photoError: '坏' }))).toBeNull();
-    expect(applyEditPhotoEvent(editB, 'e1', (p) => ({ ...p, photoError: '坏' }))).toBe(editB);
-    expect(applyEditPhotoEvent(editA, 'e1', (p) => ({ ...p, photoError: '好' }))?.photoError).toBe('好');
-
-    let finishShrink: (p: { base64: string; mime: string; dataUrl: string }) => void = () => undefined;
-    const shrink = () => new Promise<{ base64: string; mime: string; dataUrl: string }>((r) => { finishShrink = r; });
-    const seen: string[] = [];
-    const reading = handlePickedFile(new File(['x'], 'a.png', { type: 'image/png' }), 'e1',
-      (_ev, id) => { seen.push(`change:${id}`); }, (_m, id) => { seen.push(`err:${id}`); }, (r, id) => { seen.push(`read:${r}:${id}`); }, shrink);
-    finishShrink({ base64: 'AAA', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,AAA' });
-    await reading;
-    expect(seen).toEqual(['read:true:e1', 'read:false:e1', 'err:e1', 'change:e1']);
-
-    const wsA = draftOf('ws-a');
-    const wsB = draftOf('ws-b');
-    const up = [{ id: 'u1', dataUrl: 'data:image/jpeg;base64,1', base64: '1' }];
-    expect(applyWorksheetUploads(null, 'ws-a', up)).toEqual({ next: null, applied: false });
-    expect(applyWorksheetUploads(wsB, 'ws-a', up)).toEqual({ next: wsB, applied: false });
-    expect(applyWorksheetUploads(wsA, 'ws-a', up)).toEqual({ next: { ...wsA, uploads: up }, applied: true });
+    await checkLateCancelAndPhoto();
+    await checkPhotoReadAndWorksheetUpload();
   });
 });

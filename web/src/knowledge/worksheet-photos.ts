@@ -134,8 +134,22 @@ export const resolvePracticePhotos = (
   return { ok: true, photos: kept.photos };
 };
 
-export const shouldClearDraft = (current: WorksheetDraft | null, madeDraftId: string | undefined): boolean =>
-  Boolean(current && madeDraftId && current.draftId === madeDraftId);
+const draftKey = (d: WorksheetDraft): string => JSON.stringify({
+  draftId: d.draftId ?? '',
+  selected: d.selected.map((r) => [r.id, r.photo?.url ?? '']),
+  count: d.count,
+  difficulty: d.difficulty,
+  requirements: d.requirements,
+  options: d.options,
+  tickedUrls: d.tickedUrls,
+  uploads: d.uploads.map((u) => u.id),
+});
+
+export const shouldClearDraft = (current: WorksheetDraft | null, sent: WorksheetDraft | string | undefined): boolean => {
+  if (!current || !sent) return false;
+  if (typeof sent === 'string') return current.draftId === sent;
+  return Boolean(sent.draftId) && draftKey(current) === draftKey(sent);
+};
 
 export const applyWorksheetUploads = (
   cur: WorksheetDraft | null,

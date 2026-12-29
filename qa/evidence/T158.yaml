@@ -33,6 +33,8 @@ acs:
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: clears worksheet draft only when a worksheet made from this exact draft completes'
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: drops deleted questions and orphan ticks from draft while keeping shared pages, uploads and wishes'
       - 'test: web/src/knowledge/t158-repairs2.test.ts :: detects both data URLs and raw base64 image payloads in navigation state'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: keeps the worksheet draft when any field changed while generation was in flight'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: explains when all chosen questions were deleted while keeping the form visible'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui
@@ -42,11 +44,13 @@ acs:
       - 'journey: J22 :: 3 without-photos-1280'
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-1280'
       - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-1280'
+      - 'journey: J22 :: 6 deleted-questions-keeps-draft-1280'
       - 'journey: J22 :: 1 shared-tick-upload-two-390'
       - 'journey: J22 :: 2 refused-keeps-choices-390'
       - 'journey: J22 :: 3 without-photos-390'
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-390'
       - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-390'
+      - 'journey: J22 :: 6 deleted-questions-keeps-draft-390'
   - id: LIVE
     text: 'The worksheet fits the photo.'
     kind: human

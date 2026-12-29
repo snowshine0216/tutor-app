@@ -44,12 +44,21 @@ const storeSubmit = (
   return { draftId: state.draftId, photoToken: token };
 };
 
-const useDraftUploads = (
-  mistakes: AttemptRow[] | undefined,
-  liveTicked: string[],
-  uploads: UploadedWorksheetPhoto[],
-  draft: WorksheetDraft | null,
+const runDraftUpload = async (
+  files: File[],
+  startedId: string,
+  room: number,
   setDraft: (fn: (prev: WorksheetDraft | null) => WorksheetDraft | null) => void,
+) => {
+  const res = await addUploadFiles(files, room, shrinkPhoto, newClientUuid);
+  let applied = false;
+  setDraft((p) => { const r = applyWorksheetUploads(p, startedId, res.added); applied = r.applied; return r.next; });
+  return { applied, error: uploadSummaryMessage(res) };
+};
+
+const useDraftUploads = (
+  mistakes: AttemptRow[] | undefined, liveTicked: string[], uploads: UploadedWorksheetPhoto[],
+  draft: WorksheetDraft | null, setDraft: (fn: (prev: WorksheetDraft | null) => WorksheetDraft | null) => void,
 ) => {
   const [photoError, setPhotoError] = useState('');
   const [readingPhotos, setReadingPhotos] = useState(false);
@@ -60,18 +69,12 @@ const useDraftUploads = (
     const startedId = draft?.draftId ?? newClientUuid();
     if (!draft) setDraft((p) => p ?? { ...freshDraft(mistakes), draftId: startedId });
     setReadingPhotos(true);
-    const room = MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length;
-    const res = await addUploadFiles(files, room, shrinkPhoto, newClientUuid);
-    let applied = false;
-    setDraft((p) => { const r = applyWorksheetUploads(p, startedId, res.added); applied = r.applied; return r.next; });
+    const out = await runDraftUpload(files, startedId, MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length, setDraft);
     if (!activeRef.current) return;
     setReadingPhotos(false);
-    if (applied) setPhotoError(uploadSummaryMessage(res));
+    if (out.applied) setPhotoError(out.error);
   };
-  const removeUpload = (id: string) => {
-    setPhotoError('');
-    setDraft((p) => (p ? { ...p, uploads: p.uploads.filter((u) => u.id !== id) } : p));
-  };
+  const removeUpload = (id: string) => { setPhotoError(''); setDraft((p) => (p ? { ...p, uploads: p.uploads.filter((u) => u.id !== id) } : p)); };
   return { photoError, setPhotoError, readingPhotos, uploadFiles, removeUpload };
 };
 

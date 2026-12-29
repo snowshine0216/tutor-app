@@ -106,6 +106,22 @@ const FormFooter = ({ locked, saving, error, confirmClose, onContinue, onDiscard
   </div>
 </>;
 
+const commitCancelResult = (st: ReturnType<typeof useAddState>, sub: AddKeptState, message: string, close: Props['close']) => {
+  if (st.store) {
+    st.store.update((all) => {
+      const cur = keptValue(all, ADD_KEPT_KEY, sub);
+      const res = applyAddCancelCheck(cur, sub);
+      if (res.next === cur) return all;
+      const base = { ...all, [ADD_KEPT_KEY]: res.next };
+      return res.closed ? { ...base, [SAVED_EVENT_KEY]: { kind: 'cancel', id: sub.id, refresh: true, message } } : base;
+    });
+    return;
+  }
+  let closed = false;
+  st.updateKept((cur) => { const res = applyAddCancelCheck(cur, sub); closed = res.closed; return res.next; });
+  if (closed) close({ refresh: true, message });
+};
+
 const discardAdd = async (st: ReturnType<typeof useAddState>, close: Props['close']) => {
   st.setConfirmClose(false);
   const sub = st.readKept();
@@ -113,19 +129,7 @@ const discardAdd = async (st: ReturnType<typeof useAddState>, close: Props['clos
   if (!sub.answerLost) { close(); return; }
   st.updateKept((cur) => (cur.open && cur.id === sub.id ? { ...cur, checking: true } : cur));
   const check = await cancelAfterLostAnswer(sub.id, getAttempt, sub.draft);
-  if (st.store) {
-    st.store.update((all) => {
-      const cur = keptValue(all, ADD_KEPT_KEY, sub);
-      const res = applyAddCancelCheck(cur, sub);
-      if (res.next === cur) return all;
-      const base = { ...all, [ADD_KEPT_KEY]: res.next };
-      return res.closed ? { ...base, [SAVED_EVENT_KEY]: { kind: 'cancel', id: sub.id, refresh: true, message: check.message } } : base;
-    });
-    return;
-  }
-  let closed = false;
-  st.updateKept((cur) => { const res = applyAddCancelCheck(cur, sub); closed = res.closed; return res.next; });
-  if (closed) close({ refresh: true, message: check.message });
+  commitCancelResult(st, sub, check.message, close);
 };
 
 const useAddActions = (st: ReturnType<typeof useAddState>, close: Props['close'], saved: Props['saved']) => {
@@ -144,23 +148,27 @@ const useAddActions = (st: ReturnType<typeof useAddState>, close: Props['close']
   return { finishDiscard, requestClose, changeSubject };
 };
 
+const useAddPhotoHandlers = (st: ReturnType<typeof useAddState>) => ({
+  onChange: (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) }))),
+  onError: (photoError: string, id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photoError }))),
+  onReading: (r: boolean, id?: string) => { const cur = st.readKept(); if (cur.open && (id === undefined || cur.id === id)) st.setReading(r); },
+});
+
 export const AddQuestionForm = ({ close, saved, closeSignal, onContinue }: Props) => {
   const st = useAddState();
   const formRef = useRef<HTMLFormElement>(null);
   const onSubmit = useSubmitAdd(st, saved);
   const act = useAddActions(st, close, saved);
+  const photo = useAddPhotoHandlers(st);
   const locked = st.kept.saving || st.kept.checking || st.reading;
   const restoreField = useLastFieldFocus(formRef);
   useCloseGuard(closeSignal, act.requestClose);
   useFocusFirst(formRef);
-  const setPhoto = (ev: Parameters<typeof reducePhotoDraft>[1], id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photo: reducePhotoDraft(c.photo, ev) })));
-  const setPhotoError = (photoError: string, id?: string) => st.updateKept((p) => applyAddPhotoEvent(p, id, (c) => ({ ...c, photoError })));
-  const setReading = (r: boolean, id?: string) => { const cur = st.readKept(); if (cur.open && (id === undefined || cur.id === id)) st.setReading(r); };
   return (
     <form ref={formRef} className="attempt-editor add-question-form" aria-label="添加题目" onSubmit={(e) => void onSubmit(e)}>
       <h3>添加题目</h3>
       <AddFormFields st={st} textLocked={locked || st.kept.questionSaved} changeSubject={act.changeSubject} />
-      <AttemptPhotoField ownerId={st.kept.id} draft={st.kept.photo} error={st.kept.photoError} disabled={locked} onChange={setPhoto} onError={setPhotoError} onReading={setReading} />
+      <AttemptPhotoField ownerId={st.kept.id} draft={st.kept.photo} error={st.kept.photoError} disabled={locked} {...photo} />
       <FormFooter locked={locked} saving={st.kept.saving} error={st.kept.error} confirmClose={st.confirmClose} onContinue={() => { st.setConfirmClose(false); restoreField(); onContinue?.(); }} onDiscard={act.finishDiscard} onCancel={act.requestClose} />
     </form>
   );

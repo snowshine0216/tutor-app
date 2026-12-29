@@ -30,6 +30,9 @@ const pruneStoreDraft = (store: KeepStore, ids: readonly string[]) => {
   });
 };
 
+const hasDraftContent = (d: WorksheetDraft | null): d is WorksheetDraft =>
+  Boolean(d && (d.selected.length || d.requirements.trim() || d.uploads.length));
+
 export const WorksheetDraftSync = ({ onRestore, onPrune, revision = 0 }: {
   onRestore: (draft: WorksheetDraft) => void; onPrune?: (ids: string[]) => void; revision?: number;
 }) => {
@@ -37,7 +40,7 @@ export const WorksheetDraftSync = ({ onRestore, onPrune, revision = 0 }: {
   const done = useRef(false);
   useEffect(() => {
     const draft = store ? keptValue<WorksheetDraft | null>(store.read(), DRAFT_KEY, null) : null;
-    if (!done.current && draft?.selected.length) { done.current = true; onRestore(draft); }
+    if (!done.current && hasDraftContent(draft)) { done.current = true; onRestore(draft); }
     if (!draft?.selected.length || !store) return undefined;
     let active = true;
     findDeletedIds(draft.selected).then((ids) => {

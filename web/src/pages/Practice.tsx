@@ -58,11 +58,12 @@ export const Practice = () => {
   const madeFor = useRef<string | null>(null);
   const lessonLang = (s: PracticeSet): Lang => (s.subject === 'english' || lang === 'en' ? 'en' : 'zh');
   const make = async (source: Source, attached?: PracticePhoto[], token?: string, draftId?: string) => {
+    const sentDraft = photos.snapshotDraft(draftId);
     setSrc(source); setSet(null); setFeedback(null); setStatus(t(lang, 'making')); tutor.think(true);
     photos.remember(token, attached);
     try {
       const s = await makePractice(attached?.length ? { ...source, photos: attached } : source);
-      photos.clearDraftIf(draftId); setSet(s); setSt(start()); setStatus('');
+      photos.clearDraftIf(sentDraft); setSet(s); setSt(start()); setStatus('');
       tutor.say(t(lang, 'newSet'), { speak: true });
     } catch (e) { setStatus(practiceErrorMessage(e, t(lang, 'errGen'))); photos.setCanGoBack(isPhotoApiError(e)); }
     finally { tutor.think(false); }

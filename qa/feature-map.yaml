@@ -1760,11 +1760,13 @@ journeys:
       - 3 without-photos-1280
       - 4 shared-upload-msg-and-draft-keep-1280
       - 5 draft-kept-after-skill-and-prunes-deleted-1280
+      - 6 deleted-questions-keeps-draft-1280
       - 1 shared-tick-upload-two-390
       - 2 refused-keeps-choices-390
       - 3 without-photos-390
       - 4 shared-upload-msg-and-draft-keep-390
       - 5 draft-kept-after-skill-and-prunes-deleted-390
+      - 6 deleted-questions-keeps-draft-390
     caseSteps:
       J22 worksheet photos at 1280px:
         - 1 shared-tick-upload-two-1280
@@ -1772,12 +1774,14 @@ journeys:
         - 3 without-photos-1280
         - 4 shared-upload-msg-and-draft-keep-1280
         - 5 draft-kept-after-skill-and-prunes-deleted-1280
+        - 6 deleted-questions-keeps-draft-1280
       J22 worksheet photos at 390px:
         - 1 shared-tick-upload-two-390
         - 2 refused-keeps-choices-390
         - 3 without-photos-390
         - 4 shared-upload-msg-and-draft-keep-390
         - 5 draft-kept-after-skill-and-prunes-deleted-390
+        - 6 deleted-questions-keeps-draft-390
     acIds:
       - T158.PAGE
 notDriven:

@@ -24,6 +24,8 @@ acs:
       - 'test: web/src/dashboard/t157-repairs2.test.tsx :: resets topic picker page state to 1 on every subject change including back to an earlier subject'
       - 'test: web/src/dashboard/t157-repairs2.test.tsx :: restores focus to the previously focused field when continuing edit, otherwise the first field'
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: PATCH stores a changed topic list, clears it when empty, and refuses another subject topic without changing DB'
+      - 'test: web/src/dashboard/t157-repairs3.test.tsx :: renders DashboardDraftGuard and creates server-valid ids when crypto.randomUUID is missing'
+      - 'test: web/src/dashboard/t157-repairs3.test.tsx :: drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit
@@ -45,6 +47,7 @@ acs:
       - 'test: shared/src/verify-fullwidth.test.ts :: keeps ordinary input verdicts unchanged'
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: refuses full-width maths mark that disagrees with calculator and accepts full-width right answer'
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
+      - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits'
   - id: KEEP
     text: 'An added question never hides a homework row and is never hidden by one.'
     kind: unit

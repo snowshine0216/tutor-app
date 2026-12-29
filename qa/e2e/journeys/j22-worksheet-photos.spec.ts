@@ -1,14 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
-import { draftKeptAfterSkillAndPrunesDeleted, sharedUploadMsgAndDraftKeep } from './j22-repairs';
+import { deletedAllQuestionsRefusedAndKeepsDraft, draftKeptAfterSkillAndPrunesDeleted, sharedUploadMsgAndDraftKeep } from './j22-repairs';
 import { consoleErrors, sheet, step } from './steps';
 
 const clearAttempts = async (page: Page, url: string) => {
-  const res = await page.request.get(`${url}/api/attempts?size=100`);
-  const rows = ((await res.json()) as { rows: { id: string }[] }).rows;
-  if (rows.length) {
-    await page.request.post(`${url}/api/attempts/delete`, { data: { ids: rows.map((r) => r.id) } });
-  }
+  const rows = ((await (await page.request.get(`${url}/api/attempts?size=100`)).json()) as { rows: { id: string }[] }).rows;
+  if (rows.length) await page.request.post(`${url}/api/attempts/delete`, { data: { ids: rows.map((r) => r.id) } });
 };
 
 const checkWidth = async (page: Page, width: number) => {
@@ -161,10 +158,8 @@ const makeErrorLog = (page: Page) => {
   const errors = consoleErrors(page);
   let expected: ExpectedErr[] = [];
   const check = async (run: () => Promise<void>, stepExpected: ExpectedErr[]) => {
-    const from = errors.length;
-    expected = [...expected, ...stepExpected];
-    await run();
-    expect(errors.slice(from)).toEqual(stepExpected);
+    const from = errors.length; expected = [...expected, ...stepExpected];
+    await run(); expect(errors.slice(from)).toEqual(stepExpected);
   };
   return { check, verifyAll: () => expect(errors).toEqual(expected) };
 };
@@ -188,6 +183,7 @@ test('J22 worksheet photos at 1280px', ({ page }, info) => runAt(page, 1280, asy
   await log.check(() => step(page, info, 3, 'without-photos-1280', () => withoutPhotosUsesPracticeModel(page, url, q2, 1280)), []);
   await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-1280', () => sharedUploadMsgAndDraftKeep(page, url, 1280)), []);
   await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-1280', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 1280)), []);
+  await log.check(() => step(page, info, 6, 'deleted-questions-keeps-draft-1280', () => deletedAllQuestionsRefusedAndKeepsDraft(page, url, 1280)), ERR_PRACTICE_400);
 }));
 
 test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async (url, log) => {
@@ -197,4 +193,5 @@ test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async
   await log.check(() => step(page, info, 3, 'without-photos-390', () => withoutPhotosUsesPracticeModel(page, url, q2, 390)), []);
   await log.check(() => step(page, info, 4, 'shared-upload-msg-and-draft-keep-390', () => sharedUploadMsgAndDraftKeep(page, url, 390)), []);
   await log.check(() => step(page, info, 5, 'draft-kept-after-skill-and-prunes-deleted-390', () => draftKeptAfterSkillAndPrunesDeleted(page, url, 390)), []);
+  await log.check(() => step(page, info, 6, 'deleted-questions-keeps-draft-390', () => deletedAllQuestionsRefusedAndKeepsDraft(page, url, 390)), ERR_PRACTICE_400);
 }));

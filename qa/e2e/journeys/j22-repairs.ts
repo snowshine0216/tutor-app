@@ -81,9 +81,10 @@ const deleteByQuestion = async (page: Page, url: string, question: string) => {
 
 const checkSkillLeavesDraft = async (page: Page) => {
   await page.getByRole('tab', { name: '练一练', exact: true }).click();
-  const skillBtn = page.locator('.skillpick .skills button').first();
-  if (!(await skillBtn.isVisible())) await page.locator('.skillpick summary').click();
-  await skillBtn.click();
+  const details = page.locator('details.skillpick');
+  await expect(details).toBeVisible();
+  if ((await details.getAttribute('open')) === null) await details.locator('summary').click();
+  await page.locator('.skillpick .skills button').first().click();
   await expect(page.getByRole('button', { name: '打印练习卷' })).toBeVisible();
   await page.getByRole('tab', { name: '家长', exact: true }).click();
   const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
@@ -131,5 +132,36 @@ export const draftKeptAfterSkillAndPrunesDeleted = async (page: Page, url: strin
   await page.getByLabel('其他出题要求').fill('草稿不能被练一练清掉');
   await checkSkillLeavesDraft(page);
   await checkDeletedLeavesSelection(page, url);
+  await checkWidth(page, width);
+};
+
+const prepareDeletedAllDraft = async (page: Page, url: string, q1: string, q2: string) => {
+  await page.goto(`${url}/parent/dashboard`);
+  await addQ(page, q1, 'sheet-1.png'); await addQ(page, q2, 'sheet-1.png');
+  await page.getByRole('checkbox', { name: `选择错题 ${q1}` }).check();
+  await page.getByRole('checkbox', { name: `选择错题 ${q2}` }).check();
+  await page.getByRole('button', { name: '用选中的错题出练习' }).click();
+  await page.getByLabel('难度').selectOption('challenge');
+  await page.getByLabel('其他出题要求').fill('删光题目也要保留');
+  const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
+  await group.getByRole('checkbox').first().check();
+  await group.getByLabel('从相册选参考图片').setInputFiles([sheet('sheet-2.png')]);
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
+  await deleteByQuestion(page, url, q1); await deleteByQuestion(page, url, q2);
+};
+
+export const deletedAllQuestionsRefusedAndKeepsDraft = async (page: Page, url: string, width: number) => {
+  const [q1, q2] = [`F158全删一-${width} 3+2=?`, `F158全删二-${width} 4+3=?`];
+  await prepareDeletedAllDraft(page, url, q1, q2);
+  await page.getByRole('button', { name: '生成练习单', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText(/不属于选中的题目|删除或找不到/);
+  await page.getByRole('button', { name: '返回修改', exact: true }).click();
+  await expect(page.locator('.worksheet-options ul')).not.toContainText(q1);
+  await expect(page.locator('.worksheet-options ul')).not.toContainText(q2);
+  await expect(page.locator('.worksheet-options').getByRole('alert')).toContainText('选中的题目已被删除，没有剩下的题目。');
+  await expect(page.getByLabel('难度')).toHaveValue('challenge');
+  await expect(page.getByLabel('其他出题要求')).toHaveValue('删光题目也要保留');
+  await expect(page.getByRole('group', { name: '参考图片（可选，最多 6 张）' }).getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: '生成练习单', exact: true })).toBeDisabled();
   await checkWidth(page, width);
 };
