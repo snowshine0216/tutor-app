@@ -18,10 +18,11 @@ type Access = {
   held: () => HeldPhotos | undefined;
   blocked: (id: string) => boolean;
   gone: (key: string) => boolean;
+  weekVersion?: (day: string) => number;
   set: (key: string, state?: TaskPhotoState) => void;
   setCheckMessage: (key: string, message?: string) => void;
-  settled: (key: string, day: string, id: string, photos: readonly TaskPhoto[], clearHeld: boolean) => void;
-  deleted: (key: string, day: string, id: string, name: string) => void;
+  settled: (key: string, day: string, id: string, photos: readonly TaskPhoto[], clearHeld: boolean, loadedAt?: number) => void;
+  deleted: (key: string, day: string, id: string, name: string, loadedAt?: number) => void;
   failed: (key: string, day: string, state: TaskPhotoState | undefined, reload: boolean, hold?: HeldPhoto) => void;
   dismiss: (key: string) => void;
 };
@@ -31,10 +32,11 @@ const errorOf = (error: unknown) => (
 );
 
 const upload = async (access: Access, key: string, day: string, id: string, title: string, photo: Photo, fromRetry: boolean) => {
+  const loadedAt = access.weekVersion?.(day);
   try {
     const send = access.api.postPhoto ?? postPhoto;
     const { photos } = await send(id, day, photo.base64, photo.mime);
-    access.settled(key, day, id, photos, fromRetry);
+    access.settled(key, day, id, photos, fromRetry, loadedAt);
   } catch (error) {
     const { status, code } = errorOf(error);
     const { message, reload, missing } = classifyUploadError(status, code);
@@ -71,14 +73,15 @@ const retry = async (access: Access, key: string, day: string, id: string, title
 const remove = async (access: Access, key: string, day: string, id: string, title: string, name: string): Promise<boolean> => {
   if (!canStart(access, key, id)) return false;
   access.set(key, { busy: 'removing', message: PHOTO_MSG.removing });
+  const loadedAt = access.weekVersion?.(day);
   try {
     const del = access.api.deletePhoto ?? deletePhoto;
     const { photos } = await del(id, day, name);
-    access.settled(key, day, id, photos, false);
+    access.settled(key, day, id, photos, false, loadedAt);
   } catch (error) {
     const { status, code } = errorOf(error);
     const { deleted, message, reload, missing } = classifyDeleteError(status, code);
-    if (deleted) { access.deleted(key, day, id, name); return true; }
+    if (deleted) { access.deleted(key, day, id, name, loadedAt); return true; }
     access.failed(key, day, { message, error: true, missing, title }, reload);
   }
   return true;

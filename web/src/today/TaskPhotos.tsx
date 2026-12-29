@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CHECK_CONFIRM_MSG } from '../check/photo-state';
 import { PhotoPick } from '../components/PhotoPick';
 import { PhotoZoom } from '../dashboard/PhotoZoom';
 import type { Task, TaskPhoto } from './api';
+import { usePhotoFocus, type PhotoFocusGoal } from './photo-focus';
 import { isPhotoBusy, MAX_TASK_PHOTOS, type HeldPhoto, type TaskPhotoState } from './photo-state';
 import type { Entry } from './saving';
 import './today-photos.css';
@@ -37,12 +38,14 @@ type ItemProps = {
   onCheck: () => void;
 };
 
-const ConfirmRemove = ({ index, busy, onRemove, onCancel }: Pick<ItemProps, 'index' | 'busy' | 'onRemove' | 'onCancel'>) => (
+const ConfirmRemove = ({ photo, index, busy, onRemove, onCancel }: Pick<ItemProps, 'photo' | 'index' | 'busy' | 'onRemove' | 'onCancel'>) => (
   <div className="today-photo-confirm" role="group" aria-label={`确认删除做完的练习单 ${index + 1}`}>
     <span>删掉这张照片吗？</span>
     <div className="today-photo-confirm-row">
-      <button type="button" className="today-button today-photo-danger" disabled={busy} onClick={onRemove}>删掉</button>
-      <button type="button" className="today-button" onClick={onCancel}>不删了</button>
+      <button type="button" className="today-button today-photo-danger" aria-label={`删掉第 ${index + 1} 张`}
+        disabled={busy} onClick={onRemove}>删掉</button>
+      <button type="button" className="today-button" data-photo-cancel={photo.name}
+        aria-label={`不删了，第 ${index + 1} 张`} onClick={onCancel}>不删了</button>
     </div>
   </div>
 );
@@ -64,11 +67,13 @@ const PhotoItem = (props: ItemProps) => {
     <PhotoZoom url={photo.url} alt={alt} zoomLabel={`放大${alt}`} closeLabel="关闭"
       thumbClass="today-photo-thumb" dialogClass="today-photo-zoom" onError={() => undefined} />
     <div className="today-photo-buttons">
-      <button type="button" className="today-button" disabled={busy || checking} onClick={props.onCheck}>检查这张</button>
+      <button type="button" className="today-button" aria-label={`检查这张，第 ${index + 1} 张`}
+        disabled={busy || checking} onClick={props.onCheck}>检查这张</button>
       {confirmCheck && <ConfirmReplaceCheck {...confirmCheck} />}
       {confirming
-        ? <ConfirmRemove index={index} busy={busy || disabled} onRemove={props.onRemove} onCancel={props.onCancel} />
-        : <button type="button" className="today-button" disabled={busy || disabled} onClick={props.onAsk}>删除</button>}
+        ? <ConfirmRemove photo={photo} index={index} busy={busy || disabled} onRemove={props.onRemove} onCancel={props.onCancel} />
+        : <button type="button" className="today-button" data-photo-ask={photo.name} aria-label={`删除第 ${index + 1} 张`}
+          disabled={busy || disabled} onClick={props.onAsk}>删除</button>}
     </div>
   </div>;
 };
@@ -105,31 +110,34 @@ const PhotoFooter = ({ count, state, held, checkMessage, busy, disabled, actions
 
 export const TaskPhotosList = ({ photos, busy, disabled, checking, confirming, confirmCheck, onAsk, onCancel, onRemove, onCheck }: {
   photos: readonly TaskPhoto[]; busy: boolean; disabled: boolean; checking?: boolean; confirming?: string;
-  confirmCheck?: TaskPhotoControls['confirmCheck']; onAsk: (name: string) => void; onCancel: () => void;
-  onRemove: (name: string) => void; onCheck: (photo: TaskPhoto) => void;
+  confirmCheck?: TaskPhotoControls['confirmCheck']; onAsk: (name: string, index: number) => void;
+  onCancel: (name: string, index: number) => void; onRemove: (name: string, index: number) => void;
+  onCheck: (photo: TaskPhoto) => void;
 }) => (
   <div className="today-photos-list">
     {photos.map((photo, index) => <PhotoItem key={photo.name} photo={photo} index={index} busy={busy}
       disabled={disabled} checking={checking} confirming={confirming === photo.name}
       confirmCheck={confirmCheck?.photo.name === photo.name ? confirmCheck : undefined}
-      onAsk={() => onAsk(photo.name)} onCancel={onCancel}
-      onRemove={() => onRemove(photo.name)}
-      onCheck={() => onCheck(photo)} />)}
+      onAsk={() => onAsk(photo.name, index)} onCancel={() => onCancel(photo.name, index)}
+      onRemove={() => onRemove(photo.name, index)} onCheck={() => onCheck(photo)} />)}
   </div>
 );
 
 export const TaskPhotos = ({ task, entry, controls }: { task: Task; entry?: Entry; controls: TaskPhotoControls }) => {
   const [confirming, setConfirming] = useState<string>();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const goalRef = useRef<PhotoFocusGoal | null>(null);
   const photos = task.photos ?? [];
   const busy = isPhotoBusy(controls.state);
   const disabled = entry?.status === 'gone-note' || entry?.status === 'gone' || Boolean(controls.state?.missing);
-  return <div className="today-photos">
+  usePhotoFocus(rootRef, goalRef, confirming, busy, photos);
+  const onAsk = (name: string, index: number) => { goalRef.current = { kind: 'ask', name, index }; setConfirming(name); };
+  const onCancel = (name: string, index: number) => { goalRef.current = { kind: 'cancel', name, index }; setConfirming(undefined); };
+  const onRemove = (name: string, index: number) => { goalRef.current = { kind: 'removed', name, index }; setConfirming(undefined); controls.actions.remove(name); };
+  return <div className="today-photos" ref={rootRef}>
     <div className="today-field-label">做完的练习单</div>
     <TaskPhotosList photos={photos} busy={busy} disabled={disabled} checking={controls.checking}
-      confirming={confirming} confirmCheck={controls.confirmCheck}
-      onAsk={setConfirming} onCancel={() => setConfirming(undefined)}
-      onRemove={(name) => { setConfirming(undefined); controls.actions.remove(name); }}
-      onCheck={controls.actions.check} />
+      confirming={confirming} confirmCheck={controls.confirmCheck} onAsk={onAsk} onCancel={onCancel} onRemove={onRemove} onCheck={controls.actions.check} />
     <PhotoFooter count={photos.length} state={controls.state} held={controls.held} checkMessage={controls.checkMessage}
       busy={busy} disabled={disabled} actions={controls.actions} />
   </div>;

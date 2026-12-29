@@ -33,10 +33,12 @@ export const useTodayView = (view: View, diary: DiaryView, parent: ParentTasks) 
   const { day } = view.state;
   syncZoomEffects(view.store, diary.store, zoom, day);
   const load = rangeLoadStatus(rangeDays(day, zoom), view.state, diary.state);
-  const changeDay = (date: string) => { if (date !== day) parent.leaveDay(date); view.store.select(date); diary.store.select(date); };
+  const changeDay = (date: string) => { view.store.cancelCheck(); if (date !== day) parent.leaveDay(date); view.store.select(date); diary.store.select(date); };
   return {
-    zoom, load, showDay: () => setZoom('day'), onSelectDay: (date: string) => { changeDay(date); setZoom('day'); },
+    zoom, load, showDay: () => { if (zoom !== 'day') view.store.cancelCheck(); setZoom('day'); },
+    onSelectDay: (date: string) => { changeDay(date); setZoom('day'); },
     onZoom: (next: CalendarZoom) => {
+      if (next !== zoom) view.store.cancelCheck();
       if (zoom === 'day' && next !== 'day') { view.store.closeEditors(); diary.store.flush(day); }
       setZoom(next);
     },

@@ -26,7 +26,10 @@ export const KeepProvider = ({ children }: { children: ReactNode }) => {
   const ref = useRef<Store>(all);
   ref.current = all;
   const update = useCallback((fn: (prev: Store) => Store) => {
-    setAll((prev) => { const next = fn(prev); ref.current = next; return next; });
+    const next = fn(ref.current);
+    if (next === ref.current) return;
+    ref.current = next;
+    setAll(next);
   }, []);
   const read = useCallback(() => ref.current, []);
   const set = useCallback(<T,>(key: string, u: SetStateAction<T>, initial: T) =>

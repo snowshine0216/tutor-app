@@ -157,6 +157,23 @@ const stepSim = async (sim: Sim, store: Store, i: number) => {
   else await pop(sim);
 };
 
+const settleAndVerifyServer = async (sim: Sim, store: Store, seed: number) => {
+  sim.faults = false;
+  await drain(sim);
+  for (const d of DAYS) {
+    store.show(d); store.select(d); store.refresh();
+    await drain(sim);
+    for (const row of serverTasksOn(sim, d)) {
+      const k = keyOf(d, row.id);
+      if (store.snapshot().heldPhotos?.[k] || store.snapshot().entries[k]) continue;
+      const shown = dayTasks(store.snapshot(), d).find((t) => t.id === row.id);
+      expect(shown?.done, `seed ${seed} ${k} done`).toBe(row.done);
+      expect(shown?.note, `seed ${seed} ${k} note`).toBe(row.note);
+      expect(shown?.photos, `seed ${seed} ${k} photos`).toEqual(row.photos);
+    }
+  }
+};
+
 const runHistory = async (seed: number) => {
   const sim = makeSim(seed);
   const store = createTodayStore(buildApi(sim), DAYS[0]);
@@ -166,8 +183,7 @@ const runHistory = async (seed: number) => {
     await Promise.resolve();
     assertEveryPicked(sim, store, seed);
   }
-  sim.faults = false;
-  await drain(sim);
+  await settleAndVerifyServer(sim, store, seed);
   assertEveryPicked(sim, store, seed);
 };
 

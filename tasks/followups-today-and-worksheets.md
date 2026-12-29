@@ -57,20 +57,26 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 
 ### Must fix before merging
 
-- [x] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`. (fixed in this branch)
+- [x] F163.1 (CHECK) A slow 检查这张 still opens 检查作业 after she has moved on (家长, another day), replaces a newer photo she picked there, or empties a finished reading. `web/src/check/photo-state.ts`, `web/src/today/usePhotoCheck.ts`. (fixed in this branch: single invalidation token on every other action, synchronous keep updates with no outcome read from a React updater)
 - [x] F163.2 (SAFE) An upload that fails while a parent edit of that task waits is lost without a word: the page says 已保存。 and the photo stays under the old task number. `waitForTask` ignores the failed upload. (fixed in this branch)
 - [x] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`. (fixed in this branch)
 - [x] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour. (fixed in this branch)
 - [x] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads. (fixed in this branch)
 - [x] F163.16 (SAFE) A waiting photo could be silently replaced by picking another photo or deleting another photo of the same task (`pick` and `remove` overwrote `retry`); waiting photos now live in `heldPhotos`, `拍照`/`从相册选` and the store refuse picks while waiting, `不要了` is shown on the card and other-day notice, and only a working retry or `不要了` clears it. (fixed in this branch)
+- [x] F163.17 (SAFE, review finding 2) While the parent form covers a card, a failed or held photo of that task is named in the notices. (fixed in this branch)
+- [x] F163.18 (CHECK, review finding 3) In 检查作业 the newest choice wins regardless of completion order across file picker, camera and 检查这张. (fixed in this branch)
+- [x] F163.19 (SAFE, review finding 5) A refused removal survives a parent edit that gives the task a new id via `notifyRenamed`. (fixed in this branch)
+- [x] F163.20 (SAFE, review finding 6) A late upload or removal answer never replaces a newer week load; it reloads the week instead. (fixed in this branch)
+- [x] F163.21 (CHECK, review finding 7) Visiting another day/view and returning or closing the card during a slow 检查这张 no longer reactivates the old request or applies it inside a React state updater. (fixed in this branch)
+- [x] F163.22 (SAFE, review finding 8) A refused removal and 最多放 6 张 arriving on another day, 周 or 月 are named in the notices with 知道了. (fixed in this branch)
 
 ### Can wait
 
 - [ ] F163.6 Picking or removing another photo after a failed upload drops the held one (the message was shown).
-- [ ] F163.7 In 检查作业, 开始检查 before a newly picked photo is ready drops the new photo silently (`Check.tsx`).
-- [ ] F163.8 检查作业正在看另一张 stays on the card after that check has finished.
-- [ ] F163.9 删除 and 不删了 lose keyboard focus; the photo buttons have the same screen-reader name for every photo.
-- [ ] F163.10 The notice for a missing task stays on that day until the app loads again.
+- [x] F163.7 In 检查作业, 开始检查 before a newly picked photo is ready waits with the button disabled and 正在准备照片…; decode failures keep the earlier photo and report the error. (fixed in this branch)
+- [x] F163.8 检查作业正在看另一张，等一下再来。 clears automatically when that check finishes. (fixed in this branch)
+- [x] F163.9 删除, 不删了 and finished removals keep keyboard focus on a sensible button of the same card; photo buttons have distinct accessible names containing the visible words. (fixed in this branch)
+- [x] F163.10 The notice for a missing task (这个任务这天已经没有了。) can be dismissed with 知道了 and does not come back. (fixed in this branch)
 - [x] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving. (fixed in this branch)
 
 ## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)

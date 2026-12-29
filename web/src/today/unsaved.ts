@@ -1,12 +1,12 @@
 import type { Patch, Task } from './api';
-import { mondayOf, shortDayLabel } from './days';
+import { shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
-import { isPhotoBusy } from './photo-state';
 import { isUnsaved, minutesValue, type Entry } from './saving';
 import type { LastSubmittedForm } from './parent-idempotency';
 import type { TodaySnapshot } from './store';
 import type { DiaryDayState } from '../diary/logic';
 import { diaryUnsavedItems, type DiaryUnsavedItem } from './unsaved-diary';
+import { photoUnsavedItems, type EditingTask, type PhotoUnsavedItem } from './unsaved-photo';
 import { difficulties } from './view';
 import { taskKey } from './writes';
 
@@ -35,7 +35,7 @@ export type UnsavedItem =
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
   | { kind: 'failed'; key: string; entry: Entry; text: string }
-  | { kind: 'photo'; key: string; day: string; id: string; title: string; canRetry: boolean; busy?: boolean; retrying?: boolean; text: string }
+  | PhotoUnsavedItem
   | DiaryUnsavedItem;
 
 const doneLabel = (done: boolean) => done ? '做完了' : '没做完';
@@ -115,46 +115,11 @@ const entryItem = (entry: Entry): UnsavedItem[] => {
   return [];
 };
 
-const isPhotoTaskGone = (state: TodaySnapshot, key: string, day: string, id: string, missing?: boolean): boolean => {
-  const status = state.entries[key]?.status;
-  if (missing || status === 'gone' || status === 'gone-note') return true;
-  const week = state.weeks[mondayOf(day)];
-  if (!week?.data) return false;
-  return !week.data.days.find((row) => row.day === day)?.tasks.some((item) => item.id === id);
-};
-
-const isPhotoTaskShown = (state: TodaySnapshot, key: string, day: string, id: string): boolean => {
-  if (state.dayShown === false || day !== state.day) return false;
-  const status = state.entries[key]?.status;
-  if (status === 'gone' || status === 'gone-note') return false;
-  const week = state.weeks[mondayOf(day)];
-  return Boolean(week?.data?.days.find((row) => row.day === day)?.tasks.some((item) => item.id === id));
-};
-
-const photoItem = (state: TodaySnapshot, key: string): UnsavedItem[] => {
-  const held = state.heldPhotos?.[key];
-  const photoState = state.photos?.[key];
-  if (!held && !photoState?.lost) return [];
-  const slash = key.indexOf('/');
-  const day = key.slice(0, slash);
-  const id = key.slice(slash + 1);
-  const gone = isPhotoTaskGone(state, key, day, id, photoState?.missing);
-  if (!gone && isPhotoTaskShown(state, key, day, id)) return [];
-  const title = held?.title ?? photoState?.title ?? '';
-  const busy = isPhotoBusy(photoState);
-  return [{
-    kind: 'photo', key, day, id, title, busy,
-    retrying: Boolean(held && photoState?.busy === 'saving'),
-    canRetry: Boolean(held && !gone),
-    text: `「${title}」${shortDayLabel(day)}的照片还没保存。`,
-  }];
-};
-
-const photoKeys = (state: TodaySnapshot) => [
-  ...new Set([...Object.keys(state.heldPhotos ?? {}), ...Object.keys(state.photos ?? {})]),
-];
-
-export const unsavedItems = (state: TodaySnapshot, diaryEntries?: Readonly<Record<string, DiaryDayState>>): UnsavedItem[] => [
+export const unsavedItems = (
+  state: TodaySnapshot,
+  diaryEntries?: Readonly<Record<string, DiaryDayState>>,
+  editing?: EditingTask,
+): UnsavedItem[] => [
   ...(state.parentNotices ?? []).map((notice): UnsavedItem => ({
     kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
   })),
@@ -162,7 +127,7 @@ export const unsavedItems = (state: TodaySnapshot, diaryEntries?: Readonly<Recor
   ...Object.values(state.entries)
     .filter((entry) => entry.day !== state.day || state.dayShown === false)
     .flatMap(entryItem),
-  ...photoKeys(state).flatMap((key) => photoItem(state, key)),
+  ...photoUnsavedItems(state, editing),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
 ];
 

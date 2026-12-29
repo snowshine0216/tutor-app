@@ -92,7 +92,8 @@ const Tasks = ({
   const check = usePhotoCheck(view.store);
   const dictation = useDictationControl();
   const { day, today, goneNotice, weeks } = view.state;
-  const items = unsavedItems(view.state, diary.state.entries);
+  const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
+  const items = unsavedItems(view.state, diary.state.entries, editing);
   const missingPhoto = items.some((i) => i.kind === 'photo' && i.day === day && !i.canRetry) ? undefined : missingPhotoNotice(view.state, day);
   const { tasks, rows } = taskRows(view.state, parent, day);
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
@@ -122,9 +123,10 @@ const TodayBody = ({ view, diary, parent, expanded, expand }: {
   const { day, today } = view.state;
   const cal = useTodayView(view, diary, parent);
   const handlers = unsavedHandlers(view, diary, parent, expand, cal);
-  const items = unsavedItems(view.state, diary.state.entries);
+  const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
+  const items = unsavedItems(view.state, diary.state.entries, editing);
   return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(cal, expand)}>
-    <div className="today-page">
+    <div className="today-page" onInputCapture={() => view.store.cancelCheck()}>
       <Calendar view={view} diary={diary} cal={cal} />
       <ActiveVoiceBanner day={day} dayShown={cal.zoom === 'day'} expanded={expanded}
         editingTaskId={parent.editor?.day === day ? parent.editor.task?.id : undefined} />

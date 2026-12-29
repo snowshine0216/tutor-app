@@ -26,7 +26,6 @@ journeys:
       - /api/grade
       - /api/explain
       - /api/attempts
-      - /api/speak
     guide: .claude/skills/verify-tutor/features/j1-check.md
     spec: qa/e2e/journeys/j1-check.spec.ts
     cases:
@@ -126,7 +125,6 @@ journeys:
       - /practice
       - /check
       - /api/practice
-      - /api/attempts
     guide: .claude/skills/verify-tutor/features/j3-practice.md
     spec: qa/e2e/journeys/j3-practice.spec.ts
     cases:
@@ -513,8 +511,6 @@ journeys:
       - /api/settings
       - /parent/dashboard
       - /parent/knowledge
-      - /parent/trace
-      - /api/knowledge
       - /api/video/status
       - /practice
       - /api/practice
@@ -1296,16 +1292,20 @@ journeys:
       - T162.EDIT
   - id: J25
     title: Worksheet photos
-    result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal, retries a refused
-      upload, opens 检查作业 with 检查这张 without calling `/api/grade` until 开始检查 is tapped, drops a slow 检查这张 load
-      after leaving for 家长, and blocks a parent edit on a failing upload while showing the held photo on
-      another day.
+    result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal with distinct
+      accessible names and card focus, retries a refused upload, opens 检查作业 with 检查这张 without calling
+      `/api/grade` until 开始检查 is tapped, abandons a slow 检查这张 load on any other action (leaving, day/view
+      change, card toggle, typing, or opening a parent form), blocks a parent edit on a failing upload, and
+      shows held photos, refused uploads and refused removals in notices when the card is covered or on
+      another day or view.
     subFeatures:
       - j25-add-zoom-remove
       - j25-retry-upload
       - j25-check-this
       - j25-slow-check-leave
       - j25-upload-blocks-edit
+      - j25-slow-check-form
+      - j25-covered-and-away-notices
     routes:
       - /api/grade
       - /today
@@ -1314,7 +1314,6 @@ journeys:
       - /api/tasks/:id/days/:day/photos
       - /api/tasks/:id/days/:day/photos/:name
       - /api/photos/:name
-      - /api/grade
     guide: .claude/skills/verify-tutor/features/j25-worksheet-photos.md
     spec: qa/e2e/journeys/j25-worksheet-photos.spec.ts
     cases:
@@ -1323,6 +1322,9 @@ journeys:
       - J25 opens 检查作业 with 检查这张 and grades only after 开始检查 is tapped
       - J25 ignores a slow 检查这张 load after leaving for another page
       - J25 blocks a parent edit on a failing upload and lists the held photo on another day
+      - J25 keeps a parent form when a slow 检查这张 finishes
+      - J25 shows a failed upload notice while the parent form covers its card
+      - J25 shows a refused removal notice on another day and in 周 view
     steps:
       - 1 add-two-and-zoom-1280
       - 1 add-two-and-zoom-390
@@ -1344,6 +1346,9 @@ journeys:
       - 1 parent-blocked-by-upload-390
       - 2 held-photo-other-day-1280
       - 2 held-photo-other-day-390
+      - 1 slow-check-keeps-parent-form
+      - 1 failed-upload-covered-by-form
+      - 1 refusal-notice-other-day-and-view
     caseSteps:
       J25 adds two worksheet photos, zooms one, keeps days separate and removes one:
         - 1 add-two-and-zoom-1280
@@ -1370,6 +1375,12 @@ journeys:
         - 1 parent-blocked-by-upload-390
         - 2 held-photo-other-day-1280
         - 2 held-photo-other-day-390
+      J25 keeps a parent form when a slow 检查这张 finishes:
+        - 1 slow-check-keeps-parent-form
+      J25 shows a failed upload notice while the parent form covers its card:
+        - 1 failed-upload-covered-by-form
+      J25 shows a refused removal notice on another day and in 周 view:
+        - 1 refusal-notice-other-day-and-view
     acIds:
       - T163.STORE
       - T163.CHECK

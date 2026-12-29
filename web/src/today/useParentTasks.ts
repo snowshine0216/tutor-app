@@ -110,9 +110,10 @@ const makeSubmit = (store: Store, view: ReturnType<typeof useParentPosition>, ru
   };
 
 const openNoticeEditor = (
-  view: ReturnType<typeof useParentPosition>, running: { current: boolean }, dirty: boolean, enable: (v: boolean) => void,
+  store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }, dirty: boolean, enable: (v: boolean) => void,
 ) => (notice: ParentNotice) => {
   if (running.current || dirty) return;
+  store.cancelCheck();
   enable(true);
   view.reset({ editor: {
     day: notice.day, task: notice.task, draft: notice.draft, noticeKey: notice.key,
@@ -143,13 +144,13 @@ export const useParentTasks = (store: Store) => {
   useAutoDayNotice(store, view, running);
   const open = (day: string, task?: Task) => {
     if (running.current || (task && !canEditTask(store.snapshot().weeks[mondayOf(day)]?.load))) return;
-    openTaskEditor(store, view, day, task);
+    store.cancelCheck(); openTaskEditor(store, view, day, task);
   };
-  const toggle = () => { if (!running.current) { view.reset(); enable((previous) => !previous); } };
-  const leaveDay = (nextDay: string) => leaveEditorForDay(store, view, running, nextDay, true);
+  const toggle = () => { if (!running.current) { store.cancelCheck(); view.reset(); enable((previous) => !previous); } };
   return {
-    enabled, busy, dirty, setDirty, open, toggle, leaveDay,
-    openNotice: openNoticeEditor(view, running, dirty, enable),
+    enabled, busy, dirty, setDirty, open, toggle,
+    leaveDay: (nextDay: string) => leaveEditorForDay(store, view, running, nextDay, true),
+    openNotice: openNoticeEditor(store, view, running, dirty, enable),
     submit: makeSubmit(store, view, running, setBusy), ...view,
   };
 };

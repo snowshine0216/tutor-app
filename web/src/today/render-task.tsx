@@ -45,6 +45,7 @@ export const renderTask = (
   const open = expanded[key] ?? entry?.status === 'gone-note';
   const write = store.actions(state.day, task);
   const toggle = () => {
+    store.cancelCheck();
     if (open) { write.close(); stopIfRecordingTask(dictation, state.day, task.id); }
     expand((prev) => ({ ...prev, [key]: !open }));
   };

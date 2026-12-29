@@ -142,8 +142,10 @@ export const pop = async (sim: Sim) => {
 };
 
 export const drain = async (sim: Sim) => {
-  for (let pass = 0; pass < 40 && sim.queue.length; pass += 1) {
+  for (let pass = 0; pass < 40; pass += 1) {
     while (sim.queue.length) await pop(sim);
     await Promise.resolve();
+    await Promise.resolve();
+    if (!sim.queue.length) break;
   }
 };

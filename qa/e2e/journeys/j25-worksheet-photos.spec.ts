@@ -1,10 +1,13 @@
 import { test } from '@playwright/test';
-import { viewportStep } from './steps';
+import { step, viewportStep } from './steps';
 import {
-  addTwoAndZoom, atPhotoWidths, completeRetryUpload, gradeOpenedPhoto,
+  addTwoAndZoom, atPhotoDay, atPhotoWidths, completeRetryUpload, gradeOpenedPhoto,
   openCheckWithoutGrading, refuseAndRetryUpload, reloadAndCheckOtherDay, removeOneWithConfirm,
 } from './j25-photos';
-import { heldPhotoShownOnOtherDay, parentEditBlockedByUpload, slowCheckAfterLeaving } from './j25-repairs';
+import {
+  failedUploadCoveredByForm, heldPhotoShownOnOtherDay, parentEditBlockedByUpload,
+  refusalNoticeOtherDayAndView, slowCheckAfterLeaving, slowCheckKeepsParentForm,
+} from './j25-repairs';
 
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -44,4 +47,22 @@ test('J25 blocks a parent edit on a failing upload and lists the held photo on a
     await viewportStep(page, info, 1, 'parent-blocked-by-upload', () => parentEditBlockedByUpload(run));
     await viewportStep(page, info, 2, 'held-photo-other-day', () => heldPhotoShownOnOtherDay(run));
   }, true);
+});
+
+test('J25 keeps a parent form when a slow 检查这张 finishes', async ({ page }, info) => {
+  await atPhotoDay(page, '2028-04-03', '表单防覆盖', 'none', async (run) => {
+    await step(page, info, 1, 'slow-check-keeps-parent-form', () => slowCheckKeepsParentForm(run));
+  });
+});
+
+test('J25 shows a failed upload notice while the parent form covers its card', async ({ page }, info) => {
+  await atPhotoDay(page, '2028-04-10', '覆盖提示', 'none', async (run) => {
+    await step(page, info, 1, 'failed-upload-covered-by-form', () => failedUploadCoveredByForm(run));
+  }, 1);
+});
+
+test('J25 shows a refused removal notice on another day and in 周 view', async ({ page }, info) => {
+  await atPhotoDay(page, '2028-04-17', '跨天删失败', 'daily', async (run) => {
+    await step(page, info, 1, 'refusal-notice-other-day-and-view', () => refusalNoticeOtherDayAndView(run));
+  }, 2);
 });
