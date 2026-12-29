@@ -24,9 +24,13 @@ const counting = (zh: string, en: string) => new RegExp(
 
 // “一共” in a story may ask for groups, days or a part, so a sum needs both numbers side by side, or two owners.
 const WHO = '(?:[我你他她它]|[小阿老]\\p{Script=Han}|(?:\\p{Script=Han})\\p{Script=Han})';
+// The result itself must be asked: “算 9 加 4，大数是几” is not a sum.
+const RESULT = `\\s*[，,]?\\s*(?:一共|合起来|加起来|就|那)*\\s*(?:是|有|等于|得|变成)?\\s*${MANY}`;
+const ENGLISH_END = '(?: in all| altogether)?\\s*(?:\\?|$|, how many| is how many| equals)';
 const sumForms = [
-  /\d+\s*(?:和|与)[^\d，,。；;？?]{0,4}\d+\s*(?:合起来|加起来|一共)/,
-  /\d+\s*再?(?:加上?|plus)\s*(?:剩下的\s*)?\d+/,
+  new RegExp(`\\d+\\s*(?:和|与)[^\\d，,。；;？?]{0,4}\\d+\\s*(?:合起来|加起来|一共)${RESULT}`),
+  new RegExp(`\\d+\\s*再?加上?\\s*(?:剩下的\\s*)?\\d+${RESULT}`),
+  new RegExp(`\\d+ plus \\d+${ENGLISH_END}`),
   new RegExp(`^\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*(?:他们|她们|两人|两个人)?一共有\\s*${MANY}`, 'u'),
   /^\s*[a-z]+ has \d+[^\d.?]*(?:and|\.) [a-z]+ has \d+[^\d.?]*\. how many\b[^?.]*\b(?:in all|altogether)\s*\?/,
   counting('往后数|再数', 'on'),
@@ -34,18 +38,21 @@ const sumForms = [
 const restForms = [
   new RegExp(`剩(?!下?的)${CLAUSE}${MANY}`),
   /how many\b[^?.,]*\bleft\b(?! (?:the|to|over from))/,
-  new RegExp(`\\d+[^\\d，,。；;？?]{0,4}(?:减去?|减掉|拿掉|去掉|拿走|吃掉|飞走|游走)了?\\s*\\d+${CLAUSE}[，,]?${CLAUSE}(?:是|等于|得|还有|现在有)\\s*${MANY}`),
-  /\d+ (?:minus|take away) \d+|\btake away \d+ from \d+/,
+  new RegExp(`\\d+[^\\d，,。；;？?]{0,4}(?:减去?|减掉|拿掉|去掉|拿走|吃掉|飞走|游走)了?\\s*\\d+\\s*个?${RESULT}`),
+  new RegExp(`\\d+ (?:minus|take away) \\d+${ENGLISH_END}`),
+  /\btake away \d+ from \d+/,
   counting('往回数', 'back'),
 ];
-const lost = /拿掉|去掉|拿走|吃掉|飞走|游走|gives? away|gave away/;
-const asksNow = new RegExp(`(?:还|现在)有\\s*${MANY}|how many does (?:he|she|it) have now`);
+// “现在有几个” does not say who took them: 从盒子里拿走 5 颗 gives him more. Only what is left is sure.
+const lost = /拿掉|去掉|拿走|吃掉|飞走|游走/;
+const asksLeft = new RegExp(`还有\\s*${MANY}`);
+const gaveOwn = /\b(?:he|she|it) (?:gives|gave) away\b.*how many does (?:he|she|it) have now/;
 
 const words = (question: string): string => asNumbers(question).replace(/1(?=共|开始|样)/g, '一'); // 一共 is not the number one
 
 const asksSumOrRest = (said: string): Asked => {
   const sum = !statedTotal.test(said) && sumForms.some((form) => form.test(said));
-  const rest = restForms.some((form) => form.test(said)) || (lost.test(said) && asksNow.test(said));
+  const rest = restForms.some((form) => form.test(said)) || (lost.test(said) && asksLeft.test(said)) || gaveOwn.test(said);
   if (sum && rest) return null;
   if (sum) return 'sum';
   if (rest) return 'difference';

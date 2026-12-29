@@ -39,3 +39,13 @@ it('PLAN: the judged forms choose the right operation, and counting without a gi
   expect(refused(JUDGED_FORM_QUESTIONS)).toEqual([]);
   expect(judged(JUDGED_FORM_QUESTIONS).length).toBeGreaterThanOrEqual(130);
 });
+
+it('PLAN: a word for taking away counts only when the question asks what is left', { meta: { guards: ['R367.183'] } }, () => {
+  const gains = ['从盒子里拿走了5颗', '从妈妈那里拿走了5颗', '向小红借走了5颗', '又从小红那里借走了5颗', '又拿走了5颗', '小红用掉了自己的5颗'];
+  const asks = ['小明现在有几颗糖？', '现在有几颗糖？', '他现在有多少颗糖？'];
+  const questions = gains.flatMap((gain) => asks.map((ask) => `小明手里有12颗糖，${gain}，${ask}`));
+  expect(questions.filter((q) => !wordOperationFits(q, 17) || !wordOperationFits(q, 7))).toEqual([]);
+  expect(wordOperationFits('Tom has 12 apples. Amy gives away 5 apples to Tom. How many does he have now?', 17)).toBe(true);
+  const left = ['小明有12颗糖，吃掉5颗，还有几颗？', '小明有12颗糖，拿走5颗，还剩几颗？', '小明有12颗糖，用掉5颗，现在还有几颗？'];
+  expect(left.filter((q) => wordOperationFits(q, 17) || !wordOperationFits(q, 7))).toEqual([]);
+});
