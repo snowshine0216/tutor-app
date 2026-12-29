@@ -27,4 +27,5 @@ acs:
   - id: H2
     text: 'Yes if the parent and child tried one talk by voice.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-29 "the voice trial works now" (second trial, at 549f1806: one maths talk by voice from the first question to the closing one; the first trial the same evening failed and led to R367.169, R367.170 and R371.25 to R371.28)'

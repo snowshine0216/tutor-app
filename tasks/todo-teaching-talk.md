@@ -18,7 +18,7 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
   - [x] Slice 2 adds microphone input and interruption, with J21 covering both widths with follow-up off.
   - [x] Parent approved T-lead, T-answer and K-use on 2026-12-29, wording unchanged.
   - [x] Labels for the three cards. T-lead is now 1.1 and K-use 2.0, approved by the parent on 2026-12-29.
-  - [ ] The family voice trial.
+  - [x] The family voice trial, second try, 2026-12-29.
 
 ## Follow-ups
 
