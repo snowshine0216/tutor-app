@@ -121,6 +121,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F164.27 Both the banner and switch prompt showed `去放好` and `不要了` together; `ActiveVoiceBanner` now hides while `SwitchPrompt` is visible. (R392.40)
 - [x] F164.28 Route comment and R392.2 test title clarified that 409 `too_long` returns stored text on purpose while no text enters logs, usage, traces or spans.
 - [x] F164.29 Strengthened `diary-sync` (identical paragraphs, writer deletions, mid-save reload, strict settled invariants) and added fault checks for 1:59 recording, nonzero PCM frames, day-change stop, append refusal, and non-fixed date. (R392.25, R392.32, R392.41–R392.44)
+- [x] F164.30 Added real-page J26 step `voice-focus-stays-in-diary-1280` on `2027-05-10` confirming a slow task-note speech reply arriving while typing in the diary keeps focus in the diary box (next typed letters land there) while the result stays offered in the note's panel.
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 

@@ -1407,6 +1407,7 @@ journeys:
       - j26-voice-switch-guard
       - j26-voice-double-tap
       - j26-voice-card-removed
+      - j26-voice-focus
     routes:
       - /today
       - /api/diary
@@ -1427,6 +1428,7 @@ journeys:
       - J26 j double tap on 放进日记 inserts once and never starts recording
       - J26 k identical paragraph on two devices keeps both when edited in flight
       - J26 l removing a task card while recording stops the microphone immediately
+      - J26 m slow speech reply for a task note never steals focus from the diary
     steps:
       - 1 device-a-writes-1280
       - 2 device-b-merges-390
@@ -1448,6 +1450,7 @@ journeys:
       - 2 double-tap-insert-820
       - 1 identical-paragraph-merge-1280
       - 1 voice-card-removed-390
+      - 1 voice-focus-stays-in-diary-1280
     caseSteps:
       J26 a diary text survives reload and each day keeps its own entry:
         - 1 type-diary-1280
@@ -1481,6 +1484,8 @@ journeys:
         - 1 identical-paragraph-merge-1280
       J26 l removing a task card while recording stops the microphone immediately:
         - 1 voice-card-removed-390
+      J26 m slow speech reply for a task note never steals focus from the diary:
+        - 1 voice-focus-stays-in-diary-1280
     acIds:
       - T164.DIARY
       - T164.VOICE

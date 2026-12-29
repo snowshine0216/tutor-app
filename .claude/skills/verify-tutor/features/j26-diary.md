@@ -16,6 +16,7 @@ The child can write a daily diary on 今天, keep both texts when two devices ed
 - `j26-voice-switch-guard` leaves a diary result uninserted, taps 🎤 用说的 on a task note, confirms only the switch prompt shows `上一段话还没放好，先放好还是不要了？` with `去放好` and `不要了` (not duplicated by the banner), and restores the old result on `去放好` at 1280 and 390 px.
 - `j26-voice-double-tap` double-taps `放进日记` at 1280 and 820 px and confirms `已放进日记` appears without starting a new recording.
 - `j26-voice-card-removed` deletes a task while a refresh is held and recording is live, releases the refresh, and verifies the card disappears and the microphone track stops (`ended`) immediately at 390 px.
+- `j26-voice-focus` speaks a task note, holds `/api/dictation` while typing in the diary at 1280 px, releases the speech reply, and verifies focus stays in the diary box (next typed letters land there) while the result remains offered in the note's panel.
 
 ## How to get to it (user POV)
 
@@ -25,7 +26,7 @@ The child can write a daily diary on 今天, keep both texts when two devices ed
 
 ## Driving it with Playwright
 
-Run `npm run verify:e2e -- --grep J26`. This spec sets Chrome fake microphone launch flags (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for its file only, uses separate weeks starting in February–April and August–September 2027, and routes `/api/dictation` so no paid calls run. Steps capture 1280, 820 and 390 px with no horizontal scroll at 390 px.
+Run `npm run verify:e2e -- --grep J26`. This spec sets Chrome fake microphone launch flags (`--use-fake-ui-for-media-stream`, `--use-fake-device-for-media-stream`) for its file only, uses separate weeks starting in February–May and August–September 2027, and routes `/api/dictation` so no paid calls run. Steps capture 1280, 820 and 390 px with no horizontal scroll at 390 px.
 
 ## Gotchas
 

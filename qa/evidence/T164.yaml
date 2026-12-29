@@ -79,6 +79,7 @@ acs:
       - 'journey: J26 :: 1 voice-note-insert-1280'
       - 'journey: J26 :: 1 voice-switch-guard-1280'
       - 'journey: J26 :: 2 voice-switch-guard-390'
+      - 'journey: J26 :: 1 voice-focus-stays-in-diary-1280'
   - id: ASK
     text: 'Nothing is recorded or sent before a tap, recording stops by itself after 2 minutes, a double tap sends once, and every failure leaves typing possible.'
     kind: unit

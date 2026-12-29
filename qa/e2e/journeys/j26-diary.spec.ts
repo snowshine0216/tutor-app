@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { addTask, button, checkOtherDayDiary, checkWavPayload, diaryBox, diarySection, noHorizontalScroll, saveDiary, verifyDiaryRetry, voiceEditBox } from './j26-helpers';
 import { runDoubleTapInsert, runImeDiary, runOverlapMerge, runVoiceSwitchGuard, stubFontsAndClock } from './j26-repairs';
-import { runCardRemovedStopsMic, runIdenticalParagraphMerge } from './j26-review2';
+import { runCardRemovedStopsMic, runIdenticalParagraphMerge, runVoiceFocusStaysInDiary } from './j26-review2';
 import { consoleErrors, step } from './steps';
 
 test.use({ timezoneId: 'Asia/Singapore', launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
@@ -190,5 +190,10 @@ test('J26 k identical paragraph on two devices keeps both when edited in flight'
 test('J26 l removing a task card while recording stops the microphone immediately', async ({ page }, info) => {
   const errors = consoleErrors(page);
   await step(page, info, 1, 'voice-card-removed-390', () => runCardRemovedStopsMic(page, '2027-09-27', 390));
+  expect(errors).toEqual([]);
+});
+test('J26 m slow speech reply for a task note never steals focus from the diary', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'voice-focus-stays-in-diary-1280', () => runVoiceFocusStaysInDiary(page, '2027-05-10', 1280));
   expect(errors).toEqual([]);
 });

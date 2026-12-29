@@ -89,3 +89,42 @@ export const runCardRemovedStopsMic = async (page: Page, day: string, width: num
   expect((await readTrackStates(page)).every((s) => s === 'ended')).toBe(true);
   await noHorizontalScroll(page, width);
 };
+
+const holdDictation = async (page: Page, text: string) => {
+  let seen!: () => void;
+  let release!: () => void;
+  const started = new Promise<void>((res) => { seen = res; });
+  const gate = new Promise<void>((res) => { release = res; });
+  await page.route('**/api/dictation', async (route) => {
+    seen();
+    await gate;
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ heard: text, text, corrected: false }) });
+  }, { times: 1 });
+  return { started, release };
+};
+
+const startNoteSpeech = async (card: ReturnType<Page['getByRole']>, page: Page) => {
+  await card.getByRole('button', { name: '记一记' }).click();
+  await card.getByRole('button', { name: '🎤 用说的' }).click();
+  await expect(card).toContainText('正在听……慢慢说');
+  await page.waitForTimeout(600);
+  await card.getByRole('button', { name: '说完了' }).click();
+};
+
+export const runVoiceFocusStaysInDiary = async (page: Page, day: string, width: number) => {
+  await addTask(page, 'J26 焦点保护任务', day);
+  const reply = await holdDictation(page, '任务语音备注');
+  await page.setViewportSize({ width, height: 800 });
+  await stubFontsAndClock(page, day);
+  const card = page.getByRole('article').filter({ hasText: 'J26 焦点保护任务' });
+  await startNoteSpeech(card, page);
+  await reply.started;
+  await diaryBox(page).click();
+  await page.keyboard.type('写日记中，');
+  reply.release();
+  await expect(card.getByRole('textbox', { name: '可以自己再改' })).toHaveValue('任务语音备注');
+  await expect(diaryBox(page)).toBeFocused();
+  await page.keyboard.type('继续写。');
+  await expect(diaryBox(page)).toHaveValue('写日记中，继续写。');
+  await expect(card.getByRole('button', { name: '放进备注' })).toBeVisible();
+};
