@@ -72,6 +72,31 @@ export const reopenEditNotice = async (run: Run) => {
   await expect(banner(page)).toHaveCount(0);
 };
 
+const doneKeepsText = async ({ page, second }: Run) => {
+  await field(page, '任务').fill(second + ' 新');
+  await button(page, '改好了').click();
+  await expect(banner(page)).toContainText(`「${second} 新」没有保存好。`);
+};
+
+export const switchFormKeepsText = async (run: Run) => {
+  const { page } = run;
+  await add(page, run.second, 'none', run.day);
+  await page.reload();
+  await parent(page);
+  await openEdit(page, run.title);
+  await field(page, '说明（可不填）').fill('改了一半');
+  await openEdit(page, run.second);
+  await expect(field(page, '任务')).toHaveValue(run.second);
+  await expect(banner(page)).toContainText(`「${run.title}」没有保存好。`);
+  await doneKeepsText(run);
+  await parent(page);
+  await openEdit(page, run.title);
+  await expect(field(page, '说明（可不填）')).toHaveValue('改了一半');
+  await choose(page, '保存');
+  await confirmSave(page);
+  await expect(banner(page)).not.toContainText(`「${run.title}」`);
+};
+
 const holdPost = async (page: Run['page']) => {
   const gate: { release?: () => void; arrived: boolean } = { arrived: false };
   const wait = new Promise<void>((resolve) => { gate.release = resolve; });

@@ -4,7 +4,7 @@ import { addBoth, askDeleteOnward, atParentWidths, deleteOne, deleteRest, editOn
 import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j24-parent-save';
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j24-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j24-unsaved';
-import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice } from './j24-review2';
+import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice, switchFormKeepsText } from './j24-review2';
 import { runLostAddAnswerRetry, runRevertFieldAfterLostEdit, runTwoDevicesNoteMerge } from './j24-sync';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
 test.use({ timezoneId: 'Asia/Singapore' });
@@ -168,6 +168,7 @@ test('J24 saves chosen Chinese text while the next syllable stays open', async (
 test('J24 reopens a kept edit draft on fresh 修改 without replacing the notice', async ({ page }, info) => {
   await atParentWidths(page, 42, async (run) => {
     await viewportStep(page, info, 1, 'reopen-edit-notice', () => reopenEditNotice(run));
+    await viewportStep(page, info, 2, 'switch-form-keeps-text', () => switchFormKeepsText(run));
   }, true);
 });
 test('J24 keeps a hidden refused add form as a notice the next day', async ({ page }, info) => {
@@ -183,8 +184,7 @@ test('J24 merges competing task notes from two devices', async ({ browser, page 
 });
 test('J24 keeps one task when retrying a lost add response', async ({ page }, info) => {
   for (const [width, day] of [[1280, '2028-02-21'], [390, '2028-02-28']] as const) {
-    const errors = consoleErrors(page); const from = errors.length;
-    await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    const errors = consoleErrors(page); const from = errors.length; await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
     await viewportStep(page, info, 1, 'lost-add-answer-retry', () => runLostAddAnswerRetry(page, day, width));
     expect(errors.slice(from)).toEqual([expect.stringMatching(/^HTTP 500 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*500/)]);
   }

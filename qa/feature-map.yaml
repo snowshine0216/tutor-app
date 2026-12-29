@@ -1191,6 +1191,8 @@ journeys:
       - 1 ime-chosen-saved-390
       - 1 reopen-edit-notice-1280
       - 1 reopen-edit-notice-390
+      - 2 switch-form-keeps-text-1280
+      - 2 switch-form-keeps-text-390
       - 1 hidden-parent-refused-next-day-1280
       - 1 hidden-parent-refused-next-day-390
       - 1 two-devices-note-merge-1280
@@ -1280,6 +1282,8 @@ journeys:
       J24 reopens a kept edit draft on fresh 修改 without replacing the notice:
         - 1 reopen-edit-notice-1280
         - 1 reopen-edit-notice-390
+        - 2 switch-form-keeps-text-1280
+        - 2 switch-form-keeps-text-390
       J24 keeps a hidden refused add form as a notice the next day:
         - 1 hidden-parent-refused-next-day-1280
         - 1 hidden-parent-refused-next-day-390

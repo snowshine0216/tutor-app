@@ -166,9 +166,9 @@ export const useParentTasks = (store: Store) => {
   useAutoDayNotice(store, view, running);
   const open = (day: string, task?: Task) => {
     if (running.current || (task && !canEditTask(store.snapshot().weeks[mondayOf(day)]?.load))) return;
-    store.cancelCheck(); openTaskEditor(store, view, day, task);
+    store.cancelCheck(); leaveEditor(store, view, running, {}); openTaskEditor(store, view, day, task);
   };
-  const toggle = () => { if (!running.current) { store.cancelCheck(); view.reset(); enable((previous) => !previous); } };
+  const toggle = () => { if (!running.current) { store.cancelCheck(); leaveEditor(store, view, running, { resetWhenEmpty: true }); enable((previous) => !previous); } };
   return {
     enabled, busy, dirty, setDirty, open, toggle,
     leaveDay: (nextDay: string) => leaveEditor(store, view, running, { nextDay, resetWhenEmpty: true }),

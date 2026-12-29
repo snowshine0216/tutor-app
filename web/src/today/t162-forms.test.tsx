@@ -128,6 +128,19 @@ describe('T162 parent form, retries, date limits and fault gaps', () => {
     expect(notice).toMatchObject({ day, title: '失败后新改', draft: { title: '失败后新改' } });
     view.render().openNotice(notice!); expect(view.render().editor?.draft?.title).toBe('失败后新改'); view.unmount();
   });
+  it('keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped', { meta: { guards: ['R397.23'] } }, async () => {
+    const store = makeStore(); store.show(day); const kept = () => store.snapshot().parentNotices ?? [];
+    const view = mountHook(store, rt); const other = { ...task, id: 'other-task', title: '另一个' };
+    await vi.waitFor(() => expect(store.snapshot().weeks[day]?.load).toBe('ready'));
+    const opened = view.render(); opened.open(day, task); opened.reportDraft(formFor(day, task)); opened.open(day, other);
+    expect(kept()).toEqual([]);
+    opened.reportDraft({ ...formFor(day, other), title: '改了一半' }); opened.open(day, task);
+    expect(kept()).toEqual([expect.objectContaining({ day, title: '改了一半', draft: expect.objectContaining({ title: '改了一半' }) })]);
+    expect(view.render().editor?.task?.id).toBe(task.id);
+    opened.reportDraft({ ...formFor(day, task), detail: '第 12 页' }); opened.toggle();
+    expect(kept().map((n) => n.draft.detail)).toEqual([other.detail, '第 12 页']);
+    expect(view.render().editor).toBeUndefined(); view.unmount();
+  });
   it('calls reportDraft from ParentForm on mount and edits', { meta: { guards: ['R397.11'] } }, () => {
     const reportDraft = vi.fn();
     const parent = { editor: { day, openId: 1 }, busy: false, feedback: undefined, reportDraft, setDirty: vi.fn(), close: vi.fn(), submit: vi.fn() } as unknown as Parameters<typeof ParentForm>[0]['parent'];

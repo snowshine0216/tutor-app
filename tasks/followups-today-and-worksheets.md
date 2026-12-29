@@ -37,6 +37,10 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.24 After a stored PATCH whose answer was lost, setting a field (title, subject, detail, repeat, weekdays or endDay) back to its opened value omitted it from `buildRequest` and `diffFields`, leaving the first change on the server (and setting everything back closed without sending). `parent-idempotency.ts` now tracks `sentKeys` via `sentFormKeys`, `useParentTasks.ts` exposes `currentSubmitted`, `ParentForm.tsx` passes them to `buildRequest`, and `form.ts` resends any forced field even when equal to the opened task. (R397.19, R397.21, R397.22; J24 `revert-field-after-lost-edit-1280`)
 - [x] F162.25 On a daily task, a stored `只改这一天` edit with a lost answer followed by `这天和以后` + `不重复` created a second task on the next day. `sendFollowup` now throws `DayAlreadySavedError` with `上次的修改已经保存到这一天了，请关掉再打开看看。` without sending anything more, and `parent-submit.ts` shows `error.message` (other repeats stay unchanged). (R397.20, R397.21)
 - [ ] F162.26 Adding a weekly task whose first day is not one of the chosen weekdays, answer lost, then another 说明: every retry says `没有保存好。请再试一次。` (`409 not_on_day`) while the first version is stored; closing and adding again makes a second task. Rare.
+- [ ] F162.27 After a first save that never arrived and a second whose answer was lost, a third changed form is refused with 400 each time (`sendIdempotentForm`). Rare. (Claude review of 8b4d8719)
+- [ ] F162.28 A deleted part of a task note comes back once when the other device had added to it: A saves x, B makes it x y, A comes back and writes x z, A gets x z and x y with the two-devices notice. Nothing is lost. The page sends its older base note (`noteMetaFor` in `web/src/today/writes.ts`). (Claude review of 8b4d8719)
+- [ ] F162.29 Tests missing: the order of saves is kept for each field and not only for each writer (`versions.ts`); the save counter survives a reload (`write-meta.ts`). (Claude review of 8b4d8719)
+- [x] F162.30 A half-typed parent form was dropped without a word when 修改 of another task, ＋ 添加任务 or 改好了 was tapped. It now stays as a notice with 打开, as with a change of day. (R397.23; J24 `switch-form-keeps-text`)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
@@ -87,6 +91,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F163.9 删除, 不删了 and finished removals keep keyboard focus on a sensible button of the same card; photo buttons have distinct accessible names containing the visible words. (fixed in this branch)
 - [x] F163.10 The notice for a missing task (这个任务这天已经没有了。) can be dismissed with 知道了 and does not come back. (fixed in this branch)
 - [x] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving. (fixed in this branch)
+- [ ] F163.26 After 检查这张 on a photo that another device deleted, 照片没有打开。 stays on screen even when that photo is removed. Rare. (Claude review of 8b4d8719)
 
 ## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)
 
@@ -128,6 +133,11 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F164.31 After `重说` setup timed out at 10 s, the aborted `openMic` rejection ran `fail()` again without `keptResult` and emptied the panel; a late settlement also cleared the next session's timeout and abort controller. `onOpenTimeout` now bumps `r.session` before aborting, and `onMicOpened` and the rejection handler clear the timer and abort controller only while the session is still current (while still stopping any late microphone). (R392.45–R392.48)
 - [x] F164.32 After a failed diary save whose outcome is unknown (every error except 409 `too_long` carrying the stored text), undoing back to `serverText` looked saved and sent nothing, leaving the other text on the server. `DiaryDayState` now tracks `unsure` through a shared `differsFromServer` helper across `logic.ts` and `store-flight.ts`, cleared only by a successful PUT, applied merge, or fresh week read replacing the text. (R392.49–R392.54; J26 `diary-undo-after-lost-save-1280`)
 - [x] F164.33 A merge held back during a syllable cleared `unsure` when it was joined, although a later save was lost. Only a fresh answer clears it now. (R392.55)
+- [ ] F164.34 A short text that also occurs inside the other device's text (我 in 我玩了很久) is not kept as its own paragraph; if the longer text is deleted later, both go (`mergeDiaryText` in `backend/src/diary/store.ts`). Rare. (Claude review of 8b4d8719)
+- [ ] F164.35 Text typed while an earlier save still waits for its answer is not sent when the page is hidden or reloaded at that moment, and is then lost; the page said 正在保存…. Also when a second save fails while the first is open. Falls under the reload loss the parent accepted. Rare. (Claude review of 8b4d8719)
+- [ ] F164.36 When the page is reloaded while a save is on its way, it can show the older text until the next refresh. The server has the new one. Rare. (Claude review of 8b4d8719)
+- [ ] F164.37 A voice result that waits for a task note says 这个任务不在了。 when the task got a new number (这天和以后) while the page was on another tab. The text stays and can be copied (`useSyncTodayToDictation`). Rare. (Claude review of 8b4d8719)
+- [ ] F164.38 Tests missing: dropping all but the last waiting merge is not noticed by the unit tests; the time-limit test uses a microphone that never rejects. (Claude review of 8b4d8719)
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 
@@ -166,6 +176,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [x] F165.13 Keyboard focus is lost after opening a day from 月 and after ＋ from 周.
 - [ ] F165.14 In 周 the name for screen readers leaves out the tasks and the start of the diary, as in the prototype.
 - [x] F165.15 The feature file names ＋ and dates that J27 does not use.
+- [ ] F165.29 Test missing: the cat's greeting before the week has loaded. (Claude review of 8b4d8719)
 
 ## Verification rules (asked for by the parent on 2026-12-29)
 
