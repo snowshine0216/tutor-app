@@ -10,6 +10,7 @@ type Writer = {
   entries: () => Entries; blocked: (id: string) => boolean;
   change: (key: string, entry: Entry, started?: boolean) => void;
   settled: (key: string, entry: Entry, task?: TaskPutReply) => void;
+  onUserAction?: () => void;
   put: typeof putDay; makeMeta?: MetaProvider;
   flights: Map<string, BatchFlight<Patch, Result>>; timers: Map<string, ReturnType<typeof setTimeout>>;
   gen: number; lastGen: Map<string, number>; ownNotes: Map<string, string[]>;
@@ -154,14 +155,14 @@ const actionsFor = (writer: Writer, day: string, task: Task) => {
   const key = taskKey(day, task.id);
   const current = () => writer.entries()[key] ?? entryFor(day, task);
   const blocked = () => writer.blocked(task.id);
-  const compose = (field: TextField) => { if (!blocked()) writer.change(key, preserveNoteForComposition(current(), field)); };
+  const compose = (field: TextField) => { if (!blocked()) { writer.onUserAction?.(); writer.change(key, preserveNoteForComposition(current(), field)); } };
   return {
-    set: (patch: Patch) => { if (!blocked()) set(writer, key, current(), patch); },
-    type: (field: TextField, value: string, composing = false) => { if (!blocked()) type(writer, key, current(), field, value, composing); },
+    set: (patch: Patch) => { if (!blocked()) { writer.onUserAction?.(); set(writer, key, current(), patch); } },
+    type: (field: TextField, value: string, composing = false) => { if (!blocked()) { writer.onUserAction?.(); type(writer, key, current(), field, value, composing); } },
     compose,
     flush: (field?: TextField) => flushKey(writer, key, current(), field),
     close: () => flushKey(writer, key, parkComposition(current())),
-    retry: () => flushKey(writer, key, current(), undefined, true),
+    retry: () => { writer.onUserAction?.(); flushKey(writer, key, current(), undefined, true); },
   };
 };
 

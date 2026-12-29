@@ -4,10 +4,10 @@ import { keptValue, useKeepStore, type Store } from '../keep';
 import { blobToPhoto, type Photo } from '../photo';
 
 type CheckPhase = 'pick' | 'reading' | 'confirm' | 'marking' | 'done' | 'notes';
-type CheckSnapshot = { photo: unknown; phase: unknown; res: unknown; edits: unknown };
+type CheckSnapshot = { photo: unknown; phase: unknown; res: unknown; edits: unknown; lastPick?: unknown };
 type ApplyStatus = 'ok' | 'busy' | 'confirm' | 'stale';
 type OpenStatus = 'opened' | 'busy' | 'confirm' | 'failed' | 'duplicate' | 'stale';
-type ApplyOptions = { allowConfirm?: boolean; expected?: CheckSnapshot; expectedPickSeq?: number };
+type ApplyOptions = { allowConfirm?: boolean; expected?: CheckSnapshot; expectedPickSeq?: number; bumpPick?: boolean };
 
 export const CHECK_BUSY_MSG = '检查作业正在看另一张，等一下再来。';
 export const CHECK_LOAD_FAILED_MSG = '照片没有打开。请再试一次。';
@@ -25,11 +25,15 @@ export const isCheckPreparing = (all: Store): boolean => {
 
 const checkSnapshot = (all: Store): CheckSnapshot => ({
   photo: all['check.photo'], phase: all['check.phase'], res: all['check.res'], edits: all['check.edits'],
+  lastPick: all['check.lastPick'],
 });
 
-const sameCheckState = (a: CheckSnapshot, b: CheckSnapshot): boolean =>
-  Object.is(a.photo, b.photo) && Object.is(a.phase, b.phase)
-  && Object.is(a.res, b.res) && Object.is(a.edits, b.edits);
+const sameCheckState = (a: CheckSnapshot, b: CheckSnapshot, opt?: ApplyOptions): boolean => {
+  if (opt?.bumpPick && opt.expectedPickSeq !== undefined && b.lastPick === opt.expectedPickSeq
+    && a.lastPick !== opt.expectedPickSeq && b.phase === 'pick' && Object.is(a.edits, b.edits)) return true;
+  return Object.is(a.photo, b.photo) && Object.is(a.phase, b.phase)
+    && Object.is(a.res, b.res) && Object.is(a.edits, b.edits);
+};
 
 export const applyCheckPhoto = (
   all: Store, photo: Photo, options?: ApplyOptions,
@@ -37,15 +41,16 @@ export const applyCheckPhoto = (
   if (options?.expectedPickSeq !== undefined && pickSeqOf(all) !== options.expectedPickSeq) {
     return { all, busy: false, status: 'stale' };
   }
-  if (options?.expected && !sameCheckState(options.expected, checkSnapshot(all))) {
+  if (options?.expected && !sameCheckState(options.expected, checkSnapshot(all), options)) {
     return { all, busy: false, status: 'stale' };
   }
   const phase = phaseOf(all);
   if (isCheckBusy(phase)) return { all, busy: true, status: 'busy' };
   if (phase === 'confirm' && options?.allowConfirm === false) return { all, busy: false, status: 'confirm' };
+  const seq = options?.bumpPick ? { 'check.pickSeq': pickSeqOf(all) + 1, 'check.preparingSeq': null } : {};
   return {
     busy: false, status: 'ok',
-    all: { ...all, 'check.photo': photo, 'check.res': null, 'check.phase': 'pick', 'check.status': '' },
+    all: { ...all, 'check.photo': photo, 'check.res': null, 'check.phase': 'pick', 'check.status': '', ...seq },
   };
 };
 
@@ -58,7 +63,7 @@ export const beginCheckPick = (all: Store): { all: Store; token?: number } => {
 export const finishCheckPick = (all: Store, token: number, photo: Photo) => {
   const next = applyCheckPhoto(all, photo, { expectedPickSeq: token });
   if (next.status !== 'ok') return next;
-  return { ...next, all: { ...next.all, 'check.preparingSeq': null } };
+  return { ...next, all: { ...next.all, 'check.preparingSeq': null, 'check.lastPick': token } };
 };
 
 export const failCheckPick = (all: Store, token: number): Store =>
@@ -90,7 +95,7 @@ const usePickActions = (store: ReturnType<typeof useKeepStore>) => {
     if (next.token !== undefined) store.update(() => next.all);
     return next.token;
   }, [store]);
-  const beginCheck = useCallback(() => { const next = bumpCheckPick(store.read()); store.update(() => next.all); return next.token; }, [store]);
+  const beginCheck = useCallback(() => pickSeqOf(store.read()), [store]);
   const finishPick = useCallback((token: number, photo: Photo): ApplyStatus => {
     const next = finishCheckPick(store.read(), token, photo);
     if (next.status === 'ok') store.update(() => next.all);
@@ -157,7 +162,10 @@ const loadAndOpen = async (deps: OpenCheckDeps, expected?: CheckSnapshot, expect
   try { photo = await deps.fetchPhoto(deps.photo.url); }
   catch { if (!stillHere()) return 'stale'; deps.onError(CHECK_LOAD_FAILED_MSG); return 'failed'; }
   if (!stillHere()) return 'stale';
-  const options: ApplyOptions = { allowConfirm: deps.allowConfirm ?? !deps.needsConfirm, expected, expectedPickSeq };
+  const options: ApplyOptions = {
+    allowConfirm: deps.allowConfirm ?? !deps.needsConfirm, expected, expectedPickSeq,
+    bumpPick: deps.beginCheck !== undefined,
+  };
   const status = deps.applyWithStatus ? deps.applyWithStatus(photo, options) : (deps.applyPhoto(photo) ? 'ok' : 'busy');
   return finishApply(deps, status);
 };

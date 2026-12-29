@@ -24,7 +24,6 @@ const KeepCtx = createContext<Ctx | null>(null);
 export const KeepProvider = ({ children }: { children: ReactNode }) => {
   const [all, setAll] = useState<Store>({});
   const ref = useRef<Store>(all);
-  ref.current = all;
   const update = useCallback((fn: (prev: Store) => Store) => {
     const next = fn(ref.current);
     if (next === ref.current) return;

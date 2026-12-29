@@ -19,6 +19,7 @@ type Access = {
   blocked: (id: string) => boolean;
   gone: (key: string) => boolean;
   weekVersion?: (day: string) => number;
+  onUserAction?: () => void;
   set: (key: string, state?: TaskPhotoState) => void;
   setCheckMessage: (key: string, message?: string) => void;
   settled: (key: string, day: string, id: string, photos: readonly TaskPhoto[], clearHeld: boolean, loadedAt?: number) => void;
@@ -54,6 +55,7 @@ const canStart = (access: Access, key: string, id: string) =>
 
 const pick = async (access: Access, key: string, day: string, id: string, title: string, file: File): Promise<boolean> => {
   if (!canStart(access, key, id) || access.held()?.[key]) return false;
+  access.onUserAction?.();
   access.set(key, { busy: 'saving', message: PHOTO_MSG.saving });
   let photo: Photo;
   try { photo = await (access.api.shrink ?? shrinkPhoto)(file); }
@@ -65,6 +67,7 @@ const pick = async (access: Access, key: string, day: string, id: string, title:
 const retry = async (access: Access, key: string, day: string, id: string, title: string): Promise<boolean> => {
   const held = access.held()?.[key];
   if (!held || !canStart(access, key, id)) return false;
+  access.onUserAction?.();
   access.set(key, { busy: 'saving', message: PHOTO_MSG.saving });
   await upload(access, key, day, id, title || held.title, held.photo, true);
   return true;
@@ -72,6 +75,7 @@ const retry = async (access: Access, key: string, day: string, id: string, title
 
 const remove = async (access: Access, key: string, day: string, id: string, title: string, name: string): Promise<boolean> => {
   if (!canStart(access, key, id)) return false;
+  access.onUserAction?.();
   access.set(key, { busy: 'removing', message: PHOTO_MSG.removing });
   const loadedAt = access.weekVersion?.(day);
   try {

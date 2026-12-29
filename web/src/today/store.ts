@@ -65,7 +65,7 @@ const reconcile = (reader: Reader, refresh: ReadonlySet<string>) => {
 const change = (reader: Reader, key: string, entry: Entry, started = false) => {
   const { entries } = reader.snapshot();
   if (started) bumpWeek(reader.weekEpochs, mondayOf(entry.day));
-  if (entries[key] !== entry) { cancelCheck(reader); reader.publish({ entries: { ...entries, [key]: entry } }); }
+  if (entries[key] !== entry) reader.publish({ entries: { ...entries, [key]: entry } });
 };
 
 const settled = (reader: Reader, key: string, entry: Entry, task?: TaskPutReply) => {
@@ -103,9 +103,8 @@ const select = (reader: Reader, closeEditors: () => void, day: string) => {
   cancelCheck(reader);
   closeEditors();
   reader.publish({ day, goneNotice: undefined });
-  const before = mondayOf(previous);
-  const after = mondayOf(day);
-  reconcile(reader, new Set(before === after ? [] : [after, ...(reader.requests.has(before) ? [before] : [])]));
+  const entering = enteringWeeks(prevActive, wanted(reader));
+  reconcile(reader, new Set([...entering, ...(before !== after ? [after] : []), ...keepBefore]));
 };
 
 const refresh = (reader: Reader, affected?: AffectedTask) => {
@@ -147,8 +146,8 @@ const photoCallbacks = (reader: Reader, api: PhotoApi) => ({
   api, states: () => reader.snapshot().photos, held: () => reader.snapshot().heldPhotos,
   blocked: (id: string) => reader.snapshot().lockedIds?.has(id) === true,
   gone: (key: string) => ['gone', 'gone-note'].includes(reader.snapshot().entries[key]?.status ?? ''),
-  weekVersion: (day: string) => weekEpochOf(reader.loadedWeeks, mondayOf(day)),
-  set: (key: string, next?: TaskPhotoState) => { cancelCheck(reader); reader.publish({ photos: nextPhotoStates(reader.snapshot().photos, key, next) }); },
+  weekVersion: (day: string) => weekEpochOf(reader.loadedWeeks, mondayOf(day)), onUserAction: () => cancelCheck(reader),
+  set: (key: string, next?: TaskPhotoState) => reader.publish({ photos: nextPhotoStates(reader.snapshot().photos, key, next) }),
   setCheckMessage: (key: string, msg?: string) => reader.publish({ checkMessages: nextMessages(reader.snapshot().checkMessages, key, msg) }),
   settled: (key: string, day: string, id: string, photos: readonly { name: string; url: string }[], clearHeld: boolean, loadedAt?: number) =>
     finishPhoto(reader, key, day, (d) => withTaskPhotos(d, day, id, photos), false, clearHeld, loadedAt),

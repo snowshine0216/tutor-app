@@ -11,6 +11,7 @@ The child can attach photos of a finished worksheet to a task on a given day, zo
 - `j25-upload-blocks-edit` holds a failing upload while a parent edit waits, verifies the edit is not sent and shows 先把没保存的内容保存好。, keeps the held photo with 再试一次 and 不要了 on its card, lists it in the unsaved banner on another day with 再试一次 and 不要了, and saves it on retry.
 - `j25-slow-check-form` opens a parent edit form and types while 检查这张 is slow, verifies the form and typed text stay on 今天, and confirms 检查作业 does not receive the stale photo.
 - `j25-covered-and-away-notices` verifies a failed upload is shown in the unsaved banner while the parent form covers its card, and a refused removal arriving on another day or in 周 view is shown with 知道了.
+- `j25-note-then-slow-check` types a note, taps 检查这张 at once while the photo GET waits past the 600 ms save timer, and verifies 检查作业 still opens with the photo and the note is saved.
 
 ## How to get to it (user POV)
 
@@ -22,7 +23,7 @@ The child can attach photos of a finished worksheet to a task on a given day, zo
 
 ## Driving it with Playwright
 
-Run `npm run verify:e2e -- --grep J25`. Existing paired tests run at 1280 and 390 px on weeks starting 5 July 2027 in Singapore time; the repair tests run at 1280 px on `2028-04-03`, `2028-04-10`, and `2028-04-17`. All use synthetic `sheet-1.png` and `sheet-2.png` fixtures.
+Run `npm run verify:e2e -- --grep J25`. Existing paired tests run at 1280 and 390 px on weeks starting 5 July 2027 in Singapore time; the repair tests run at 1280 px on `2028-04-03`, `2028-04-10`, `2028-04-17`, and `2028-05-01`. All use synthetic `sheet-1.png` and `sheet-2.png` fixtures.
 
 ## Gotchas
 

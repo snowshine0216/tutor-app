@@ -8,6 +8,7 @@ import {
   failedUploadCoveredByForm, heldPhotoShownOnOtherDay, parentEditBlockedByUpload,
   refusalNoticeOtherDayAndView, slowCheckAfterLeaving, slowCheckKeepsParentForm,
 } from './j25-repairs';
+import { slowCheckAfterTypingNote } from './j25-note-check';
 
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -65,4 +66,10 @@ test('J25 shows a refused removal notice on another day and in 周 view', async 
   await atPhotoDay(page, '2028-04-17', '跨天删失败', 'daily', async (run) => {
     await step(page, info, 1, 'refusal-notice-other-day-and-view', () => refusalNoticeOtherDayAndView(run));
   }, 2);
+});
+
+test('J25 opens slow 检查这张 after typing a note and saves the note', async ({ page }, info) => {
+  await atPhotoDay(page, '2028-05-01', '备注慢查', 'none', async (run) => {
+    await step(page, info, 1, 'slow-check-after-typing-note', () => slowCheckAfterTypingNote(run));
+  });
 });

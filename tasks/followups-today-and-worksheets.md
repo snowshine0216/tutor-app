@@ -71,6 +71,9 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F163.20 (SAFE, review finding 6) A late upload or removal answer never replaces a newer week load; it reloads the week instead. (fixed in this branch)
 - [x] F163.21 (CHECK, review finding 7) Visiting another day/view and returning or closing the card during a slow 检查这张 no longer reactivates the old request or applies it inside a React state updater. (fixed in this branch)
 - [x] F163.22 (SAFE, review finding 8) A refused removal and 最多放 6 张 arriving on another day, 周 or 月 are named in the notices with 知道了. (fixed in this branch)
+- [x] F163.23 (CHECK) Internal store updates (note save debounce timer, answer starting the next save, async photo shrink failure) called `cancelCheck` inside `change()`/`set()`, cancelling a slow 检查这张 the child did not abandon. Only user/day/view/leave actions now call `cancelCheck`. (R391.39, R391.40; J25 `slow-check-after-typing-note`)
+- [x] F163.24 (CHECK) `bumpCheckPick` invalidated an earlier 检查作业 photo pick when 检查这张 started, even if 检查这张 failed or was given up. `beginCheck` now reads `check.pickSeq` without mutating and `applyCheckPhoto` bumps it only when applied. (R391.41)
+- [x] F163.25 (CHECK) `web/src/keep.tsx` reset `ref.current = all` during render, which could roll back a pending update between renders; `ref.current` now changes only in `update`. (R391.42)
 
 ### Can wait
 
