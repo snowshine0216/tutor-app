@@ -69,10 +69,14 @@ const finish = async (page: Page, info: TestInfo) => step(page, info, 8, 'voice-
   await expect(page.locator('.it.bad')).toContainText('应该是 5');
 });
 
-const expectRecognized = (received: ReturnType<typeof watchRecognition>) =>
-  expect(received.frames.filter(f => (f as { type?: string }).type !== 'speechStarted')).toEqual([
+// The fake provider starts a new sound and repeats each reply, as in the family trial: the page is told it ended.
+const expectRecognized = (received: ReturnType<typeof watchRecognition>) => {
+  const typeOf = (f: unknown) => (f as { type?: string }).type;
+  expect(received.frames.filter(f => typeOf(f) === 'speechEnded').length).toBeGreaterThanOrEqual(3);
+  expect(received.frames.filter(f => !/^speech/.test(typeOf(f) ?? ''))).toEqual([
     { type: 'ready' }, ...['为什么不用 3 减？', '不够', '5', '从 10 里减'].map(text => ({ type: 'transcript', text })), { type: 'closed' },
   ]);
+};
 
 export const checkVoiceJourney = async (page: Page, info: TestInfo, check: () => Promise<void>) => {
   const received = watchRecognition(page);

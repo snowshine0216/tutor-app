@@ -35,6 +35,7 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - A reply the recogniser repeats after a comma ("7比较大，7比较大") is asked again; after a full stop it is read once.
 - From the T-lead labels, for the next planner prompt and paid recording: in a word problem she should choose plus or minus before the calculation (birds, pears); she should split the teen number herself (ducks, 14 into 10 and 4); and a question must not state what the next one asks (林, 左右并排).
 - From T-answer x03: “为什么不用 3 减？” asks why not subtract from the 3. The speaker explained why not subtract 3.
+- From the family voice trial of 2026-12-29: she waited about 40 seconds for the lesson, because the first plan took 27 seconds and was refused, and the second took 15. Make planning faster, or say something useful while she waits.
 
 ## Known limits
 

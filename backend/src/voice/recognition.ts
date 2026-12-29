@@ -62,6 +62,11 @@ const transcriptListener = (state: State, io: Lifetime, talk: Speech, nextRespon
   };
 };
 
+const heard = (state: State, io: Lifetime, talk: Speech) => (text: string, final: boolean) => {
+  if (final) return talk.end('no new reply');
+  if (!state.closed && text.trim()) { io.renew(); talk.word(); }
+};
+
 const recognitionEvents = (state: State, io: Lifetime, talk: Speech, usage: VoiceEvents['usage']) => {
   let cancelled = false;
   const nextResponse = () => { cancelled = false; };
@@ -72,10 +77,7 @@ const recognitionEvents = (state: State, io: Lifetime, talk: Speech, usage: Voic
   };
   return quietOutput(() => true, cancel, {
     speechStarted: () => { if (state.closed) return; io.renew(); talk.listen(); io.send({ type: 'speechStarted' }); },
-    userText: (text, final) => {
-      if (final) return talk.end('no new reply');
-      if (!state.closed && text.trim()) { io.renew(); talk.word(); }
-    },
+    userText: heard(state, io, talk),
     transcript: transcriptListener(state, io, talk, nextResponse),
     asrFailed: () => { talk.settle(); io.send({ type: 'unheard' }); },
     usage: u => { nextResponse(); usage(u); }, // still record usage during the close handshake
