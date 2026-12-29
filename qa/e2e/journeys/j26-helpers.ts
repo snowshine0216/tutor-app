@@ -75,3 +75,16 @@ export const verifyDiaryRetry = async (page: Page, day: string) => {
   await page.reload();
   await expect(diaryBox(page)).toHaveValue('没网时写的话。');
 };
+
+export const failSpeechThenType = async (page: Page) => {
+  await button(page, '🎤 说日记').click();
+  await expect(diarySection(page)).toContainText('正在听……慢慢说');
+  await page.waitForTimeout(700);
+  await button(page, '说完了').click();
+  await expect(diarySection(page)).toContainText('没有听成功。可以再说一次，或者打字。');
+  await expect(button(page, '再说一次')).toBeVisible();
+  await saveDiary(page, '我自己打字写日记。');
+  await page.reload();
+  await expect(diaryBox(page)).toHaveValue('我自己打字写日记。');
+  await noHorizontalScroll(page, 390);
+};

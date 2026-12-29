@@ -1,7 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { addTask, button, checkOtherDayDiary, checkWavPayload, diaryBox, diarySection, noHorizontalScroll, saveDiary, verifyDiaryRetry, voiceEditBox } from './j26-helpers';
+import { addTask, button, checkOtherDayDiary, checkWavPayload, diaryBox, diarySection, failSpeechThenType, noHorizontalScroll, saveDiary, verifyDiaryRetry, voiceEditBox } from './j26-helpers';
 import { runDoubleTapInsert, runImeDiary, runOverlapMerge, runVoiceSwitchGuard, stubFontsAndClock } from './j26-repairs';
-import { runCardRemovedStopsMic, runIdenticalParagraphMerge, runVoiceFocusStaysInDiary } from './j26-review2';
+import { runCardRemovedStopsMic, runIdenticalParagraphMerge, runUndoAfterLostSave, runVoiceFocusStaysInDiary } from './j26-review2';
 import { consoleErrors, step } from './steps';
 
 test.use({ timezoneId: 'Asia/Singapore', launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
@@ -51,19 +51,6 @@ const insertVoiceNote = async (page: Page) => {
   await expect(card).toContainText('改好的字用黄色标出来了');
   await card.getByRole('button', { name: '放进备注' }).click();
   await expect(card.getByRole('status').first()).toHaveText('已保存');
-};
-
-const failSpeechThenType = async (page: Page) => {
-  await button(page, '🎤 说日记').click();
-  await expect(diarySection(page)).toContainText('正在听……慢慢说');
-  await page.waitForTimeout(700);
-  await button(page, '说完了').click();
-  await expect(diarySection(page)).toContainText('没有听成功。可以再说一次，或者打字。');
-  await expect(button(page, '再说一次')).toBeVisible();
-  await saveDiary(page, '我自己打字写日记。');
-  await page.reload();
-  await expect(diaryBox(page)).toHaveValue('我自己打字写日记。');
-  await noHorizontalScroll(page, 390);
 };
 
 test('J26 a diary text survives reload and each day keeps its own entry', async ({ page }, info) => {
@@ -196,4 +183,10 @@ test('J26 m slow speech reply for a task note never steals focus from the diary'
   const errors = consoleErrors(page);
   await step(page, info, 1, 'voice-focus-stays-in-diary-1280', () => runVoiceFocusStaysInDiary(page, '2027-05-10', 1280));
   expect(errors).toEqual([]);
+});
+
+test('J26 n undoing to previous saved text after a lost save answer resends and persists it', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'diary-undo-after-lost-save-1280', () => runUndoAfterLostSave(page, '2027-05-17', 1280));
+  expect(errors).toEqual([expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED']);
 });

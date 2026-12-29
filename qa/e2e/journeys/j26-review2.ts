@@ -128,3 +128,39 @@ export const runVoiceFocusStaysInDiary = async (page: Page, day: string, width: 
   await expect(diaryBox(page)).toHaveValue('写日记中，继续写。');
   await expect(card.getByRole('button', { name: '放进备注' })).toBeVisible();
 };
+
+const abortAfterPutReachesServer = async (page: Page, day: string) => {
+  let seen!: () => void;
+  const done = new Promise<void>((res) => { seen = res; });
+  await page.route(`**/api/diary/${day}`, async (route) => {
+    if (route.request().method() !== 'PUT') return route.fallback();
+    await route.fetch();
+    await route.abort();
+    seen();
+  }, { times: 1 });
+  return { done };
+};
+
+const expectServerDiary = async (page: Page, day: string, expected: string) => {
+  const res = await page.request.get(`/api/diary?from=${day}&to=${day}`);
+  expect((await res.json() as { days: { text: string }[] }).days[0]?.text).toBe(expected);
+};
+
+export const runUndoAfterLostSave = async (page: Page, day: string, width: number) => {
+  await page.setViewportSize({ width, height: 800 });
+  await stubFontsAndClock(page, day);
+  await diaryBox(page).fill('旧的日记。'); await diaryBox(page).blur();
+  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
+  const lost = await abortAfterPutReachesServer(page, day);
+  await diaryBox(page).fill('新的日记。'); await diaryBox(page).blur();
+  await lost.done;
+  await expect(diarySection(page).getByRole('status').first()).toHaveText('没保存。');
+  await expectServerDiary(page, day, '新的日记。');
+  const resent = page.waitForResponse((r) => r.url().endsWith(`/api/diary/${day}`) && r.request().method() === 'PUT' && r.status() === 200);
+  await diaryBox(page).fill('旧的日记。');
+  await expect(diarySection(page).getByRole('status').first()).not.toHaveText('已保存');
+  await resent;
+  await expect(diarySection(page).getByRole('status').first()).toHaveText('已保存');
+  await page.reload(); await expect(diaryBox(page)).toHaveValue('旧的日记。');
+  await noHorizontalScroll(page, width);
+};

@@ -10,6 +10,7 @@ export type PendingMerge = { sent: string; merged: string; other: string; versio
 export type DiaryDayState = {
   text: string;
   serverText?: string;
+  unsure?: boolean;
   version: number;
   dirty: boolean;
   composing: boolean;
@@ -26,11 +27,14 @@ export const emptyDiaryDay = (): DiaryDayState => ({
   text: '', serverText: '', version: 0, dirty: false, composing: false, status: 'idle', mergedNotice: false,
 });
 
+export const differsFromServer = (entry: DiaryDayState, value: string): boolean =>
+  Boolean(entry.unsure) || value !== (entry.serverText ?? '');
+
 export const isDiaryComposing = (entry?: DiaryDayState): boolean =>
   Boolean(entry && (entry.composing || entry.hold?.startsWith('composition')));
 
 export const isDiaryDraft = (entry?: DiaryDayState): boolean =>
-  Boolean(entry && entry.hold === 'draft' && entry.text !== (entry.serverText ?? ''));
+  Boolean(entry && entry.hold === 'draft' && differsFromServer(entry, entry.text));
 
 export const diaryCanRetry = (entry?: DiaryDayState): boolean =>
   Boolean(entry && (entry.status === 'failed' || isDiaryDraft(entry)));
@@ -41,7 +45,7 @@ const diaryHasSaveable = (entry?: DiaryDayState): boolean => {
   if (isDiaryComposing(entry)) {
     return Boolean(
       entry.committed?.ready
-      && entry.committed.value !== (entry.serverText ?? '')
+      && differsFromServer(entry, entry.committed.value)
       && entry.committed.value.length <= MAX_DIARY_LENGTH,
     );
   }
