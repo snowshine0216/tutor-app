@@ -34,7 +34,9 @@ const freshStale = (writer: Writer, key: string, ordered: readonly Result[]): (k
   const out = new Set<keyof Fields>();
   ordered.forEach((part) => {
     if (!('task' in part) || !part.task.stale?.length || part.gen === undefined) return;
-    part.task.stale.forEach((f) => { if (part.gen === writer.lastGen.get(`${key}:${f}`)) out.add(f); });
+    part.task.stale.forEach((f) => {
+      if (part.gen === writer.lastGen.get(`${key}:${f}`) && part.task[f] !== part.patch[f]) out.add(f);
+    });
   });
   return [...out];
 };

@@ -33,6 +33,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.20 Test gaps from T162 review: `ParentForm` calling `reportDraft` on mount/edits, and `reportResult`/`reportError` treating `visible === false` as background even when `revision` is unchanged and `day` matches. (added and guarded on this branch)
 - [x] F162.21 A copied browser tab sharing `sessionStorage` writer and counter got silent `stale` drops while showing 已保存, or overwrote the other tab's note on higher `seq`; server now returns `stale` and `noteOther` (and merges unless incoming extends own note), and the page keeps rejected values, rotates writer id and resends with its last known `baseNote`. (R397.15, R397.17)
 - [x] F162.22 Switching 只改这一天 / 这天和以后 after a lost edit answer dropped the scope in `buildFollowupPatch`; `day -> onward` now updates later days too, `onward -> day` refuses with `上次的修改已经保存到以后的每一天了，请关掉再打开看看。` and refreshes, and same scope is preserved. (R397.16)
+- [x] F162.23 Repeated same-value `stale` replies after a dropped connection rotated writer id and joined her next note correction with her own older text; `freshStale` in `web/src/today/writes.ts` now treats a `stale` field whose returned value equals what was sent as saved (different values stay stale), with repeated requests added to `task-sync-replace.helper.ts`. (R397.18)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 

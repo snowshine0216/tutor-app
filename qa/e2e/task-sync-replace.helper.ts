@@ -109,7 +109,10 @@ const runOneAction = async (mods: WebSyncMods, devs: RDevice[], id: string, r: (
     return;
   }
   const dn = d.jobs.filter((j) => j.done);
-  if (dn.length) { const j = dn[Math.floor(r() * dn.length)]!; d.jobs.splice(d.jobs.indexOf(j), 1); j.reply(r() < 0.25); }
+  if (!dn.length) return;
+  const j = dn[Math.floor(r() * dn.length)]!;
+  if (r() < 0.35) await j.exec();
+  d.jobs.splice(d.jobs.indexOf(j), 1); j.reply(r() < 0.25);
 };
 
 const flushDeviceRound = async (mods: WebSyncMods, d: RDevice, id: string) => {

@@ -100,6 +100,7 @@ acs:
       - 'test: qa/e2e/task-sync.test.ts :: keeps every note mark without loss and never reverts device fields across 250 two-device seeds'
       - 'test: qa/e2e/task-sync.test.ts :: never doubles a device own overlapping, lost, failed, repeated or late-after-reload note across 250 seeds'
       - 'test: qa/e2e/task-sync.test.ts :: recovers a copied browser tab with a new writer id and keeps both notes matching server'
+      - 'test: qa/e2e/task-sync.test.ts :: treats repeated same-value stale replies as saved without rotating writer or joining own correction'
       - 'test: backend/src/routes/tasks-t162.test.ts :: reports stale fields and noteOther including containment merges'
       - 'journey: J20 :: 1 two-devices-note-merge-1280'
       - 'journey: J20 :: 1 two-devices-note-merge-390'

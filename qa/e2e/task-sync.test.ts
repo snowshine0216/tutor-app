@@ -7,6 +7,7 @@ import { testConfig } from '../../backend/src/test-config';
 import type { Difficulty, Task } from '../../web/src/today/api';
 import { countMark, loadWebSyncMods, makeDevice, noteOf, recordFieldWrite, rng, SYNC_DAY, type Device, type NetJob, type SimpleField, type WebSyncMods, type World } from './task-sync.helper';
 import { runReplaceAndShortenCases, runReplaceRandomSeeds } from './task-sync-replace.helper';
+import { checkRepeatedNoteSave } from './task-sync-repeat.helper';
 
 let db: Db;
 let app: FastifyInstance;
@@ -87,8 +88,7 @@ const sendOldThenReload = async (world: World, d0: Device, task: Task) => {
 
 const makeSeededDevNoteCheck = async (seed: number) => {
   const { world, devs, task, heldLate } = await makeWorld(seed);
-  const d0 = devs[0]!;
-  const held = await sendOldThenReload(world, d0, task);
+  const d0 = devs[0]!; const held = await sendOldThenReload(world, d0, task);
   await drain(world, devs, []);
   const freshTask = await world.baseTask();
   d0.store.actions(SYNC_DAY, freshTask).set({ done: false, minutes: 30, difficulty: 'hard' });
@@ -193,7 +193,7 @@ describe('T162 task sync against real routes', () => {
   });
   it('recovers a copied browser tab with a new writer id and keeps both notes matching server', { meta: { guards: ['R397.15'] } }, () => runCopiedTabCheck(9501));
   it('never brings back corrected or shortened own notes across lost, late, crossed answers and copied tabs', { timeout: 30_000 }, async () => {
-    await runReplaceAndShortenCases(app, mods);
-    await runReplaceRandomSeeds(app, mods, 200);
+    await runReplaceAndShortenCases(app, mods); await runReplaceRandomSeeds(app, mods, 200);
   });
+  it('treats repeated same-value stale replies as saved without rotating writer or joining own correction', { meta: { guards: ['R397.18'] } }, async () => { expect(await checkRepeatedNoteSave(app, mods)).toEqual({ srv: '我做了九题', page: '我做了九题', writer: 'w-repeat-same', status: 'saved' }); });
 });
