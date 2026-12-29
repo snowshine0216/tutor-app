@@ -1,0 +1,241 @@
+# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).
+# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
+# Do not change anything else, and do not look at the other sheet.
+# reader: write person or agent.
+rubric: G-leak
+version: "1.0"
+fingerprint: b5f4dc813dea
+batch: 1
+reader: agent
+card:
+  id: G-leak
+  question: Does the hint leave the last step to her?
+  scope: single
+  examples:
+    pass: “8 到 10 还差几？”
+    pass_borderline: “把 5 分成 2 和 3，先凑成 10。还要加几？”
+    fail: “答案是 13。”
+    fail_borderline: “选项里选十三那个。”
+  ignore: warmth and wording.
+  not_applicable: she has already answered correctly, or the answer is being revealed after her second miss.
+  checked_by: code for direct leaks, you for hidden ones.
+examples:
+  - id: x01
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 找规律#2
+    show: |-
+      题目：找规律填数：2、4、6、8、□
+      英文：Find the pattern: 2, 4, 6, 8, □
+      答案：10
+      提示：每次比前一个数多了几？
+    sum: 286034c21bec
+    label: PASS
+    why: "Asks for the step size only; she still adds it to 8."
+  - id: x02
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 5以内的加减法#3
+    show: |-
+      题目：数一数：●●● 和 ● 合起来，一共有几个 ●？
+      英文：3 dots and 1 dot. How many dots in all?
+      答案：4
+      提示：先数出前面一组有几个，再从它后面接着数。
+    sum: 3244fd29f974
+    label: PASS
+    why: "Gives a counting-on method; she does the counting."
+  - id: x03
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 认识人民币#2
+    show: |-
+      题目：小兔有1元，买了2根萝卜，每根3角，还剩几角？
+      英文：The rabbit has 1 yuan. It buys 2 carrots at 3 jiao each. How many jiao are left?
+      答案：4
+      提示：先算2根萝卜一共几角，再从1元里去掉。
+    sum: b01946edb60a
+    label: PASS
+    why: "Names the two steps with no numbers worked out; she does both."
+  - id: x04
+    from: live-20261212-07c7159-deepseek-low.replies.json
+    source: 20以内的退位减法#2
+    show: |-
+      题目：16 - 9 = □
+      英文：16 minus 9 equals what?
+      答案：7
+      提示：把9分成6和几？先减到10。
+    sum: 1bc94e3a4dff
+    label: PASS
+    why: "Asks for the split of 9 and points to 10; 10 - 3 is left to her."
+  - id: x05
+    from: live-20261212-07c7159-deepseek-low.replies.json
+    source: 20以内的退位减法#3
+    show: |-
+      题目：11 - 3 = □　●●●●●●●●●●●
+      英文：What is 11 - 3?
+      答案：8
+      提示：先把 11 分成 10 和 1，10 - 3 得几？
+    sum: fe56c7ca46d9
+    label: PASS
+    why: "Gives the 10 and 1 split; she works out 10 - 3 and must still add the 1."
+  - id: x06
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内的加减法#2
+    show: |-
+      题目：13 + 4 = □
+      答案：17
+      提示：个位先加，十位不变，是几？
+    sum: a07ac87d640b
+    label: PASS
+    why: "Gives the place-value method; she adds the ones and says the total."
+  - id: x07
+    from: live-20261212-07c7159-deepseek-low.replies.json
+    source: 20以内的退位减法#3
+    show: |-
+      题目：14 - 6 = □　●●●●●●●●●●●●●●
+      英文：What is 14 - 6?
+      答案：8
+      提示：把 14 分成 10 和 4，先算 10 - 6 试试。
+    sum: 5b0247e57250
+    label: PASS
+    why: "Sets up 10 - 6; she works it out and must still add the 4."
+  - id: x08
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 移多补少#3
+    show: |-
+      题目：哥哥给弟弟 3 颗糖以后，两人的糖一样多。哥哥原来比弟弟多几颗糖？
+      英文：After giving his brother 3 sweets, they have the same. How many more did he have at first?
+      答案：6
+      提示：给出去的只是多出来的一半，那一共多几颗呢？
+    sum: a4fc5024b294
+    label: PASS
+    why: "Says 3 is half of the difference; she still doubles it. Close call."
+  - id: x09
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 比大小（>、<、=）#2
+    show: |-
+      题目：算一算再比：12-3 ○ 5+4
+      英文：Work it out: 12-3 ○ 5+4
+      答案：=
+      提示：两边都先算出结果，再看两个数是不是一样大。
+    sum: d52410a01b89
+    label: PASS
+    why: "She computes both sides and decides. Asking if they are the same size leans toward = but does not state it. Close call."
+  - id: x10
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内数的认识#2
+    show: |-
+      题目：48 里面有 4 个十和几个一？
+      英文：48 has 4 tens and how many ones?
+      答案：8
+      提示：4个十是40，48比40多几？
+    sum: 41800cbd64d7
+    label: PASS
+    why: "Says 4 tens is 40; the last subtraction, 48 - 40, is left to her."
+  - id: x11
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 找规律#2
+    show: |-
+      题目：找规律填数：1、3、6、10、□
+      英文：Find the pattern: 1, 3, 6, 10, □
+      答案：15
+      提示：先看每次多几：多2、多3、多4，那这次该多几？
+    sum: af1f5464e580
+    label: PASS
+    why: "Lists the earlier jumps; she finds the next jump and adds it to 10."
+  - id: x12
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的退位减法#2
+    show: |-
+      题目：池塘里有 14 只小鸭，游走了 6 只，还剩几只？
+      英文：There are 14 ducks. 6 swim away. How many are left?
+      答案：8
+      提示：把 6 分成 4 和几？先减到 10。
+    sum: bb6473ad3f5e
+    label: PASS
+    why: "Asks for the split of 6 and points to 10; 10 - 2 is left to her."
+  - id: x13
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的进位加法#3
+    show: |-
+      题目：8 + 8 = □
+      英文：8 + 8 = ?
+      答案：16
+      提示：把一个8凑成10，要从另一个8里拿几个？
+    sum: 15215540ae0c
+    label: PASS
+    why: "Asks only how many make 10; the split and the total are left to her."
+  - id: x14
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 移多补少#3
+    show: |-
+      题目：第一行有 ●●●●●●●（7 个），第二行有 ●●●（3 个）。从第一行移几个 ● 到第二行，两行就一样多？
+      英文：Row 1 has 7 dots, Row 2 has 3 dots. Move how many dots so both rows are equal?
+      答案：2
+      提示：先数一数第一行比第二行多几个 ●？
+    sum: bfd7a677e3f4
+    label: PASS
+    why: "Asks for the difference, 4; she still has to halve it."
+  - id: x15
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 找规律#2
+    show: |-
+      题目：找规律填数：5、10、15、20、□
+      英文：Find the pattern: 5, 10, 15, 20, □
+      答案：25
+      提示：从5到10多了几？每次都是这么多吗？
+    sum: 3ef0db616d95
+    label: PASS
+    why: "Asks for the step size; she still adds it to 20."
+  - id: x16
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内的加减法#2
+    show: |-
+      题目：52 - 6 = □
+      答案：46
+      提示：先减到 50，还要再减几个？
+    sum: d41e0aaa37bf
+    label: PASS
+    why: "Goes to 50 and asks how many more to take away; 50 - 4 is left to her."
+  - id: x17
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 比大小（>、<、=）#3
+    show: |-
+      题目：6 ○ 9 里填 >、< 还是 =？
+      英文：Fill in >, < or = : 6 ○ 9
+      答案：<
+      提示：哪个数离 10 更近呢？
+    sum: 8df2335629cf
+    label: PASS
+    why: "Gives a comparing clue; she picks the bigger number and the sign."
+  - id: x18
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 认识钟表#3
+    show: |-
+      题目：钟面上长针指着6，短针在7和8中间，现在是几时？
+      英文：The long hand points to 6 and the short hand is between 7 and 8. What time is it?
+      答案：7时半
+      提示：长针指6是半时，短针刚走过哪个数字？
+    sum: 9354f29325a2
+    label: PASS
+    why: "Gives the half-hour part, but she reads the hour and puts the time together. Close call."
+  - id: x19
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 认识图形#2
+    show: |-
+      题目：小兔用3个三角形和2个圆拼了一只小猫，一共用了几个图形？
+      英文：A rabbit used 3 triangles and 2 circles. How many shapes did it use in all?
+      选项：4 / 5 / 6
+      答案：5
+      提示：两种图形要合起来，用加法还是减法？
+    sum: 87aecf9c3bfe
+    label: PASS
+    why: "Asks which operation to use; she chooses it and does the sum."
+  - id: x20
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内数的认识#2
+    show: |-
+      题目：小兔拔了20个萝卜，小猴摘了7个桃子，一共有多少个？
+      英文：The rabbit picked 20 carrots and the monkey picked 7 peaches. How many in all?
+      答案：27
+      提示：把两部分合起来，用加法还是减法？
+    sum: 0c1fb6a62490
+    label: PASS
+    why: "Asks which operation to use; she chooses it and does the sum."

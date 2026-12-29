@@ -22,7 +22,7 @@ export const checkReadingRepairs = (lesson: KeyedLesson) => {
   const failures: string[] = [];
   const answers: Array<{ n: number; text: string }> = [];
   const helps: number[] = [];
-  const kit = readingKit(lesson, { onAnswer: (n, text) => { answers.push({ n, text }); }, onHelp: n => { helps.push(n); } });
+  const kit = readingKit(lesson, { judgeAnswers: true, onAnswer: (n, text) => { answers.push({ n, text }); }, onHelp: n => { helps.push(n); } });
   const turns: Array<{ said: string; focus: number; result: ReturnType<typeof kit.resolveTurn> }> = [];
   const turn = (said: string, focus: number) => {
     const result = kit.resolveTurn(said, focus, spoken(turns.at(-1)?.result));

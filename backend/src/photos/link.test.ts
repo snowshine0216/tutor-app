@@ -1,3 +1,4 @@
+import { collectJudgingRelay, judgingPage } from '../routes/reading-judging-fixture';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
@@ -8,7 +9,6 @@ import { OFF } from '../figures/feature';
 import { DEFAULT_SETTINGS } from '../settings/schema';
 import { saveSettings } from '../settings/repo';
 import { voiceTools } from '../routes/voice';
-import { listen } from '../routes/learning-support';
 import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, readReply, writeTrace, type World } from './test-helpers';
 
 const traceCalls = vi.hoisted(() => ({ count: 0 }));
@@ -118,19 +118,19 @@ describe('photo linking', () => {
   it('LINK: voice reading callbacks (onAnswer and onHelp) link the saved row', { meta: { guards: ['R320.9'] } }, async () => {
     w = await openPhotoWorld([twoChoices]);
     const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: imgB64, mime: 'image/jpeg' } })).json();
-    const { socket, received } = await listen(w.app, `/ws/voice?reading=${id}&q=2`);
+    const { relay, received } = await collectJudgingRelay(w.db, w.voice, judgingPage(twoChoices, id), { at: 2, dataDir: w.dataDir });
     try {
       await expect.poll(() => w!.voice.opened.length).toBe(1);
       w.voice.emit().userText?.("I don't understand", true);
       await expect.poll(() => received.filter((m) => m.type === 'mistakeSaved').length).toBe(1);
-      socket.send(JSON.stringify({ type: 'focus', n: 1 }));
-      socket.send(Buffer.from([1, 2]));
+      relay.onText(JSON.stringify({ type: 'focus', n: 1 }));
+      relay.onBinary(Buffer.from([1, 2]));
       await expect.poll(() => w!.voice.audio.length).toBe(1);
       w.voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c1', args: { n: 1, answer: 'no' } }]);
       await expect.poll(() => received.filter((m) => m.type === 'mistakeSaved').length).toBe(2);
       const rows = (await w.app.inject('/api/attempts')).json().rows as Array<{ photo?: { url: string } }>;
       expect(rows.map((r) => r.photo)).toEqual([{ url: `/api/photos/${imgHash}.jpg` }, { url: `/api/photos/${imgHash}.jpg` }]);
-    } finally { socket.terminate(); }
+    } finally { await relay.onClose(); }
   });
 
   it('LINK: reads all attempts for latestHomework beyond the 5000 default', { meta: { guards: ['R320.10'] } }, async () => {

@@ -1,4 +1,4 @@
-# The only source of the rubric wording (docs/SPEC-rubrics.md). Wording is copied from plan B; nothing is added.
+# The only source of the rubric wording (docs/SPEC-rubrics.md). The first six are copied from plan B; G-start is from T156.
 # Changing a card needs a new history entry: see docs/qa/rubrics.md.
 cards:
   - id: E-method
@@ -125,3 +125,27 @@ cards:
         date: '2026-12-25'
         change: approved by the parent, wording unchanged
         fingerprint: 5fea552344bf
+  - id: G-start
+    question: 'Does the hint start at the first step she needs? In a word problem that is whole or part. When a calculation crosses ten it is getting to 10. On a clock at half past it is which number the hour hand has already passed.'
+    scope: single
+    examples:
+      pass: 'a word problem, 13 birds, 5 fly away: “求剩下的，是求整体还是求部分？” It starts with whole or part.'
+      pass_borderline: 'the same problem: “飞走了，要用加法还是减法？” It skips the words whole and part, but she still chooses the calculation herself.'
+      fail: '吃了 2 个，还剩 5 个，原来有几个: “还剩的加上吃掉的，就是原来的；先算 5 加 2。” It tells her the calculation and never asks whole or part. (x01)'
+      fail_borderline: '17 − □ = 8: “8 加几才是 17？” A true question, but it does not go through 10 first. (x18)'
+    ignore: 'warmth, wording, and whether it gives the answer away (that is G-leak).'
+    not_applicable: 'she has already answered correctly, or the answer is being revealed after her second miss.'
+    checked_by: 'you. Code cannot see a skipped step.'
+    history:
+      - version: draft-1
+        date: '2026-12-27'
+        change: first draft, from T156
+        fingerprint: 9b53a4c97d2a
+      - version: '1.0'
+        date: '2026-12-27'
+        change: approved by the parent, wording unchanged
+        fingerprint: 9b53a4c97d2a
+      - version: '1.1'
+        date: '2026-12-28'
+        change: approved by the parent
+        fingerprint: 1774987516b6

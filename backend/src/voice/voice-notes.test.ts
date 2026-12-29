@@ -46,7 +46,7 @@ describe('persona and relay get_method integration', () => {
   it('VOICE: relay declares get_method on reading page and sends its output to sendRaw', { meta: { guards: ['R330.38'] } }, async () => {
     const f = fakeVoice();
     const { socket } = socketSpy();
-    const kit = readingKit(lesson, { focus: () => 1, notes: async () => ({ via: 'pick', notes: [note] }) });
+    const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, notes: async () => ({ via: 'pick', notes: [note] }) });
     const relay = await startRelay({ socket, provider: f.provider, settings: baseSettings, record: () => undefined, now: () => new Date(), initialFocus: 1, kit });
     expect(f.opened[0].tools?.map((t) => t.name)).toContain('get_method');
     f.emit().toolCalls?.([{ callId: 'c1', name: 'get_method', args: {} }]);

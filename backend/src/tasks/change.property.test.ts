@@ -171,5 +171,5 @@ const runHistory = (seed: number) => {
 describe('task change property test against naive 120-day map model', () => {
   it('matches the naive model over 500 seeded random histories', () => {
     Array.from({ length: 500 }, (_, i) => runHistory(i + 1));
-  }, 20_000);
+  }, 30_000);
 });

@@ -1,6 +1,9 @@
 import { expect, it } from 'vitest';
 import { parseLesson } from '../../brain/reading';
-import { readingKit } from './reading';
+import { readingKit as kitFor } from './reading';
+
+const readingKit = (lesson: Parameters<typeof kitFor>[0], options?: Parameters<typeof kitFor>[1]) =>
+  kitFor(lesson, { ...options, judgeAnswers: true });
 
 const prompts = [
   ['Complete the dialogue. A: Is Tom mean? B: No, he is not. He is ____. He shares his toys with me.', 'kind', 'Kind.'],

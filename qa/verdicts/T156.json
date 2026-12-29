@@ -1,0 +1,120 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T156",
+    "candidate": "d947b8fef84c38d3d48b1e84a97f59e3324275d2",
+    "builderId": "agent-builder",
+    "runId": "20261229-020649-d947b8f",
+    "policyDigest": "33d759260e2e3f6e5b8600a6259e572f5f0dcc4941a7e8d54bab78e5f98be67f",
+    "criteria": [
+      "START",
+      "BATCH",
+      "HINT",
+      "KEEP",
+      "PIN",
+      "PAIR",
+      "FAULT",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "920f879a064c2f1a0d24bddbf5750c8d7b173db60f653e6edb09586fbc178f40",
+    "runStartedAt": "2026-12-29T02:06:49.939Z",
+    "reviewer": {
+      "id": "claude-reviewer-t156",
+      "sessionId": "claude-code-agent/claude-reviewer-t156",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T02:43:12.000Z",
+    "counterexample": "Compared the old filter (85aaaee6) with the new one on 36,960 generated number hints (leads, tails, spacing, Chinese and English questions), looking for a hint the old filter removed and the new one keeps. None was found, and none for sign, word or formula answers. \"Add 5 and count on to 10\" for □+5=10 is removed while \"Start at 5 and count on to 10\" for 5+□=10 stays, as the spec asks.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "START",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/evals/rubrics/cards.yaml",
+          "eval:rubric sheet and status run in a throwaway clone"
+        ],
+        "finding": "The card is last and matches the spec wording. Drafts are refused, G-start and G-leak share used hints, and the report prints no code check. Removing the draft check or splitting the pools makes tests fail."
+      },
+      {
+        "id": "BATCH",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/evals/rubrics/batches/g-leak-v1.0-b1.*.yaml",
+          "eval:rubric agree --rubric G-leak --batch 1"
+        ],
+        "finding": "I ran the command: 17 of 20 agreed, 0 of 3 failures caught, disagreements x08, x09 and x12. Both sheets load and 40 labels count."
+      },
+      {
+        "id": "HINT",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "backend/src/brain/prompts.ts",
+          "backend/src/brain/prompts-hint.test.ts"
+        ],
+        "finding": "Both maths prompts carry the same first-step rule and the practice example is one story. The byte digests for the 语文 and English prompts pass, and adding the rule to every subject makes them fail. How a live model follows the rule is not proven; the spec leaves that to T148."
+      },
+      {
+        "id": "KEEP",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "shared/src/hint*.ts",
+          "own differential script and 71 cases built from section 7 point 4"
+        ],
+        "finding": "All 71 cases behaved as listed and the differential found no old number rejection now kept. The 482 recorded practice hints get the same decision as at the merge base. 17 faults in the filter were all caught. Good hints the filter still removes are already listed as follow-ups in tasks/todo-hint-first-step.md."
+      },
+      {
+        "id": "PIN",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/src/evals/rubrics/cards.ts"
+        ],
+        "finding": "Matching edits to wording and history are refused for all seven approved cards. Removing the pin check makes three tests fail."
+      },
+      {
+        "id": "PAIR",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "qa/src/evals/rubrics/sheet.ts",
+          "qa/src/evals/rubrics/agree.ts"
+        ],
+        "finding": "Removed or repeated rows and an edited card copy are refused, and sheets without a count still load. Removing any of the four checks makes a test fail."
+      },
+      {
+        "id": "FAULT",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: tests.json, every cited test present exactly once and passed",
+          "own fault injection: 28 T156 faults, 28 caught"
+        ],
+        "finding": "The nine rubric faults and two prompt faults I injected were caught, besides the 17 in the filter. The tests for fetch and import, voice cards, header, crosses-ten, older version and row order exist and passed. The guide numbers are right: 36 fresh hints and 30 E-method examples."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "run 20261229-020649-d947b8f: practice.json",
+          "own replay at merge base 6b4256df"
+        ],
+        "finding": "The runs and summaries in practice.json equal my replay of the same recording at the merge base, and the second committed recording also gives equal results. Non-blocking: npm run eval -- practice without options stops with \"No Lab database\" on a clean checkout, as it does at the merge base; --set synthetic --from <file> works."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T156.yaml H1 entries of 2026-12-27",
+          "docs/SPEC-rubrics.md section 7"
+        ],
+        "finding": "The parent agreement to the plan and card wording is recorded with dates. It is relayed by the coordinating agent and I cannot authenticate it independently."
+      }
+    ]
+  }
+}

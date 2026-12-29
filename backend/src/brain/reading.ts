@@ -1,3 +1,4 @@
+import { readingEnd, readingIntent, readingReceipt } from './reading-followup';
 import { textLesson } from './public-lesson';
 import type { ChosenNotes } from '../memory/notes';
 import { extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
@@ -9,7 +10,7 @@ import { z } from 'zod';
 import { callAndParse, newId, type BrainDeps } from './call';
 import { extractJson } from './parse';
 import { ENGLISH_RULE, HELP_RULE, readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
-import type { KeyedLesson } from './reading-parse';
+import type { KeyedLesson, KeyedQuestion } from './reading-parse';
 import { lessonParser } from './reading-retry';
 import type { ImageInput } from './types';
 import { callPhoto } from './photo-call';
@@ -49,66 +50,105 @@ export const assessTurn = (context: Conversation, question: string, n?: number) 
   return current ? assessReadingTurn(current, question) : { kind: 'none' as const };
 };
 
-export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
-  order?: readonly number[], assessment: ReturnType<typeof assessTurn> = assessTurn(context, question, n)) => {
-  const current = findQuestion(context.lesson, n);
-  if (!current) return { reply: notesOnlyReply(context.lesson) };
-  const { options } = current;
-  const read = optionRow(question, options);
-  if (read) return read;
-  const validNs = new Set(context.lesson.questions.map((q) => q.n));
-  const picked = (order ?? []).filter((id, i, arr) => validNs.has(id) && arr.indexOf(id) === i);
-  const seq = [...picked, ...context.lesson.questions.map((q) => q.n).filter((id) => !picked.includes(id))];
-  const hasNext = seq.at(-1) !== current.n;
-  const math = context.lesson.subject === 'math';
-  const method = math && asksMethod(question);
-  if (method && /[a-z]{2,}/i.test(current.sentence)) {
-    const stage = context.turns.filter(t => (t.n ?? current.n) === current.n && asksMethod(t.question)).length;
-    return { reply: mathHint(current, stage) };
-  }
-  if (math && !method && (needsHelp(question) || /读题|read it/i.test(question))) return { reply: current.meaning };
+type Assessment = ReturnType<typeof assessTurn>;
+type Verdict = Extract<Assessment, { kind: 'verdict' }>['verdict'];
 
-  if (assessment.kind === 'retry') return { reply: assessment.prompt };
-  const verdict = assessment.kind === 'verdict' ? assessment.verdict : null; // D69: code decides, never the model
-  if (math && !method && !verdict) return { reply: current.meaning };
-  if (math && verdict) {
-    return {
-      reply: verdict.right
-        ? (hasNext ? '答对啦！要做下一题吗？' : '答对啦！这页的题都做完啦！')
-        : '这次还不对，再试一次好吗？',
-    };
+const mathReply = (context: Conversation, current: KeyedQuestion, question: string, method: boolean) => {
+  if (context.lesson.subject !== 'math') return undefined;
+  if (!method) return current.meaning;
+  if (!/[a-z]{2,}/i.test(current.sentence)) return undefined;
+  const stage = context.turns.filter(t => (t.n ?? current.n) === current.n && asksMethod(t.question)).length;
+  return mathHint(current, stage);
+};
+
+const lessonOrder = (context: Conversation, order?: readonly number[]) => {
+  const valid = context.lesson.questions.map(q => q.n);
+  return [...new Set([...(order ?? []).filter(id => valid.includes(id)), ...valid])];
+};
+
+const verdictReply = (subject: KeyedLesson['subject'], current: KeyedQuestion, verdict: Verdict, hasNext: boolean) => {
+  if (subject === 'math') return verdict.right
+    ? (hasNext ? '答对啦！要做下一题吗？' : '答对啦！这页的题都做完啦！')
+    : '这次还不对，再试一次好吗？';
+  if (verdict.right && !hasNext) return subject === 'english'
+    ? `Great job, "${verdict.correct}" is right! You finished all the questions!` : '答对啦！这页的题都做完啦！';
+  if (verdict.right && current.answerSpec?.kind === 'english-fill') {
+    return `Great job, "${verdict.correct}" is right! Shall we do the next one?`;
   }
+  return undefined;
+};
+
+const helpTask = (question: string, word: string | null, pronounce: string | null, english: boolean, method: boolean) => {
+  if (pronounce) return `她在问英文单词 “${pronounce}” 怎么读。慢慢带她读并拆音拼读（如 ${pronounce.split('').join('-')}），不要当成释义题，也不要泄露本题答案，最后请她跟着读一遍。${HELP_RULE}`;
+  if (word) {
+    const language = /[\u4e00-\u9fff]/.test(question) ? '（用简单中文，例如 “before 在这里是‘在……之前’。”）' : '';
+    return `她在问英文单词 “${word}” 的意思。第一句先直接结合当前题目上下文解释 “${word}” 在这里的意思${language}，不要跳过这个词，也不要泄露本题答案；再请她试着作答。${HELP_RULE}${english ? ENGLISH_RULE : ''}`;
+  }
+  return method ? '只给下一步的一个小提示，结合她已经尝试的步骤，问一个问题就停。不要列出完整算式、后续步骤或答案。'
+    : `${HELP_RULE}${english ? ENGLISH_RULE : ''}`;
+};
+
+const modelReply = async (d: BrainDeps, context: Conversation, current: KeyedQuestion, question: string,
+  loadNotes: () => Promise<string>, method: boolean, assessment: Assessment = { kind: 'none' }, hasNext = false) => {
+  const { options } = current;
+  const verdict = assessment.kind === 'verdict' ? assessment.verdict : null;
   const english = context.lesson.subject === 'english';
-  if (verdict?.right && hasNext && current.answerSpec?.kind === 'english-fill') {
-    return { reply: `Great job, "${verdict.correct}" is right! Shall we do the next one?` };
-  }
-  // The server owns the terminal action; free-form provider prose cannot reopen a completed lesson.
-  if (verdict?.right && !hasNext) return {
-    reply: english ? `Great job, "${verdict.correct}" is right! You finished all the questions!` : '答对啦！这页的题都做完啦！',
-  };
   const pronounce = extractPronounceWord(question);
   const word = pronounce ? null : extractMeaningWord(question);
-  const targetWord = pronounce ?? word;
-  const source = targetWord && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(targetWord.toLowerCase()));
+  const target = pronounce ?? word;
+  const source = target && options.find(s => s.toLowerCase().split(/[^a-z'-]+/).includes(target.toLowerCase()));
   const material = source ? { source, turns: context.turns } : { lesson: textLesson(context.lesson), turns: context.turns, n: current.n };
-  const askedInChinese = /[\u4e00-\u9fff]/.test(question);
   const task = verdict
     ? `她给出了第 ${current.label ?? current.n} 题的答案，代码已经核对过：${JSON.stringify(verdict)}。对错以 right 为准，不要改判。${verdictRule(verdict, options, english, hasNext)}`
     : assessment.kind === 'confirm'
       ? `孩子的话（“${assessment.candidate}”）有犹豫、否定或听不太清。先确认她想填的答案是什么，不要直接判错或说答案，只用一句简短的话问清楚就停。`
-    : pronounce
-      ? `她在问英文单词 “${pronounce}” 怎么读。慢慢带她读并拆音拼读（如 ${pronounce.split('').join('-')}），不要当成释义题，也不要泄露本题答案，最后请她跟着读一遍。${HELP_RULE}`
-    : word
-      ? `她在问英文单词 “${word}” 的意思。第一句先直接结合当前题目上下文解释 “${word}” 在这里的意思${askedInChinese ? '（用简单中文，例如 “before 在这里是‘在……之前’。”）' : ''}，不要跳过这个词，也不要泄露本题答案；再请她试着作答。${HELP_RULE}${english ? ENGLISH_RULE : ''}`
-    : method ? '只给下一步的一个小提示，结合她已经尝试的步骤，问一个问题就停。不要列出完整算式、后续步骤或答案。'
-    : `${HELP_RULE}${english ? ENGLISH_RULE : ''}`;
-  const max = verdict ? 200 : 160;
-  const endingHint = verdict?.right
-    ? '最多两句短句：具体夸她，再问她要不要做下一题，以问号结尾'
-    : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
-  const prompt = `读题追问。${verdict ? RULES_CHECKED : READING_RULES} ${shouldFetchNotes({ question, assessment, word, pronounce }) ? await loadNotes() : ''}
-${task}
-${JSON.stringify({ ...material, question })}
-只返回 JSON {"reply":"${endingHint}，最多${max}字"}`;
+      : helpTask(question, word, pronounce, english, method);
+  const max = verdict ? 200 : 160; const ending = verdict?.right ? '最多两句短句：具体夸她，再问她要不要做下一题，以问号结尾' : '最多两句短句：先讲一个小点，再问她懂了吗或一个小问题，以问号结尾';
+  const notes = shouldFetchNotes({ question, assessment, word, pronounce }) ? await loadNotes() : '';
+  const prompt = `读题追问。${verdict ? RULES_CHECKED : READING_RULES} ${notes}\n${task}\n${JSON.stringify({ ...material, question })}\n只返回 JSON {"reply":"${ending}，最多${max}字"}`;
   return callAndParse(quick(d), { prompt }, raw => z.object({ reply: line(max).regex(/[?？]/) }).parse(extractJson(raw)), { purpose: 'read-followup', ref: context.lesson.id });
+};
+
+export const askJudgingLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>, n?: number,
+  order?: readonly number[], assessment: Assessment = assessTurn(context, question, n)) => {
+  const current = findQuestion(context.lesson, n);
+  if (!current) return { reply: notesOnlyReply(context.lesson) };
+  const read = optionRow(question, current.options);
+  if (read) return read;
+  const { subject } = context.lesson;
+  const method = subject === 'math' && asksMethod(question);
+  const verdict = assessment.kind === 'verdict' ? assessment.verdict : null;
+  const local = mathReply(context, current, question, method);
+  if (local && (method || needsHelp(question) || /读题|read it/i.test(question))) return { reply: local };
+  if (assessment.kind === 'retry') return { reply: assessment.prompt };
+  const hasNext = lessonOrder(context, order).at(-1) !== current.n;
+  const reply = verdict ? verdictReply(subject, current, verdict, hasNext) : local;
+  if (reply) return { reply };
+  return modelReply(d, context, current, question, loadNotes, method, assessment, hasNext);
+};
+
+export const readingHelpTurns = (context: Conversation) => context.turns.filter(turn =>
+  typeof turn.question === 'string' && readingIntent(turn.question, findQuestion(context.lesson, turn.n)?.options ?? []) === 'help');
+
+const helpReply = (d: BrainDeps, context: Conversation, current: KeyedQuestion, question: string, loadNotes: () => Promise<string>) => {
+  const method = context.lesson.subject === 'math' && asksMethod(question);
+  const local = optionRow(question, current.options)?.reply ?? mathReply(context, current, question, method);
+  return local ? { reply: local } : modelReply(d, { ...context, turns: readingHelpTurns(context) }, current, question, loadNotes, method);
+};
+
+export const askLesson = async (d: BrainDeps, context: Conversation, question: string, loadNotes: () => Promise<string>,
+  n?: number, order?: readonly number[], auto = false): Promise<{ reply: string; nextN?: number }> => {
+  const current = findQuestion(context.lesson, n);
+  if (!current) return { reply: notesOnlyReply(context.lesson) };
+  const { subject } = context.lesson;
+  const seq = lessonOrder(context, order);
+  const nextN = seq[seq.indexOf(current.n) + 1];
+  const invite = auto && nextN !== undefined;
+  const intent = readingIntent(question, current.options);
+  const previous = context.turns.at(-1);
+  const accepted = invite && previous?.n === current.n && previous.reply === readingReceipt(subject, 'answer', true)
+    && /^(?:好|好的|要|行|yes|ok|okay)[。.!！\s]*$/i.test(question.trim());
+  if (intent === 'next' || accepted) return nextN === undefined ? { reply: readingEnd(subject) } : { reply: '', nextN };
+  if (intent === 'answer' || intent === 'check') return { reply: readingReceipt(subject, intent, invite) };
+  return helpReply(d, context, current, question, loadNotes);
 };

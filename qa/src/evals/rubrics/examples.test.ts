@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { chooseBatch } from './batch';
-import { codeFlags, examplesOf, type Example } from './examples';
+import { readCards } from './cards';
+import { codeFlags, examplesOf, withoutCardQuestions, type Example } from './examples';
 import { explainRec, hintRec } from './fixture';
 
 const one = (rubric: 'E-method' | 'G-leak', ...recorded: ReturnType<typeof explainRec>[]) => examplesOf(rubric, [{ file: 'a.json', recorded }]);
@@ -59,10 +60,12 @@ describe('batch choice', () => {
     expect(pick({ seed: 'E-method|1.0|2' })).not.toEqual(pick());
   });
 
-  it('SHEET: a used source, its text elsewhere and a used text are left out', () => {
+  it('SHEET: a used source, its text elsewhere and a used text are left out', { meta: { guards: ['R366.1'] } }, () => {
     const twin = ex('other#1', '题目：s#0', 'b.json');
     const all = [...pool, twin];
-    const got = pick({ count: 6, candidates: all, all, used: [{ from: 'a.json', source: 's#0' }, { from: 'z.json', source: 'z', show: '题目：s#1' }] });
+    const used = [{ from: 'a.json', source: 's#0' }, { from: 'z.json', source: 'z', show: '题目：s#1' }];
+    const got = pick({ count: 6, candidates: all, all, used });
+    expect(() => pick({ count: 7, candidates: all, all, used })).toThrow(/only 6 fresh examples are left/);
     expect(got.map((e) => e.source).sort()).toEqual(['s#2', 's#3', 's#4', 's#5', 's#6', 's#7']);
   });
 
@@ -85,4 +88,23 @@ describe('batch choice', () => {
       expect(chooseBatch({ seed: r, count: 20, candidates: all, all, used: [] })).toHaveLength(20);
     });
   });
+});
+
+it('FAULT: E-method code flags a skipped method only when the calculation crosses ten', { meta: { guards: ['R366.10'] } }, () => {
+  const questions = ['3 + 4 =', '7 + 3 =', '8 + 5 =', '车上有8人，上来5人，现在几人？'];
+  const flags = questions.map((q) => codeFlags('E-method', `题目：${q}\n讲解：数一数。`));
+  expect(flags).toEqual([false, false, true, false]);
+});
+
+it('FAULT: the E-method pool excludes questions readers see on the card', { meta: { guards: ['R366.13'] } }, () => {
+  const cardExamples = ['8 ＋ 5 = □', '11 − (        ) = 3', '5 + 6 =', '16 - 8 ○ 9', '算一算再比：16 - 8 ○ 9'];
+  const fresh = ['7 + 6 =', '10 ○ 5 + 6'];
+  const rows = [...cardExamples, ...fresh].map((q): [string, string] => [q, '数一数。']);
+  const [card] = readCards(readFileSync(new URL('../../../evals/rubrics/cards.yaml', import.meta.url), 'utf8'), 'cards.yaml');
+  const selected = withoutCardQuestions(card, one('E-method', explainRec('s#1', rows)));
+  expect(selected.map((e) => e.show.split('\n')[0])).toEqual(fresh.map((q) => `题目：${q}`));
+});
+
+it('FAULT: an empty pool asks for a recording without suggesting a zero count', { meta: { guards: ['R366.15'] } }, () => {
+  expect(() => pick({ candidates: [], all: [] })).toThrow(/^only 0 fresh examples are left, 4 asked: add a recording$/);
 });

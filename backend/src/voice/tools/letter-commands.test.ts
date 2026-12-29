@@ -9,7 +9,7 @@ const lastBlanked = (word: string) => sheet([...word.slice(0, -1), '_'].join(' '
 
 const session = (lesson: KeyedLesson) => {
   const saved: string[] = [];
-  const kit = readingKit(lesson, { focus: () => 1, onAnswer: (_n, a, v) => saved.push(`${a} ${v.right ? 'right' : 'wrong'}`) });
+  const kit = readingKit(lesson, { judgeAnswers: true, focus: () => 1, onAnswer: (_n, a, v) => saved.push(`${a} ${v.right ? 'right' : 'wrong'}`) });
   const say = (text: string) => { const turn = kit.resolveTurn(text, 1); kit.noteAudioDone(); return 'speak' in turn ? turn.speak ?? turn.kind : turn.kind; };
   const check = (answer: string) => kit.run([{ callId: answer, name: 'check_answer', args: { n: 1, answer } }]);
   return { saved, say, check };

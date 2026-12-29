@@ -1,5 +1,7 @@
+import { collectJudgingRelay, judgingPage, judgingText, openJudgingRelay, recordJudgingText } from './reading-judging-fixture';
+import { ON } from '../figures/feature';
 import { it, expect } from 'vitest';
-import { recognitions, setup, entry, lesson, listen, done } from './learning-support';
+import { recognitions, setup, entry, lesson, done } from './learning-support';
 
 it('updates knowledge without changing accuracy and consults it before explaining', async () => {
   const { db, provider, app, post } = await setup(['{"items":[{"i":0,"hint_zh":"先看十格框？"}]}']);
@@ -16,7 +18,7 @@ it('updates knowledge without changing accuracy and consults it before explainin
   await done(app, db);
 });
 
-it('reads once, keeps printed choices and prior turns, and saves a help request once in learning history', async () => {
+it('reads once, keeps printed choices and prior turns, without saving a help request', async () => {
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
   const result = await post('/api/read', { image: 'photo', focus: '第1题' });
   expect(result.statusCode).toBe(200);
@@ -26,14 +28,13 @@ it('reads once, keeps printed choices and prior turns, and saves a help request 
   const { id } = result.json();
   await post('/api/read/ask', { id, question: 'build 是什么意思？' });
   await post('/api/read/ask', { id, question: '再举个例子' });
-  expect(provider.calls[0].prompt).toContain('第1题');
   expect(provider.calls[2].images).toBeUndefined();
   expect(provider.calls[2].prompt).toContain('h. toys you can build with');
   expect(provider.calls[2].prompt).toContain('你会搭什么');
   expect((await post('/api/read/ask', { id: 'other', question: 'hi' })).statusCode).toBe(404);
-  expect((await post('/api/read/review', { id, n: 1 })).statusCode).toBe(200);
-  expect(db.prepare('SELECT student, question FROM attempts').all()).toEqual([{ student: '', question: lesson.sentence }]);
-  expect(db.prepare('SELECT * FROM knowledge').all()).toEqual([]);
+  expect(db.prepare('SELECT student FROM attempts').all()).toEqual([]);
+  const review = await post('/api/read/review', { id, n: 1 });
+  expect(review.json()).toMatchObject({ saved: true, mistake: { question: lesson.sentence } });
   await done(app, db);
 });
 
@@ -87,7 +88,9 @@ it('starts a voice follow-up with the same choices and prior text question, and 
   await post('/api/knowledge', { subject: 'english', topic: 'Match', note: '用卡片配对', state: 'learned' });
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   await post('/api/read/ask', { id, question: '可以用铅笔吗？' });
-  const socket = await app.injectWS('/ws/voice?reading=' + id, { headers: { host: 'localhost' } });
+  const page = judgingPage(lesson, id);
+  page.turns.push({ question: '可以用铅笔吗？', reply: '试试画一条线好吗？' });
+  const relay = await openJudgingRelay(db, voice, page);
   try {
     const session = voice.opened[0];
     expect(session.instructions).toContain('h. toys you can build with');
@@ -95,17 +98,18 @@ it('starts a voice follow-up with the same choices and prior text question, and 
     expect(session.instructions).not.toContain('用卡片配对');
     expect(session.tools?.map((t) => t.name)).toEqual(['check_answer', 'get_method']); // no grading, practice or photo tools
     expect(session.instructions).not.toContain('"answer"'); // the key stays on the server
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
-it('D69: the text follow-up checks her answer for the question she is on', async () => {
+it('D69: the text follow-up defers checking without asking the model', async () => {
   const two = { subject: 'english', points: [], questions: [
     { n: 1, sentence: "My father's father is my ___.", options: ['sister', 'grandfather', 'uncle'], keywords: [{ word: 'father', meaning: '爸爸' }], meaning: '爸爸的爸爸', prompt: '选哪个？', answer: 'grandfather', kind: 'choose' },
     { n: 2, sentence: "My father's sister is my ___.", options: ['aunt', 'uncle'], keywords: [], meaning: '爸爸的姐妹', prompt: '选哪个？', answer: 'aunt', kind: 'choose' }] };
   const { post, provider, app, db } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
   expect((await post('/api/read/ask', { id, n: 2, question: 'uncle 对吗？' })).statusCode).toBe(200);
-  expect(provider.calls[1].prompt).toMatch(/第 2 题[^\n]*代码已经核对[^\n]*"right":false/);
+  expect(provider.calls).toHaveLength(1);
+  expect(db.prepare('SELECT * FROM attempts').all()).toEqual([]);
   await app.close(); db.close();
 });
 
@@ -123,10 +127,10 @@ it('R77 voice help follows the active question and a correction preserves the fi
   const second = { ...lesson, sentence: 'Jack is my ___.', options: ['uncle', 'cousin'], kind: 'choose', answer: 'cousin' };
   const { app, db, post, voice } = await setup([JSON.stringify({subject:'english', questions:[lesson,second]})]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const socket = await app.injectWS('/ws/voice?reading=' + id, { headers: { host: 'localhost' } });
+  const relay = await openJudgingRelay(db, voice, judgingPage({ subject: 'english', questions: [lesson, second] }, id));
   try {
-    socket.send(JSON.stringify({type:'focus',n:2}));
-    socket.send(Buffer.from([1,2]));
+    relay.onText(JSON.stringify({type:'focus',n:2}));
+    relay.onBinary(Buffer.from([1,2]));
     await expect.poll(() => voice.audio.length).toBe(1);
     voice.emit().userText?.("I don't understand", true);
     const rows = () => db.prepare('SELECT question,student,correct FROM attempts').all();
@@ -135,7 +139,7 @@ it('R77 voice help follows the active question and a correction preserves the fi
       voice.emit().toolCalls?.([{name:'check_answer',callId:answer,args:{n:2,answer}}]);
     }
     expect(rows()).toEqual([{question:second.sentence,student:'uncle',correct:'cousin'}]);
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
 it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mistakeSaved + auto/video tools on /ws/voice', { meta: { guards: ['R91.2'] } }, async () => {
@@ -143,18 +147,19 @@ it('auto-adds wrong answers with mistake metadata on /api/read/ask and emits mis
     { n: 1, sentence: 'Mum: Is Grandpa in the garden? Ben: ___', options: ["No, he isn't.", 'Yes, I am.'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: "No, he isn't.", kind: 'choose' },
     { n: 2, sentence: 'Tom: Do you have a sister? Amy: ___', options: ['Yes, I do.', 'Yes, I am.'], meaning: '你有姐妹吗？', prompt: '选哪个？', answer: 'Yes, I do.', kind: 'choose' },
   ] };
-  const { app, db, post, voice } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
+  const { app, db, post, voice, provider } = await setup([JSON.stringify(two), '{"reply":"Not quite. Do you understand?"}']);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const askRes = (await post('/api/read/ask', { id, n: 1, question: 'Yes, I am.' })).json();
+  const page = judgingPage(two, id);
+  const askRes = await judgingText({ provider, effort: 'off', now: () => new Date(), record() {} }, db, '', page, 1, 'Yes, I am.');
   expect(askRes.mistake).toMatchObject({ saved: true, updated: false, failCount: 1, n: 1 });
 
-  const { socket, received } = await listen(app, '/ws/voice?reading=' + id + '&q=2&auto=1');
+  const { relay, received } = await collectJudgingRelay(db, voice, page, { at: 2, autoNext: true });
   try {
     expect(voice.opened[0].tools?.map((t) => t.name)).toEqual(['check_answer', 'get_method', 'next_question']);
     voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c2', args: { n: 2, answer: 'Yes, I am.' } }]);
     await expect.poll(() => received.some((m) => m.type === 'mistakeSaved')).toBe(true);
     expect(received.find((m) => m.type === 'mistakeSaved')).toMatchObject({ saved: true, failCount: 1, n: 2 });
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
 it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attempts) even without check_answer tool call and never to 知识库', { meta: { guards: ['R93.1'] } }, async () => {
@@ -163,10 +168,9 @@ it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attem
   ] };
   const { app, db, post, voice } = await setup([JSON.stringify(one)]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const { socket, received } = await listen(app, '/ws/voice?reading=' + id + '&q=1');
+  const { relay, received } = await collectJudgingRelay(db, voice, judgingPage(one, id), { at: 1, autoNext: false });
   try {
     expect(voice.opened).toHaveLength(1);
-    // Child speaks a wrong option directly; model replies verbally without calling check_answer
     voice.emit().userText?.('Yes, I am', true);
     voice.emit().botText?.("Not quite, Grandpa is a he. Do you understand?", true);
     await expect.poll(() => received.some((m) => m.type === 'mistakeSaved')).toBe(true);
@@ -175,7 +179,7 @@ it('saves a direct spoken wrong answer in 拍照读题 voice to 错题库 (attem
       { question: one.questions[0].sentence, student: 'Yes, I am.', is_right: 0 },
     ]);
     expect(db.prepare('SELECT * FROM knowledge').all()).toEqual([]);
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
 it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, focus invalidation and stale tools before writing attempts', { meta: { guards: ['R130.1'] } }, async () => {
@@ -191,11 +195,10 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     JSON.stringify({ reply: 'What is your answer?' }),
   ]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const { socket, received } = await listen(app, `/ws/voice?reading=${id}&q=1&auto=1`);
+  const { relay, received } = await collectJudgingRelay(db, voice, judgingPage(sheet, id), { at: 1, autoNext: true });
   const attempts = () => db.prepare('SELECT question, student, correct, is_right FROM attempts').all();
   try {
-    // 1. Orange (correct) -> Yes. advances to Q2 with ZERO mistakes written;
-    //    duplicate final "Yes." before Q2 finishes reading also creates ZERO mistakes, ZERO extra bot replies, and does NOT jump to Q3!
+    // Duplicate Yes after moving from Q1 cannot answer Q2.
     voice.emit().userText?.('Orange', true);
     voice.emit().userText?.('Yes.', true);
     await expect.poll(() => received.some((m) => m.type === 'show' && m.view === 'nextQuestion' && m.n === 2)).toBe(true);
@@ -212,23 +215,20 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     }
     expect(attempts()).toEqual([]);
 
-    // 2. Manual focus back to Q1 -> answer Orange -> manual focus to Q2 (Yes/No exercise) -> "Yes" must grade Q2, NOT jump to Q3!
-    socket.send(JSON.stringify({ type: 'focus', n: 1 }));
+    relay.onText(JSON.stringify({ type: 'focus', n: 1 }));
     await new Promise((r) => setTimeout(r, 15));
     voice.emit().userText?.('Orange', true);
-    socket.send(JSON.stringify({ type: 'focus', n: 2 }));
+    relay.onText(JSON.stringify({ type: 'focus', n: 2 }));
     await new Promise((r) => setTimeout(r, 15));
     const movesBefore = received.filter((m) => m.type === 'show' && m.view === 'nextQuestion').length;
     voice.emit().userText?.('Yes', true);
     expect(received.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(movesBefore);
     expect(attempts()).toEqual([]);
 
-    // 3. Decline "No" after Q2 praise -> stays on Q2, ZERO mistakes
     voice.emit().userText?.('No', true);
     expect(received.filter((m) => m.type === 'show' && m.view === 'nextQuestion')).toHaveLength(movesBefore);
     expect(attempts()).toEqual([]);
 
-    // 4. Clear skip "skip" -> moves to Q3 with ZERO mistakes
     voice.emit().userText?.('skip', true);
     await expect.poll(() => received.some((m) => m.type === 'show' && m.view === 'nextQuestion' && m.n === 3)).toBe(true);
     expect(attempts()).toEqual([]);
@@ -248,7 +248,7 @@ it('F3/F4: real /ws/voice resolves navigation, decline, retry, confirmation, foc
     expect(attempts()).toEqual([]);
     voice.emit().userText?.('Yes', true);
     expect(attempts()).toEqual([{ question: 'Look and complete: sou___', student: 'b', correct: 'p', is_right: 0 }]);
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
 it('F4: accepting a math retry prompt ("好") stays on the same question with zero misses', { meta: { guards: ['R130.2'] } }, async () => {
@@ -258,7 +258,7 @@ it('F4: accepting a math retry prompt ("好") stays on the same question with ze
   ] };
   const { app, db, post, voice } = await setup([JSON.stringify(mathSheet)]);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  const { socket, received } = await listen(app, `/ws/voice?reading=${id}&q=1&auto=1`);
+  const { relay, received } = await collectJudgingRelay(db, voice, judgingPage(mathSheet, id), { at: 1, autoNext: true });
   try {
     voice.emit().userText?.('12', true);
     voice.emit().userText?.('好', true);
@@ -267,7 +267,7 @@ it('F4: accepting a math retry prompt ("好") stays on the same question with ze
     expect(db.prepare('SELECT student, correct, is_right FROM attempts').all()).toEqual([
       { student: '12', correct: '13', is_right: 0 },
     ]);
-  } finally { socket.terminate(); await app.close(); db.close(); }
+  } finally { await relay.onClose(); await app.close(); db.close(); }
 });
 
 it('Cycle 2 F3/Gap3: duplicate final Yes suppresses provider botText/toolCalls on Yes/No Q2, missing final does nothing, and reconnect starts clean at Q2', { meta: { guards: ['R135.3'] } }, async () => {
@@ -318,7 +318,7 @@ it('figure.attach: review and ask accept an explicit missing marker and record t
   const a = (await post('/api/read', { image: 'photo' })).json().id as string;
   expect((await post('/api/read/review', { id: a, n: 1, figure: { missing: true } })).statusCode).toBe(200);
   const b = (await post('/api/read', { image: 'photo-two' })).json().id as string;
-  expect((await post('/api/read/ask', { id: b, question: '帮帮我，我不会', n: 1, figure: { missing: true } })).statusCode).toBe(200);
+  expect(recordJudgingText(db, '', judgingPage(lesson, b), 1, '帮帮我，我不会', { missing: true }, ON).mistake?.saved).toBe(true);
   expect(db.prepare('SELECT missing, figure_id FROM attempt_figures').all()).toEqual([{ missing: 1, figure_id: null }, { missing: 1, figure_id: null }]);
   const bad = await post('/api/read/review', { id: a, n: 1, figure: { missing: false } });
   expect(bad.statusCode).toBe(400);

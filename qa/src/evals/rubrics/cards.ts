@@ -4,7 +4,14 @@ import { createHash } from 'node:crypto';
 import { parse } from 'yaml';
 import { z } from 'zod';
 
-const IDS = ['E-method', 'G-leak', 'V-progress', 'V-letter', 'V-ask', 'T-step'];
+// Approved entries remain fixed when later versions are added.
+const APPROVED_FINGERPRINTS = new Map<string, Readonly<Record<string, string>>>([
+  ['E-method', { '1.0': '9870331a269d' }], ['G-leak', { '1.0': 'b5f4dc813dea' }],
+  ['V-progress', { '1.0': '44356cb9fdc4' }], ['V-letter', { '1.0': '52cd574aeaf5' }],
+  ['V-ask', { '1.0': '1155140e70f7' }], ['T-step', { '1.0': '5fea552344bf' }],
+  ['G-start', { '1.0': '9b53a4c97d2a', '1.1': '1774987516b6' }],
+]);
+const IDS = [...APPROVED_FINGERPRINTS.keys()];
 
 const text = z.string().trim().min(1);
 const version = z.string({ error: 'write the version as text, in quotes if it is a number' }).regex(/^(draft-[1-9]\d*|[1-9]\d*\.\d+)$/, 'use draft-N or N.N');
@@ -51,8 +58,13 @@ const historyProblem = (c: Card): string | undefined => {
   const bad = versions.findIndex((v, k) => !nextVersions(versions[k - 1]).includes(v));
   if (bad >= 0) return `history: ${versions[bad]} cannot follow ${versions[bad - 1] ?? 'nothing'}; use ${nextVersions(versions[bad - 1]).join(' or ')}`;
   const now = fingerprintOf(c);
-  return currentOf(c).fingerprint === now ? undefined
-    : `the wording does not match the last history entry. Undo the change, or add a new history entry with fingerprint ${now}`;
+  if (currentOf(c).fingerprint !== now) return `the wording does not match the last history entry. Undo the change, or add a new history entry with fingerprint ${now}`;
+  const pins = APPROVED_FINGERPRINTS.get(c.id);
+  for (const { version, fingerprint } of c.history) {
+    const pinned = pins?.[version];
+    if (pinned && fingerprint !== pinned) return `approved ${version} fingerprint must stay ${pinned}. Restore that history entry and add a new version for wording changes.`;
+  }
+  return undefined;
 };
 
 const spanProblem = (c: Card): string | undefined => {

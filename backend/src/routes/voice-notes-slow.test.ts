@@ -1,3 +1,6 @@
+import { collectJudgingRelay, judgingPage } from './reading-judging-fixture';
+import { chatNotes } from './note-lookup';
+import { OFF } from '../figures/feature';
 // T128 (SAFE, ONCE): slow 4 s pick under relay 8 s deadline, and two chats sharing an in-flight pick.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fakeProvider } from '../brain/fake';
@@ -65,15 +68,16 @@ const slowAbortPicker = () => {
 const openServer = async (pageJson: object, practice: BrainProvider, voice: VoiceProvider) => {
   const db = openDb(':memory:');
   const grading = fakeProvider([JSON.stringify(pageJson)], 'qwen3.8-flash');
-  const app = await buildServer({
+  const deps = {
     db, voice: () => voice, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
-    brainFor: (slot) => (slot === 'grading' ? { provider: grading, effort: 'off' } : { provider: practice, effort: 'low' }),
-  });
+    brainFor: (slot: string) => (slot === 'grading' ? { provider: grading, effort: 'off' as const } : { provider: practice, effort: 'low' as const }),
+  };
+  const app = await buildServer(deps);
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
   const ids = new Map<string, number>();
   for (const k of ALL) ids.set(k.topic, (await post('/api/knowledge', k)).json().id);
   const { id } = (await post('/api/read', { image: 'photo' })).json();
-  return { db, app, id, ids };
+  return { db, app, id, ids, deps };
 };
 
 const hasTimeout = (msgs: Record<string, unknown>[]) =>
@@ -84,11 +88,17 @@ const parsedTool = (raw: object[]) => {
   return JSON.parse(payload.items[0].content[0].text) as Record<string, unknown>;
 };
 
+const legacy = (ctx: Awaited<ReturnType<typeof openServer>>, voice: ReturnType<typeof fakeVoice>) => {
+  const page = judgingPage(ENGLISH, ctx.id);
+  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page);
+  return collectJudgingRelay(ctx.db, voice, page, { notes });
+};
+
 const checkSlowPick = async () => {
   const voice = fakeVoice();
   const { provider, started } = slowAbortPicker();
   const ctx = await openServer(ENGLISH, provider, voice.provider);
-  const { socket, received } = await listen(ctx.app, `/ws/voice?reading=${ctx.id}&q=1`);
+  const { relay, received } = await legacy(ctx, voice);
   try {
     await waitFor(() => voice.opened.length > 0);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
@@ -101,7 +111,7 @@ const checkSlowPick = async () => {
     await vi.waitFor(() => { expect(voice.raw.length).toBeGreaterThan(0); });
     expect(hasTimeout(received)).toBe(false);
     expect(parsedTool(voice.raw)).toMatchObject({ checked: true, right: false, notes: [{ topic: 'family words' }] });
-  } finally { vi.useRealTimers(); socket.terminate(); await done(ctx.app, ctx.db); }
+  } finally { vi.useRealTimers(); await relay.onClose(); await done(ctx.app, ctx.db); }
 };
 
 const twoLookups: [string, ToolCall[]][] = [
@@ -113,7 +123,7 @@ const checkSlowBatch = async (_: string, calls: ToolCall[]) => {
   const voice = fakeVoice();
   const { provider, started } = slowAbortPicker();
   const ctx = await openServer(ENGLISH, provider, voice.provider);
-  const { socket, received } = await listen(ctx.app, `/ws/voice?reading=${ctx.id}&q=1`);
+  const { relay, received } = await legacy(ctx, voice);
   try {
     await waitFor(() => voice.opened.length > 0);
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
@@ -124,7 +134,7 @@ const checkSlowBatch = async (_: string, calls: ToolCall[]) => {
     await vi.waitFor(() => { expect(voice.raw.length).toBeGreaterThan(0); });
     expect(calls.filter((c) => !JSON.stringify(voice.raw).includes(c.callId))).toEqual([]);
     expect(hasTimeout(received)).toBe(false);
-  } finally { vi.useRealTimers(); socket.terminate(); await done(ctx.app, ctx.db); }
+  } finally { vi.useRealTimers(); await relay.onClose(); await done(ctx.app, ctx.db); }
 };
 
 const deferredPicker = (gate: Promise<string>, picks: CompleteRequest[]): BrainProvider => ({

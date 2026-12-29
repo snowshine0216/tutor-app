@@ -14,6 +14,7 @@ import { healRows } from './integrity';
 const followup = z.object({
   id: z.string(), question: z.string().trim().min(1).max(300),
   n: z.number().int().positive().optional(),
+  auto: z.boolean().optional(),
   order: z.array(z.number().int().positive()).max(15).optional(),
 });
 const review = followup.pick({ id: true, n: true }).required();

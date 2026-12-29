@@ -1,3 +1,4 @@
+import { judgingPage, judgingText } from './reading-judging-fixture';
 import { setup as readingSetup, done } from './learning-support';
 import { lesson } from '../memory/reading-fixture';
 import { expect, it } from 'vitest';
@@ -82,10 +83,11 @@ it('parent edits set and clear manual provenance and new reviews start marked', 
 
 it('keeps the parent classification after review and a wrong answer in a new lesson', { meta: { guards: ['R226.1'] } }, async () => {
   const replies = [JSON.stringify(lesson), '{"reply":"Try again?"}'];
-  const { app, db, post } = await readingSetup([...replies, ...replies]);
+  const { app, db, post, provider } = await readingSetup([...replies, ...replies]);
   try {
     const read = async () => (await post('/api/read', { image: 'photo' })).json().id;
-    const wrong = async (id: string) => (await post('/api/read/ask', { id, n: 1, question: 'uncle' })).json().mistake;
+    const wrong = async (id: string) => (await judgingText(
+      { provider, effort: 'off', now: () => new Date(), record() {} }, db, '', judgingPage(lesson, id), 1, 'uncle')).mistake;
     const rows = async () => (await app.inject('/api/attempts')).json().rows;
     const id = await read();
     expect(await wrong(id)).toMatchObject({ status: 'wrong' });

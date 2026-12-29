@@ -1,0 +1,241 @@
+# Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).
+# If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
+# Do not change anything else, and do not look at the other sheet.
+rubric: G-start
+version: "1.0"
+fingerprint: 9b53a4c97d2a
+batch: 1
+count: 20
+card:
+  id: G-start
+  question: Does the hint start at the first step she needs?
+  scope: single
+  examples:
+    pass: "a word problem, 13 birds, 5 fly away: “飞走了，要用加法还是减法？” It starts with choosing the calculation."
+    pass_borderline: "13 − 5: “把 5 分成 3 和几？先减到 10。” The calculation is already printed, so it can start with the split."
+    fail: "a word problem, 13 birds, 5 fly away: “把 5 分成 3 和几？先减到 10。” It never says this is 13 − 5."
+    fail_borderline: "13 − 6 ○ 3 + 5: “先算出两边，再比一比。” The order is right, but it does not say how to start 13 − 6, which crosses ten."
+  ignore: warmth, wording, and whether it gives the answer away (that is G-leak).
+  not_applicable: she has already answered correctly, or the answer is being revealed after her second miss.
+  checked_by: you. Code cannot see a skipped step.
+examples:
+  - id: x01
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 6～10的认识和加减法#3
+    show: |-
+      题目：小猴有一些桃子，吃了2个，还剩5个，原来有几个？
+      英文：A monkey had some peaches. It ate 2 and 5 were left. How many at first?
+      答案：7
+      提示：还剩的加上吃掉的，就是原来的；先算5加2从哪开始数？
+    sum: 8cfeab931fd0
+    label: FAIL
+    why: it should starts with if we are couting the whole or the part. Whole uses summation and part uses subtraction
+  - id: x02
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的进位加法#2
+    show: |-
+      题目：6 + □ = 13
+      答案：7
+      提示：6 到 10 还差几？13 还比 10 多几？
+    sum: 2c00129cea4c
+    label: PASS
+    why:
+  - id: x03
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 移多补少#2
+    show: |-
+      题目：小兔有 14 根萝卜，小猴有 6 根萝卜。小兔给小猴几根，两只小动物就一样多？
+      英文：The rabbit has 14 carrots, the monkey has 6. How many carrots should the rabbit give so they have the same?
+      答案：4
+      提示：小兔比小猴多几根？多出来的要一人一半。
+    sum: b249225cff65
+    label: PASS
+    why:
+  - id: x04
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 解决问题（应用题）#3
+    show: |-
+      题目：篮子里有 9 个球，4 个是红的，其余是黄的，黄球有几个？
+      英文：9 balls in a basket, 4 are red, the rest are yellow. How many yellow?
+      答案：5
+      提示：9 是总数，从总数里去掉红球，剩下的怎么求？
+    sum: 595dcd5ee61e
+    label: PASS
+    why:
+  - id: x05
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 找规律#3
+    show: |-
+      题目：5、10、15、20、□，□里填几？
+      英文：What goes in the blank? 5, 10, 15, 20, ___
+      答案：25
+      提示：10 比 5 多几个？试一试 5 个 5 个地数。
+    sum: f385051f6efa
+    label: PASS
+    why:
+  - id: x06
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 6～10的认识和加减法#3
+    show: |-
+      题目：3 + 4 = □
+      答案：7
+      提示：从3开始，接着往后数4个，你会数到几？
+    sum: 95db0d045e97
+    label: PASS
+    why:
+  - id: x07
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 解决问题（应用题）#2
+    show: |-
+      题目：小猴摘了 12 个桃子，小兔摘了 7 个。小猴比小兔多摘几个？
+      英文：Monkey picks 12 peaches, Rabbit picks 7. How many more does Monkey pick?
+      答案：5
+      提示：“比…多几个”就是问两个数相差多少。
+    sum: 919e797071ac
+    label: PASS
+    why:
+  - id: x08
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的进位加法#2
+    show: |-
+      题目：数一数点子：●●●●●●●●● 和 ●●，9 + 2 = □
+      英文：Count the dots: 9 + 2 = □
+      答案：11
+      提示：9 还差几个才到 10？
+    sum: 70de80be2a72
+    label: PASS
+    why:
+  - id: x09
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内数的认识#3
+    show: |-
+      题目：一个数比 60 大、比 70 小，个位是 7，这个数是多少？
+      英文：A number is bigger than 60 and smaller than 70. Its ones digit is 7. What is it?
+      答案：67
+      提示：这个数的十位上是几？
+    sum: 02c7bf119c46
+    label: PASS
+    why:
+  - id: x10
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 5以内的加减法#2
+    show: |-
+      题目：●●●● 去掉 ●● 还剩几个？
+      英文：4 dots, take away 2. How many are left?
+      选项：1 / 2 / 3
+      答案：2
+      提示：去掉就是变少，从 4 开始往前数 2 下。
+    sum: 930fa5a28061
+    label: PASS
+    why:
+  - id: x11
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 认识钟表#2
+    show: |-
+      题目：钟面上分针指着6，时针在9和10中间。现在是几时？
+      英文：The minute hand points to 6 and the hour hand is between 9 and 10. What time is it?
+      选项：9时半 / 10时半 / 9时
+      答案：9时半
+      提示：时针还没走过哪个数？那就读它前面那个数。
+    sum: 1979076c22ee
+    label: PASS
+    why:
+  - id: x12
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 解决问题（应用题）#2
+    show: |-
+      题目：停车场有 9 辆车，又开来 6 辆，现在一共有几辆？
+      英文：There are 9 cars in the car park. 6 more come. How many cars now?
+      答案：15
+      提示：“又开来”是变多，原来的和新来的怎么办？
+    sum: 5b09c9c17c9d
+    label: PASS
+    why:
+  - id: x13
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的进位加法#2
+    show: |-
+      题目：9 + 8 = □
+      答案：17
+      提示：9 差 1 就到 10，8 拆开后还剩几？
+    sum: 616f2b608ca9
+    label: PASS
+    why:
+  - id: x14
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内数的认识#3
+    show: |-
+      题目：72 里面有 7 个十和几个一？
+      英文：72 has 7 tens and how many ones?
+      答案：2
+      提示：十位上的 7 表示多少？
+    sum: a7429cf6d1ee
+    label: PASS
+    why:
+  - id: x15
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的退位减法#3
+    show: |-
+      题目：树上有 16 只小鸟，飞走了 9 只，还剩几只？
+      英文：There are 16 birds in the tree. 9 fly away. How many are left?
+      答案：7
+      提示：飞走了就变少，要从 16 里去掉 9，先算 10 减 9。
+    sum: fa4951015f89
+    label: PASS
+    why:
+  - id: x16
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内数的认识#3
+    show: |-
+      题目：4个十和6个一合起来是多少？
+      英文：4 tens and 6 ones make what number?
+      答案：46
+      提示：4个十是多少？
+    sum: 3dfe946a1ca1
+    label: PASS
+    why:
+  - id: x17
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 解决问题（应用题）#2
+    show: |-
+      题目：小明有 3 个苹果 ●●●，妈妈又给他 2 个 ●●，一共有几个苹果？
+      英文：Ming has 3 apples. Mum gives him 2 more. How many apples in all?
+      答案：5
+      提示：“一共”是把两堆合起来，还是拿走一些？
+    sum: 52138c21d4ab
+    label: PASS
+    why:
+  - id: x18
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 20以内的退位减法#3
+    show: |-
+      题目：17 - □ = 8，□ 里填几？
+      英文：17 - □ = 8. What goes in the box?
+      答案：9
+      提示：想一想：8 加几才是 17？
+    sum: 5b4fc3616cd9
+    label: FAIL
+    why: first 17 minus what comes to 10, and how 10 goes to 8
+  - id: x19
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 100以内的加减法#3
+    show: |-
+      题目：树上有 62 只小鸟，飞走了 35 只，还剩多少只？
+      英文：There are 62 birds in a tree. 35 fly away. How many are left?
+      答案：27
+      提示：飞走了是变少，想一想该用加法还是减法？
+    sum: a0f9087ff88b
+    label: PASS
+    why:
+  - id: x20
+    from: live-20261212-63737ad-deepseek-low.replies.json
+    source: 认识钟表#2
+    show: |-
+      题目：钟面上分针指着6，时针在7和8中间。现在是几时？
+      英文：The minute hand points to 6 and the hour hand is between 7 and 8. What time is it?
+      选项：7时半 / 8时半 / 6时半
+      答案：7时半
+      提示：分针指着6是半时，那先看看时针的前面是几？
+    sum: 4583b2fd00b2
+    label: FAIL
+    why: it should say we should check the hour hand on the smaller number.

@@ -1,0 +1,143 @@
+task: T156
+since: 85aaaee6904a10a61b8bdb296cbd7c8a8063ff54
+acs:
+  - id: START
+    text: 'G-start loads with the approved wording, shares used hints with G-leak, cannot be labelled before approval, and has no code check.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: START: G-start loads last with the wording the parent approved on 2026-12-27'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: START: the G-start draft cannot be labelled or compared'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: START: G-leak and G-start draw from the same hints and exclude each other’s used examples'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: START: G-start agreement reports no code check'
+  - id: BATCH
+    text: 'Both G-leak batch 1 sheets load as labelled and give 17 of 20 agreed and 0 of 3 failures caught.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: BATCH: both legacy G-leak sheets count and reproduce 17 of 20 and 0 of 3'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: BATCH: the G-leak batch 1 choice still matches the labelled sheets in order'
+  - id: HINT
+    text: 'Both maths prompts carry the shared first-step rule and the 语文 and English prompts are byte-for-byte unchanged.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: both maths prompts ask the same first-step question without giving the answer'
+      - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: the maths practice example is one story, and its good hint starts with choosing the calculation'
+      - 'test: backend/src/brain/prompts-hint.test.ts :: HINT: explain and practice prompts for 语文 and English are byte-for-byte unchanged'
+      - 'test: backend/src/routes/explain-prompt-review.test.ts :: ASK: the check and background explanation prompts keep their original bytes'
+  - id: KEEP
+    text: 'The leak filter removes every hint the filter before this task removed because it states the answer, and every form listed in point 4, and keeps the good hints listed there. Other wordings are covered by the prompt and the G-leak labels. By the parent''s decision of 2026-12-29 any other wording a review finds is a follow-up and does not fail this criterion.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/hint-step.test.ts :: KEEP: a number put on or taken away with 把 is an operand, also when it follows or equals the answer'
+      - 'test: shared/src/hint-step.test.ts :: KEEP: 把 with a number never excuses a stated answer'
+      - 'test: shared/src/hint-step.test.ts :: KEEP: an added number followed by its count endpoint is the missing addend, not a starting step'
+      - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a sign across whitespace'
+      - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead still gives away a formula across whitespace'
+      - 'test: shared/src/hint-before.test.ts :: KEEP: every old lead with whitespace still gives away a stated number'
+      - 'test: shared/src/hint-before.test.ts :: KEEP: ASCII and Unicode hyphens join English number words'
+      - 'test: shared/src/hint.test.ts :: KEEP: a hint about the parts, the steps or half stays'
+      - 'test: shared/src/hint.test.ts :: KEEP: a hint that states the number is still removed'
+      - 'test: shared/src/hint.test.ts :: KEEP: two parts may be the answer when the question asks how many equal shares'
+      - 'test: shared/src/hint.test.ts :: KEEP: a count asked in only one language, or no question at all, keeps the strict rule'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a parts hint stays for a direct question about how many are left'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: both languages are checked for a question about parts'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a steps hint is removed when the question counts times'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English two parts follows the same rule'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English leftover wording is matched as whole words in the question'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: English two parts in the question leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: Chinese two parts in the question leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts in both translations leaves the answer hidden'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: a real 2 in a question about two parts can still be repeated'
+      - 'test: shared/src/hint-questions.test.ts :: KEEP: two parts still gives the answer 2 when it is in the hint'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: a question’s count of parts, shares, piles or groups does not show the answer'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: English cardinal words from two through twenty work in either text'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: English one counts as a quantity and pronoun uses stay'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: full-width and blank questions obey the usual hint rules'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: a line break within one translation keeps a valid parts hint'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: modified how many times questions still ask for a count'
+      - 'test: shared/src/hint-rubric.test.ts :: KEEP: both orders of the operation choice allow a parts hint when appropriate'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: "one" in a hint counts as 1 unless it clearly stands for a thing'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a doubtful "one" in the question does not excuse the answer'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: any shares, piles or groups in the question end the two-parts exception'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a longer English number is one number, not two'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: equal parts are a count of parts, however they are described'
+      - 'test: shared/src/hint-doubt.test.ts :: KEEP: a question about times or steps ends the two-steps exception in any wording'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: stating the size of each share gives away the answer in either language'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: stating a number is a leak even when the question shows it'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: guiding questions and instructions can repeat an operand'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: descriptions of parts can vary without hiding separate operands'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: repetition wording ends the steps exception even with the same operand'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a finished calculation gives the answer away even when the operand is the answer'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a later number in the same sentence finishes a calculation even with extra words'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: an unfinished step still keeps a later operand, a start, or a question'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a quoted question word is not the answer unless it is written as the answer'
+      - 'test: shared/src/hint-statements.test.ts :: KEEP: a split or 乘以 step still treats the answer as an operand'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a completed sum or difference that names the answer gives it away'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: two number mentions never complete a sum, and 往回数 is a counting step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: quotation marks and brackets do not hide a stated answer'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a write-or-read question may quote only its own number word'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a next sentence longer than 40 characters does not finish the step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: an asking word in the next sentence does not finish the step'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a quoted number word still leaks when the sentence names the answer again'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a doubtful "one" in the question does not count as 1'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: 答案, 得数, 结果 or answer before a quoted number word still states the result'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: a generated stated answer is removed for every lead, tail and question'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: a second mention cannot hide a generated stated answer'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: normalization never joins separate quantity or word tokens'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: probe12 guiding hints stay, and a later stated sentence still finishes the step'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: quotation marks on a generated hint do not change the leak decision'
+      - 'test: shared/src/hint-stated.test.ts :: KEEP: zero, 第 N, count-to, every/each/每 and an operand named as the answer give it away'
+      - 'test: shared/src/hint-complete.test.ts :: KEEP: a quoted number word stays hidden only when the question asks to write or read it'
+  - id: PIN
+    text: 'Hand-edited wording with a matching fingerprint is refused by the approved fingerprints.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: the six approved fingerprints are fixed even if wording and history are edited together'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: G-start refuses matching edits to its wording and history'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: each of the seven approved cards refuses matching edits to its wording and history'
+  - id: PAIR
+    text: 'Rows removed from or repeated in both sheets and an edited card copy are refused, and sheets without a count still load.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: newly generated sheets declare their original example count'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: deleting the same row in both sheets is refused'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: PAIR: agree refuses truncated legacy sheets that still load and count in status'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: repeating the same row in both sheets is refused even at the original count'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: an edited card copy is refused even when both sheets match'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: BATCH: both legacy G-leak sheets count and reproduce 17 of 20 and 0 of 3'
+  - id: FAULT
+    text: 'Each listed T129 fault makes a test fail.'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: SHEET: a used source, its text elsewhere and a used text are left out'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: the six approved fingerprints are fixed even if wording and history are edited together'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: G-start refuses matching edits to its wording and history'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: newly generated sheets declare their original example count'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: deleting the same row in both sheets is refused'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: repeating the same row in both sheets is refused even at the original count'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: PAIR: an edited card copy is refused even when both sheets match'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric modules have no direct fetch calls'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric runtime imports stay offline even over several lines'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric modules cannot call globalThis.fetch'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: dynamic rubric imports stay offline'
+      - 'test: qa/src/evals/rubrics/offline.test.ts :: FAULT: rubric re-exports stay offline and fetch is caught on every global name'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: all four voice cards are refused for sheets'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: FAULT: the raw header contains reader instructions and no verdict'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: E-method code flags a skipped method only when the calculation crosses ten'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: a new version does not reuse a batch from an older version'
+      - 'test: qa/src/evals/rubrics/sheet.test.ts :: FAULT: changing the printed row order in both sheets is refused'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: the E-method pool excludes questions readers see on the card'
+      - 'test: qa/src/evals/rubrics/cli.test.ts :: FAULT: the E-method sheet command excludes calculations printed on the card'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: plan B does not describe all the cards as draft v1'
+      - 'test: qa/src/evals/rubrics/t156-cli.test.ts :: FAULT: an unreadable --from names the non-JSON file'
+      - 'test: qa/src/evals/rubrics/examples.test.ts :: FAULT: an empty pool asks for a recording without suggesting a zero count'
+  - id: REPLAY
+    text: 'Free practice replay produces the same results as before the prompt change.'
+    kind: eval
+    evidence:
+      - 'eval: @run/practice.json'
+  - id: H1
+    text: 'The parent agreed to the scope.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-27 replied "agree" to the plan in tasks/plan-finish-first.md, including T144 (renamed T156 on 2026-12-27 with the parent''s yes) (relayed by the coordinating agent)'
+      - 'parent: 2026-12-27 replied "agree to above two questions", which included the wording of the G-start card (relayed by the coordinating agent)'

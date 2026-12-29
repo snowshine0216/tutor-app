@@ -1,3 +1,5 @@
+import { judgingPage } from '../routes/reading-judging-fixture';
+import { judgePhotoText } from './test-helpers';
 import { afterEach, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { linkPhotos } from './link';
@@ -38,10 +40,10 @@ const savePractice = async (text = question) => {
   return (await rows()).find((row) => row.question === text)!;
 };
 
-const readAgain = async (image = page) => {
+const readAgain = async (image = page, source = lesson()) => {
   await new Promise((resolve) => setTimeout(resolve, 5));
   const { id } = await request('POST', '/api/read', imageBody(image));
-  const result = await request('POST', '/api/read/ask', { id, n: 1, question: 'no' });
+  const result = await judgePhotoText(w!, judgingPage(source, id), 'no');
   expect(result.mistake).toMatchObject({ saved: true });
   return (await rows())[0];
 };
@@ -103,7 +105,7 @@ it('SAFE: a failed source write leaves other practice rows eligible for their re
   w = await openPhotoWorld([lesson(otherQuestion), reply, lesson(), reply]);
   const good = await savePractice(otherQuestion);
   await remove(good);
-  await readAgain();
+  await readAgain(page, lesson(otherQuestion));
   const bad = await savePractice();
   const badPhoto = await upload(bad);
   await readAgain();

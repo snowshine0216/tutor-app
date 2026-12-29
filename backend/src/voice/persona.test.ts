@@ -55,7 +55,7 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(r).toMatch(/points[^\n]*知识点[^\n]*先讲/);
   });
   it('D69 (R73): in 拍照读题 her answer is checked by check_answer and explained, never left unjudged', { meta: { guards: ['R73.1'] } }, () => {
-    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', judgeAnswers: true, reading: '{"lesson":{}}' });
     expect(r).not.toMatch(/不判分/);
     expect(r).toMatch(/答案[^\n]*对吗[^\n]*check_answer[^\n]*next/);
     expect(r).toMatch(/拍照读题[^\n]*答错[^\n]*正确答案[^\n]*每个选项/);
@@ -85,14 +85,14 @@ describe('personaFor (voice instructions from Settings)', () => {
     expect(READ_ALOUD).toMatch(/一字不差/);
   });
   it('in 拍照读题, bare option answers without 对吗 still call check_answer and record_attempt is not mentioned', { meta: { guards: ['R89.3'] } }, () => {
-    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', judgeAnswers: true, reading: '{"lesson":{}}' });
     expect(r).toContain('Yes, I am');
     expect(r).toContain('就算没加“对吗”');
     expect(r).not.toContain('record_attempt');
     expect(r).toContain('每轮最多连续说两句短句');
   });
   it('in 拍照读题, skips Do you understand when teaching is complete and explains requested English words in context first', { meta: { guards: ['R126.3'] } }, () => {
-    const r = personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{}}' });
+    const r = personaFor({ tutorName: '喵老师', childName: '小雨', judgeAnswers: true, reading: '{"lesson":{}}' });
     expect(r).toMatch(/答对|讲完[^\n]*不要[^\n]*Do you understand/);
     expect(r).toMatch(/单词[^\n]*什么意思[^\n]*先[^\n]*解释/);
   });

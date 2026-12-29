@@ -5,11 +5,11 @@ import { parseLesson, type KeyedLesson } from '../../brain/reading';
 const q = (n: number, options: string[], answer: string) => ({ n, sentence: `Question ${n}`, options, keywords: [], meaning: 'm', prompt: '?', answer, check: { kind: 'none' as const } });
 const lesson: KeyedLesson = { id: 'r', subject: 'english', questions: [q(1, ['sister', 'grandfather', 'uncle'], 'grandfather'), q(2, ['aunt', 'uncle'], 'aunt'), q(3, [], '')] };
 const run = async (args: Record<string, unknown>, name = 'check_answer') =>
-  (await readingKit(lesson).run([{ callId: 'c', name, args }]))[0].output as Record<string, unknown>;
+  (await readingKit(lesson, { judgeAnswers: true }).run([{ callId: 'c', name, args }]))[0].output as Record<string, unknown>;
 
 describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () => {
   it('declares check_answer and get_method', () => {
-    expect(readingKit(lesson).specs.map((s) => s.name)).toEqual(['check_answer', 'get_method']);
+    expect(readingKit(lesson, { judgeAnswers: true }).specs.map((s) => s.name)).toEqual(['check_answer', 'get_method']);
   });
   it('marks her answer against the key of the question she is on', { meta: { guards: ['R73.3'] } }, async () => {
     expect(await run({ n: 1, answer: 'grandfather' })).toMatchObject({ right: true, correct_answer: 'grandfather' });
@@ -31,18 +31,18 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       n: 4, label: '4(1)', sentence: '“明、晚、昨、春”都含有“日”字，意思都和___有关。', options: [], keywords: [], kind: 'fill',
       meaning: '日字旁的字和什么有关', prompt: '你觉得是什么？', answer: '时间',
     }] })) };
-    const out = (await readingKit(yuwen).run([{ callId: 'c', name: 'check_answer', args: { n: 1, answer: '太阳' } }]))[0].output;
+    const out = (await readingKit(yuwen, { judgeAnswers: true }).run([{ callId: 'c', name: 'check_answer', args: { n: 1, answer: '太阳' } }]))[0].output;
     expect(out).toMatchObject({ checked: false });
     expect(String((out as Record<string, unknown>).next)).toMatch(/填空[^\n]*不要说对或错[^\n]*怎么想/);
   });
   it('D71: n is the position, not the paper label', () => {
-    expect(JSON.stringify(readingKit(lesson).specs[0].parameters)).toMatch(/第几道[^"]*不是 label/);
+    expect(JSON.stringify(readingKit(lesson, { judgeAnswers: true }).specs[0].parameters)).toMatch(/第几道[^"]*不是 label/);
   });
   it('directAnswer responds concisely (<=2 sentences) when she says a bare option like "Yes, I am" without "对吗"', { meta: { guards: ['R89.1'] } }, () => {
     const q5 = q(5, ["No, he isn't.", 'Yes, he is.', 'Yes, I am.'], "No, he isn't.");
     const l: KeyedLesson = { id: 'e', subject: 'english', questions: [q5] };
     const saved: Array<[number, string]> = [];
-    const kit = readingKit(l, (n, answer) => saved.push([n, answer]));
+    const kit = readingKit(l, { judgeAnswers: true, onAnswer: (n, answer) => saved.push([n, answer]) });
     const reply = kit.directAnswer?.('Yes, I am', 5);
     expect(reply).toBeDefined();
     expect(reply).toContain("No, he isn't.");
@@ -53,7 +53,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     const q5 = q(5, ["No, he isn't.", 'Yes, he is.', 'Yes, I am.'], "No, he isn't.");
     const q6 = q(6, ['Yes, I do.', 'Yes, I am.', "No, I don't."], 'Yes, I do.');
     const l: KeyedLesson = { id: 'e', subject: 'english', questions: [q5, q6] };
-    const kit = readingKit(l, { autoNext: true, focus: () => 5 });
+    const kit = readingKit(l, { judgeAnswers: true, autoNext: true, focus: () => 5 });
     expect(kit.specs.map((s) => s.name)).toEqual(['check_answer', 'get_method', 'next_question']);
     expect(kit.autoAdvance?.('Yes, I am', 5, 'Great job! Shall we do the next one?')).toBeUndefined();
     expect(kit.autoAdvance?.('Yes', 5, 'What is your answer?')).toBeUndefined();
@@ -64,7 +64,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
   });
   it('exposes make_video tool when video option is enabled and emits show video event', async () => {
     const shown: object[] = [];
-    const kit = readingKit(lesson, {
+    const kit = readingKit(lesson, { judgeAnswers: true,
       video: async () => ({ taskId: 'v1', status: 'PENDING', estimateCny: 1.5 }),
       show: (m) => shown.push(m),
     });
@@ -86,7 +86,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       ],
     })) };
     const saved: Array<[number, string]> = [];
-    const kit = readingKit(fills, { onAnswer: (n, a) => saved.push([n, a]), autoNext: false });
+    const kit = readingKit(fills, { judgeAnswers: true, onAnswer: (n, a) => saved.push([n, a]), autoNext: false });
 
     // Q5 polite dialogue reply in Chinese framing -> right, no "Do you understand?", invites next
     const r5 = kit.directAnswer?.('我觉得是 Sure, here you are', 1);
@@ -135,7 +135,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     const q3 = q(3, ['red', 'blue'], 'red');
     const multi: KeyedLesson = { id: 'm', subject: 'english', questions: [q1, q2, q3] };
     // Rotated order: [2, 3, 1]
-    const kit = readingKit(multi, { autoNext: false, order: [2, 3, 1], focus: () => 2 });
+    const kit = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1], focus: () => 2 });
 
     // Bare "Yes" on Q1 (yes/no exercise, awaiting answer) is NEVER autoAdvance
     expect(kit.autoAdvance?.('Yes', 1, 'What is your answer?')).toBeUndefined();
@@ -145,7 +145,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(rightQ2).not.toMatch(/Do you understand/i);
     expect(rightQ2).toMatch(/Shall we do the next one/i);
     for (const yes of ['Yes', 'yes.', '好', '耶下一题下一题']) {
-      const k = readingKit(multi, { autoNext: false, order: [2, 3, 1] });
+      const k = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1] });
       k.directAnswer?.('cat', 2);
       const adv = k.autoAdvance?.(yes, 2, 'Great job! Shall we do the next one?');
       expect(adv?.nextN).toBe(3);
@@ -153,13 +153,13 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     }
 
     // Completed explanation ending with "Do you understand?" (no remaining teaching) -> Yes advances to Q3
-    const kDone = readingKit(multi, { autoNext: false, order: [2, 3, 1] });
+    const kDone = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1] });
     kDone.noteBotTurn('Cat is a pet, so "cat" is right. Do you understand?', 2);
     const advAfterUnderstand = kDone.autoAdvance?.('Yes', 2, 'Cat is a pet, so "cat" is right. Do you understand?');
     expect(advAfterUnderstand?.nextN).toBe(3);
 
     // Genuine intermediate teaching step (wrong answer on options question with options left to explain) -> Yes stays on Q2!
-    const kTeach = readingKit(multi, { autoNext: false, order: [2, 3, 1] });
+    const kTeach = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1] });
     kTeach.directAnswer?.('apple', 2);
     expect(kTeach.autoAdvance?.('Yes', 2, 'Not quite, "apple" is a fruit. Do you understand?')).toBeUndefined();
 
@@ -172,13 +172,13 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
 
     // Single-question lesson -> never invites next
     const single: KeyedLesson = { id: 's1', subject: 'english', questions: [q2] };
-    const singleKit = readingKit(single, { autoNext: true });
+    const singleKit = readingKit(single, { judgeAnswers: true, autoNext: true });
     const singleReply = singleKit.directAnswer?.('cat', 2);
     expect(singleReply).not.toMatch(/Shall we do the next one|Do you understand/i);
 
     // "cat 下一题" grades cat AND advances once; clear skip "下一题" advances with no mistake
     const ansSaved: Array<[number, string]> = [];
-    const kCombo = readingKit(multi, { autoNext: false, order: [2, 3, 1], onAnswer: (n, a) => ansSaved.push([n, a]) });
+    const kCombo = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1], onAnswer: (n, a) => ansSaved.push([n, a]) });
     const combo = kCombo.autoAdvance?.('cat 下一题', 2, 'What is your answer?');
     expect(combo?.nextN).toBe(3);
     expect(combo?.speak).toMatch(/Great job|right/i);
@@ -186,7 +186,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     expect(ansSaved).toEqual([[2, 'cat']]);
 
     const skipSaved: Array<[number, string]> = [];
-    const kSkip = readingKit(multi, { autoNext: false, order: [2, 3, 1], onAnswer: (n, a) => skipSaved.push([n, a]) });
+    const kSkip = readingKit(multi, { judgeAnswers: true, autoNext: false, order: [2, 3, 1], onAnswer: (n, a) => skipSaved.push([n, a]) });
     const skip = kSkip.autoAdvance?.('下一题', 2, 'What is your answer?');
     expect(skip?.nextN).toBe(3);
     expect(skipSaved).toEqual([]);
@@ -200,7 +200,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       ],
     })) };
     const saved: Array<[number, string]> = [];
-    const kit = readingKit(l, { onAnswer: (n, a) => saved.push([n, a]) });
+    const kit = readingKit(l, { judgeAnswers: true, onAnswer: (n, a) => saved.push([n, a]) });
 
     // Pronunciation must give reading/spelling guidance, NOT the definition "在……之前"
     const pron = kit.guide?.('before 怎么读', 1);
@@ -230,7 +230,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     let cur = 1;
     const saved: Array<[number, string]> = [];
     const shown: object[] = [];
-    const kit = readingKit(l, {
+    const kit = readingKit(l, { judgeAnswers: true,
       autoNext: true,
       focus: () => cur,
       onAdvance: (n) => { cur = n; },
@@ -293,14 +293,14 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       ],
     })) };
     const lastSaved: Array<[number, string]> = [];
-    const lastKit = readingKit(single, { onAnswer: (n, a) => lastSaved.push([n, a]) });
+    const lastKit = readingKit(single, { judgeAnswers: true, onAnswer: (n, a) => lastSaved.push([n, a]) });
     const rightLast = lastKit.resolveTurn('Orange 下一题', 1, '');
     expect(rightLast.kind).toBe('reply');
     expect(rightLast.kind === 'reply' && rightLast.speak).toMatch(/Great job/i);
     expect(lastSaved).toEqual([[1, 'orange']]);
 
     const wrongSaved: Array<[number, string]> = [];
-    const wrongKit = readingKit(single, { onAnswer: (n, a) => wrongSaved.push([n, a]) });
+    const wrongKit = readingKit(single, { judgeAnswers: true, onAnswer: (n, a) => wrongSaved.push([n, a]) });
     const wrongLast = wrongKit.resolveTurn('apple 下一题', 1, '');
     expect(wrongLast.kind).toBe('reply');
     expect(wrongLast.kind === 'reply' && wrongLast.speak).toMatch(/Not quite/i);
@@ -317,14 +317,14 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
     })) };
     let cur = 1;
     const saved: Array<[number, string]> = [];
-    const kit = readingKit(l, { autoNext: true, focus: () => cur, onAdvance: (n) => { cur = n; }, onAnswer: (n, a) => saved.push([n, a]) });
+    const kit = readingKit(l, { judgeAnswers: true, autoNext: true, focus: () => cur, onAdvance: (n) => { cur = n; }, onAnswer: (n, a) => saved.push([n, a]) });
 
     // F4: labelled option check_answer({ n: 1, answer: 'Yes' }) on ['A. Yes', 'B. No'] must grade, not reject as not_an_answer
     const [yesRes] = await kit.run([{ callId: 'c-yes', name: 'check_answer', args: { n: 1, answer: 'Yes' } }]);
     expect(yesRes.output).toMatchObject({ checked: true, right: true, her_answer: 'A. Yes' });
 
     // F4: wrong option via check_answer -> noteBotTurn(first explanation) -> child's first "Yes" stays on Q1 for remaining teaching!
-    const kitTeach = readingKit(l, { autoNext: true, focus: () => 1 });
+    const kitTeach = readingKit(l, { judgeAnswers: true, autoNext: true, focus: () => 1 });
     const [noRes] = await kitTeach.run([{ callId: 'c-no', name: 'check_answer', args: { n: 1, answer: 'No' } }]);
     expect(noRes.output).toMatchObject({ checked: true, right: false });
     kitTeach.noteBotTurn('Not quite, "B. No" doesn\'t fit here. Do you understand?', 1);
@@ -341,7 +341,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
 
     // F2: competing guesses ("p or b") -> "Yes." must NOT praise as right or write a mistake; asks to choose one
     const savedC2: Array<[number, string]> = [];
-    const kitAmb = readingKit(l, { onAnswer: (n, a) => savedC2.push([n, a]) });
+    const kitAmb = readingKit(l, { judgeAnswers: true, onAnswer: (n, a) => savedC2.push([n, a]) });
     const amb1 = kitAmb.resolveTurn('p or b', 2, '');
     expect(amb1.kind).toBe('reply');
     const amb2 = kitAmb.resolveTurn('Yes.', 2, '');
@@ -358,7 +358,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       ],
     })) };
     const saved1: Array<[number, string]> = [];
-    const kit1 = readingKit(single, { onAnswer: (n, a) => saved1.push([n, a]) });
+    const kit1 = readingKit(single, { judgeAnswers: true, onAnswer: (n, a) => saved1.push([n, a]) });
     // D1: After right answer on final Yes/No question (phase: finished), saying "No" must NOT re-grade or write a miss
     expect(kit1.resolveTurn('Yes', 1, '')).toMatchObject({ kind: 'reply' });
     expect(saved1).toEqual([[1, 'A. Yes']]);
@@ -379,7 +379,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
       ],
     })) };
     const saved2: Array<[number, string]> = [];
-    const kit2 = readingKit(keyNo, { onAnswer: (n, a) => saved2.push([n, a]) });
+    const kit2 = readingKit(keyNo, { judgeAnswers: true, onAnswer: (n, a) => saved2.push([n, a]) });
     kit2.resolveTurn('Yes', 1, '');
     expect(saved2).toEqual([[1, 'A. Yes']]);
     expect(kit2.resolveTurn('No', 1, 'Not quite. Do you understand?')).toEqual({ kind: 'continue' });
@@ -393,7 +393,7 @@ describe('readingKit (D69: 拍照读题 voice checks her answer by code)', () =>
         { label: '2', kind: 'choose', sentence: 'Is Grandpa in the garden?', options: ['A. Yes', 'B. No'], meaning: '爷爷在花园里吗？', prompt: '选哪个？', answer: 'A. Yes' },
       ],
     })) };
-    const kit3 = readingKit(two, { autoNext: true });
+    const kit3 = readingKit(two, { judgeAnswers: true, autoNext: true });
     kit3.resolveTurn('Orange', 1, '');
     expect(kit3.resolveTurn('Yes', 1, '')).toMatchObject({ kind: 'advance', nextN: 2 });
     expect(kit3.resolveTurn('Yes', 2, '')).toEqual({ kind: 'ignore' });

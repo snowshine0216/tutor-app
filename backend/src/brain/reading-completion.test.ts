@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askLesson, parseLesson, readPrompt } from './reading';
+import { askJudgingLesson as askLesson, parseLesson, readPrompt } from './reading';
 import { fakeProvider } from './fake';
 
 const item = { sentence: 'Mia likes oranges. What fruit does Mia like? ____', kind: 'fill', answer: 'orange', options: [], meaning: '米娅喜欢什么水果？', prompt: '你能试试吗？' };

@@ -446,34 +446,12 @@ journeys:
       - T57.AC3
   - id: J11
     title: Photo reading and 知识库
-    result: teaches non-math knowledge boxes first, then goes question by question (each read with its options,
-      下一题) without the removed keywords section, highlights 读原文 and 语音追问 with an auto-voice/auto-next toggle
-      (a fresh Read starts listening once after playback even on a single question, and never while that
-      question's diagram crop is still uploading) and on-page video toggle, stops active voice chat on manual
-      Read without auto-reopening (except the first full Read after 下一题 in auto mode, which resumes listening
-      once on the new question), retires pending audio locks cleanly on same-tab photo replacement (A→B→A
-      across desktop, tablet, and phone), shows pending read progress and blocks duplicate requests, validates
-      constrained English fill-ins and explains requested words in context, confirms missing-letter blanks
-      before saving any mistake (`The blank is the letter "O". Right?` → no → `Okay. Which letter goes in the
-      blank?`, same wrong letter re-asked once then asked which letter, photo reading stores mistakes only so
-      a right first answer leaves no row, typed plain letters marked at once; `J11 letter-blank`), auto-adds
-      every reading difficulty/wrong answer (typed, voice even without tool call, and manual `记为待复习题` button)
-      strictly to 错题库 (`/api/attempts`, never `/api/knowledge`) with fail count, date refresh, and inline save
-      receipts without faking success on failure, translates English math before hints and uses the reading
-      eval for full passages, 6-question printed worksheets, constrained English fills (`s19-english-fills`),
-      two separate passages numbered 19 and 20 (`s21-two-passages`), and <=2-sentence interactive
-      explanations, accepts a typed question, opens voice with the same reading, retries the photo and
-      generates practice from a saved word. Polite next confirmations, reread requests and help interruptions
-      preserve the active question and mistake rows with one measured playback start per response on desktop
-      and phone. Photo text and voice transcripts without a tool call retain the first miss and one repeat
-      count per recognition in the dashboard on desktop and phone. A confirmed manual 记为待复习题 says 已手动加入学习情况
-      (automatic saves say 已自动加入学习情况) beside the controls, survives 上一步 → 下一题 and never shows after a failed
-      save. The photo step checks that the lesson reports figures off by default. Photo reading carries no
-      saved notes, while typing 怎么做 fetches only the fitting note under the active lesson question number
-      (checked through `/parent/trace`, `J11 reading-notes`). Live voice uses `get_method` and wrong-answer
-      results for question-specific notes (T128). A slow full page shows progress and a timing hint, then
-      names skipped paper labels beside the readable questions. A notes-only page shows study notes one by one
-      with 读原文 / 听讲解, forward/back navigation, and a friendly end line without question UI.
+    result: teaches knowledge boxes, then reads each full question and its options in paper order. With follow-up
+      on, the 1280 and 390 px journeys type and speak an answer, “这个答案对吗”, and 下一题. They check the neutral
+      acknowledgment, deferral until the page is done, one move to the next question and unchanged attempts.
+      Automatic mode can start listening after playback and advance on 好. The journey also covers word and
+      method help, saving vocabulary and review questions, listening after crop upload, audio ownership, photo
+      replacement, loading and retry, slow sheets and notes-only pages.
     subFeatures:
       - j11-photo-resilience
       - j11-notes-only
@@ -500,9 +478,6 @@ journeys:
       - j11-teaching-context
       - j11-video
     routes:
-      - /api/attempts
-      - /api/knowledge
-      - /parent/trace
       - /read
       - /api/read
       - /api/read/ask
@@ -511,17 +486,19 @@ journeys:
       - /api/settings
       - /parent/dashboard
       - /parent/knowledge
+      - /parent/trace
+      - /api/knowledge
       - /api/video/status
       - /practice
       - /api/practice
     guide: .claude/skills/verify-tutor/features/j11-reading.md
     spec: qa/e2e/journeys/j11-reading.spec.ts
     cases:
-      - J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice,
-        review a saved word
+      - J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or
+        voice, review a saved word
       - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
       - J11 English math starts with translation only and photo connection failures are explicit
-      - J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone
+      - J11 typed and spoken answers leave the dashboard unchanged on desktop and phone
       - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
         listening once
       - "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when
@@ -539,21 +516,15 @@ journeys:
       - J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone
       - J11 F4 help replaces next invitation and retry keeps current question on desktop and phone
       - J11 reload then read both numbered passages and start one conversation
-      - J11 accepts five contextual replies and clears a help receipt without a new miss
+      - J11 acknowledges contextual replies and defers an answer check without saving
       - J11 auto mic denial gives a retry and an off setting survives reload
       - J11 manual-review-receipt
-      - "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved"
+      - "J11 letter-blank: different letters receive the same acknowledgment and save nothing"
       - "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note"
       - J11 a slow full worksheet keeps progress visible and returns a partial page
       - J11 notes-only page shows study notes one by one with no question UI
+      - J11 reading acknowledges answers and defers checking at 1280 and 390 px
     steps:
-      - 1 photo
-      - 2 sentence
-      - 3 next-question
-      - 4 voice
-      - 5 retry-phone
-      - 6 notebook
-      - 7 word-practice
       - 1 answer-orange-1280
       - 1 answer-orange-390
       - 2 polite-next-once-1280
@@ -570,6 +541,18 @@ journeys:
       - 2 yes-retries-current-390
       - 3 new-completion-can-advance-1280
       - 3 new-completion-can-advance-390
+      - 1 typed-answer-1280
+      - 1 typed-answer-390
+      - 2 typed-check-1280
+      - 2 typed-check-390
+      - 3 typed-next-1280
+      - 3 typed-next-390
+      - 4 voice-answer-1280
+      - 4 voice-answer-390
+      - 5 voice-check-1280
+      - 5 voice-check-390
+      - 6 voice-next-1280
+      - 6 voice-next-390
       - 1 idle-next-then-read
       - 2 live-next-then-read
       - 3 connecting-handoff
@@ -585,20 +568,25 @@ journeys:
       - 1 no-mic-while-crop-uploads
       - 2 mic-once-after-crop-settles
       - 2 navigate-away-and-back
-      - 4 automatic-then-manual
-      - 1 fresh-manual-then-late-help
-      - 3 automatic-alone
-      - 5 help-correct-manual
+      - 4 typed-help-then-manual
+      - 1 voice-help-then-manual
+      - 3 typed-help-alone
+      - 5 help-answer-manual
       - 6 failed-save-then-retry
       - 8 first-answer-1280
       - 8 first-answer-390
       - 9 dashboard-1280
       - 9 dashboard-390
-      - 1 ask-wrong-letter
-      - 2 refuse-letter
-      - 3 answer-right
-      - 4 confirm-wrong-letter
-      - 5 offer-after-three-unclear
+      - 1 wrong-letter
+      - 2 another-reply
+      - 3 right-letter
+      - 1 photo
+      - 2 sentence
+      - 3 next-question
+      - 4 voice
+      - 5 retry-phone
+      - 6 notebook
+      - 7 word-practice
       - 1 photo-no-note
       - 2 how-gets-note
       - 1 notes-only-first
@@ -606,7 +594,7 @@ journeys:
       - 1 slow-full-page
       - 2 partial-page
     caseSteps:
-      J11 read a photo without keywords, auto-add mistakes, use auto/video toggles, ask by text or voice, review a saved word:
+      J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or voice, review a saved word:
         - 1 photo
         - 2 sentence
         - 3 next-question
@@ -616,7 +604,7 @@ journeys:
         - 7 word-practice
       J11 pending reading shows progress and blocks duplicate taps on desktop and phone: []
       J11 English math starts with translation only and photo connection failures are explicit: []
-      J11 B12 photo and direct voice preserve first misses in the dashboard on desktop and phone:
+      J11 typed and spoken answers leave the dashboard unchanged on desktop and phone:
         - 8 first-answer-1280
         - 8 first-answer-390
         - 9 dashboard-1280
@@ -664,21 +652,19 @@ journeys:
         - 3 new-completion-can-advance-1280
         - 3 new-completion-can-advance-390
       J11 reload then read both numbered passages and start one conversation: []
-      J11 accepts five contextual replies and clears a help receipt without a new miss: []
+      J11 acknowledges contextual replies and defers an answer check without saving: []
       J11 auto mic denial gives a retry and an off setting survives reload: []
       J11 manual-review-receipt:
         - 2 navigate-away-and-back
-        - 4 automatic-then-manual
-        - 1 fresh-manual-then-late-help
-        - 3 automatic-alone
-        - 5 help-correct-manual
+        - 4 typed-help-then-manual
+        - 1 voice-help-then-manual
+        - 3 typed-help-alone
+        - 5 help-answer-manual
         - 6 failed-save-then-retry
-      "J11 letter-blank: wrong letter is confirmed, refused, then answered right with no mistake saved":
-        - 1 ask-wrong-letter
-        - 2 refuse-letter
-        - 3 answer-right
-        - 4 confirm-wrong-letter
-        - 5 offer-after-three-unclear
+      "J11 letter-blank: different letters receive the same acknowledgment and save nothing":
+        - 1 wrong-letter
+        - 2 another-reply
+        - 3 right-letter
       "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note":
         - 1 photo-no-note
         - 2 how-gets-note
@@ -688,6 +674,19 @@ journeys:
       J11 notes-only page shows study notes one by one with no question UI:
         - 1 notes-only-first
         - 2 notes-only-nav
+      J11 reading acknowledges answers and defers checking at 1280 and 390 px:
+        - 1 typed-answer-1280
+        - 1 typed-answer-390
+        - 2 typed-check-1280
+        - 2 typed-check-390
+        - 3 typed-next-1280
+        - 3 typed-next-390
+        - 4 voice-answer-1280
+        - 4 voice-answer-390
+        - 5 voice-check-1280
+        - 5 voice-check-390
+        - 6 voice-next-1280
+        - 6 voice-next-390
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -702,6 +701,7 @@ journeys:
       - T128.J11
       - T141.PAGE
       - T143.JOURNEY
+      - T150.PAGE
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes

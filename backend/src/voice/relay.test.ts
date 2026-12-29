@@ -461,7 +461,7 @@ describe('photo-reading relay turn control, focus echo, interim recognition, and
       socket: b.socket, provider: f.provider, settings, record: () => {}, now: () => new Date(),
       initialFocus: focus,
       focus: (n) => { focus = n; },
-      kit: readingKit(lesson, {
+      kit: readingKit(lesson, { judgeAnswers: true,
         autoNext: false,
         focus: () => focus,
         onAnswer: (n, a) => answers.push([n, a]),

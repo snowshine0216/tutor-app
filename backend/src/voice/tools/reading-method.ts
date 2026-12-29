@@ -34,7 +34,7 @@ const parseReadingN = (raw: unknown): { ok: true; n?: number } | { ok: false } =
 const staleCheck = (next: string, n?: number) => ({ checked: false, stale: true, n, next });
 
 export const runReadingMethod = async (
-  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup,
+  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup, readingOnly = false,
 ): Promise<MethodResult> => {
   const args = parseReadingN(raw);
   if (!args.ok) return methodResult(EMPTY_NOTES);
@@ -43,7 +43,8 @@ export const runReadingMethod = async (
   const startedFocus = focus();
   const chosen = await safeLoad(load, readingNoteItem(lesson, q));
   if (focus() !== startedFocus) return STALE_METHOD;
-  return { ...methodResult(chosen), n: q.n };
+  const result = methodResult(chosen);
+  return { ...result, n: q.n, ...(readingOnly ? { next: result.next + '只给一个小提示，不核对也不透露答案。' } : {}) };
 };
 
 /** For non-math wrong check_answer results, attach notes without returning stale verdicts after focus moves. */

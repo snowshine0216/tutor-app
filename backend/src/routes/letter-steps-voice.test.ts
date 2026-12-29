@@ -1,8 +1,6 @@
+import { judgingPage, openJudgingRelay } from './reading-judging-fixture';
 import { describe, expect, it } from 'vitest';
-import { fakeProvider } from '../brain/fake';
-import { buildServer } from '../server';
 import { openDb } from '../store/db';
-import { testConfig } from '../test-config';
 import { fakeVoice } from '../voice/fake-provider';
 
 const sheet = (questions: readonly (readonly [string, string])[]) => ({
@@ -17,28 +15,13 @@ const sheet = (questions: readonly (readonly [string, string])[]) => ({
   })),
 });
 
-const openSocket = async (app: Awaited<ReturnType<typeof buildServer>>, id: string, spoken: string[], focus: number[]) =>
-  app.injectWS(`/ws/voice?reading=${id}&q=1&auto=1`, { headers: { host: 'localhost' } }, {
-    onInit: (ws) => ws.on('message', (data, binary) => {
-      const frame = binary ? undefined : JSON.parse(data.toString());
-      if (frame?.type === 'botText') spoken.push(frame.text);
-      if (frame?.type === 'show' && frame.view === 'nextQuestion') focus.push(frame.n);
-    }),
-  });
-
-const makeApp = async (db: ReturnType<typeof openDb>, voice: ReturnType<typeof fakeVoice>, questions: readonly (readonly [string, string])[]) =>
-  buildServer({
-    db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), pickBrain: () => ({ missing: 'X' }),
-    brainFor: () => ({ provider: fakeProvider([JSON.stringify(sheet(questions))]), effort: 'off' }),
-    voice: () => voice.provider,
-  });
-
 const setup = async (questions: readonly (readonly [string, string])[]) => {
   const [db, voice] = [openDb(':memory:'), fakeVoice()];
-  const app = await makeApp(db, voice, questions);
-  const { id } = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'synthetic' } })).json();
   const [spoken, focus]: [string[], number[]] = [[], []];
-  const socket = await openSocket(app, id, spoken, focus);
+  const relay = await openJudgingRelay(db, voice, judgingPage(sheet(questions)), { autoNext: true, receive: frame => {
+    if (frame.type === 'botText') spoken.push(String(frame.text));
+    if (frame.type === 'show' && frame.view === 'nextQuestion') focus.push(Number(frame.n));
+  } });
   const turn = async (text: string) => {
     const before = spoken.length;
     voice.emit().userText?.(text, true);
@@ -48,7 +31,7 @@ const setup = async (questions: readonly (readonly [string, string])[]) => {
   return {
     turn, focus,
     attempts: () => db.prepare('SELECT student, is_right FROM attempts').all(),
-    close: async () => { socket.terminate(); await app.close(); db.close(); },
+    close: async () => { await relay.onClose(); db.close(); },
   };
 };
 
