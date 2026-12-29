@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
+import { sharedUploadMsgAndDraftKeep } from './j22-repairs';
 import { consoleErrors, sheet, step } from './steps';
 
 const clearAttempts = async (page: Page, url: string) => {
@@ -64,9 +65,9 @@ const verifyPhotoRequestAndTrace = async (page: Page, url: string, width: number
   const reqPromise = page.waitForRequest((r) => r.url().endsWith('/api/practice'));
   const resPromise = page.waitForResponse((r) => r.url().endsWith('/api/practice'));
   await page.getByRole('button', { name: '生成练习单', exact: true }).click();
-  const payload = (await reqPromise).postDataJSON() as { photos: Array<{ attempt?: string; image?: string }> };
+  const payload = (await reqPromise).postDataJSON() as { photos: Array<{ attempt?: string; file?: string; image?: string }> };
   const setId = ((await (await resPromise).json()) as { setId: string }).setId;
-  expect([payload.photos.length, payload.photos.filter((p) => p.attempt).length, payload.photos.filter((p) => p.image).length]).toEqual([3, 1, 2]);
+  expect([payload.photos.length, payload.photos.filter((p) => p.file).length, payload.photos.filter((p) => p.image).length]).toEqual([3, 1, 2]);
   expect(await page.evaluate('JSON.stringify(window.history.state)')).not.toContain('data:image');
   await expect(page.getByRole('button', { name: '打印练习卷' })).toBeVisible();
   const { top, detail } = await traceForSet(page, url, setId);
@@ -89,21 +90,32 @@ const refusedKeepsChoices = async (page: Page, url: string, q1: string, q2: stri
   await page.getByLabel('其他出题要求').fill('保留这些要求');
   const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
   await group.getByRole('checkbox').first().check();
+  await group.getByLabel('从相册选参考图片').setInputFiles([sheet('sheet-2.png')]);
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
   const rows = ((await (await page.request.get(`${url}/api/attempts?size=10`)).json()) as { rows: { id: string; question: string }[] }).rows;
-  const target = rows.find((r) => r.question === q1) ?? rows[0];
-  await page.request.post(`${url}/api/attempts/delete`, { data: { ids: [target.id] } });
+  const targets = rows.filter((r) => r.question === q1 || r.question === q2).map((r) => r.id);
+  await page.request.post(`${url}/api/attempts/delete`, { data: { ids: targets } });
   await page.getByRole('button', { name: '生成练习单', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('删除或找不到');
+  await expect(page.getByRole('alert')).toContainText(/不属于选中的题目|删除或找不到/);
   await page.getByRole('button', { name: '返回修改', exact: true }).click();
   await expect(page.getByLabel('难度')).toHaveValue('challenge');
   await expect(page.getByLabel('其他出题要求')).toHaveValue('保留这些要求');
+  await expect(group.getByRole('checkbox').first()).toBeChecked();
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
   await checkWidth(page, width);
 };
 
 const withoutPhotosUsesPracticeModel = async (page: Page, url: string, q2: string, width: number) => {
   await page.getByRole('button', { name: '取消', exact: true }).click();
-  await page.reload();
-  await page.getByRole('checkbox', { name: `选择错题 ${q2}` }).check();
+  await page.goto(`${url}/parent/dashboard`);
+  await page.getByRole('button', { name: '＋ 添加题目', exact: true }).click();
+  const form = page.getByRole('form', { name: '添加题目' });
+  await form.getByLabel('题目').fill(`${q2} 无图`);
+  await form.getByLabel('孩子的答案').fill('1');
+  await form.getByLabel('正确答案').fill('2');
+  await form.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(form).toBeHidden();
+  await page.getByRole('checkbox', { name: `选择错题 ${q2} 无图` }).check();
   await page.getByRole('button', { name: '用选中的错题出练习' }).click();
   const reqPromise = page.waitForRequest((r) => r.url().endsWith('/api/practice'));
   const resPromise = page.waitForResponse((r) => r.url().endsWith('/api/practice'));
@@ -115,6 +127,9 @@ const withoutPhotosUsesPracticeModel = async (page: Page, url: string, q2: strin
   const { top, detail } = await traceForSet(page, url, setId);
   expect([top.model, detail.images]).toEqual(['fake-deepseek', []]);
   expect(detail.prompt).not.toContain('whole worksheet page');
+  const remakeReq = page.waitForRequest((r) => r.url().endsWith('/api/practice'));
+  await page.getByRole('button', { name: '再来一组', exact: true }).click();
+  expect(((await remakeReq).postDataJSON() as Record<string, unknown>).photos).toBeUndefined();
   await checkWidth(page, width);
 };
 
@@ -137,6 +152,7 @@ test('J22 worksheet photos at 1280px', ({ page }, info) => runAt(page, 1280, asy
   await step(page, info, 1, 'shared-tick-upload-two-1280', () => pickSharedAndUploadTwo(page, url, q1, q2, 1280));
   await step(page, info, 2, 'refused-keeps-choices-1280', () => refusedKeepsChoices(page, url, q1, q2, 1280));
   await step(page, info, 3, 'without-photos-1280', () => withoutPhotosUsesPracticeModel(page, url, q2, 1280));
+  await step(page, info, 4, 'shared-upload-msg-and-draft-keep-1280', () => sharedUploadMsgAndDraftKeep(page, url, 1280));
 }));
 
 test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async (url) => {
@@ -144,4 +160,5 @@ test('J22 worksheet photos at 390px', ({ page }, info) => runAt(page, 390, async
   await step(page, info, 1, 'shared-tick-upload-two-390', () => pickSharedAndUploadTwo(page, url, q1, q2, 390));
   await step(page, info, 2, 'refused-keeps-choices-390', () => refusedKeepsChoices(page, url, q1, q2, 390));
   await step(page, info, 3, 'without-photos-390', () => withoutPhotosUsesPracticeModel(page, url, q2, 390));
+  await step(page, info, 4, 'shared-upload-msg-and-draft-keep-390', () => sharedUploadMsgAndDraftKeep(page, url, 390));
 }));

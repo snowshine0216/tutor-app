@@ -89,7 +89,7 @@ export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number;
 export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
-export type PracticePhoto = { attempt: string } | { image: string };
+export type PracticePhoto = { attempt: string } | { file: string } | { image: string };
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
 export const makePractice = (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;

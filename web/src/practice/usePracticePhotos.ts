@@ -1,4 +1,5 @@
 // Keeps photo attachments in memory for the active practice worksheet (T158).
+import type { PracticePhoto } from '../api';
 import { useKept } from '../keep';
 import { resolvePracticePhotos, type KeptPracticePhotos, type WorksheetDraft } from '../knowledge/worksheet-photos';
 
@@ -9,7 +10,7 @@ export const usePracticePhotos = () => {
   const [, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
 
   const resolve = (token: string | undefined) => resolvePracticePhotos(token, keptPhotos);
-  const remember = (token: string | undefined, photos: readonly ({ attempt: string } | { image: string })[] | undefined) => {
+  const remember = (token: string | undefined, photos: readonly PracticePhoto[] | undefined) => {
     setSrcPhotoToken(token ?? null);
     setCanGoBack(false);
     setKeptPhotos(photos?.length && token ? { token, photos: [...photos] } : null);

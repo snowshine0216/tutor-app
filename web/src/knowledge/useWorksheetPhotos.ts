@@ -1,16 +1,21 @@
-// State hook for reference photos and draft persistence in 生成练习单 (T158).
+// State hook for reference photos and continuous draft persistence in 生成练习单 (T158).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { getSettings, type AttemptRow } from '../api';
 import { useKept } from '../keep';
 import { shrinkPhoto } from '../photo';
 import {
-  addUploadFiles, buildPracticePhotos, draftMatchesMistakes, gradingModelName, groupSavedPhotos,
-  MAX_WORKSHEET_PHOTOS, PHOTO_READ_ERROR, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
+  addUploadFiles, buildPracticePhotos, gradingModelName, groupSavedPhotos, MAX_WORKSHEET_PHOTOS,
+  nextTickedUrl, pruneTickedUrls, uploadSummaryMessage, type KeptPracticePhotos, type UploadedWorksheetPhoto, type WorksheetDraft,
 } from './worksheet-photos';
 
+export type DraftMeta = Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>;
+const DEFAULT_OPTIONS = { includeSummary: true, includeHints: true, includeExamples: false, usePitfalls: true, useMistakes: true, useMethods: true };
 const newToken = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `wp-${Date.now()}-${Math.random()}`);
-const nextTicked = (prev: string[], url: string, uploadCount: number) =>
-  (prev.includes(url) ? prev.filter((u) => u !== url) : prev.length + uploadCount >= MAX_WORKSHEET_PHOTOS ? prev : [...prev, url]);
+
+const freshDraft = (selected: AttemptRow[]): WorksheetDraft => ({
+  selected, count: Math.max(6, selected.length), difficulty: 'progressive', requirements: '', options: DEFAULT_OPTIONS,
+  tickedUrls: [], uploads: [],
+});
 
 const useGradingModel = (enabled: boolean) => {
   const [name, setName] = useState('');
@@ -23,25 +28,9 @@ const useGradingModel = (enabled: boolean) => {
   return name;
 };
 
-const useUploadList = (initial: UploadedWorksheetPhoto[], tickedCount: number) => {
-  const [uploads, setUploads] = useState<UploadedWorksheetPhoto[]>(initial);
-  const [photoError, setPhotoError] = useState('');
-  const [readingPhotos, setReadingPhotos] = useState(false);
-  const uploadSeq = useRef(0);
-  const uploadFiles = async (files: File[]) => {
-    setReadingPhotos(true);
-    const res = await addUploadFiles(files, MAX_WORKSHEET_PHOTOS - tickedCount - uploads.length, shrinkPhoto, () => `up-${Date.now()}-${++uploadSeq.current}`);
-    setReadingPhotos(false);
-    if (res.added.length) setUploads((prev) => [...prev, ...res.added]);
-    setPhotoError(res.failed ? PHOTO_READ_ERROR : '');
-  };
-  const removeUpload = (id: string) => { setPhotoError(''); setUploads((prev) => prev.filter((u) => u.id !== id)); };
-  return { uploads, photoError, setPhotoError, readingPhotos, uploadFiles, removeUpload };
-};
-
 const storeSubmit = (
   mistakes: AttemptRow[],
-  meta: Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>,
+  meta: DraftMeta,
   state: { groups: ReturnType<typeof groupSavedPhotos>; tickedUrls: string[]; uploads: UploadedWorksheetPhoto[] },
   setDraft: (d: WorksheetDraft | null) => void,
   setKeptPhotos: (p: KeptPracticePhotos) => void,
@@ -54,17 +43,64 @@ const storeSubmit = (
   return token;
 };
 
+const useDraftUploads = (
+  mistakes: AttemptRow[] | undefined,
+  liveTicked: string[],
+  uploads: UploadedWorksheetPhoto[],
+  updateDraft: (fn: (d: WorksheetDraft) => WorksheetDraft) => void,
+) => {
+  const [photoError, setPhotoError] = useState('');
+  const [readingPhotos, setReadingPhotos] = useState(false);
+  const uploadSeq = useRef(0);
+  const uploadFiles = async (files: File[]) => {
+    if (!mistakes) return;
+    setReadingPhotos(true);
+    const room = MAX_WORKSHEET_PHOTOS - liveTicked.length - uploads.length;
+    const res = await addUploadFiles(files, room, shrinkPhoto, () => `up-${Date.now()}-${++uploadSeq.current}`);
+    setReadingPhotos(false);
+    if (res.added.length) updateDraft((d) => ({ ...d, uploads: [...d.uploads, ...res.added] }));
+    setPhotoError(uploadSummaryMessage(res));
+  };
+  const removeUpload = (id: string) => {
+    setPhotoError('');
+    updateDraft((d) => ({ ...d, uploads: d.uploads.filter((u) => u.id !== id) }));
+  };
+  return { photoError, setPhotoError, readingPhotos, uploadFiles, removeUpload };
+};
+
 export const useWorksheetPhotos = (mistakes?: AttemptRow[]) => {
   const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
   const [, setKeptPhotos] = useKept<KeptPracticePhotos>('practice.photos', null);
-  const restore = mistakes && draftMatchesMistakes(draft, mistakes) ? draft : null;
-  const [tickedUrls, setTickedUrls] = useState<string[]>(restore?.tickedUrls ?? []);
-  const up = useUploadList(restore?.uploads ?? [], tickedUrls.length);
   const gradingModel = useGradingModel(Boolean(mistakes));
   const photoGroups = useMemo(() => (mistakes ? groupSavedPhotos(mistakes) : []), [mistakes]);
-  const togglePhoto = (url: string) => { up.setPhotoError(''); setTickedUrls((p) => nextTicked(p, url, up.uploads.length)); };
+  const liveTicked = useMemo(() => pruneTickedUrls(draft?.tickedUrls ?? [], photoGroups), [draft?.tickedUrls, photoGroups]);
+  const uploads = draft?.uploads ?? [];
+  const updateDraft = (fn: (d: WorksheetDraft) => WorksheetDraft) => {
+    if (!mistakes) return;
+    setDraft((prev) => fn(prev ? { ...prev, selected: mistakes } : freshDraft(mistakes)));
+  };
+  // Keep selected and pruned ticks synced to kept draft without resetting uploads or typed text.
+  useEffect(() => {
+    if (!mistakes) return;
+    setDraft((prev) => {
+      if (!prev) return prev;
+      const pruned = pruneTickedUrls(prev.tickedUrls, photoGroups);
+      const sameSel = prev.selected.length === mistakes.length && prev.selected.every((x, i) => x === mistakes[i]);
+      const sameTick = pruned.length === prev.tickedUrls.length;
+      return sameSel && sameTick ? prev : { ...prev, selected: mistakes, tickedUrls: pruned };
+    });
+  }, [mistakes, photoGroups, setDraft]);
+  const up = useDraftUploads(mistakes, liveTicked, uploads, updateDraft);
+  const togglePhoto = (url: string) => {
+    up.setPhotoError('');
+    updateDraft((d) => ({ ...d, tickedUrls: nextTickedUrl(pruneTickedUrls(d.tickedUrls, photoGroups), url, d.uploads.length) }));
+  };
+  const setMeta = (patch: Partial<DraftMeta>) => updateDraft((d) => ({ ...d, ...patch }));
   const clearDraft = () => { if (mistakes) setDraft(null); };
-  const prepareSubmit = (meta: Omit<WorksheetDraft, 'selected' | 'tickedUrls' | 'uploads'>) =>
-    (mistakes ? storeSubmit(mistakes, meta, { groups: photoGroups, tickedUrls, uploads: up.uploads }, setDraft, setKeptPhotos) : undefined);
-  return { restore, photoGroups, tickedUrls, ...up, gradingModel, togglePhoto, clearDraft, prepareSubmit };
+  const prepareSubmit = (meta: DraftMeta) =>
+    (mistakes ? storeSubmit(mistakes, meta, { groups: photoGroups, tickedUrls: liveTicked, uploads }, setDraft, setKeptPhotos) : undefined);
+  return {
+    restore: mistakes ? draft : null, photoGroups, tickedUrls: liveTicked, uploads,
+    ...up, gradingModel, togglePhoto, setMeta, clearDraft, prepareSubmit,
+  };
 };

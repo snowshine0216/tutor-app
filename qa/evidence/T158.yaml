@@ -1,5 +1,5 @@
 task: T158
-since: 6b4256df3ca18737d40a5aee8948eaedf939ce90
+since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
 acs:
   - id: NONE
     text: 'Without photos the request to the model is unchanged, byte for byte.'
@@ -7,6 +7,7 @@ acs:
     evidence:
       - 'test: backend/src/brain/worksheet-photos.test.ts :: keeps full provider.complete requests byte-for-byte equal to base commit'
       - 'test: backend/src/brain/worksheet-photos.test.ts :: gives zero photos and no photo prompt rule to a group with no ticked photo and no upload'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: sends zero photos on whole-worksheet repair when no photos are attached'
   - id: SEND
     text: 'Ticked photos reach only the group of their own questions, uploaded ones reach every group.'
     kind: unit
@@ -16,26 +17,35 @@ acs:
       - 'test: backend/src/brain/worksheet-photos.test.ts :: matches an independent oracle across seeded random counts, questions, shared photos, uploads and repairs'
       - 'test: backend/src/routes/practice-photos.test.ts :: uses grading model with purpose practice for all groups when any photo is attached, and reports missing key'
       - 'test: backend/src/routes/practice-photos.test.ts :: keeps uploaded photos only in trace, never in attempts or photos/, and survives keepImage failure'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: routes a shared page file to every chosen question group and allows it when first question is deleted'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: never exports a practice photo name to Phoenix even when export is enabled (P11)'
   - id: LIMIT
     text: 'More than 6 photos, a photo of a question that was not selected and a deleted photo are refused before any call.'
     kind: unit
     evidence:
       - 'test: backend/src/routes/practice-photos.test.ts :: refuses photos on knowledge/single-topic requests and all invalid photo inputs before calling any model'
       - 'test: backend/src/routes/practice-photos.test.ts :: gives /api/practice enough body size for 6 allowed uploads while other routes keep 15 MB'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: counts unique pages toward the limit of 6 and refuses a file that a question no longer has'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: accepts /api/practice bodies over 30 MB for large uploads while refusing over 36 MB'
+      - 'test: web/src/knowledge/t158-repairs.test.tsx :: reads all picked files, keeps good ones up to free places, and reports broken and over-6 counts'
+      - 'test: web/src/knowledge/t158-repairs.test.tsx :: refuses ticking past 6 total photos and unticks replaced photo URLs'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui
     evidence:
-      - 'e2e: qa/e2e/journeys/j22-worksheet-photos.spec.ts :: J22 worksheet photos at 1280px'
-      - 'e2e: qa/e2e/journeys/j22-worksheet-photos.spec.ts :: J22 worksheet photos at 390px'
-      - 'test: web/src/knowledge/worksheet-photos.test.ts :: includes attempt id beside mistake text in practiceForSelection'
-      - 'test: web/src/knowledge/worksheet-photos.test.ts :: groups shared worksheet pages into one picture with first words of each question'
-      - 'test: web/src/knowledge/worksheet-photos.test.ts :: keeps good uploads when one cannot be opened and enforces max 6'
-      - 'test: web/src/knowledge/worksheet-photos.test.ts :: formats the grading model notice and practice errors in Chinese'
-      - 'test: web/src/knowledge/worksheet-photos.test.ts :: resolves kept photos by token and refuses to silently drop missing photos on reload'
-      - 'test: web/src/knowledge/worksheet-photos-view.test.tsx :: shows 参考图片 group only for chosen questions, never for 知识库 topics'
-      - 'test: web/src/knowledge/worksheet-photos-view.test.tsx :: shows 移除, 最多 6 张。, model notice, and unreadable error in WorksheetPhotosField'
+      - 'journey: J22 :: 1 shared-tick-upload-two-1280'
+      - 'journey: J22 :: 2 refused-keeps-choices-1280'
+      - 'journey: J22 :: 3 without-photos-1280'
+      - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-1280'
+      - 'journey: J22 :: 1 shared-tick-upload-two-390'
+      - 'journey: J22 :: 2 refused-keeps-choices-390'
+      - 'journey: J22 :: 3 without-photos-390'
+      - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-390'
   - id: LIVE
     text: 'The worksheet fits the photo.'
+    kind: human
+    evidence: []
+  - id: H1
+    text: 'The parent accepts it.'
     kind: human
     evidence: []

@@ -117,7 +117,8 @@ export const Dashboard = () => {
   const eligible = selected.filter(canPickForPractice);
   const [settings, configure] = useState(false);
   const canPractise = eligible.length <= 50 && new Set(eligible.map(r => r.subject)).size <= 1;
-  useEffect(() => configure(false), [selected]);
+  const [, setWorksheetDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
+  const clearSelection = () => { setRestored(null); setWorksheetDraft(null); configure(false); setSelected([]); };
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
@@ -153,8 +154,8 @@ export const Dashboard = () => {
       {loadError && <p className="bad" role="alert">连不上后端</p>}
       {!loadError && !s && <p className="note">加载中…</p>}
       {s && <Filters fields={attemptFields(s.historySkills, list.query.skill)} query={list.query} onChange={list.change} onClear={list.clear} />}
-      {s && <PracticeSelection selected={eligible} valid={canPractise} clear={() => { setRestored(null); setSelected([]); }} practise={() => configure(true)} />}
-      {s && (settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); configure(false); }} />}
+      {s && <PracticeSelection selected={eligible} valid={canPractise} clear={clearSelection} practise={() => configure(true)} />}
+      {s && (settings || Boolean(restored)) && canPractise && eligible.length > 0 && <WorksheetOptions mistakes={eligible} close={() => { setRestored(null); setWorksheetDraft(null); configure(false); }} />}
       <p role="status">{status}</p>
       {hiddenAdded && <HiddenAddedNotice info={hiddenAdded} onReveal={(info) => { list.replace(revealAddedParams(info)); setHiddenAdded(null); }} />}
       {forms.adding && <AddQuestionForm close={forms.closeAdd} closeSignal={forms.addCloseSignal} onContinue={forms.clearPending} saved={onAdded} />}

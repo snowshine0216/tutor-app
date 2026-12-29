@@ -1730,6 +1730,7 @@ journeys:
       - j22-shared-upload
       - j22-refused-keeps
       - j22-without-photos
+      - j22-shared-survives-and-draft
     routes:
       - /parent/dashboard
       - /practice
@@ -1746,19 +1747,24 @@ journeys:
       - 1 shared-tick-upload-two-1280
       - 2 refused-keeps-choices-1280
       - 3 without-photos-1280
+      - 4 shared-upload-msg-and-draft-keep-1280
       - 1 shared-tick-upload-two-390
       - 2 refused-keeps-choices-390
       - 3 without-photos-390
+      - 4 shared-upload-msg-and-draft-keep-390
     caseSteps:
       J22 worksheet photos at 1280px:
         - 1 shared-tick-upload-two-1280
         - 2 refused-keeps-choices-1280
         - 3 without-photos-1280
+        - 4 shared-upload-msg-and-draft-keep-1280
       J22 worksheet photos at 390px:
         - 1 shared-tick-upload-two-390
         - 2 refused-keeps-choices-390
         - 3 without-photos-390
-    acIds: []
+        - 4 shared-upload-msg-and-draft-keep-390
+    acIds:
+      - T158.PAGE
 notDriven:
   - routes:
       - /api/video/:taskId

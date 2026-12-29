@@ -44,18 +44,37 @@ export const groupSavedPhotos = (rows: readonly AttemptRow[]): SavedPhotoGroup[]
     return groups.map((g) => (g.url === url ? { ...g, labels } : g));
   }, []);
 
+export const photoFileOf = (url: string): string => {
+  const m = /\/api\/photos\/([^/?#]+)/.exec(url);
+  return m ? decodeURIComponent(m[1]) : url;
+};
+
+export const nextTickedUrl = (prev: readonly string[], url: string, uploadCount: number): string[] =>
+  (prev.includes(url) ? prev.filter((u) => u !== url) : prev.length + uploadCount >= MAX_WORKSHEET_PHOTOS ? [...prev] : [...prev, url]);
+
+export const pruneTickedUrls = (tickedUrls: readonly string[], groups: readonly SavedPhotoGroup[]): string[] => {
+  const live = new Set(groups.map((g) => g.url));
+  return tickedUrls.filter((u) => live.has(u));
+};
+
 export const buildPracticePhotos = (
   groups: readonly SavedPhotoGroup[],
   tickedUrls: readonly string[],
   uploads: readonly UploadedWorksheetPhoto[],
 ): PracticePhoto[] => {
   const ticked = new Set(tickedUrls);
-  const fromSaved = groups.filter((g) => ticked.has(g.url)).map((g) => ({ attempt: g.attemptId }));
+  const fromSaved = groups.filter((g) => ticked.has(g.url)).map((g) => ({ file: photoFileOf(g.url) }));
   const fromUploads = uploads.map((u) => ({ image: u.base64 }));
   return [...fromSaved, ...fromUploads];
 };
 
-type UploadResult = { added: UploadedWorksheetPhoto[]; failed: boolean; hitLimit: boolean };
+type UploadResult = {
+  added: UploadedWorksheetPhoto[];
+  failed: boolean;
+  hitLimit: boolean;
+  brokenCount: number;
+  overLimitCount: number;
+};
 
 export const addUploadFiles = async (
   files: readonly File[],
@@ -64,8 +83,7 @@ export const addUploadFiles = async (
   nextId: () => string,
 ): Promise<UploadResult> => {
   const room = Math.max(0, remaining);
-  const take = files.slice(0, room);
-  const settled = await Promise.all(take.map(async (file) => {
+  const settled = await Promise.all(files.map(async (file) => {
     try {
       const p = await shrink(file);
       return { ok: true as const, item: { id: nextId(), dataUrl: p.dataUrl, base64: p.base64 } };
@@ -73,9 +91,19 @@ export const addUploadFiles = async (
       return { ok: false as const };
     }
   }));
-  const added = settled.flatMap((r) => (r.ok ? [r.item] : []));
-  const failed = settled.some((r) => !r.ok);
-  return { added, failed, hitLimit: files.length > room || added.length >= room };
+  const good = settled.flatMap((r) => (r.ok ? [r.item] : []));
+  const brokenCount = settled.length - good.length;
+  const added = good.slice(0, room);
+  const overLimitCount = Math.max(0, good.length - room);
+  return { added, failed: brokenCount > 0, hitLimit: overLimitCount > 0, brokenCount, overLimitCount };
+};
+
+export const uploadSummaryMessage = (res: Pick<UploadResult, 'brokenCount' | 'overLimitCount'>): string => {
+  const parts = [
+    res.brokenCount > 0 ? `${res.brokenCount} 张打不开` : '',
+    res.overLimitCount > 0 ? `${res.overLimitCount} 张超过 6 张` : '',
+  ].filter(Boolean);
+  return parts.length ? `有 ${parts.join('，')}，没有加入。` : '';
 };
 
 export const gradingModelName = (res: SettingsResponse): string => {

@@ -58,6 +58,7 @@ const ioOf = (r: StoredUsageRow) => {
 };
 
 const photoLinksOf = (r: StoredUsageRow, host: LinkHost): string[] => {
+  if (r.purpose === 'practice') return [];
   const names = Array.isArray(r.meta.images) ? r.meta.images : [];
   const base = photoBaseUrl(host);
   return names.map((name) => `${base}/api/trace/image/${encodeURIComponent(name)}`);

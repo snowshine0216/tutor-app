@@ -25,7 +25,7 @@ describe('T158 worksheet-photos helpers', () => {
       row('a4', '9 + 6 =', '/api/photos/p2.jpg'),
     ]);
     expect(groups.map((g) => [g.url, g.attemptId, g.labels.length])).toEqual([['/api/photos/p1.jpg', 'a1', 2], ['/api/photos/p2.jpg', 'a4', 1]]);
-    expect(buildPracticePhotos(groups, ['/api/photos/p1.jpg'], [{ id: 'u1', dataUrl: 'data:image/jpeg;base64,abc', base64: 'abc' }])).toEqual([{ attempt: 'a1' }, { image: 'abc' }]);
+    expect(buildPracticePhotos(groups, ['/api/photos/p1.jpg'], [{ id: 'u1', dataUrl: 'data:image/jpeg;base64,abc', base64: 'abc' }])).toEqual([{ file: 'p1.jpg' }, { image: 'abc' }]);
   });
 
   it('keeps good uploads when one cannot be opened and enforces max 6', { meta: { guards: ['R395.12'] } }, async () => {
@@ -34,7 +34,7 @@ describe('T158 worksheet-photos helpers', () => {
     let n = 0;
     const shrink = async (f: File) => { if (f === bad) throw new Error('corrupt'); return { base64: `b${n}`, mime: 'image/jpeg', dataUrl: `data:image/jpeg;base64,b${n}` }; };
     const res = await addUploadFiles([bad, good, good, good], 2, shrink, () => `u-${++n}`);
-    expect([res.added.length, res.failed, res.hitLimit]).toEqual([1, true, true]);
+    expect([res.added.length, res.failed, res.hitLimit]).toEqual([2, true, true]);
     expect([MAX_WORKSHEET_PHOTOS, PHOTO_READ_ERROR, PHOTO_LIMIT_TEXT]).toEqual([6, '这张照片打不开，换一张试试。', '最多 6 张。']);
   });
 

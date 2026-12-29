@@ -25,7 +25,7 @@ const capture = async (run: (deps: ReturnType<typeof depsOf>) => Promise<unknown
   return provider.calls.map(({ attemptTracker: _t, ...rest }) => rest);
 };
 const img = (tag: string): ImageInput => ({ mime: 'image/jpeg', base64: `b64-${tag}` });
-const savedPhoto = (attemptId: string, key: string): WorksheetPhoto => ({ key, image: img(key), attemptId });
+const savedPhoto = (attemptId: string, key: string): WorksheetPhoto => ({ key, image: img(key), attemptIds: [attemptId] });
 const uploadPhoto = (key: string): WorksheetPhoto => ({ key, image: img(key) });
 
 // Independent simple oracle for group-to-photo routing (does not share code with worksheet-photos.ts).
@@ -33,8 +33,8 @@ const expectedBatchPhotos = (batchSources: readonly { id?: string }[], pool: rea
   const seen = new Set<string>();
   const add = (p: WorksheetPhoto, out: string[]) => { if (!seen.has(p.key)) { seen.add(p.key); out.push(p.image.base64); } };
   const out: string[] = [];
-  batchSources.forEach((s) => pool.filter((p) => p.attemptId && p.attemptId === s.id).forEach((p) => add(p, out)));
-  pool.filter((p) => !p.attemptId).forEach((p) => add(p, out));
+  batchSources.forEach((s) => pool.filter((p) => p.attemptIds?.length && s.id && p.attemptIds.includes(s.id)).forEach((p) => add(p, out)));
+  pool.filter((p) => !p.attemptIds?.length).forEach((p) => add(p, out));
   return out;
 };
 

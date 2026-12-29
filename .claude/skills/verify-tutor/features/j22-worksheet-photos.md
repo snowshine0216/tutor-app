@@ -4,9 +4,10 @@ When 生成练习单 is opened from chosen questions in 学习情况, it shows `
 
 ## Sub-features
 
-- `j22-shared-upload` Two chosen questions sharing one saved page show a single unticked picture; ticking it and uploading two more sends three photos to the grading model with `whole worksheet page` rules and keeps base64 out of `history.state`.
-- `j22-refused-keeps` When a ticked photo belongs to a question deleted before submission, `/api/practice` refuses with HTTP 400 and a Chinese message; tapping `返回修改` returns to the panel with difficulty and requirements preserved.
-- `j22-without-photos` Submitting chosen questions with no ticked or uploaded photo omits `photos`, uses the practice model, sends no images, and omits photo rules from the prompt.
+- `j22-shared-upload` Two chosen questions sharing one saved page show a single unticked picture; ticking it sends `{ file }` so the server routes the page to every chosen question group with that file, and uploading two more sends three photos to the grading model with `whole worksheet page` rules while keeping base64 out of `history.state`.
+- `j22-refused-keeps` When a ticked photo is no longer owned by any chosen active question before submission, `/api/practice` refuses with HTTP 400 and a Chinese message; tapping `返回修改` returns to the panel with difficulty, requirements, ticks, and uploads preserved.
+- `j22-without-photos` Submitting chosen questions with no ticked or uploaded photo omits `photos`, uses the practice model, sends no images, omits photo rules from the prompt, and `再来一组` also omits `photos`.
+- `j22-shared-survives-and-draft` Deleting the first of two questions sharing a page still allows the page for the remaining question; picking a broken file alongside a good file keeps the good one and reports `有 1 张打不开，没有加入。`; ticks, uploads, and typed text stay across adding another question and switching tabs until the worksheet is made or cancelled.
 
 ## How to get to it (user POV)
 
