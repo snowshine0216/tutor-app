@@ -27,3 +27,23 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [ ] F157.16 The 知识点 filter does not offer a topic that only 只是收藏 questions have.
 - [ ] F157.17 With follow-up questions switched on, a wrong answer in 拍照读题 to a question already added updates that own question instead of making a homework row.
 - [ ] F157.18 J21 and the feature file do not cover changing the kind or a worksheet with 只是收藏 questions.
+
+## T158 photos in 生成练习单 (independent review of 2dc59733, 2026-12-29)
+
+### Must fix before merging
+
+- [ ] F158.1 (SEND) A page shared by several chosen questions reaches only the group of the first one; the other groups get no photo and nobody is told. If the first question is deleted, the page is refused although another question still has it. `web/src/knowledge/worksheet-photos.ts` sends one id for each picture. Likely repair: the server gives a page to every chosen question with the same file; the limit of 6 counts pages. R395.11 asserts the faulty request.
+- [ ] F158.2 (PAGE) Of several picked files, good ones vanish without a word when one is broken: the list is cut to the free places before the files are read, and `hitLimit` is ignored.
+- [ ] F158.3 (PAGE) Ticks, uploads and typed text are lost without a word when another question is ticked, a question is deleted or the tab is left before 生成练习单; after 返回修改 later changes are replaced by the old ones. Typed text was lost before T158 too.
+- [ ] F158.4 (PAGE, P11) After a failed worksheet and a changed picture under 编辑, the model gets the new picture, which nobody ticked.
+- [ ] F158.5 The parent's acceptance (H1) is missing in `tasks/acceptance.yaml` and `qa/evidence/T158.yaml`.
+- [ ] F158.6 Tests missing (8 faults not caught): whole-worksheet repair without photos, the body limit, ticking past 6, ticks and uploads after a refusal, 再来一组 without photos, base64 in the browser history, the message for a broken file.
+- [ ] F158.7 The sentence in P11 that no photo name goes to Phoenix is not true for practice rows when the export is on (read in `backend/src/tracing/span.ts`, not run).
+
+### Can wait
+
+- [ ] F158.8 After a refusal for a deleted question that question stays selected and cannot be unticked.
+- [ ] F158.9 No 返回修改 after other failures (server away, 422), and the page does not say that the choices are kept.
+- [ ] F158.10 The server answers without photos when the ids of the questions are missing or do not match. The page never sends this.
+- [ ] F158.11 Keyboard focus is lost after 移除.
+- [ ] F158.12 The photo rule says to use only the named questions on a page, which may not suit an uploaded photo. Look at it in the live check (LIVE).
