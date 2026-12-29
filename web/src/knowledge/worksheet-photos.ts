@@ -17,6 +17,7 @@ type WorksheetDraftOptions = {
 };
 
 export type WorksheetDraft = {
+  draftId?: string;
   selected: AttemptRow[];
   count: number;
   difficulty: 'basic' | 'medium' | 'challenge' | 'progressive';
@@ -131,4 +132,24 @@ export const resolvePracticePhotos = (
   if (!token) return { ok: true, photos: [] };
   if (!kept || kept.token !== token) return { ok: false, message: PHOTOS_LOST_ERROR };
   return { ok: true, photos: kept.photos };
+};
+
+export const shouldClearDraft = (current: WorksheetDraft | null, madeDraftId: string | undefined): boolean =>
+  Boolean(current && madeDraftId && current.draftId === madeDraftId);
+
+export const removeIdsFromDraft = (draft: WorksheetDraft, deletedIds: ReadonlySet<string>): WorksheetDraft => {
+  const selected = draft.selected.filter((r) => !deletedIds.has(r.id));
+  if (selected.length === draft.selected.length) return draft;
+  const tickedUrls = pruneTickedUrls(draft.tickedUrls, groupSavedPhotos(selected));
+  return { ...draft, selected, tickedUrls };
+};
+
+const RAW_BASE64_RUN = /[A-Za-z0-9+/]{120,}={0,2}/;
+
+export const hasEmbeddedImage = (state: unknown, knownBase64: readonly string[] = []): boolean => {
+  const raw = JSON.stringify(state ?? null);
+  if (!raw) return false;
+  if (raw.includes('data:image')) return true;
+  if (RAW_BASE64_RUN.test(raw)) return true;
+  return knownBase64.some((b) => b.length >= 32 && raw.includes(b.slice(0, 48)));
 };

@@ -71,3 +71,65 @@ export const sharedUploadMsgAndDraftKeep = async (page: Page, url: string, width
   await deleteFirstAndSubmit(page, url);
   await checkWidth(page, width);
 };
+
+const deleteByQuestion = async (page: Page, url: string, question: string) => {
+  const rows = ((await (await page.request.get(`${url}/api/attempts?size=30`)).json()) as { rows: { id: string; question: string }[] }).rows;
+  const hit = rows.find((r) => r.question === question);
+  if (!hit) throw new Error(`missing row ${question}`);
+  await page.request.post(`${url}/api/attempts/delete`, { data: { ids: [hit.id] } });
+};
+
+const checkSkillLeavesDraft = async (page: Page) => {
+  await page.getByRole('tab', { name: '练一练', exact: true }).click();
+  const skillBtn = page.locator('.skillpick .skills button').first();
+  if (!(await skillBtn.isVisible())) await page.locator('.skillpick summary').click();
+  await skillBtn.click();
+  await expect(page.getByRole('button', { name: '打印练习卷' })).toBeVisible();
+  await page.getByRole('tab', { name: '家长', exact: true }).click();
+  const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
+  await expect(page.getByLabel('其他出题要求')).toHaveValue('草稿不能被练一练清掉');
+  await expect(group.getByRole('checkbox')).toHaveCount(2);
+  await expect(group.getByRole('checkbox').nth(0)).toBeChecked();
+  await expect(group.getByRole('checkbox').nth(1)).toBeChecked();
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
+};
+
+const checkDeletedLeavesSelection = async (page: Page, url: string) => {
+  const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
+  await page.getByRole('tab', { name: '知识库' }).click();
+  await deleteByQuestion(page, url, 'S13共享甲 1+2=?');
+  await page.getByRole('tab', { name: '学习情况' }).click();
+  await expect(page.locator('.worksheet-options ul')).not.toContainText('S13共享甲');
+  await expect(page.locator('.worksheet-options ul')).toContainText('S13共享乙');
+  await expect(group.getByRole('checkbox')).toHaveCount(2);
+  await expect(group.getByRole('checkbox').nth(0)).toBeChecked();
+
+  await page.getByRole('tab', { name: '知识库' }).click();
+  await deleteByQuestion(page, url, 'S13独图丙 3+4=?');
+  await page.getByRole('tab', { name: '学习情况' }).click();
+  await expect(page.locator('.worksheet-options ul')).not.toContainText('S13独图丙');
+  await expect(group.getByRole('checkbox')).toHaveCount(1);
+  await expect(group.getByRole('checkbox').first()).toBeChecked();
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
+  await expect(page.getByLabel('其他出题要求')).toHaveValue('草稿不能被练一练清掉');
+};
+
+export const draftKeptAfterSkillAndPrunesDeleted = async (page: Page, url: string, width: number) => {
+  await page.goto(`${url}/parent/dashboard`);
+  await addQ(page, 'S13共享甲 1+2=?', 'sheet-1.png');
+  await addQ(page, 'S13共享乙 2+2=?', 'sheet-1.png');
+  await addQ(page, 'S13独图丙 3+4=?', 'sheet-2.png');
+  await page.getByRole('checkbox', { name: '选择错题 S13共享甲 1+2=?' }).check();
+  await page.getByRole('checkbox', { name: '选择错题 S13共享乙 2+2=?' }).check();
+  await page.getByRole('checkbox', { name: '选择错题 S13独图丙 3+4=?' }).check();
+  await page.getByRole('button', { name: '用选中的错题出练习' }).click();
+  const group = page.getByRole('group', { name: '参考图片（可选，最多 6 张）' });
+  await group.getByRole('checkbox').nth(0).check();
+  await group.getByRole('checkbox').nth(1).check();
+  await group.getByLabel('从相册选参考图片').setInputFiles([sheet('sheet-3.png')]);
+  await expect(group.getByRole('button', { name: /移除上传图片/ })).toHaveCount(1);
+  await page.getByLabel('其他出题要求').fill('草稿不能被练一练清掉');
+  await checkSkillLeavesDraft(page);
+  await checkDeletedLeavesSelection(page, url);
+  await checkWidth(page, width);
+};

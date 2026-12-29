@@ -1698,6 +1698,7 @@ journeys:
       - 5 enter-topic-page-and-focus-1280
       - 6 keep-draft-and-confirm-switch-1280
       - 7 lost-answer-retry-and-cancel-1280
+      - 8 keep-unload-and-saving-lock-1280
       - 1 add-wrong-photo-topics-390
       - 2 add-saved-keeps-kpis-390
       - 3 calc-refuses-and-dirty-cancel-390
@@ -1705,6 +1706,7 @@ journeys:
       - 5 enter-topic-page-and-focus-390
       - 6 keep-draft-and-confirm-switch-390
       - 7 lost-answer-retry-and-cancel-390
+      - 8 keep-unload-and-saving-lock-390
     caseSteps:
       J21 add question by hand at 1280px:
         - 1 add-wrong-photo-topics-1280
@@ -1714,6 +1716,7 @@ journeys:
         - 5 enter-topic-page-and-focus-1280
         - 6 keep-draft-and-confirm-switch-1280
         - 7 lost-answer-retry-and-cancel-1280
+        - 8 keep-unload-and-saving-lock-1280
       J21 add question by hand at 390px:
         - 1 add-wrong-photo-topics-390
         - 2 add-saved-keeps-kpis-390
@@ -1722,6 +1725,7 @@ journeys:
         - 5 enter-topic-page-and-focus-390
         - 6 keep-draft-and-confirm-switch-390
         - 7 lost-answer-retry-and-cancel-390
+        - 8 keep-unload-and-saving-lock-390
     acIds:
       - T157.PAGE
   - id: J22
@@ -1736,6 +1740,7 @@ journeys:
       - j22-refused-keeps
       - j22-without-photos
       - j22-shared-survives-and-draft
+      - j22-deleted-prunes-draft
     routes:
       - /parent/dashboard
       - /parent/knowledge
@@ -1754,21 +1759,25 @@ journeys:
       - 2 refused-keeps-choices-1280
       - 3 without-photos-1280
       - 4 shared-upload-msg-and-draft-keep-1280
+      - 5 draft-kept-after-skill-and-prunes-deleted-1280
       - 1 shared-tick-upload-two-390
       - 2 refused-keeps-choices-390
       - 3 without-photos-390
       - 4 shared-upload-msg-and-draft-keep-390
+      - 5 draft-kept-after-skill-and-prunes-deleted-390
     caseSteps:
       J22 worksheet photos at 1280px:
         - 1 shared-tick-upload-two-1280
         - 2 refused-keeps-choices-1280
         - 3 without-photos-1280
         - 4 shared-upload-msg-and-draft-keep-1280
+        - 5 draft-kept-after-skill-and-prunes-deleted-1280
       J22 worksheet photos at 390px:
         - 1 shared-tick-upload-two-390
         - 2 refused-keeps-choices-390
         - 3 without-photos-390
         - 4 shared-upload-msg-and-draft-keep-390
+        - 5 draft-kept-after-skill-and-prunes-deleted-390
     acIds:
       - T158.PAGE
 notDriven:

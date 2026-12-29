@@ -20,9 +20,9 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [x] F157.12 Tests missing: all or nothing when saving, a retry with other topics, a deleted number, photo clean-up for 只是收藏, a change of only the kind, the double tap. Fixed: added backend tests (each verified to catch a hand-broken fault) and a double-tap step in J21.
 - [x] F157.13 `npm run eval -- practice` has not run on this change of the prompt code. It must pass before merging. Ran the free synthetic replay `npm run eval -- practice --from qa/evals/practice/live-20261212-63737ad-deepseek-low.replies.json`: exit 0, `practice` 81.0% (34/42), `explain` 33.3% (8/24), spent ¥0.0000 (bare `npm run eval -- practice` reports no Lab database in this worktree).
 - [x] F157.19 The calculator marks a right answer wrong: `verifyItem` with the expression ３＋４ and the answer ７ gives a verified wrong verdict, because only the expression side reads full-width signs. Before the repair of F157.4 it asked for a review. (Codex review of 7da2c3c4) Fixed: a shared `toAscii` helper in `shared/src/width.ts` now normalizes full-width digits, point, signs, brackets and ideographic spaces across `cleanExpr`, `toNum`, `normCmp`, `norm`, `equationTrue`, `representation.ts`, `choice.ts`, `match.ts`, `practice-question.ts` and `tip.ts`, so right answers match regardless of width.
-- [ ] F157.20 Typed text is lost in 添加题目 and 编辑: (a) type, open 知识库, reload: no warning, the draft is gone; (b) while a slow 保存 is under way, switch away and back, change the text: the late answer closes the form and drops the newer text. (Codex review of 7da2c3c4)
-- [ ] F157.21 Recovery after a lost answer has two gaps: (a) the server stored the question but the reply is 502: changing the text and 保存 says 编号已被占用; (b) after a lost answer, a refused second 保存 and then 取消 neither says what is stored nor refreshes the list. (Codex review of 7da2c3c4)
-- [ ] F157.22 J21 ignores every `ERR_FAILED` and `Failed to fetch` in the whole journey, so an unrelated broken request no longer fails it. Only the requests the step breaks on purpose may be expected. (Codex review of 7da2c3c4)
+- [x] F157.20 Typed text is lost in 添加题目 and 编辑: (a) type, open 知识库, reload: no warning, the draft is gone; (b) while a slow 保存 is under way, switch away and back, change the text: the late answer closes the form and drops the newer text. (Codex review of 7da2c3c4) Fixed: `DashboardDraftGuard` watches the kept drafts across all routes for `beforeunload` using the shared dirty helpers, and `saving` lives in kept state for both forms so returning keeps them locked with `正在保存…` while late answers match by id and content and deliver save events through kept state.
+- [x] F157.21 Recovery after a lost answer has two gaps: (a) the server stored the question but the reply is 502: changing the text and 保存 says 编号已被占用; (b) after a lost answer, a refused second 保存 and then 取消 neither says what is stored nor refreshes the list. (Codex review of 7da2c3c4) Fixed: only a 4xx `ApiError` means not stored (everything else, including 5xx and broken JSON, checks the server first), `answerLost` stays true after a refused second save, and `取消` refreshes the list and plainly states when the server holds an older text.
+- [x] F157.22 J21 ignores every `ERR_FAILED` and `Failed to fetch` in the whole journey, so an unrelated broken request no longer fails it. Only the requests the step breaks on purpose may be expected. (Codex review of 7da2c3c4) Fixed: removed the whole-journey filter and asserted exact expected errors per step via `consoleErrors` slices (matching J24).
 
 ### Can wait
 
@@ -31,9 +31,9 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [ ] F157.16 The 知识点 filter does not offer a topic that only 只是收藏 questions have.
 - [ ] F157.17 With follow-up questions switched on, a wrong answer in 拍照读题 to a question already added updates that own question instead of making a homework row.
 - [ ] F157.18 J21 and the feature file do not cover changing the kind or a worksheet with 只是收藏 questions.
-- [ ] F157.23 Topic search: 数学 page 2, then 英语, then 数学 again opens page 2. (Codex review of 7da2c3c4)
-- [ ] F157.24 取消 on a changed form, then 继续编辑: the focus is on the page body. (Codex review of 7da2c3c4)
-- [ ] F157.25 Test missing: nothing fails when a changed topic list is not stored by the edit route. (Codex review of 7da2c3c4)
+- [x] F157.23 Topic search: 数学 page 2, then 英语, then 数学 again opens page 2. (Codex review of 7da2c3c4) Fixed: `TopicTagPicker` resets its stored page state to page 1 on every subject change, including switching back to an earlier subject.
+- [x] F157.24 取消 on a changed form, then 继续编辑: the focus is on the page body. (Codex review of 7da2c3c4) Fixed: `useLastFieldFocus` and `focusFieldOrFirst` restore focus to the previously focused field (else the first field) when clicking `继续编辑`.
+- [x] F157.25 Test missing: nothing fails when a changed topic list is not stored by the edit route. (Codex review of 7da2c3c4) Fixed: added backend test R394.36 verifying `PATCH /api/attempts/:id` replaces topics and skill, clears them when empty, and rolls back cross-subject topics.
 
 ## T158 photos in 生成练习单 (independent review of 2dc59733, 2026-12-29)
 
@@ -46,8 +46,8 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [x] F158.5 The parent's acceptance (H1) is missing in `tasks/acceptance.yaml` and `qa/evidence/T158.yaml`. Fixed: added `H1:human` in `tasks/acceptance.yaml` and `H1` with `evidence: []` in `qa/evidence/T158.yaml` (with updated `since` and `journey:` entries).
 - [x] F158.6 Tests missing (8 faults not caught): whole-worksheet repair without photos, the body limit, ticking past 6, ticks and uploads after a refusal, 再来一组 without photos, base64 in the browser history, the message for a broken file. Fixed: added backend, web, and J22 tests covering these faults (each hand-broken fault check failed its new test and was restored).
 - [x] F158.7 The sentence in P11 that no photo name goes to Phoenix is not true for practice rows when the export is on (read in `backend/src/tracing/span.ts`, not run). Fixed: `photoLinksOf` in `backend/src/tracing/span.ts` now returns `[]` for `purpose === 'practice'`, so practice photo names never go to Phoenix even when export is enabled.
-- [ ] F158.13 A worksheet draft (ticks, uploads, typed wishes) disappears after an unrelated exercise was made in 练一练. (Codex review of 7da2c3c4)
-- [ ] F158.14 A deleted question comes back into the worksheet selection with its tick after a visit to 知识库. (Codex review of 7da2c3c4)
+- [x] F158.13 A worksheet draft (ticks, uploads, typed wishes) disappears after an unrelated exercise was made in 练一练. (Codex review of 7da2c3c4) Fixed: each worksheet draft carries a `draftId`, and `Practice` clears `worksheet.draft` only when a worksheet made from that exact `draftId` succeeds.
+- [x] F158.14 A deleted question comes back into the worksheet selection with its tick after a visit to 知识库. (Codex review of 7da2c3c4) Fixed: deleting locally or returning to 学习情况 prunes missing questions and orphan ticks from both selection and `worksheet.draft` while keeping shared pages, uploads, and typed wishes.
 
 ### Can wait
 
@@ -57,4 +57,4 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [ ] F158.11 Keyboard focus is lost after 移除.
 - [ ] F158.12 The photo rule says to use only the named questions on a page, which may not suit an uploaded photo. Look at it in the live check (LIVE).
 - [ ] F158.15 Saving an edited question closes the worksheet panel; choosing again brings the wishes and uploads back. (Codex review of 7da2c3c4)
-- [ ] F158.16 Tests missing: a body limit of 30 instead of 36 MiB (the fixture is about 21 MiB) and an image inside the navigation state. (Codex review of 7da2c3c4)
+- [x] F158.16 Tests missing: a body limit of 30 instead of 36 MiB (the fixture is about 21 MiB) and an image inside the navigation state. (Codex review of 7da2c3c4) Fixed: added a real 32 MiB fixture test (between 30 and 36 MiB) in `practice-photos-repairs.test.ts` and a navigation-state spy plus `hasEmbeddedImage` check covering both data URLs and raw base64.

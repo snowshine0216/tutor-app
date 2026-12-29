@@ -15,7 +15,7 @@ import { buildSheet } from '../practice/sheet';
 import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qText, shouldSavePractice, start, type Lang } from '../practice/view';
 
 type Source = Parameters<typeof makePractice>[0];
-type SeedState = PracticeSeed & { photoToken?: string };
+type SeedState = PracticeSeed & { photoToken?: string; draftId?: string };
 
 export const mistakesNote = (lang: Lang, mistakes: NonNullable<Source['mistakes']>): string => {
   const saved = mistakes.filter((m) => m.saved).length;
@@ -57,12 +57,12 @@ export const Practice = () => {
   const photos = usePracticePhotos();
   const madeFor = useRef<string | null>(null);
   const lessonLang = (s: PracticeSet): Lang => (s.subject === 'english' || lang === 'en' ? 'en' : 'zh');
-  const make = async (source: Source, attached?: PracticePhoto[], token?: string) => {
+  const make = async (source: Source, attached?: PracticePhoto[], token?: string, draftId?: string) => {
     setSrc(source); setSet(null); setFeedback(null); setStatus(t(lang, 'making')); tutor.think(true);
     photos.remember(token, attached);
     try {
       const s = await makePractice(attached?.length ? { ...source, photos: attached } : source);
-      photos.clearDraft(); setSet(s); setSt(start()); setStatus('');
+      photos.clearDraftIf(draftId); setSet(s); setSt(start()); setStatus('');
       tutor.say(t(lang, 'newSet'), { speak: true });
     } catch (e) { setStatus(practiceErrorMessage(e, t(lang, 'errGen'))); photos.setCanGoBack(isPhotoApiError(e)); }
     finally { tutor.think(false); }
@@ -76,10 +76,10 @@ export const Practice = () => {
   const applySeed = (seed: SeedState) => {
     if (lastCheck.last) lastCheck.markUsed(lastCheck.last.id);
     navigate(location.pathname, { replace: true, state: null });
-    const { photoToken, ...cleanSeed } = seed;
+    const { photoToken, draftId, ...cleanSeed } = seed;
     const resolved = photos.resolve(photoToken);
     if (!resolved.ok) { photos.clearLost(); setSet(null); setStatus(resolved.message); return; }
-    void make(cleanSeed, resolved.photos, photoToken);
+    void make(cleanSeed, resolved.photos, photoToken, draftId);
   };
   useEffect(() => {
     const seed = location.state as SeedState | null;

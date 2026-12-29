@@ -136,4 +136,23 @@ describe('T158 review repair backend tests', () => {
       expect(tooLarge.statusCode).toBe(413);
     } finally { await w.close(); }
   });
+
+  it('accepts a real 32 MiB /api/practice body between 30 and 36 MiB while refusing over 36 MiB', { meta: { guards: ['R395.26'] } }, async () => {
+    const w = await makeWorld();
+    try {
+      const payload = JSON.stringify(payloadOf(['a1'], [{ image: b64(Buffer.alloc(24 * 1024 * 1024, 1)) }]));
+      const bytes = Buffer.byteLength(payload);
+      expect(bytes).toBeGreaterThan(30 * 1024 * 1024);
+      expect(bytes).toBeLessThan(36 * 1024 * 1024);
+      const ok = await w.app.inject({
+        method: 'POST', url: '/api/practice', headers: { 'content-type': 'application/json' }, payload,
+      });
+      expect([ok.statusCode, ok.json().code]).toEqual([400, 'bad_image']);
+      const tooLarge = await w.app.inject({
+        method: 'POST', url: '/api/practice', headers: { 'content-type': 'application/json' },
+        payload: JSON.stringify(payloadOf(['a1'], [{ image: 'A'.repeat(37 * 1024 * 1024) }])),
+      });
+      expect(tooLarge.statusCode).toBe(413);
+    } finally { await w.close(); }
+  });
 });

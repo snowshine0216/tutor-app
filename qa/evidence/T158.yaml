@@ -29,6 +29,10 @@ acs:
       - 'test: backend/src/routes/practice-photos-repairs.test.ts :: accepts /api/practice bodies over 30 MB for large uploads while refusing over 36 MB'
       - 'test: web/src/knowledge/t158-repairs.test.tsx :: reads all picked files, keeps good ones up to free places, and reports broken and over-6 counts'
       - 'test: web/src/knowledge/t158-repairs.test.tsx :: refuses ticking past 6 total photos and unticks replaced photo URLs'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: accepts a real 32 MiB /api/practice body between 30 and 36 MiB while refusing over 36 MiB'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: clears worksheet draft only when a worksheet made from this exact draft completes'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: drops deleted questions and orphan ticks from draft while keeping shared pages, uploads and wishes'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: detects both data URLs and raw base64 image payloads in navigation state'
   - id: PAGE
     text: 'Choosing and uploading work.'
     kind: ui
@@ -37,10 +41,12 @@ acs:
       - 'journey: J22 :: 2 refused-keeps-choices-1280'
       - 'journey: J22 :: 3 without-photos-1280'
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-1280'
+      - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-1280'
       - 'journey: J22 :: 1 shared-tick-upload-two-390'
       - 'journey: J22 :: 2 refused-keeps-choices-390'
       - 'journey: J22 :: 3 without-photos-390'
       - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-390'
+      - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-390'
   - id: LIVE
     text: 'The worksheet fits the photo.'
     kind: human

@@ -13,7 +13,7 @@ import { DashboardForms, type DashboardFormsHandle } from '../dashboard/Dashboar
 import { canPickForPractice } from '../dashboard/selection';
 import { WorksheetOptions } from '../knowledge/WorksheetOptions';
 import { WorksheetDraftSync } from '../knowledge/WorksheetDraftSync';
-import type { WorksheetDraft } from '../knowledge/worksheet-photos';
+import { removeIdsFromDraft, type WorksheetDraft } from '../knowledge/worksheet-photos';
 import { ExplainedQuestions } from '../dashboard/ExplainedQuestions';
 
 const pct = (p: number) => `${Math.round(p * 100)}%`;
@@ -76,7 +76,7 @@ export const Dashboard = () => {
   const remove = async (rows: AttemptRow[]) => {
     if (busy || !rows.length || !window.confirm(`确定删除选中的 ${rows.length} 条答题记录？删除后统计会更新。`)) return;
     wait(true);
-    try { await deleteAttempts(rows.map(r => r.id)); setSelected(s => s.filter(r => !rows.some(x => x.id === r.id))); refresh(r => r + 1); show('已删除 ' + rows.length + ' 条记录'); }
+    try { await deleteAttempts(rows.map(r => r.id)); const ids = rows.map(r => r.id); formsRef.current?.pruneWorksheetDraft(ids); setSelected(s => s.filter(r => !ids.includes(r.id))); refresh(r => r + 1); show('已删除 ' + rows.length + ' 条记录'); }
     catch { show('删除失败，请刷新后重试。'); }
     finally { wait(false); }
   };
@@ -105,7 +105,7 @@ export const Dashboard = () => {
   const loadError = summary.failed || history.failed;
   return (
     <section className="card dash">
-      <WorksheetDraftSync onRestore={(d) => { setSelected(d.selected); setRestored(d); configure(true); }} />
+      <WorksheetDraftSync revision={revision} onRestore={(d) => { setSelected(d.selected); setRestored(d); configure(true); }} onPrune={(ids) => { const gone = new Set(ids); setSelected(s => s.filter(r => !gone.has(r.id))); setRestored(r => (r ? removeIdsFromDraft(r, gone) : r)); }} />
       {head}
       {loadError && <p className="bad" role="alert">连不上后端</p>}
       {!loadError && !s && <p className="note">加载中…</p>}

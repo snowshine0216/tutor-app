@@ -91,8 +91,8 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
   const valid = sameSubject && count >= Math.max(1, entries.length) && count <= 50 && Number.isInteger(count);
   const submit = () => {
     if (!valid || !source) return;
-    const photoToken = photos.prepareSubmit({ count, difficulty, requirements, options });
-    navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options, ...(photoToken ? { photoToken } : {}) } });
+    const prepared = photos.prepareSubmit({ count, difficulty, requirements, options });
+    navigate('/practice', { state: { ...source, count, difficulty, requirements, ...options, ...(prepared?.photoToken ? { photoToken: prepared.photoToken } : {}), ...(prepared?.draftId ? { draftId: prepared.draftId } : {}) } });
   };
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>

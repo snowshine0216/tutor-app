@@ -13,7 +13,7 @@ const DEFAULT_OPTIONS = { includeSummary: true, includeHints: true, includeExamp
 const newToken = () => (typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `wp-${Date.now()}-${Math.random()}`);
 
 const freshDraft = (selected: AttemptRow[]): WorksheetDraft => ({
-  selected, count: Math.max(6, selected.length), difficulty: 'progressive', requirements: '', options: DEFAULT_OPTIONS,
+  draftId: newToken(), selected, count: Math.max(6, selected.length), difficulty: 'progressive', requirements: '', options: DEFAULT_OPTIONS,
   tickedUrls: [], uploads: [],
 });
 
@@ -31,16 +31,16 @@ const useGradingModel = (enabled: boolean) => {
 const storeSubmit = (
   mistakes: AttemptRow[],
   meta: DraftMeta,
-  state: { groups: ReturnType<typeof groupSavedPhotos>; tickedUrls: string[]; uploads: UploadedWorksheetPhoto[] },
+  state: { draftId: string; groups: ReturnType<typeof groupSavedPhotos>; tickedUrls: string[]; uploads: UploadedWorksheetPhoto[] },
   setDraft: (d: WorksheetDraft | null) => void,
   setKeptPhotos: (p: KeptPracticePhotos) => void,
-): string | undefined => {
-  setDraft({ ...meta, selected: mistakes, tickedUrls: state.tickedUrls, uploads: state.uploads });
+): { draftId: string; photoToken?: string } => {
+  setDraft({ draftId: state.draftId, ...meta, selected: mistakes, tickedUrls: state.tickedUrls, uploads: state.uploads });
   const photos = buildPracticePhotos(state.groups, state.tickedUrls, state.uploads);
-  if (!photos.length) { setKeptPhotos(null); return undefined; }
+  if (!photos.length) { setKeptPhotos(null); return { draftId: state.draftId }; }
   const token = newToken();
   setKeptPhotos({ token, photos });
-  return token;
+  return { draftId: state.draftId, photoToken: token };
 };
 
 const useDraftUploads = (
@@ -84,6 +84,11 @@ const useSyncDraftSelection = (
   }, [mistakes, photoGroups, setDraft]);
 };
 
+const makePrepareSubmit = (
+  mistakes: AttemptRow[] | undefined, draft: WorksheetDraft | null, photoGroups: ReturnType<typeof groupSavedPhotos>,
+  liveTicked: string[], uploads: UploadedWorksheetPhoto[], setDraft: (d: WorksheetDraft | null) => void, setKeptPhotos: (p: KeptPracticePhotos) => void,
+) => (meta: DraftMeta) => (mistakes ? storeSubmit(mistakes, meta, { draftId: draft?.draftId ?? newToken(), groups: photoGroups, tickedUrls: liveTicked, uploads }, setDraft, setKeptPhotos) : undefined);
+
 export const useWorksheetPhotos = (mistakes?: AttemptRow[]) => {
   const [draft, setDraft] = useKept<WorksheetDraft | null>('worksheet.draft', null);
   const [, setKeptPhotos] = useKept<KeptPracticePhotos>('practice.photos', null);
@@ -95,7 +100,7 @@ export const useWorksheetPhotos = (mistakes?: AttemptRow[]) => {
   useSyncDraftSelection(mistakes, photoGroups, setDraft);
   const up = useDraftUploads(mistakes, liveTicked, uploads, updateDraft);
   const togglePhoto = (url: string) => { up.setPhotoError(''); updateDraft((d) => ({ ...d, tickedUrls: nextTickedUrl(pruneTickedUrls(d.tickedUrls, photoGroups), url, d.uploads.length) })); };
-  const prepareSubmit = (meta: DraftMeta) => (mistakes ? storeSubmit(mistakes, meta, { groups: photoGroups, tickedUrls: liveTicked, uploads }, setDraft, setKeptPhotos) : undefined);
+  const prepareSubmit = makePrepareSubmit(mistakes, draft, photoGroups, liveTicked, uploads, setDraft, setKeptPhotos);
   return {
     restore: mistakes ? draft : null, photoGroups, tickedUrls: liveTicked, uploads, ...up, gradingModel,
     togglePhoto, setMeta: (patch: Partial<DraftMeta>) => updateDraft((d) => ({ ...d, ...patch })),
