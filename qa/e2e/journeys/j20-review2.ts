@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test';
-import { add, card, noteBox, open } from './j20-child';
+import { shortDayLabel } from '../../../web/src/today/days';
+import { add, button, card, noteBox, open } from './j20-child';
 import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j20-parent';
 
 const banner = (page: Run['page']) => page.locator('.today-unsaved');
@@ -69,4 +70,51 @@ export const reopenEditNotice = async (run: Run) => {
   await choose(page, '保存');
   await confirmSave(page);
   await expect(banner(page)).toHaveCount(0);
+};
+
+const holdPost = async (page: Run['page']) => {
+  const gate: { release?: () => void; arrived: boolean } = { arrived: false };
+  const wait = new Promise<void>((resolve) => { gate.release = resolve; });
+  await page.route('**/api/tasks', async (route) => {
+    if (route.request().method() !== 'POST') return route.fallback();
+    gate.arrived = true;
+    await wait;
+    return route.fulfill({ status: 500, json: {} });
+  }, { times: 1 });
+  return { arrived: () => gate.arrived, release: () => gate.release?.() };
+};
+
+const setVisibility = (page: Run['page'], state: 'hidden' | 'visible') =>
+  page.evaluate(`Object.defineProperty(document, 'visibilityState', { configurable: true, value: '${state}' });
+    document.dispatchEvent(new Event('visibilitychange'));`);
+
+const reopenAndSaveHiddenNotice = async (run: Run, detail: string) => {
+  const { page } = run;
+  await expect(page.getByRole('heading', { name: new RegExp('^今天 · ' + shortDayLabel(at(run, 1))) })).toBeVisible();
+  await expect(banner(page)).toContainText(`「${run.title}」没有保存好。`);
+  await banner(page).getByRole('button', { name: '打开', exact: true }).click();
+  await expect(field(page, '任务')).toHaveValue(run.title);
+  await expect(field(page, '说明（可不填）')).toHaveValue(detail);
+  await choose(page, '保存');
+  await confirmSave(page);
+  await expect(banner(page)).toHaveCount(0);
+};
+
+export const hiddenParentRefusedNextDay = async (run: Run) => {
+  const { page } = run;
+  const detail = '隐藏后失败的任务说明';
+  await page.goto('/today');
+  await parent(page);
+  await button(page, '＋ 添加任务').click();
+  await field(page, '任务').fill(run.title);
+  await field(page, '说明（可不填）').fill(detail);
+  const gate = await holdPost(page);
+  await choose(page, '保存');
+  await expect.poll(gate.arrived).toBe(true);
+  await setVisibility(page, 'hidden');
+  gate.release();
+  await page.waitForTimeout(100);
+  await page.clock.setFixedTime(new Date(at(run, 1) + 'T10:00:00+08:00'));
+  await setVisibility(page, 'visible');
+  await reopenAndSaveHiddenNotice(run, detail);
 };

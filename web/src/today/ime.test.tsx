@@ -115,3 +115,63 @@ it('shows 再试一次 and lists an interrupted syllable note on other days',
     store.actions(day, task).retry();
     expect(put).toHaveBeenLastCalledWith(task.id, day, { note: '今天我很高兴yin wei' });
   });
+
+const failThenCompose = async (patch: Partial<Pick<Task, 'done' | 'minutes' | 'difficulty'>> | 'note') => {
+  const fail = deferred<Task>();
+  const retry = deferred<Task>();
+  const { store, put } = setup();
+  put.mockReturnValueOnce(fail.promise).mockReturnValueOnce(retry.promise);
+  const row = store.actions(day, task);
+  if (patch === 'note') { row.type('note', '今天'); row.flush('note'); }
+  else row.set(patch);
+  fail.reject(new Error('offline'));
+  await vi.advanceTimersByTimeAsync(0);
+  const baseText = patch === 'note' ? '今天' : '';
+  row.compose('note');
+  row.type('note', baseText + 'wo', true);
+  await vi.advanceTimersByTimeAsync(800);
+  return { store, put, row, retry, baseText };
+};
+
+const checkOpenSyllableAfterFailure = async (
+  patch: Partial<Pick<Task, 'done' | 'minutes' | 'difficulty'>> | 'note',
+  expected: Record<string, unknown>,
+) => {
+  const { store, put, row, retry, baseText } = await failThenCompose(patch);
+  const entry = store.snapshot().entries[taskKey(day, task.id)]!;
+  expect(put).toHaveBeenCalledTimes(1);
+  expect(saveMessage(entry)).toBe('没保存。');
+  const html = renderToStaticMarkup(<TaskCard task={{ ...task, note: baseText + 'wo' }} entry={entry} actions={cardActions} open />);
+  expect(html).toContain('再试一次');
+  row.retry();
+  expect(put).toHaveBeenCalledTimes(2);
+  expect(put).toHaveBeenLastCalledWith(task.id, day, expected);
+  expect(saveMessage(store.snapshot().entries[taskKey(day, task.id)])).toBe('正在保存…');
+  retry.resolve({ ...task, ...expected });
+  await vi.advanceTimersByTimeAsync(0);
+  expect(saveMessage(store.snapshot().entries[taskKey(day, task.id)])).not.toBe('正在保存…');
+};
+
+it('keeps 没保存。 and 再试一次 when an open syllable is typed after any failed save',
+  { meta: { guards: ['R387.22'] } }, async () => {
+    await checkOpenSyllableAfterFailure('note', { note: '今天' });
+    await checkOpenSyllableAfterFailure({ done: true }, { done: true });
+    await checkOpenSyllableAfterFailure({ minutes: 20 }, { minutes: 20 });
+    await checkOpenSyllableAfterFailure({ difficulty: 'hard' }, { difficulty: 'hard' });
+  });
+
+it('sends a parked time value when 再试一次 is clicked',
+  { meta: { guards: ['R387.23'] } }, async () => {
+    const { store, put } = setup();
+    const row = store.actions(day, task);
+    row.compose('minutes');
+    row.type('minutes', '25', true);
+    store.leave();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(put).not.toHaveBeenCalled();
+    store.show(day);
+    const entry = store.snapshot().entries[taskKey(day, task.id)]!;
+    expect(saveMessage(entry)).toBe('没保存。');
+    store.actions(day, task).retry();
+    expect(put).toHaveBeenCalledExactlyOnceWith(task.id, day, { minutes: 25 });
+  });

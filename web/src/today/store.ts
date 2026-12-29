@@ -8,7 +8,7 @@ export type Load = 'loading' | 'ready' | 'failed';
 type WeekState = { load: Load; data?: Week; overlapsSave?: boolean };
 export type TodaySnapshot = {
   day: string; today: string; entries: Entries; weeks: Readonly<Record<string, WeekState>>;
-  epoch: number; visible: boolean; goneNotice?: string; lockedIds?: ReadonlySet<string>;
+  epoch: number; visible: boolean; autoDay?: number; goneNotice?: string; lockedIds?: ReadonlySet<string>;
   goneRecords?: readonly GoneRecord[]; parentNotices?: readonly ParentNotice[];
 };
 type Request = { epoch: number };
@@ -111,7 +111,8 @@ const show = (reader: Reader, today: string) => {
   const state = reader.snapshot();
   const followsToday = state.day === state.today && !Object.values(state.entries).some(hasPending);
   const day = followsToday ? today : state.day;
-  reader.publish({ visible: true, today, day, goneNotice: day === state.day ? state.goneNotice : undefined });
+  const autoDay = day === state.day ? state.autoDay : (state.autoDay ?? 0) + 1;
+  reader.publish({ visible: true, today, day, autoDay, goneNotice: day === state.day ? state.goneNotice : undefined });
   reconcile(reader, wanted(reader.snapshot()));
 };
 

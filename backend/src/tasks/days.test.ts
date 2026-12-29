@@ -5,6 +5,7 @@ import {
   daySpan,
   daysInRange,
   hasRecord,
+  hasVisibleDay,
   isDay,
   isTaskOnDay,
   isValidRule,
@@ -115,4 +116,22 @@ describe('repeat rules and task visibility', () => {
     expect(isValidRule(rule({ repeat: 'daily', startDay: '2026-12-10', endDay: '2026-12-09' }))).toBe(false);
     expect(isValidRule(rule({ repeat: 'weekly', weekdays: weekdaysToMask([1, 7]), startDay: '2026-12-01', endDay: '2026-12-01' }))).toBe(true);
   });
+
+  it('counts a day that has only a photo as visible unless skipped or before fromDay',
+    { meta: { guards: ['R387.27'] } }, () => {
+      const r = rule({ repeat: 'weekly', weekdays: weekdaysToMask([4]), startDay: '2028-04-10', endDay: '2028-04-12' });
+      expect(hasVisibleDay(r, '2028-04-10', [], new Set())).toBe(false);
+      expect(hasVisibleDay(r, '2028-04-10', [], new Set(['2028-04-11']))).toBe(true);
+      expect(hasVisibleDay(r, '2028-04-10', [rec('2028-04-11', { skipped: true })], new Set(['2028-04-11']))).toBe(false);
+      expect(hasVisibleDay(r, '2028-04-12', [], new Set(['2028-04-11']))).toBe(false);
+    });
+
+  it('looks past a deleted day when checking whether a rule has a visible day',
+    { meta: { guards: ['R387.28'] } }, () => {
+      const dailyRule = rule({ repeat: 'daily', startDay: '2028-04-10', endDay: '2028-04-12' });
+      expect(hasVisibleDay(dailyRule, '2028-04-10', [rec('2028-04-10', { skipped: true })], new Set())).toBe(true);
+      const weeklyRule = rule({ repeat: 'weekly', weekdays: weekdaysToMask([4]), startDay: '2028-04-10', endDay: '2028-04-23' });
+      expect(hasVisibleDay(weeklyRule, '2028-04-10', [rec('2028-04-13', { skipped: true })], new Set())).toBe(true);
+      expect(hasVisibleDay(weeklyRule, '2028-04-10', [rec('2028-04-13', { skipped: true }), rec('2028-04-20', { skipped: true })], new Set())).toBe(false);
+    });
 });
