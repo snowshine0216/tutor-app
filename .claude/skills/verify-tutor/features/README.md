@@ -81,3 +81,4 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
 - `/api/tasks/:id/days/:day/photos`: no page yet; T163 adds it.
 - `/api/tasks/:id/days/:day/photos/:name`: no page yet; T163 adds it.
+- `/api/dictation`: no page yet; T164 adds the microphone.

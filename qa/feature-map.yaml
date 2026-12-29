@@ -1323,3 +1323,6 @@ notDriven:
   - routes:
       - /api/tasks/:id/days/:day/photos/:name
     reason: no page yet; T163 adds it.
+  - routes:
+      - /api/dictation
+    reason: no page yet; T164 adds the microphone.
