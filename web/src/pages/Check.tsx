@@ -70,7 +70,7 @@ export const Check = () => {
   const [status, setStatus] = useKept('check.status', '');
   const { figs, figureWait } = useCheckFigures(res, photo);
 
-  // A new photo, from here or from 今天, or 再查一张 empties the result: its saved copy goes too.
+  // A new photo, from here or from 今天, or 再检查一张 empties the result: its saved copy goes too.
   useEffect(() => { if (!res) saveSnapshot(null); }, [res]);
 
   const checkPhoto = useCheckPhoto();
