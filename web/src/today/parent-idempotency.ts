@@ -174,7 +174,6 @@ const sendFollowup = async (
   if (expanding) await patchLaterSeries(send, last.request, latest, nextLast, probeKey, record);
   return { id: res.id ?? resolvedId };
 };
-const hasId = (res: unknown): res is { id: string } => typeof (res as { id?: unknown } | undefined)?.id === 'string';
 const recordAttempt = (last: LastSubmittedForm | undefined, withId: FormRequest, record: (next: LastSubmittedForm) => void) => {
   const sentKeys = mergeSentKeys(last, withId);
   if (!last) record({ request: withId, sentKeys });
@@ -190,10 +189,8 @@ export const sendIdempotentForm = async (
   try { return await send(withId); }
   catch (err) {
     if (!changedAfterTry || !(err instanceof TaskRequestError) || (err.status !== 400 && err.status !== 409)) throw err;
-    const probe = await send(lastSubmitted!.request).catch((e: unknown) => e);
-    // Both refused as 400: a version sent in between already uses this id, so it is stored.
-    if ([err, probe].every((e) => e instanceof TaskRequestError && e.status === 400)) throw new OnwardAlreadySavedError(EDIT_ALREADY_SAVED_MSG);
-    if (!hasId(probe)) throw err;
+    const probe = await send(lastSubmitted!.request).catch(() => undefined);
+    if (!probe?.id) throw err;
     return sendFollowup(send, lastSubmitted!, withId, probe.id, record);
   }
 };

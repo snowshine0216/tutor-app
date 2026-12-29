@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { formFor, type FormDraft } from '../../web/src/today/form';
 import { DAY_ALREADY_SAVED_MSG, EDIT_ALREADY_SAVED_MSG } from '../../web/src/today/parent-idempotency';
-import { baseDaily, createTask, DAY, dayTasks, newSession, NEXT, recordDay, reset, runTry } from './task-form.helper';
+import { baseDaily, createTask, DAY, dayTasks, deleteDay, newSession, NEXT, recordDay, reset, runTry } from './task-form.helper';
 
 const checkDayToNewSchedule = async () => {
   for (const patch of [{ repeat: 'weekly', weekdays: [4] }, { repeat: 'daily' }, { endDay: '2026-03-20' }] as const) {
@@ -57,8 +57,24 @@ const checkTwoFailures = async () => {
   await runTry(s, draft('III 1'), ['drop']);
   await runTry(s, draft('III 2'), ['lost']);
   await runTry(s, draft('III 3'), ['ok']);
-  expect(s.feedback).toBe(EDIT_ALREADY_SAVED_MSG);
+  expect(s.feedback).toBe('没有保存好。请再试一次。');
   expect((await dayTasks(DAY)).map((t) => t.title)).toEqual(['III 2']);
+};
+
+const checkRefusedTwice = async () => {
+  const task = await createTask(baseDaily({ title: 'JJJ' }));
+  await deleteDay(task, '2026-03-06');
+  const s = newSession(task);
+  const friday = { ...formFor(DAY, task), scope: 'onward' as const, repeat: 'weekly' as const, weekdays: [5] };
+  await runTry(s, { ...friday, endDay: '2026-03-09' }, ['ok']);
+  expect(s.code).toBe('no_days');
+  await runTry(s, { ...friday, endDay: '2026-03-10' }, ['ok']);
+  expect(s.code).toBe('no_days');
+  expect(s.feedback).not.toBe(EDIT_ALREADY_SAVED_MSG);
+  expect((await dayTasks(DAY)).map((t) => [t.title, t.repeat])).toEqual([['JJJ', 'daily']]);
+  await runTry(s, { ...friday, endDay: '2026-03-14' }, ['ok']);
+  expect(s.feedback).toBe('已保存。');
+  expect((await dayTasks('2026-03-13')).map((t) => [t.title, t.repeat])).toEqual([['JJJ', 'weekly']]);
 };
 
 describe('T162 a changed parent form after a save without an answer', () => {
@@ -69,4 +85,6 @@ describe('T162 a changed parent form after a save without an answer', () => {
     await checkAfterOneOff();
     await checkTwoFailures();
   });
+
+  it('never says stored when the server refused both versions because no day is left', { meta: { guards: ['R397.25'] } }, checkRefusedTwice);
 });

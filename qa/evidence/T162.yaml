@@ -106,6 +106,7 @@ acs:
       - 'test: qa/e2e/task-revert.test.ts :: sends reverted fields, handles full revert, repeated lost answers, unstored loss, and emptied add fields'
       - 'test: qa/e2e/task-revert.test.ts :: refuses day->onward with repeat none after a lost day edit while keeping other repeats working'
       - 'test: qa/e2e/task-saved-already.test.ts :: says that the first version is stored instead of closing, saving half or failing for ever'
+      - 'test: qa/e2e/task-saved-already.test.ts :: never says stored when the server refused both versions because no day is left'
       - 'test: qa/e2e/task-revert-property.test.ts :: matches screen fields, avoids duplicates, and preserves earlier records across 2000 seeded histories'
       - 'test: web/src/today/t162-forms.test.tsx :: closes an unchanged form without a prior try and resends reverted fields after an unconfirmed try'
       # also journey: J24 :: 1 two-devices-note-merge-1280

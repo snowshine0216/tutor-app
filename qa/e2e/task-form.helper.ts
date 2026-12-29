@@ -33,7 +33,7 @@ export const dayTasks = async (d: string) =>
   ((await app.inject({ url: `/api/tasks?from=${d}&to=${d}` })).json() as { days: { tasks: Task[] }[] }).days[0]!.tasks;
 
 type Mode = 'ok' | 'lost' | 'drop';
-type Session = { task?: Task; clientId: string; last?: LastSubmittedForm; sent: FormRequest[]; feedback: string; closed: number };
+type Session = { task?: Task; clientId: string; last?: LastSubmittedForm; sent: FormRequest[]; feedback: string; code?: string; closed: number };
 export const newSession = (task?: Task): Session => ({ task, clientId: newClientUuid(), sent: [], feedback: '', closed: 0 });
 
 const makeSend = (s: Session, modes: readonly Mode[]) => {
@@ -57,6 +57,7 @@ export const runTry = async (s: Session, draft: FormDraft, modes: readonly Mode[
     s.feedback = '已保存。'; s.closed += 1;
   } catch (err) {
     s.feedback = err instanceof OnwardAlreadySavedError ? err.message : '没有保存好。请再试一次。';
+    s.code = err instanceof TaskRequestError ? err.code : undefined;
     if (err instanceof DayAlreadySavedError) expect(err.message).toBe(DAY_ALREADY_SAVED_MSG);
   }
   return { skipped: false as const };
@@ -68,4 +69,8 @@ export const baseDaily = (extra: object = {}) => ({
 
 export const recordDay = async (task: Task, day: string) => {
   await app.inject({ method: 'PUT', url: `/api/tasks/${task.id}/days/${day}`, payload: { done: true, note: '记录' } });
+};
+
+export const deleteDay = async (task: Task, day: string) => {
+  await app.inject({ method: 'POST', url: `/api/tasks/${task.id}/delete`, payload: { day, scope: 'day' } });
 };
