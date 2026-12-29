@@ -39,7 +39,7 @@ const safeRemainder = (state: TeachState, text: string): boolean => {
 };
 
 // “三颗星星” names something outside the question. Its one number is the answer, if nothing else in it could be.
-const boundNumber = /星期|月|点钟?|岁|第|[年月日号](?=\s*[，,。.!?]|$)|\d\s*[:/]\s*\d|\b(?:o'?clock|years? old|[ap]\.?m\.?)\b/i;
+const boundNumber = /星期|月|点钟?|岁|第|\d\s*[时年月日号]|[年月日号](?=\s*[，,。.!?]|$)|\d\s*[:/]\s*\d|\b(?:o'?\s*clock|years? old|[ap]\.?m\.?)\b/i;
 const beforeDate = /\b(?:january|february|march|april|may|june|july|august|september|october|november|december)\s*$/i;
 const signedNumber = /(?:负|[-−－]|\b(?:minus|negative))\s*$/i;
 const asksBound = (state: TeachState): boolean =>

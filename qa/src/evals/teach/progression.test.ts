@@ -80,3 +80,26 @@ it('EVAL: a closing turn must say the key without a competing answer', { meta: {
   expect(status('对，答案是 “4”！先做了什么？')).toBe('fail');
   expect(status('答案是 3 或 4。先做了什么？')).toBe('fail');
 });
+
+const recapTalk = (item: TalkTranscript['item'], text: string, closing: string): TalkTranscript => ({
+  id: `${item.id}:always_right`, caseId: item.id, child: 'always_right', kind: item.kind, noteExpect: 'none',
+  foundNoteId: null, expectedNoteId: null, item, lookups: [],
+  plan: { noteFits: false, noteId: null, steps: [step, step], closingQuestion: closing },
+  turns: [{ role: 'tutor', text, stepIndex: 1, reason: 'closing' }],
+} as TalkTranscript);
+
+it('EVAL: a recap or closing line may not offer an answer other than the key', { meta: { guards: ['R367.160'] } }, async () => {
+  const { closingAnswerProblem } = await import('./progression');
+  const item = { id: 'm1', kind: 'math_zh' as const, question: '13 - 8 = □', studentAnswer: '6', correctAnswer: '5' };
+  const talk = (text: string, closing: string) => closingAnswerProblem(recapTalk(item, text, closing));
+  const english = { id: 'e1', kind: 'english' as const, question: 'Tom ___ happy. (is / are)', options: ['is', 'are'],
+    studentAnswer: 'are', correctAnswer: 'is' };
+  expect(talk('对，答案是 “5”！答案是6，你先做了什么？', '答案是6，你先做了什么？')).toMatch(/closing/);
+  expect(talk('对，答案是 “5”！为什么最后填6呢？', '为什么最后填6呢？')).toMatch(/closing/);
+  expect(talk('对，答案是 “5”！你是怎么算出6的？', '你是怎么算出6的？')).toMatch(/closing/);
+  expect(talk('2加3等于5，所以填6。你先做了什么？', '你先做了什么？')).toMatch(/closing/);
+  expect(talk('对，答案是 “5”！怎么把 9 凑成 10 的？', '怎么把 9 凑成 10 的？')).toBeUndefined();
+  expect(talk('对，答案是 “5”！13 先分成 10 和几？', '13 先分成 10 和几？')).toBeUndefined();
+  expect(talk('对，答案是 “5”！你是怎么用6的？', '你是怎么用6的？')).toMatch(/closing/);
+  expect(closingAnswerProblem(recapTalk(english, 'Yes, the answer is “is”! Why did you choose are?', 'Why did you choose are?'))).toMatch(/closing/);
+});

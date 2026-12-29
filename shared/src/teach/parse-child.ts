@@ -1,6 +1,7 @@
 // Recognize a complete reply or ask again. Numbers embedded in prose never count as answers.
 import { acknowledgement, answerShapes, asksQuestion, bareReply, childControl, childText, offTopic } from './child-language';
 import { calcAnswer } from './child-math';
+import { earlyComparisonReply } from './early-compare';
 import { acceptedAnswer, listedOptionReply } from './child-options';
 import type { TeachItem, TeachStep } from './types';
 
@@ -8,7 +9,7 @@ export const readChildUtterance = (rawInput: string, step: TeachStep, item: Teac
   const raw = rawInput.trim();
   if (raw.length > 180) return { kind: 'unclear' as const, text: raw };
   const text = childText(raw);
-  const listed = listedOptionReply(text, step, item);
+  const listed = listedOptionReply(text, step, item) ?? earlyComparisonReply(text, step, item);
   if (listed) return listed;
   const control = childControl(text);
   if (control) return { kind: control } as const;

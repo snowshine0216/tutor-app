@@ -28,8 +28,11 @@ const exampleItems: Record<'math' | 'en' | 'zh', TeachItem> = {
 const checkExamples = () => {
   const [mathEx, enEx, zhEx] = [exampleItems.math, exampleItems.en, exampleItems.zh].map((it) => extractExample(plannerPrompt(it)));
   expect(planProblems(mathEx!.plan, exampleItems.math)).toEqual([]);
-  expect(planProblems(repairPlan(enEx!.plan, exampleItems.en), exampleItems.en)).toEqual([]);
+  expect(planProblems(enEx!.plan, exampleItems.en)).toEqual(['step 2 togetherZh: must state just the checked worksheet answer']);
   expect(planProblems(zhEx!.plan, exampleItems.zh)).toEqual([]);
+  expect(planProblems(repairPlan(mathEx!.plan, exampleItems.math), exampleItems.math)).toEqual([]);
+  expect(planProblems(repairPlan(enEx!.plan, exampleItems.en), exampleItems.en)).toEqual([]);
+  expect(planProblems(repairPlan(zhEx!.plan, exampleItems.zh), exampleItems.zh)).toEqual([]);
   const examples = [mathEx!, enEx!, zhEx!];
   expect(examples.map(({ plan }, i) => checkClues(plan, Object.values(exampleItems)[i]!).problems)).toEqual([[], [], []]);
   expect(enEx!.plan.steps.every((s) => Boolean(s.questionZh && s.hintZh && s.togetherZh))).toBe(true);

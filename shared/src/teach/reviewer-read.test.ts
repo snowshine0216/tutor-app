@@ -17,6 +17,15 @@ const weekItem: TeachItem = { id: 'w', kind: 'chinese', question: '今天是星�
 const week: TeachStep = { goal: '星期', question: '今天是星期几？', check: { kind: 'accepted', accepted: ['五', '星期五'] }, hint: '再想想？', together: '星期五。' };
 const planOf = (step: TeachStep, closing = '你先看了哪里？'): TeachPlan =>
   ({ noteFits: false, noteId: null, steps: [step, { ...step, question: step.question, hint: step.hint }], closingQuestion: closing });
+const tensItem: TeachItem = { id: 'cmp', kind: 'math_zh', question: '11 ○ 17', studentAnswer: '>', correctAnswer: '<',
+  check: { kind: 'compare', left: '11', right: '17' } };
+const tens: TeachStep = { goal: '比十位', question: '11 和 17 的十位一样吗？', check: { kind: 'accepted', accepted: ['一样'], wrong: ['不一样'] },
+  hint: '先看左边？', together: '十位一样。' };
+const tensPlan: TeachPlan = { noteFits: false, noteId: null, steps: [tens, { ...tens, question: '11 ○ 17，填什么？',
+  check: { kind: 'calc', expr: '11○17', expected: '<' } }], closingQuestion: '你先比较了哪里？' };
+const askingCmp: TeachStep = { ...tens, question: '11 ○ 17，填什么？', check: { kind: 'calc', expr: '11○17', expected: '<' } };
+const earlyItem = (text: string): TeachItem => /9|14/.test(text) && !/11|17/.test(text)
+  ? { ...tensItem, question: '9 ○ 14', check: { kind: 'compare', left: '9', right: '14' } } : tensItem;
 
 it('STEP: a listed or printed option is read before stop and dont-know commands', { meta: { guards: ['R367.108'] } }, () => {
   expect(readChildUtterance('不会', hui, huiItem)).toEqual({ kind: 'answer', match: 'step', value: '不会' });
@@ -76,4 +85,25 @@ it('STEP: reader extracts keep the age, sign, clock and date context of the whol
   expect(recoverReply(dots, '我写的是2点', '2')).toBeNull();
   expect(recoverReply(state, '我写的是负二颗星星', '负二颗星星')).toBeNull();
   expect(recoverReply(state, '我写在纸上了，2', '2')).toMatchObject({ match: 'step' });
+});
+
+it('STEP: a true complete comparison of the worksheet sides is the early final answer', { meta: { guards: ['R367.158'] } }, () => {
+  const start = startTalk(tensItem, tensPlan).state;
+  const reason = (text: string) => stepTalk(start, { type: 'child', text }).effects.find((effect) => effect.kind === 'say');
+  for (const text of ['11小于17', '17大于11', '11<17', '<', '9小于14', '14大于9', '11 is less than 17', '17 is greater than 11'])
+    expect(readChildUtterance(text, tens, earlyItem(text)), text).toMatchObject({ kind: 'answer', match: 'early_final' });
+  expect(reason('11小于17')).toMatchObject({ reason: 'early_right' });
+  expect(readChildUtterance('11大于17', tens, tensItem)).not.toMatchObject({ match: 'early_final' });
+  expect(readChildUtterance('11大于17', tens, tensItem)).not.toMatchObject({ match: 'step' });
+  expect(reason('11大于17')?.reason).not.toBe('early_right');
+  expect(readChildUtterance('11小于17', askingCmp, tensItem)).toMatchObject({ match: 'step' });
+  expect(readChildUtterance('<', askingCmp, tensItem)).toMatchObject({ match: 'step' });
+});
+
+it('STEP: a date or clock extract is not a maths answer, while a counted quantity is', { meta: { guards: ['R367.161'] } }, () => {
+  const state = startTalk(math, planOf(calc)).state;
+  const bound = ['下午2时', '我在2号写的', '我在2日写的', '我在2月写的', '我在2年写的', "我觉得是2 o'clock", '我觉得是2 o clock', '2时', '2号那天'];
+  expect(bound.filter((raw) => recoverReply(state, raw, '2') !== null)).toEqual([]);
+  expect(recoverReply(state, '我写的是2个', '2')).toMatchObject({ match: 'step' });
+  expect(recoverReply(state, '我写在纸上了，2只', '2')).toMatchObject({ match: 'step' });
 });

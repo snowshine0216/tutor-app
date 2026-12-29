@@ -22,3 +22,4 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - Non-blocking 7: Duplicate child delivery can advance once and charge a miss on the next step.
 - Non-blocking 8: Replay can ignore unused calls at the end of a recording.
 - Non-blocking 9: The same-turn lookup check accepts an unrelated query.
+- The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.

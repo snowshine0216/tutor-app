@@ -6,6 +6,8 @@ import { normalizeMath } from './math-expression';
 import { spokenEquations } from './math-claims';
 import { numberReply } from './numbers';
 import { numberOccurrences } from './spoken-numbers';
+import { offersOnlyKey, statesOfferedKey } from './offered-answer';
+import { candidateOptions } from './option-candidate';
 import type { TeachItem } from './types';
 
 const alternatives = /\s*(?:或(?:者|是)?|还是|\bor\b|、)\s*/i;
@@ -65,11 +67,13 @@ const comparisonResults = (text: string, item: TeachItem, key: string): string[]
 
 export const statesOnlyWorksheetKey = (text: string, item: TeachItem, extra: readonly string[] = []): boolean => {
   const line = text.normalize('NFKC').toLowerCase().trim().replace(/[。.!！]+$/, '');
+  if (!offersOnlyKey(line, item)) return false;
   const math = item.kind === 'math_zh' || item.kind === 'math_en';
   const key = truthOf(item.check) ?? (math ? numberReply(item.correctAnswer) ?? comparisonWord(item.correctAnswer) : null);
   if (typeof key === 'number') {
     const results = numericResults(line);
-    return results.length > 0 && results.every((result) => result === key);
+    return (results.length > 0 && results.every((result) => result === key))
+      || (results.every((result) => result === key) && statesOfferedKey(line, item));
   }
   const answers = key ? comparisonResults(line, item, key) : statedOptions(line, item, extra);
   const accepted = key ? [key] : [item.correctAnswer, ...item.acceptedAnswers ?? []];
@@ -82,6 +86,8 @@ const confirmation = /(?:\bright|\bcorrect|对吗|对不对|是吧|是不是)[?�
 export const assertsOnePrintedOption = (line: string, item: TeachItem): boolean => {
   const text = line.normalize('NFKC').toLowerCase().trim();
   if (!item.options?.length) return false;
+  const named = item.options.filter((key) => new RegExp(phrase(key), 'i').test(withoutLongerOptions(text, key, item.options!)));
+  if (named.length < 2 && candidateOptions(text, item).length === 1) return true;
   const options = item.options;
   const hasOption = (part: string, key: string) => new RegExp(phrase(key), 'i').test(withoutLongerOptions(part, key, options));
   const statements = text.split(/(?<=[。.!！？?])/).filter((part) => !/[?？]\s*$/.test(part) || confirmation.test(part));

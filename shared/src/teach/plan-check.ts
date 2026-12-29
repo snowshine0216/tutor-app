@@ -7,6 +7,7 @@ import { questionComparison } from './math-claims';
 import { sameTeachAnswer } from './child-options';
 import { spokenNumbers } from './spoken-numbers';
 import { checkExpressionValue, numericQuestion } from './question-math';
+import { wordOperationFits } from './question-operation';
 import type { StepCheck, TeachItem, TeachPlan, TeachStep } from './types';
 
 const isBilingual = (check: Extract<StepCheck, { kind: 'accepted' }>, item: TeachItem): boolean => {
@@ -19,6 +20,7 @@ const checkCalc = (check: Extract<StepCheck, { kind: 'calc' }>, label: string, q
   const value = checkExpressionValue(check.expr);
   const asked = numericQuestion(question);
   if (asked !== null && asked !== check.expected) return [`${label}: calculation disagrees with the question`];
+  if (asked === null && !wordOperationFits(question, check.expected, spokenNumbers(check.expr))) return [`${label}: calculation disagrees with the question`];
   if (value === null || !plausible(value, rule)) return [`${label}: calculation "${check.expr}" is outside the grade pack number rule`];
   return value === check.expected ? [] : [`${label}: calculation "${check.expr}" = ${value}, expected ${check.expected}`];
 };
@@ -30,7 +32,8 @@ const calcFitsQuestion = (check: StepCheck | undefined, context: readonly number
   if (check?.kind !== 'calc' || question === undefined) return true;
   const heard = spokenNumbers(question);
   const asked = numericQuestion(question);
-  return (asked === null || asked === check.expected) &&
+  const fitsWords = asked !== null || check.kind !== 'calc' || wordOperationFits(question, check.expected, spokenNumbers(check.expr));
+  return fitsWords && (asked === null || asked === check.expected) &&
     spokenNumbers(check.expr).every((operand) => (heard.length ? heard : context).includes(operand));
 };
 
