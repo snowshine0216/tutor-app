@@ -133,6 +133,9 @@ acs:
       - 'test: shared/src/teach/question-operation.test.ts :: PLAN: the right operation of 150 everyday questions is never refused'
       - 'test: shared/src/teach/question-operation.test.ts :: PLAN: a total or a remainder the question states, or an asked beginning, does not choose the operation'
       - 'test: shared/src/teach/question-operation.test.ts :: PLAN: an asked total or remainder still chooses the operation'
+      - 'test: shared/src/teach/question-asks.test.ts :: PLAN: the right value of 200 more everyday questions and tutor steps is never refused'
+      - 'test: shared/src/teach/question-asks.test.ts :: PLAN: groups, queues, comparisons and stated totals never mislead the reader of the question'
+      - 'test: shared/src/teach/question-asks.test.ts :: PLAN: the sure forms are still judged'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit

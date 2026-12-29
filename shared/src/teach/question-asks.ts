@@ -1,0 +1,52 @@
+// What a question with two numbers asks for, read from the asking words and not from single words like 一共 or 飞走.
+// Only sure forms are judged. Null refuses nothing; a wrong guess would refuse her right answer.
+import { givenAwaySign } from './giving';
+import { asNumbers } from './math-claims';
+
+type Asked = 'sum' | 'difference' | null;
+
+const MANY = '(?:几|多少)';
+const CLAUSE = '[^\\d，,。；;？?]*';
+// Groups, places in a line, cuts and comparisons need more than plus or minus on the two numbers.
+const otherSum = /每|平均|倍|份|成双|前面|后面|左边|右边|前边|后边|第|排队|刀|楼|间隔|头尾|连开头|比.*[多少]|同样多|一样多|\b(?:each|every|times|per|behind|in front|on the (?:left|right)|(?:more|fewer|less) than)\b/;
+const asksStart = new RegExp(`(?:原来|原有|原先|本来|一开始|开始时|最初)${CLAUSE}${MANY}|${MANY}${CLAUSE}(?:原来|开始)|at first|to start with|start(?:ed)? with|in the beginning|before`);
+const statedTotal = /(?:一共|总共|合起来|加起来)[^\d，,。；;？?几多]*\d|\bin all\b(?=.*\d.*\?)|\d[^?]*\b(?:in all|altogether)\b(?=[^?]*[.,])/;
+const statedRest = /剩(?!下?的)[^\d，,。；;？?几多]*\d|\d+[^\d.?,]*\bleft\b/;
+
+const differenceAsk = /再(?:加|添上?)\s*(?:几|多少)|(?:还|只|就)?(?:差|缺)\s*(?:几|多少)|[多少]\s*(?:几|多少)|(?:加|拆出|分成.{0,4}和)\s*几|how many more|离\s*\d+\s*差/;
+const countTo = /数到\s*\d+[^？?]*要数|\bfrom \d+[^?]*\bto \d+[^?]*how many steps|how many steps[^?]*\bfrom \d+[^?]*\bto \d+/;
+
+const sumForms = [
+  new RegExp(`(?:一共|总共|合起来|加起来)(?!${CLAUSE}数)${CLAUSE}${MANY}`),
+  /how many\b[^?.]*\b(?:in all|altogether)\s*\?/,
+  /\d+\s*再?(?:加上?|plus)\s*(?:剩下的\s*)?\d+/,
+  /(?:往后数|再数)\s*\d+|\bcount(?:ing)? on \d+(?! to)/,
+];
+const restForms = [
+  new RegExp(`剩(?!下?的)${CLAUSE}${MANY}`),
+  /how many\b[^?.,]*\bleft\b(?! (?:the|to|over from))/,
+  new RegExp(`\\d+[^\\d，,。；;？?]{0,4}(?:减去?|减掉|拿掉|去掉|拿走|吃掉|飞走|游走)了?\\s*\\d+${CLAUSE}[，,]?${CLAUSE}(?:是|等于|得|还有|现在有)\\s*${MANY}`),
+  /\d+ (?:minus|take away) \d+|\btake away \d+ from \d+/,
+  /往回数\s*\d+|\bcount(?:ing)? back \d+(?! to)/,
+];
+const lost = /拿掉|去掉|拿走|吃掉|飞走|游走|gives? away|gave away/;
+const asksNow = new RegExp(`(?:还|现在)有\\s*${MANY}|how many does (?:he|she|it) have now`);
+
+const words = (question: string): string => asNumbers(question).replace(/1(?=共|开始|样)/g, '一'); // 一共 is not the number one
+
+const asksSumOrRest = (said: string): Asked => {
+  const sum = !statedTotal.test(said) && sumForms.some((form) => form.test(said));
+  const rest = restForms.some((form) => form.test(said)) || (lost.test(said) && asksNow.test(said));
+  if (sum && rest) return null;
+  if (sum) return 'sum';
+  if (rest) return 'difference';
+  const gift = givenAwaySign(said);
+  return gift === null ? null : gift === 1 ? 'sum' : 'difference';
+};
+
+export const askedOf = (question: string): Asked => {
+  const said = words(question);
+  if (/头尾|连开头/.test(said)) return null;
+  if (differenceAsk.test(said) || countTo.test(said)) return 'difference';
+  return otherSum.test(said) || asksStart.test(said) || statedRest.test(said) ? null : asksSumOrRest(said);
+};
