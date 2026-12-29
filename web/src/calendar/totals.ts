@@ -79,3 +79,7 @@ export const formatTotals = (totals: Totals) => {
 
 export const dayAriaLabel = (info: DayInfo) =>
   `${dayLabel(info.day)}，任务 ${doneCount(info.tasks)}/${info.tasks.length}${info.hasDiary ? '，有日记' : ''}`;
+
+export const shouldFocusHeading = (
+  from: CalendarZoom, to: CalendarZoom, cause: 'select' | 'zoom',
+) => (cause === 'select' ? from !== 'day' && to === 'day' : (from === 'week' && (to === 'day' || to === 'month')));

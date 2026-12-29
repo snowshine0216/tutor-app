@@ -114,7 +114,7 @@ const isPhotoTaskGone = (state: TodaySnapshot, key: string, day: string, id: str
 };
 
 const isPhotoTaskShown = (state: TodaySnapshot, key: string, day: string, id: string): boolean => {
-  if (day !== state.day) return false;
+  if (state.dayShown === false || day !== state.day) return false;
   const status = state.entries[key]?.status;
   if (status === 'gone' || status === 'gone-note') return false;
   const week = state.weeks[mondayOf(day)];
@@ -150,10 +150,10 @@ export const unsavedItems = (state: TodaySnapshot, diaryEntries?: Readonly<Recor
   })),
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries)
-    .filter((entry) => entry.day !== state.day)
+    .filter((entry) => entry.day !== state.day || state.dayShown === false)
     .flatMap(entryItem),
   ...photoKeys(state).flatMap((key) => photoItem(state, key)),
-  ...diaryUnsavedItems(diaryEntries, state.day),
+  ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
 ];
 
 export const visibleUnsaved = (items: readonly UnsavedItem[], limit = 3) => ({

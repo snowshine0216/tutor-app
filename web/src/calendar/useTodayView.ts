@@ -23,16 +23,19 @@ const retryWeeks = (view: View, diary: DiaryView, load: ReturnType<typeof rangeL
   load.failedDiaryWeeks.forEach((w) => diary.store.retryWeek(w));
 };
 
+const syncZoomEffects = (store: View['store'], diaryStore: DiaryView['store'], zoom: CalendarZoom, day: string) => {
+  useWatchedWeeks(store, diaryStore, zoom, day);
+  useLayoutEffect(() => { store.setDayShown(zoom === 'day'); }, [store, zoom]);
+};
+
 export const useTodayView = (view: View, diary: DiaryView, parent: ParentTasks) => {
   const [zoom, setZoom] = useKept<CalendarZoom>('today-zoom', 'day');
   const { day } = view.state;
-  useWatchedWeeks(view.store, diary.store, zoom, day);
+  syncZoomEffects(view.store, diary.store, zoom, day);
   const load = rangeLoadStatus(rangeDays(day, zoom), view.state, diary.state);
   const changeDay = (date: string) => { if (date !== day) parent.reset(); view.store.select(date); diary.store.select(date); };
   return {
-    zoom, load,
-    showDay: () => setZoom('day'),
-    onSelectDay: (date: string) => { changeDay(date); setZoom('day'); },
+    zoom, load, showDay: () => setZoom('day'), onSelectDay: (date: string) => { changeDay(date); setZoom('day'); },
     onZoom: (next: CalendarZoom) => {
       if (zoom === 'day' && next !== 'day') { view.store.closeEditors(); diary.store.flush(day); }
       setZoom(next);

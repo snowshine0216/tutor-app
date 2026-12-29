@@ -10,7 +10,7 @@ import {
   applyPendingMerges, nextComposeStart, nextTypedDiary, parkDiaryComposition,
   resolveDiaryFlight, sendableDiaryText, type DiaryFlightResult,
 } from './store-flight';
-import { makeDiaryBox, mergeLoadedWeek, weekEndOf, weekHasWaiting, type WeekReq } from './store-weeks';
+import { diaryShowPatch, makeDiaryBox, mergeLoadedWeek, shouldLoadDiaryWeek, weekEndOf, type WeekReq } from './store-weeks';
 
 type DiaryLoad = 'loading' | 'ready' | 'failed';
 export type DiarySnapshot = {
@@ -81,11 +81,8 @@ const reconcileWeeks = (env: StoreEnv, force: boolean) => {
   const s = env.get();
   const active = activeWeeks(s.visible, s.day, s.today, env.watched);
   env.weekReqs.forEach((_req, week) => { if (!active.has(week)) env.weekReqs.delete(week); });
-  const forced = force ? new Set([mondayOf(s.day), mondayOf(s.today)]) : new Set<string>();
   active.forEach((week) => {
-    if (env.weekReqs.has(week)) return;
-    const loaded = s.weeks[week]?.load;
-    if (!loaded || (forced.has(week) && !weekHasWaiting(s, week))) loadWeek(env, week);
+    if (shouldLoadDiaryWeek(s, week, env.weekReqs.has(week), force)) loadWeek(env, week);
   });
 };
 
@@ -170,8 +167,7 @@ const retryDay = (env: StoreEnv, day: string) => {
 
 const navMethods = (env: StoreEnv) => ({
   show: (today: string) => {
-    const s = env.get();
-    env.publish({ visible: true, today, day: s.day === s.today ? today : s.day });
+    env.publish(diaryShowPatch(env.get(), today, env.watched));
     reconcileWeeks(env, true);
   },
   select: (day: string) => switchDay(env, day),

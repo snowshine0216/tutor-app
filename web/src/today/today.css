@@ -1,4 +1,6 @@
 .today-page { display: grid; gap: 18px; }
+.today-day-content { display: grid; gap: 18px; }
+.today-day-content[hidden] { display: none; }
 .today-page :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 .today-panel {
   background: var(--paper);

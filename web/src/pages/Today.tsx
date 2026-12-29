@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useKept } from '../keep';
 import { useTutor } from '../tutor';
 import { CalendarCard } from '../calendar/CalendarCard';
-import { CalendarNotices } from '../calendar/CalendarNotices';
 import { dayInfoFor, weekLoadFor } from '../calendar/totals';
 import { useTodayView } from '../calendar/useTodayView';
 import { mondayOf } from '../today/days';
@@ -59,7 +58,7 @@ const useSyncDiaryDay = (store: View['store'], diaryStore: DiaryView['store']) =
 
 const useReturnFocus = (state: TodaySnapshot, parent: ParentTasks) => {
   useLayoutEffect(() => {
-    if (!parent.focusReturn || parent.busy) return;
+    if (!parent.focusReturn || parent.busy || state.dayShown === false) return;
     const { day, weeks } = state;
     const id = returnFocusId(parent.focusReturn, day, weeks[mondayOf(day)]?.load, activeTasks(state, day));
     if (!id) return;
@@ -88,8 +87,8 @@ const taskRows = (state: TodaySnapshot, parent: ParentTasks, day: string) => {
 };
 
 const Tasks = ({
-  view, diary, parent, expanded, expand, handlers,
-}: { view: View; diary: DiaryView; parent: ParentTasks; expanded: Expanded; expand: Expand; handlers: ReturnType<typeof unsavedHandlers> }) => {
+  view, diary, parent, expanded, expand,
+}: { view: View; diary: DiaryView; parent: ParentTasks; expanded: Expanded; expand: Expand }) => {
   const check = usePhotoCheck(view.store);
   const dictation = useDictationControl();
   const { day, today, goneNotice, weeks } = view.state;
@@ -99,8 +98,7 @@ const Tasks = ({
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
-    banner={<UnsavedNotice items={items} handlers={handlers} />} controls={toggle}
-    load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
+    controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
     <ParentTools day={day} parent={parent} />
     {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
     {rows.map((task) => renderTask(view, expanded, expand, task, parent, check, dictation))}
@@ -124,15 +122,17 @@ const TodayBody = ({ view, diary, parent, expanded, expand }: {
   const { day, today } = view.state;
   const cal = useTodayView(view, diary, parent);
   const handlers = unsavedHandlers(view, diary, parent, expand, cal);
+  const items = unsavedItems(view.state, diary.state.entries);
   return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(cal, expand)}>
     <div className="today-page">
       <Calendar view={view} diary={diary} cal={cal} />
-      <ActiveVoiceBanner day={day} expanded={expanded} editingTaskId={parent.editor?.day === day ? parent.editor.task?.id : undefined} />
-      {cal.zoom !== 'day' && <CalendarNotices todayState={view.state} diaryState={diary.state} handlers={handlers} />}
-      {cal.zoom === 'day' && <>
-        <Tasks view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} handlers={handlers} />
+      <ActiveVoiceBanner day={day} dayShown={cal.zoom === 'day'} expanded={expanded}
+        editingTaskId={parent.editor?.day === day ? parent.editor.task?.id : undefined} />
+      <UnsavedNotice items={items} handlers={handlers} />
+      <div className="today-day-content" hidden={cal.zoom !== 'day'}>
+        <Tasks view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} />
         <DiarySection day={day} today={today} diary={diary} voice={<DiaryVoice day={day} />} />
-      </>}
+      </div>
     </div>
   </DictationProvider>;
 };

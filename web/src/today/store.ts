@@ -1,9 +1,9 @@
-import { activeWeeks, bumpWeek, weekEpochOf } from '../calendar/week-watch';
+import { activeWeeks, bumpWeek, isAffectedWeek, markWeeksOld, weekEpochOf } from '../calendar/week-watch';
 import { getWeek, putDay, type Patch, type Task, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
 import { isPhotoBusy, withoutTaskPhoto, withTaskPhotos, type HeldPhoto, type TaskPhotoState } from './photo-state';
-import { stateBox, updateWeek, withoutTask, withPhotoWeek, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
+import { isDayShown, stateBox, updateWeek, withoutTask, withPhotoWeek, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
 import { waitForTask } from './wait-task';
@@ -75,8 +75,8 @@ const settled = (reader: Reader, key: string, entry: Entry, task?: Task) => {
   const weeks = task && view?.data
     ? { ...state.weeks, [week]: { ...view, data: updateWeek(view.data, entry.day, task, sent) } }
     : state.weeks;
-  const goneNotice = entry.status === 'gone' && state.visible && state.day === entry.day ? state.day : state.goneNotice;
-  const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible, state.day));
+  const goneNotice = entry.status === 'gone' && isDayShown(state, entry.day) ? state.day : state.goneNotice;
+  const goneRecords = upsertGoneRecord(state.goneRecords ?? [], goneRecordFor(state.entries[key], entry, state.visible && state.dayShown !== false, state.day));
   bumpWeek(reader.weekEpochs, week);
   reader.publish({ entries: { ...state.entries, [key]: entry }, weeks, goneNotice, goneRecords });
   if (!wanted(reader, state).has(week)) return;
@@ -88,8 +88,10 @@ const show = (reader: Reader, today: string) => {
   const followsToday = state.day === state.today && !Object.values(state.entries).some(hasPending);
   const day = followsToday ? today : state.day;
   const autoDay = day === state.day ? state.autoDay : (state.autoDay ?? 0) + 1;
-  reader.publish({ visible: true, today, day, autoDay, goneNotice: day === state.day ? state.goneNotice : undefined });
-  reconcile(reader, wanted(reader));
+  const active = activeWeeks(true, day, today, reader.watched);
+  const weeks = markWeeksOld(state.weeks, (week) => !active.has(week));
+  reader.publish({ visible: true, today, day, autoDay, weeks, goneNotice: day === state.day ? state.goneNotice : undefined });
+  reconcile(reader, active);
 };
 
 const select = (reader: Reader, closeEditors: () => void, day: string) => {
@@ -105,9 +107,11 @@ const select = (reader: Reader, closeEditors: () => void, day: string) => {
 
 const refresh = (reader: Reader, affected?: AffectedTask) => {
   const state = reader.snapshot();
-  const weeks = affected ? Object.fromEntries(Object.entries(state.weeks).map(([day, week]) =>
-    [day, week.data ? { ...week, data: withoutTask(week.data, affected) } : week],
-  )) : state.weeks;
+  const weeks = markWeeksOld(
+    state.weeks,
+    (week) => isAffectedWeek(week, affected),
+    (_week, view) => (affected && view.data ? { ...view, data: withoutTask(view.data, affected) } : view),
+  );
   reader.publish({ epoch: state.epoch + 1, weeks });
   reconcile(reader, wanted(reader));
 };
@@ -168,18 +172,17 @@ export const createTodayStore = (api: TodayApi = { get: getWeek, put: putDay }, 
   const box = stateBox(first);
   const reader: Reader = { ...box, get: api.get, requests: new Map(), watched: new Set(), weekEpochs: new Map() };
   const writes = writerFor(reader, api.put);
+  const setDayShown = (dayShown: boolean) => { if (box.snapshot().dayShown !== dayShown) box.publish({ dayShown }); };
   return {
     ...writes, ...createNoticeActions(box), ...photosFor(reader, api),
     refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
-    show: (today: string) => show(reader, today),
-    select: (day: string) => select(reader, writes.closeEditors, day),
+    show: (today: string) => show(reader, today), select: (day: string) => select(reader, writes.closeEditors, day),
     leave: () => { box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
     suspend: () => { if (box.snapshot().visible) box.publish({ visible: false }); writes.suspend(); },
-    retryLoad: () => load(reader, mondayOf(box.snapshot().day)),
+    retryLoad: () => load(reader, mondayOf(box.snapshot().day)), setDayShown,
     watchWeeks: (weeks: readonly string[]) => { reader.watched = new Set(weeks); reconcile(reader, new Set()); },
     retryWeek: (week: string) => { if (!reader.requests.has(week)) load(reader, week); },
-    lockTask: (id: string) => lockTask(reader, id),
-    notifyRenamed: (r: Renamed) => notifyRenamed(reader, r),
+    lockTask: (id: string) => lockTask(reader, id), notifyRenamed: (r: Renamed) => notifyRenamed(reader, r),
     waitForTask: (id: string) => waitForTask(box, () => writes.flushTask(id), id),
   };
 };

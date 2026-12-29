@@ -1,24 +1,11 @@
 import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { useKept } from '../keep';
-import { localDay } from '../today/days';
+import { attachPageToday } from '../today/midnight';
 import { createDiaryStore } from './store';
 
 type Store = ReturnType<typeof createDiaryStore>;
 
-export const attachDiaryListeners = (store: Store) => {
-  const show = () => { if (document.visibilityState === 'visible') store.show(localDay(new Date())); };
-  const visibility = () => { if (document.visibilityState === 'hidden') store.suspend(); else show(); };
-  show();
-  document.addEventListener('visibilitychange', visibility);
-  window.addEventListener('pageshow', show);
-  window.addEventListener('pagehide', store.suspend);
-  return () => {
-    store.leave();
-    document.removeEventListener('visibilitychange', visibility);
-    window.removeEventListener('pageshow', show);
-    window.removeEventListener('pagehide', store.suspend);
-  };
-};
+export const attachDiaryListeners = (store: Store) => attachPageToday(store);
 
 export const useDiary = () => {
   const [kept, keep] = useKept<Store | null>('today-diary', null);

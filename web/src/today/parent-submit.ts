@@ -15,7 +15,7 @@ type ParentSaveJob = {
   fromNotice?: boolean;
 };
 type ParentSaveStore = {
-  snapshot: () => { day: string; visible: boolean };
+  snapshot: () => { day: string; visible: boolean; dayShown?: boolean };
   lockTask: (id: string) => (() => void) | undefined;
   waitForTask: (id: string) => Promise<boolean>;
   refresh: (affected?: { id: string; day: string; scope: 'day' | 'onward' }) => void;
@@ -61,7 +61,7 @@ const sendWhenSaved = async (store: ParentSaveStore, request: FormRequest, send:
 
 const onScreen = (store: ParentSaveStore, day: string) => {
   const state = store.snapshot();
-  return state.visible && state.day === day;
+  return state.visible && state.dayShown !== false && state.day === day;
 };
 
 const reportResult = (

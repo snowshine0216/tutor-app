@@ -15,7 +15,7 @@ export type TodaySnapshot = {
   entries: Entries;
   weeks: Readonly<Record<string, WeekState>>;
   epoch: number;
-  visible: boolean; autoDay?: number;
+  visible: boolean; dayShown?: boolean; autoDay?: number;
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   lastRename?: TaskRename;
@@ -26,8 +26,15 @@ export type TodaySnapshot = {
   parentNotices?: readonly ParentNotice[];
 };
 
+export const isDayShown = (
+  state: Pick<TodaySnapshot, 'visible' | 'dayShown' | 'day'>,
+  day = state.day,
+) => state.visible && state.dayShown !== false && state.day === day;
+
 export const stateBox = (day: string) => {
-  const box: { state: TodaySnapshot } = { state: { day, today: day, entries: {}, weeks: {}, epoch: 0, visible: false } };
+  const box: { state: TodaySnapshot } = {
+    state: { day, today: day, entries: {}, weeks: {}, epoch: 0, visible: false, dayShown: true },
+  };
   const listeners = new Set<() => void>();
   const publish = (patch: Partial<TodaySnapshot>) => {
     box.state = { ...box.state, ...patch };

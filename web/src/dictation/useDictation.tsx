@@ -42,10 +42,15 @@ export const attachDictationLifecycle = (store: Store) => {
 };
 
 const syncTodaySnapshot = (
-  today: ReturnType<typeof useToday>, dictation: Store, refs: { day: string; renameSeq: number },
+  today: ReturnType<typeof useToday>, dictation: Store, refs: { day: string; dayShown: boolean; renameSeq: number },
 ) => {
   const ts = today.store.snapshot();
-  if (ts.day !== refs.day) { refs.day = ts.day; dictation.leave(); }
+  const shown = ts.dayShown !== false;
+  if (ts.day !== refs.day || (refs.dayShown && !shown)) {
+    refs.day = ts.day;
+    dictation.leave();
+  }
+  refs.dayShown = shown;
   if (ts.lastRename && ts.lastRename.seq !== refs.renameSeq) {
     refs.renameSeq = ts.lastRename.seq;
     dictation.retargetTask(ts.lastRename.oldId, ts.lastRename.newId, ts.lastRename.day, ts.lastRename.scope);
@@ -57,7 +62,12 @@ const syncTodaySnapshot = (
 };
 
 const useSyncTodayToDictation = (today: ReturnType<typeof useToday>, dictation: Store) => {
-  const refs = useRef({ day: today.store.snapshot().day, renameSeq: today.store.snapshot().lastRename?.seq ?? 0 });
+  const initial = today.store.snapshot();
+  const refs = useRef({
+    day: initial.day,
+    dayShown: initial.dayShown !== false,
+    renameSeq: initial.lastRename?.seq ?? 0,
+  });
   useEffect(() => {
     const sync = () => syncTodaySnapshot(today, dictation, refs.current);
     sync();
@@ -111,8 +121,8 @@ export const stopIfRecordingTask = (dictation: Store | undefined, day: string, t
 };
 
 export const ActiveVoiceBanner = ({
-  day, expanded, editingTaskId,
-}: { day: string; expanded: Readonly<Record<string, boolean>>; editingTaskId?: string }) => {
+  day, dayShown = true, expanded, editingTaskId,
+}: { day: string; dayShown?: boolean; expanded: Readonly<Record<string, boolean>>; editingTaskId?: string }) => {
   const ctx = useContext(DictationCtx);
   const state = useSyncExternalStore(
     ctx?.dictation.subscribe ?? (() => () => undefined),
@@ -121,7 +131,7 @@ export const ActiveVoiceBanner = ({
   );
   if (!ctx || !state.target) return null;
   const t = state.target;
-  const slotVisible = t.day === day && (
+  const slotVisible = dayShown && t.day === day && (
     t.kind === 'diary' || (
       !state.missingTask && editingTaskId !== t.taskId && Boolean(expanded[`${t.day}/${t.taskId}`])
     )

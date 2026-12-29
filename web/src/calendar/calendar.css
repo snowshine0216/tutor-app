@@ -104,10 +104,6 @@
   color: var(--soft);
   margin: 4px 0 0;
 }
-.cal-notices {
-  display: grid;
-  gap: 10px;
-}
 @media (max-width: 600px) {
   .cal-week {
     grid-template-columns: minmax(0, 1fr);

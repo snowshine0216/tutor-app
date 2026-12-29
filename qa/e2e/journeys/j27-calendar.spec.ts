@@ -1,5 +1,6 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { addTask, bubbleFromApi, button, dayAriaFromApi, noSideScroll, rangeSummary, tapSizesOk } from './j27-helpers';
+import { runFormAndPlus1280, runPhotoAndRepeat1280, runRepairs390 } from './j27-repairs';
 import { consoleErrors, step } from './steps';
 
 test.use({ timezoneId: 'Asia/Singapore' });
@@ -126,6 +127,31 @@ test('J27 shows retry without zeros on a failed week and keeps unsaved diary acr
   await runFailedAndUnsaved(page, info, '2027-06-15');
   expect(errors).toEqual([
     expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+  ]);
+});
+
+test('J27 keeps form text over zoom changes and restores focus on plus and day open at 1280px', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await page.clock.setFixedTime(new Date('2027-10-12T10:00:00+08:00'));
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/today');
+  await runFormAndPlus1280(page, info);
+  expect(errors).toEqual([]);
+});
+
+test('J27 names a failed photo in month and refreshes month total after adding a repeating task at 1280px', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runPhotoAndRepeat1280(page, info);
+  expect(errors).toEqual([
+    expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
+  ]);
+});
+
+test('J27 preserves form, names failed photo, refreshes repeating total and restores focus at 390px', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await runRepairs390(page, info);
+  expect(errors).toEqual([
     expect.stringMatching(/^requestfailed: .*net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED',
   ]);
 });

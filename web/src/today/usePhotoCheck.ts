@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router';
 import { fetchCheckPhoto, openWorksheetInCheck, useCheckPhoto } from '../check/photo-state';
 import type { TaskPhoto } from './api';
 import type { createTodayStore } from './store';
+import { isDayShown } from './store-state';
 import { taskKey } from './writes';
 
 type Store = ReturnType<typeof createTodayStore>;
@@ -45,7 +46,7 @@ const executeOpen = async (
   refs: Refs, setters: Setters, day: string, id: string, photo: TaskPhoto, allowConfirm: boolean,
 ) => {
   const key = taskKey(day, id);
-  if (!refs.mounted.current || !store.snapshot().visible || store.snapshot().day !== day) return;
+  if (!refs.mounted.current || !isDayShown(store.snapshot(), day)) return;
   if (isSameTap(refs.active.current, day, key, photo.url)) return;
   refs.seq.current += 1;
   const seq = refs.seq.current;
@@ -53,7 +54,7 @@ const executeOpen = async (
   setters.setConfirmTarget(undefined);
   setters.setCheckingDay(day);
   const stillHere = () => refs.mounted.current && refs.active.current?.seq === seq
-    && store.snapshot().visible && store.snapshot().day === day;
+    && isDayShown(store.snapshot(), day);
   try {
     await runOpen(store, check, navigate, stillHere, () => setters.setConfirmTarget({ day, id, photo }), day, id, photo, allowConfirm);
   } finally {

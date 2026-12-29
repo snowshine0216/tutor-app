@@ -10,7 +10,7 @@ type Props = {
 export const TaskSection = ({ isToday, load, tasks, retry, gone, banner, controls, children }: Props) => (
   <section className="today-panel" aria-label="任务">
     <div className="today-heading"><h2>{isToday ? '今天的任务' : '这天的任务'}{' '}
-      {(load === 'ready' || tasks.length > 0) && <span className="today-count">{doneCount(tasks)}/{tasks.length}</span>}
+      {load === 'ready' && <span className="today-count">{doneCount(tasks)}/{tasks.length}</span>}
     </h2>{controls}</div>
     {banner}
     {gone && <p className="today-save-status" role="status">{goneMessage}</p>}

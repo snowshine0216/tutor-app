@@ -1449,24 +1449,32 @@ journeys:
       - T164.ASK
   - id: J27
     title: Calendar views and first page
-    result: opens the root path on 今天, zooms between 日, 周 and 月 with accurate totals up to today, retries failed
-      weeks without counting zeros, and keeps unsaved diary text and notices across view changes.
+    result: opens the root path on 今天, zooms between 日, 周 and 月 (including ＋ back to 日 with keyboard focus
+      restored) with accurate totals up to today, retries failed weeks without counting zeros, keeps an open
+      parent form, failed photo notice and unsaved diary text across view changes, and reloads month totals
+      after adding a repeating task.
     subFeatures:
       - j27-first-page
       - j27-week-month
       - j27-sync-and-tap
       - j27-load-and-unsaved
+      - j27-form-and-plus
+      - j27-photo-and-repeat
     routes:
       - /today
       - /check
       - /api/tasks
       - /api/diary
+      - /api/tasks/:id/days/:day/photos
     guide: .claude/skills/verify-tutor/features/j27-calendar.md
     spec: qa/e2e/journeys/j27-calendar.spec.ts
     cases:
       - J27 opens root on 今天 with week and month totals
       - J27 syncs a done mark to week and month and taps a day from month at 390px
       - J27 shows retry without zeros on a failed week and keeps unsaved diary across month view
+      - J27 keeps form text over zoom changes and restores focus on plus and day open at 1280px
+      - J27 names a failed photo in month and refreshes month total after adding a repeating task at 1280px
+      - J27 preserves form, names failed photo, refreshes repeating total and restores focus at 390px
     steps:
       - 1 open-root-1280
       - 2 week-view-1280
@@ -1477,6 +1485,14 @@ journeys:
       - 3 month-tap-day-390
       - 1 failed-month-week-1280
       - 2 unsaved-diary-across-month-1280
+      - 1 form-over-zoom-1280
+      - 2 plus-zoom-focus-1280
+      - 1 failed-photo-in-month-1280
+      - 2 repeating-month-total-1280
+      - 1 form-over-zoom-390
+      - 2 failed-photo-in-month-390
+      - 3 repeating-month-total-390
+      - 4 plus-zoom-focus-390
     caseSteps:
       J27 opens root on 今天 with week and month totals:
         - 1 open-root-1280
@@ -1490,7 +1506,19 @@ journeys:
       J27 shows retry without zeros on a failed week and keeps unsaved diary across month view:
         - 1 failed-month-week-1280
         - 2 unsaved-diary-across-month-1280
-    acIds: []
+      J27 keeps form text over zoom changes and restores focus on plus and day open at 1280px:
+        - 1 form-over-zoom-1280
+        - 2 plus-zoom-focus-1280
+      J27 names a failed photo in month and refreshes month total after adding a repeating task at 1280px:
+        - 1 failed-photo-in-month-1280
+        - 2 repeating-month-total-1280
+      J27 preserves form, names failed photo, refreshes repeating total and restores focus at 390px:
+        - 1 form-over-zoom-390
+        - 2 failed-photo-in-month-390
+        - 3 repeating-month-total-390
+        - 4 plus-zoom-focus-390
+    acIds:
+      - T165.OPEN
 notDriven:
   - routes:
       - /api/video/:taskId

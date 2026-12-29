@@ -1,10 +1,11 @@
+import { useLayoutEffect, useRef } from 'react';
 import { dayLabel, monthDay, weekdayIndex, weekdayNames } from '../today/days';
 import type { Load } from '../today/store';
 import { doneCount } from '../today/view';
 import {
   calendarTitle, monthKey, rangeDays, ZOOM_LABEL, ZOOMS, zoomStep, type CalendarZoom,
 } from './dates';
-import { computeTotals, dayAriaLabel, formatTotals, type DayInfo, type RangeStatus } from './totals';
+import { computeTotals, dayAriaLabel, formatTotals, shouldFocusHeading, type DayInfo, type RangeStatus } from './totals';
 import './calendar.css';
 
 type Props = {
@@ -29,23 +30,24 @@ type CellProps = {
   onSelect: () => void;
 };
 
-const statusLabel = (load: Load) => (load === 'failed' ? '没加载好' : '正在加载');
-const cellAria = (data: DayInfo, load: Load, zoom: CalendarZoom) =>
-  zoom === 'day' || load === 'ready' ? dayAriaLabel(data) : `${dayLabel(data.day)}，${statusLabel(load)}`;
+const statusLabel = (load: Load) => (load === 'failed' ? '没有加载出来' : '正在加载');
+const cellAria = (data: DayInfo, load: Load) =>
+  load === 'ready' ? dayAriaLabel(data) : `${dayLabel(data.day)}，${statusLabel(load)}`;
 
 const cellCountText = (count: number, total: number, future: boolean) =>
   future ? `${total} 项` : `${count}/${total}`;
 
-const DayStripCell = ({ data, today, selected, onSelect }: CellProps) => {
+const DayStripCell = ({ data, today, selected, load, onSelect }: CellProps) => {
   const count = doneCount(data.tasks);
   const total = data.tasks.length;
   const future = data.day > today;
-  const full = !future && total > 0 && count === total;
-  return <button type="button" className="today-day" aria-label={dayAriaLabel(data)}
+  const ready = load === 'ready';
+  const full = ready && !future && total > 0 && count === total;
+  return <button type="button" className="today-day" aria-label={cellAria(data, load)}
     aria-current={data.day === today ? 'date' : undefined} aria-pressed={selected} onClick={onSelect}>
     <small>{weekdayNames[weekdayIndex(data.day)]}</small>
     <b>{monthDay(data.day)}</b>
-    {(total > 0 || data.hasDiary) && <small className={full ? 'today-full' : undefined}>
+    {ready && (total > 0 || data.hasDiary) && <small className={full ? 'today-full' : undefined}>
       {total > 0 ? cellCountText(count, total, future) : '·'}{data.hasDiary ? ' 📔' : ''}
     </small>}
   </button>;
@@ -64,7 +66,7 @@ const WeekCell = ({ data, today, load, onSelect }: CellProps) => {
   const total = data.tasks.length;
   const full = data.day <= today && total > 0 && count === total;
   const ready = load === 'ready';
-  return <button type="button" className="today-day" aria-label={cellAria(data, load, 'week')}
+  return <button type="button" className="today-day" aria-label={cellAria(data, load)}
     aria-current={data.day === today ? 'date' : undefined} onClick={onSelect}>
     <b>{weekdayNames[weekdayIndex(data.day)]} {monthDay(data.day)}</b>
     <small className={ready && full ? 'today-full' : undefined}>
@@ -83,7 +85,7 @@ const MonthCell = ({ data, today, out, load, onSelect }: CellProps) => {
   const ready = load === 'ready';
   const showBar = ready && total > 0 && !future;
   return <button type="button" className={`today-day${out ? ' cal-out' : ''}`}
-    aria-label={cellAria(data, load, 'month')}
+    aria-label={cellAria(data, load)}
     aria-current={data.day === today ? 'date' : undefined} onClick={onSelect}>
     <b>{monthDay(data.day)}</b>
     {showBar && <span className="cal-bar"><i style={{ width: `${(100 * count) / total}%` }} /></span>}
@@ -152,15 +154,38 @@ const CalendarGrid = (props: Props & { days: string[] }) => (
   </div>
 );
 
+const useCalendarHeadingFocus = (zoom: CalendarZoom, onZoom: Props['onZoom'], onSelectDay: Props['onSelectDay']) => {
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const focusPending = useRef(false);
+  useLayoutEffect(() => {
+    if (!focusPending.current) return;
+    focusPending.current = false;
+    headingRef.current?.focus();
+  }, [zoom]);
+  const handleZoom = (next: CalendarZoom) => {
+    if (shouldFocusHeading(zoom, next, 'zoom')) focusPending.current = true;
+    onZoom(next);
+  };
+  const handleSelectDay = (date: string) => {
+    if (shouldFocusHeading(zoom, 'day', 'select')) focusPending.current = true;
+    onSelectDay(date);
+  };
+  return { headingRef, handleZoom, handleSelectDay };
+};
+
 export const CalendarCard = (props: Props) => {
   const { day, today, zoom, info, loadStatus, onZoom, onShift, onSelectDay, onRetry } = props;
+  const { headingRef, handleZoom, handleSelectDay } = useCalendarHeadingFocus(zoom, onZoom, onSelectDay);
   const days = rangeDays(day, zoom);
   const summary = zoom !== 'day' && loadStatus === 'ready'
     ? formatTotals(computeTotals(days, today, zoom, day, info)) : '';
   return <section className="today-panel" aria-label="日历">
-    <div className="cal-head"><h2>{calendarTitle(day, today, zoom, days)}</h2><ZoomControls zoom={zoom} onZoom={onZoom} /></div>
-    <ShiftControls day={day} today={today} zoom={zoom} onShift={onShift} onSelectDay={onSelectDay} />
-    <CalendarGrid {...props} days={days} />
+    <div className="cal-head">
+      <h2 ref={headingRef} tabIndex={-1}>{calendarTitle(day, today, zoom, days)}</h2>
+      <ZoomControls zoom={zoom} onZoom={handleZoom} />
+    </div>
+    <ShiftControls day={day} today={today} zoom={zoom} onShift={onShift} onSelectDay={handleSelectDay} />
+    <CalendarGrid {...props} onSelectDay={handleSelectDay} days={days} />
     {zoom !== 'day' && <CalendarFooter status={loadStatus} totals={summary} onRetry={onRetry} />}
   </section>;
 };

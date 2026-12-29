@@ -5,6 +5,7 @@ acs:
     text: '日, 周 and 月 show the same tasks, diary days and totals as the stored records, up to today.'
     kind: unit
     evidence:
+      - 'test: web/src/nav.test.ts :: sends the root and unknown addresses to Today while /talk fallback stays Check homework'
       - 'test: web/src/calendar/dates.test.ts :: zooms out from day to week to month and back, clamped at both ends'
       - 'test: web/src/calendar/dates.test.ts :: shifts months from the 31st to the last day of a shorter month without skipping a month'
       - 'test: web/src/calendar/dates.test.ts :: shifts day, week and month by zoom level across year and leap-day boundaries'
@@ -17,15 +18,33 @@ acs:
       - 'test: web/src/calendar/CalendarCard.test.tsx :: shows zoom controls, diary icon and aria-label in day view'
       - 'test: web/src/calendar/CalendarCard.test.tsx :: shows tasks, diary preview and total line in week view'
       - 'test: web/src/calendar/CalendarCard.test.tsx :: shows weekday headers, progress bars and grey out-of-month days in month view'
+      - 'test: web/src/calendar/repairs.test.ts :: marks off-screen affected weeks old after parent add, day edit/delete and onward edit/delete'
+      - 'test: web/src/calendar/repairs.test.ts :: reloads all on-screen weeks on return and marks other loaded weeks old for tasks and diary'
+      - 'test: web/src/calendar/repairs.test.ts :: advances today on an open page within a minute and after sleep without refetching unchanged days'
+      - 'test: web/src/calendar/repairs-ui.test.tsx :: moves focus to the day heading when opening a day from week/month or disabling -/+'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
+      - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
   - id: OPEN
     text: 'The app opens on 今天, and every other way into the app still works.'
     kind: ui
     evidence:
-      - 'test: web/src/nav.test.ts :: sends the root and unknown addresses to Today while /talk fallback stays Check homework'
-      - 'journey: qa/e2e/journeys/j27-calendar.spec.ts :: J27 opens root on 今天 with week and month totals'
-      - 'journey: qa/e2e/journeys/j27-calendar.spec.ts :: J27 syncs a done mark to week and month and taps a day from month at 390px'
-      - 'journey: qa/e2e/journeys/j27-calendar.spec.ts :: J27 shows retry without zeros on a failed week and keeps unsaved diary across month view'
+      - 'journey: J27 :: 1 open-root-1280'
+      - 'journey: J27 :: 2 week-view-1280'
+      - 'journey: J27 :: 3 month-view-1280'
+      - 'journey: J27 :: 4 future-month-1280'
+      - 'journey: J27 :: 1 mark-done-390'
+      - 'journey: J27 :: 2 week-after-mark-390'
+      - 'journey: J27 :: 3 month-tap-day-390'
+      - 'journey: J27 :: 1 failed-month-week-1280'
+      - 'journey: J27 :: 2 unsaved-diary-across-month-1280'
+      - 'journey: J27 :: 1 form-over-zoom-1280'
+      - 'journey: J27 :: 2 plus-zoom-focus-1280'
+      - 'journey: J27 :: 1 failed-photo-in-month-1280'
+      - 'journey: J27 :: 2 repeating-month-total-1280'
+      - 'journey: J27 :: 1 form-over-zoom-390'
+      - 'journey: J27 :: 2 failed-photo-in-month-390'
+      - 'journey: J27 :: 3 repeating-month-total-390'
+      - 'journey: J27 :: 4 plus-zoom-focus-390'
   - id: NOW
     text: 'What was just entered counts at once, a week that could not be loaded is never counted as zero, and changing the view never loses unsaved text.'
     kind: unit
@@ -36,7 +55,14 @@ acs:
       - 'test: web/src/calendar/CalendarCard.test.tsx :: keeps unsaved task and diary notices visible in week and month views'
       - 'test: web/src/calendar/store-weeks.test.ts :: loads each watched week once, ignores late answers for other months and does not reload all weeks on save'
       - 'test: web/src/calendar/store-weeks.test.ts :: does the same for the diary store and retries failed weeks once at a time'
+      - 'test: web/src/calendar/repairs.test.ts :: lists refused mark, failed save, refused parent save, failed photo and diary when dayShown is false'
+      - 'test: web/src/calendar/repairs.test.ts :: never duplicates entries in the single unsaved list across views'
+      - 'test: web/src/calendar/repairs.test.ts :: never leaves a week stuck at loading after quick month changes or leaving with a waiting diary'
+      - 'test: web/src/calendar/repairs-ui.test.tsx :: treats the day cards as hidden in week and month while page stays visible'
+      - 'test: web/src/calendar/repairs-ui.test.tsx :: never says 0/0 in day, week or month when a week is loading or failed'
+      - 'test: web/src/calendar/repairs-ui.test.tsx :: stops an active recording when leaving day view and keeps the banner visible in week/month'
       - 'test: qa/e2e/calendar-parity.test.ts :: matches an independent SQLite count across seeded random weeks, months and in-flight saves'
+      - 'test: qa/e2e/calendar-parity.test.ts :: keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

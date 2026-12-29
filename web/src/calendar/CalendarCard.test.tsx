@@ -1,13 +1,14 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { CalendarCard } from './CalendarCard';
-import { CalendarNotices } from './CalendarNotices';
 import { rangeDays } from './dates';
 import type { DayInfo } from './totals';
 import { day as baseDay, task } from '../today/fixtures.test-helper';
 import type { DiarySnapshot } from '../diary/store';
 import { begin, edit, entryFor, failed } from '../today/saving';
 import type { TodaySnapshot } from '../today/store';
+import { unsavedItems } from '../today/unsaved';
+import { UnsavedNotice } from '../today/UnsavedNotice';
 import { taskKey } from '../today/writes';
 
 const noop = () => undefined;
@@ -31,7 +32,7 @@ const unsavedFixture = () => {
   const failedTask = failed(begin(edit(entryFor(baseDay, task), { note: '卡住' })), 500);
   const todayState: TodaySnapshot = {
     day: baseDay, today: baseDay, entries: { [taskKey(baseDay, task.id)]: failedTask },
-    weeks: {}, epoch: 0, visible: true,
+    weeks: {}, epoch: 0, visible: true, dayShown: false,
   };
   const diaryState: DiarySnapshot = {
     day: baseDay, today: baseDay,
@@ -103,7 +104,7 @@ describe('CalendarCard markup', () => {
   it('keeps unsaved task and diary notices visible in week and month views', () => {
     const { todayState, diaryState } = unsavedFixture();
     const html = renderToStaticMarkup(
-      <CalendarNotices todayState={todayState} diaryState={diaryState}
+      <UnsavedNotice items={unsavedItems(todayState, diaryState.entries)}
         handlers={{
           openParent: noop, dismissParent: noop, dismissGone: noop, dismissGoneNote: noop, retryEntry: noop, viewEntry: noop,
           retryPhoto: noop, dismissPhoto: noop, retryDiary: noop, viewDiary: noop, openDisabled: false,

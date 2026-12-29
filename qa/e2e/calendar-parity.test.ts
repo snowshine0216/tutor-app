@@ -4,6 +4,7 @@ import { createDiaryStore, type DiarySnapshot } from '../../web/src/diary/store'
 import { addDays } from '../../web/src/today/days';
 import { countedDays, rangeDays, weeksForDays, type CalendarZoom } from '../../web/src/calendar/dates';
 import { int, makeApp, mulberry32, pick, randomStep, readDbTruth, type TestApp } from './calendar-parity-helpers';
+import { runStatefulSeed, type StatefulMods } from './calendar-stateful.helper';
 
 type DayInfoLike = { day: string; tasks: readonly Task[]; hasDiary: boolean; diaryText: string };
 type TotalsLike = { done: number; total: number; minutes: number; diaryDays: number; future: boolean };
@@ -101,5 +102,13 @@ describe('calendar parity with real task and diary routes', () => {
     const rand = mulberry32(20261229);
     for (let run = 0; run < 40; run++) await runRandomCase(web, rand, '2026-11-25');
     await checkInFlightOptimistic(web);
+  });
+
+  it('keeps one store pair accurate across random views, edits, second device, failures, reordering, hide and midnight', { meta: { guards: ['R396.20'] }, timeout: 30_000 }, async () => {
+    const web = await loadWebMods();
+    const mods = web as unknown as StatefulMods;
+    let ran = 0;
+    for (let seed = 1; seed <= 30; seed += 1) { await runStatefulSeed(mods, seed); ran += 1; }
+    expect(ran).toBe(30);
   });
 });
