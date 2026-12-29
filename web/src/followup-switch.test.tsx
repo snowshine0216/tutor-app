@@ -30,7 +30,7 @@ vi.mock('react', async (original) => {
       if (!hooks) return real.useState(initial);
       const index = hooks.index++;
       if (!(index in hooks.slots)) hooks.slots[index] = typeof initial === 'function' ? initial() : initial;
-      return [hooks.slots[index], (value: unknown) => { hooks.slots[index] = value; }];
+      return [hooks.slots[index], (value: unknown) => { hooks.slots[index] = typeof value === 'function' ? value(hooks.slots[index]) : value; }];
     },
     useEffect: (effect: EffectCallback, deps?: unknown[]) => {
       if (providerHooks.current) providerHooks.current.effect = effect;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DiaryRequestError, type DiaryPutBody, type DiaryPutReply, type DiaryRange } from './api';
+import { diaryStatusMessage } from './logic';
 import { createDiaryStore } from './store';
 
 type Row = { text: string; version: number; writer: string; seq: number };
@@ -8,6 +9,7 @@ type PendingGet = { resolve: (r: DiaryRange) => void; reject: (e: unknown) => vo
 type Sim = {
   server: Map<string, Row>; puts: PendingPut[]; gets: PendingGet[];
   store: ReturnType<typeof createDiaryStore>; rand: () => number; lastTyped: string;
+  history: string[];
 };
 
 const rng = (seed: number) => {
@@ -38,7 +40,7 @@ const makeSim = (seed: number): Sim => {
     get: () => new Promise<DiaryRange>((resolve, reject) => { gets.push({ resolve, reject }); }),
     put: (day, body) => new Promise<DiaryPutReply>((resolve, reject) => { puts.push({ day, body, resolve, reject }); }),
   }, '2026-12-28');
-  return { server: new Map(), puts, gets, store, rand: rng(seed), lastTyped: '' };
+  return { server: new Map(), puts, gets, store, rand: rng(seed), lastTyped: '', history: [''] };
 };
 
 const settleOnePut = async (sim: Sim) => {
@@ -92,8 +94,68 @@ const runSeed = async (seed: number) => {
   if (sim.lastTyped) expect(sim.store.snapshot().entries['2026-12-28']?.text ?? '', `seed=${seed}`).toContain(sim.lastTyped);
 };
 
+const settlePutWithLostAnswer = async (sim: Sim) => {
+  const [p] = sim.puts.splice(Math.floor(sim.rand() * sim.puts.length), 1);
+  const r = sim.rand();
+  if (r < 0.2) p!.reject(new DiaryRequestError(500));
+  else if (r < 0.5) { applyPut(sim.server, p!); p!.reject(new DiaryRequestError(500)); }
+  else p!.resolve(applyPut(sim.server, p!));
+  await flushMicro();
+};
+
+const checkRevertInvariant = (sim: Sim, seed: number, i: number) => {
+  const day = '2026-12-28';
+  const entry = sim.store.snapshot().entries[day];
+  const srvText = sim.server.get(day)?.text ?? '';
+  if (!entry) return;
+  if (entry.text !== srvText || entry.unsure) {
+    expect(diaryStatusMessage(entry), `seed=${seed} step=${i} status`).not.toBe('已保存');
+  }
+  const idleClean = !entry.dirty && !entry.inFlight && !entry.composing && sim.puts.length === 0;
+  if (idleClean && entry.status !== 'failed' && entry.status !== 'too_long') {
+    expect(srvText, `seed=${seed} step=${i} clean mismatch`).toBe(entry.text);
+  }
+};
+
+const stepRevertSim = async (sim: Sim, seed: number, i: number) => {
+  const day = '2026-12-28';
+  const roll = sim.rand();
+  if (roll < 0.25) {
+    const next = `S${seed}-L${i}`;
+    sim.lastTyped = next; sim.history = [...sim.history, next];
+    sim.store.type(day, next, false);
+    if (sim.rand() < 0.7) sim.store.flush(day);
+  } else if (roll < 0.5 && sim.history.length > 0) {
+    const known = sim.store.snapshot().entries[day]?.serverText ?? '';
+    const pick = sim.rand() < 0.7 ? known : sim.history[Math.floor(sim.rand() * sim.history.length)]!;
+    sim.lastTyped = pick;
+    sim.store.type(day, pick, false);
+    if (sim.rand() < 0.5) sim.store.flush(day);
+  } else if (roll < 0.8 && sim.puts.length > 0) await settlePutWithLostAnswer(sim);
+  else if (sim.gets.length > 0) await settleOneGet(sim);
+  else if (sim.store.snapshot().entries[day]?.status === 'failed') sim.store.retry(day);
+  checkRevertInvariant(sim, seed, i);
+};
+
+const runRevertSeed = async (seed: number) => {
+  const day = '2026-12-28';
+  const sim = makeSim(seed);
+  sim.store.show(day);
+  for (let i = 0; i < 24; i += 1) await stepRevertSim(sim, seed, i);
+  await drainSim(sim);
+  sim.store.flush(day);
+  if (sim.store.snapshot().entries[day]?.status === 'failed') sim.store.retry(day);
+  await drainSim(sim);
+  const finalSrv = sim.server.get(day)?.text ?? '';
+  expect(finalSrv, `seed=${seed} server`).toBe(sim.lastTyped);
+};
+
 describe('diary store seeded property', () => {
   it('converges without losing the last typed text across 60 seeded histories', async () => {
     for (let seed = 1; seed <= 60; seed += 1) await runSeed(seed);
+  });
+
+  it('converges to the reverted text after lost save answers across 80 seeded histories', { meta: { guards: ['R392.54'] } }, async () => {
+    for (let seed = 1; seed <= 80; seed += 1) await runRevertSeed(seed);
   });
 });

@@ -6,6 +6,7 @@ import { chineseToNum } from './numerals';
 import { verifyRepresentation } from './representation';
 import { displayedAnswerAgrees } from './practice-question';
 import { verifyChoice } from './choice';
+import { GRADE_1 } from './grades/grade1'; import { numberAllowed, type NumberRule } from './grades/types';
 import { verifyMatch } from './match';
 import { toAscii } from './width';
 
@@ -86,9 +87,8 @@ const isRight = (c: Check, student: string, truth: number | Cmp) =>
 // Only reached for written answers: blanks return earlier in verifyItem (T55: the 'blank' branch here could never run).
 const wrongType = (it: GradedItem) => it.error_type || 'careless';
 
-// Grade 1 maths only has whole numbers ≥ 0. Anything else means the model wrote the wrong formula
-// (2026-12-10: "(19-7-1)÷2" = 5.5 for a 移多补少 word problem), so the calculator must not use it.
-export const plausible = (truth: number | Cmp): boolean => typeof truth !== 'number' || (Number.isInteger(truth) && truth >= 0);
+// Check whether an answer fits a grade pack's number rule; verifyItem/fixItem still pass the default Grade 1 rule (see SPEC §2 for T152).
+export const plausible = (truth: number | Cmp, rule: NumberRule = GRADE_1.numberRule): boolean => numberAllowed(truth, rule);
 
 const isBlank = (s: unknown) => String(s ?? '').trim() === '';
 
@@ -119,7 +119,7 @@ export const verifyItem = (input: GradedItem): GradedItem => {
   if (representation) return representation;
   if (it.check?.kind === 'match') return verifyMatch(it);
   const truth = truthOf(it.check);
-  // The model's formula can't be computed, or gives no Grade 1 answer: never keep its verdict — a grown-up looks.
+  // The model's formula can't be computed, or fails the default pack's number rule (see SPEC §2 for T152): never keep its verdict — a grown-up looks.
   if (truth === null && computable(it.check)) return { ...it, suspect: true };
   if (truth === null && DECIMAL.test(toAscii(String(it.correct_answer ?? '')))) return { ...it, suspect: true };
   if (truth !== null && !plausible(truth)) return { ...it, suspect: true };

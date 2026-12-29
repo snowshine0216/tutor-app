@@ -1,5 +1,5 @@
 task: T163
-since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
+since: 90b0b3bf6b9a4658e1e3d9b1527de8f3f40870ea
 acs:
   - id: STORE
     text: 'A photo is kept with the task of that day after a reload and nothing is spent.'

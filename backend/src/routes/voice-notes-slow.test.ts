@@ -1,3 +1,4 @@
+import { resolveProfile } from '@tutor/shared';
 import { collectJudgingRelay, judgingPage } from './reading-judging-fixture';
 import { chatNotes } from './note-lookup';
 import { OFF } from '../figures/feature';
@@ -90,7 +91,7 @@ const parsedTool = (raw: object[]) => {
 
 const legacy = (ctx: Awaited<ReturnType<typeof openServer>>, voice: ReturnType<typeof fakeVoice>) => {
   const page = judgingPage(ENGLISH, ctx.id);
-  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page);
+  const { notes } = chatNotes({ ...ctx.deps, figures: OFF }, page, resolveProfile({}));
   return collectJudgingRelay(ctx.db, voice, page, { notes });
 };
 

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { SKILLS, SUBJECTS, type Subject } from '@tutor/shared';
+import { gradePack, SUBJECTS, type Subject } from '@tutor/shared';
 import { makePractice, saveAttempts, type PracticePhoto, type PracticeSet } from '../api';
 import { t } from '../i18n';
 import { useTutor } from '../tutor';
@@ -36,10 +36,10 @@ const PracticeHead = ({ set, src, lang, remake }: { set: PracticeSet | null; src
   </div>
 );
 
-const SkillPicker = ({ open, lang, onPick }: { open: boolean; lang: Lang; onPick: (s: { subject: Subject; skill: string }) => void }) => (
+const SkillPicker = ({ open, lang, grade, onPick }: { open: boolean; lang: Lang; grade: string; onPick: (s: { subject: Subject; skill: string }) => void }) => (
   <details className="skillpick" open={open}>
     <summary className="disp">{t(lang, 'practiceSkill')}</summary>
-    {SUBJECTS.map((subject) => <div key={subject} className="skills">{SKILLS[subject].map((skill) => <button key={skill} className="btn sm" onClick={() => onPick({ subject, skill })}>{skill}</button>)}</div>)}
+    {SUBJECTS.map((subject) => <div key={subject} className="skills">{gradePack(grade).skills[subject].map((skill) => <button key={skill} className="btn sm" onClick={() => onPick({ subject, skill })}>{skill}</button>)}</div>)}
   </details>
 );
 
@@ -120,7 +120,7 @@ export const Practice = () => {
       {set && !done && <Question key={st.i} it={set.items[st.i]} st={st} total={set.items.length} subject={set.subject} lang={lang} feedback={feedback} onCheck={check} onHint={hint} onNext={goNext} />}
       {set && done && <div className="pcard"><div className="pq">{t(lang, 'done')} {t(lang, 'score', { a: score, b: set.items.length })}</div>{score === set.items.length && <div className="stamp">{t(lang, 'stamp')}</div>}</div>}
       {set && <PrintSheet sheet={buildSheet(set, { childName: tutor.childName, date: new Date(), lang })} />}
-      <SkillPicker open={!set} lang={lang} onPick={make} />
+      <SkillPicker open={!set} lang={lang} grade={tutor.grade} onPick={make} />
     </section>
   );
 };

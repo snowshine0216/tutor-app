@@ -271,11 +271,16 @@ journeys:
       - T45.AC4
   - id: J7
     title: Parent switches the grading model
-    result: covers saving the 批改作业 model, the next grade using it (ledger cross-check), and 调用记录 showing it.
+    result: covers saving the 批改作业 model, the next grade using it (ledger cross-check), 调用记录 showing it, and
+      saving the learner profile (`年级`, `年龄`, `教材`, `老师要知道的事`) under 孩子和老师 at 1280 and 390 px. It checks grade
+      changes during age saves, refused age keeping its error on grade change, inline save errors with
+      matching red borders on select and input, out-of-order saves across settings, preservation of newer text
+      and save results, and confirmation alongside an unrelated error.
     subFeatures:
       - j7-switch
       - j7-next-grade
       - j7-record
+      - j7-profile
     routes:
       - /check
       - /parent/settings
@@ -287,12 +292,42 @@ journeys:
     spec: qa/e2e/journeys/j7-model-switch.spec.ts
     cases:
       - "J7 parent switches the grading model: the next check uses it, and the call record shows it"
+      - J7 learner profile saves at 1280px
+      - J7 learner profile saves at 390px
+      - J7 keeps a typed age while its save is in flight
+      - J7 a failed age save does not count as a typed age
+      - J7 shows failed profile saves beside the field and keeps typed text
+      - J7 clears only the matching status when a profile field is corrected
+      - J7 reload forgets that the usual age was typed by hand
+      - J7 keeps newer profile text when an earlier save replies
+      - J7 only shows results from the latest age and grade saves
+      - J7 shows a profile save alongside an unrelated settings error
+      - J7 keeps newer settings across out-of-order saves
+      - J7 keeps a refused age error when grade changes
+      - J7 shows a red border on an invalid grade select
     steps:
       - 1 graded-by-qwen
       - 2 settings-before
       - 3 switched
       - 4 graded-by-deepseek
       - 5 call-record
+      - 1 age-save-in-flight
+      - 1 failed-age-uses-grade-default
+      - 1 profile-save-failure
+      - 1 profile-error-corrected
+      - 1 usual-age-after-reload
+      - 1 profile-draft-after-reply
+      - 1 profile-latest-save-message
+      - 1 profile-saved-with-other-error
+      - 1 profile-before-1280
+      - 2 profile-saved-1280
+      - 3 profile-reloaded-1280
+      - 1 profile-before-390
+      - 2 profile-saved-390
+      - 3 profile-reloaded-390
+      - 1 settings-out-of-order
+      - 1 refused-age-grade-change
+      - 1 select-invalid-border
     caseSteps:
       "J7 parent switches the grading model: the next check uses it, and the call record shows it":
         - 1 graded-by-qwen
@@ -300,7 +335,38 @@ journeys:
         - 3 switched
         - 4 graded-by-deepseek
         - 5 call-record
+      J7 learner profile saves at 1280px:
+        - 1 profile-before-1280
+        - 2 profile-saved-1280
+        - 3 profile-reloaded-1280
+      J7 learner profile saves at 390px:
+        - 1 profile-before-390
+        - 2 profile-saved-390
+        - 3 profile-reloaded-390
+      J7 keeps a typed age while its save is in flight:
+        - 1 age-save-in-flight
+      J7 a failed age save does not count as a typed age:
+        - 1 failed-age-uses-grade-default
+      J7 shows failed profile saves beside the field and keeps typed text:
+        - 1 profile-save-failure
+      J7 clears only the matching status when a profile field is corrected:
+        - 1 profile-error-corrected
+      J7 reload forgets that the usual age was typed by hand:
+        - 1 usual-age-after-reload
+      J7 keeps newer profile text when an earlier save replies:
+        - 1 profile-draft-after-reply
+      J7 only shows results from the latest age and grade saves:
+        - 1 profile-latest-save-message
+      J7 shows a profile save alongside an unrelated settings error:
+        - 1 profile-saved-with-other-error
+      J7 keeps newer settings across out-of-order saves:
+        - 1 settings-out-of-order
+      J7 keeps a refused age error when grade changes:
+        - 1 refused-age-grade-change
+      J7 shows a red border on an invalid grade select:
+        - 1 select-invalid-border
     acIds:
+      - T147.PAGE
       - T46.AC1
   - id: J8
     title: 识别测试
@@ -1127,6 +1193,7 @@ journeys:
       - J24 keeps a hidden refused add form as a notice the next day
       - J24 merges competing task notes from two devices
       - J24 keeps one task when retrying a lost add response
+      - J24 sends a reverted title after a lost edit answer
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1190,12 +1257,16 @@ journeys:
       - 1 ime-chosen-saved-390
       - 1 reopen-edit-notice-1280
       - 1 reopen-edit-notice-390
+      - 2 switch-form-keeps-text-1280
+      - 2 switch-form-keeps-text-390
       - 1 hidden-parent-refused-next-day-1280
       - 1 hidden-parent-refused-next-day-390
       - 1 two-devices-note-merge-1280
       - 1 two-devices-note-merge-390
       - 1 lost-add-answer-retry-1280
       - 1 lost-add-answer-retry-390
+      - 1 revert-field-after-lost-edit-1280
+      - 1 revert-field-after-lost-edit-390
     caseSteps:
       J24 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1277,6 +1348,8 @@ journeys:
       J24 reopens a kept edit draft on fresh 修改 without replacing the notice:
         - 1 reopen-edit-notice-1280
         - 1 reopen-edit-notice-390
+        - 2 switch-form-keeps-text-1280
+        - 2 switch-form-keeps-text-390
       J24 keeps a hidden refused add form as a notice the next day:
         - 1 hidden-parent-refused-next-day-1280
         - 1 hidden-parent-refused-next-day-390
@@ -1286,6 +1359,9 @@ journeys:
       J24 keeps one task when retrying a lost add response:
         - 1 lost-add-answer-retry-1280
         - 1 lost-add-answer-retry-390
+      J24 sends a reverted title after a lost edit answer:
+        - 1 revert-field-after-lost-edit-1280
+        - 1 revert-field-after-lost-edit-390
     acIds:
       - T162.DO
       - T162.EDIT
@@ -1427,6 +1503,7 @@ journeys:
       - J26 k identical paragraph on two devices keeps both when edited in flight
       - J26 l removing a task card while recording stops the microphone immediately
       - J26 m slow speech reply for a task note never steals focus from the diary
+      - J26 n undoing to previous saved text after a lost save answer resends and persists it
     steps:
       - 1 device-a-writes-1280
       - 2 device-b-merges-390
@@ -1449,6 +1526,7 @@ journeys:
       - 1 identical-paragraph-merge-1280
       - 1 voice-card-removed-390
       - 1 voice-focus-stays-in-diary-1280
+      - 1 diary-undo-after-lost-save-1280
     caseSteps:
       J26 a diary text survives reload and each day keeps its own entry:
         - 1 type-diary-1280
@@ -1484,6 +1562,8 @@ journeys:
         - 1 voice-card-removed-390
       J26 m slow speech reply for a task note never steals focus from the diary:
         - 1 voice-focus-stays-in-diary-1280
+      J26 n undoing to previous saved text after a lost save answer resends and persists it:
+        - 1 diary-undo-after-lost-save-1280
     acIds:
       - T164.VOICE
   - id: J27

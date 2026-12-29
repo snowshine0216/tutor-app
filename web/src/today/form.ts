@@ -65,29 +65,34 @@ const addTask = (draft: FormDraft, text: TextFields, schedule: Schedule): Result
   return { request: { method: 'POST', url: '/api/tasks', payload: { ...text, ...schedule, startDay: draft.startDay } } };
 };
 
-const textChanges = (old: Task, next: TextFields) => ({
-  ...(next.title !== old.title ? { title: next.title } : {}),
-  ...(next.detail !== old.detail ? { detail: next.detail } : {}),
-  ...(next.subject !== old.subject ? { subject: next.subject } : {}),
+const hasAny = (keys: readonly string[], targets: readonly string[]) => targets.some((k) => keys.includes(k));
+
+const textChanges = (old: Task, next: TextFields, force: readonly string[]) => ({
+  ...(next.title !== old.title || force.includes('title') ? { title: next.title } : {}),
+  ...(next.detail !== old.detail || force.includes('detail') ? { detail: next.detail } : {}),
+  ...(next.subject !== old.subject || force.includes('subject') ? { subject: next.subject } : {}),
 });
 
 const urlFor = (task: Task) => `/api/tasks/${encodeURIComponent(task.id)}`;
 
-const editTask = (draft: FormDraft, day: string, task: Task, text: TextFields, schedule: Schedule): Result => {
+const editTask = (draft: FormDraft, day: string, task: Task, text: TextFields, schedule: Schedule, force: readonly string[]): Result => {
   const scope = task.repeat === 'none' ? 'onward' : draft.scope;
-  const changingSchedule = scope === 'onward' && scheduleChanged(task, schedule);
+  const forceSchedule = scope === 'onward' && hasAny(force, ['repeat', 'weekdays', 'endDay']);
+  const changingSchedule = scope === 'onward' && (scheduleChanged(task, schedule) || forceSchedule);
   const start = day > task.startDay ? day : task.startDay;
   const errors = { ...textErrors(text), ...(changingSchedule ? scheduleErrors(start, schedule) : {}) };
   if (Object.keys(errors).length) return { errors };
-  const changed = { ...textChanges(task, text), ...(changingSchedule ? schedule : {}) };
-  if (!Object.keys(changed).length) return {};
-  return { request: { method: 'PATCH', url: urlFor(task), payload: { day, scope, ...changed } } };
+  const changed = { ...textChanges(task, text, force), ...(changingSchedule ? schedule : {}) };
+  const empty = !Object.keys(changed).length;
+  if (empty && !force.length) return {};
+  // After an unconfirmed try the form must hear from the server before it closes, also when nothing seems to have changed.
+  return { request: { method: 'PATCH', url: urlFor(task), payload: { day, scope, ...(empty ? { title: text.title } : changed) } } };
 };
 
-export const buildRequest = (draft: FormDraft, day: string, task?: Task): Result => {
+export const buildRequest = (draft: FormDraft, day: string, task?: Task, forceKeys: readonly string[] = []): Result => {
   const text = { title: draft.title.trim(), detail: draft.detail, subject: draft.subject };
   const schedule = normalizeSchedule(draft);
-  return task ? editTask(draft, day, task, text, schedule) : addTask(draft, text, schedule);
+  return task ? editTask(draft, day, task, text, schedule, forceKeys) : addTask(draft, text, schedule);
 };
 
 export const buildDelete = (task: Task, day: string, scope: Scope): FormRequest => ({

@@ -1,6 +1,6 @@
 import { expect, type Browser, type Page } from '@playwright/test';
 import { add, button, card, noHorizontalScroll, noteBox, open, saved } from './j24-child';
-import { choose, confirmSave, field, form, parent } from './j24-parent';
+import { choose, confirmSave, field, form, openEdit, parent } from './j24-parent';
 
 const stubFonts = (page: Page) =>
   page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -53,7 +53,6 @@ export const runLostAddAnswerRetry = async (page: Page, day: string, width: numb
   const title = `J24 丢回包添加 ${width}`;
   await stubFonts(page);
   await page.clock.setFixedTime(new Date(day + 'T10:00:00+08:00'));
-  await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
   await page.goto('/today');
   await parent(page);
   await button(page, '＋ 添加任务').click();
@@ -66,4 +65,36 @@ export const runLostAddAnswerRetry = async (page: Page, day: string, width: numb
   const data = (await (await page.request.get(`/api/tasks?from=${day}&to=${day}`)).json()) as { days: { tasks: { title: string }[] }[] };
   expect(data.days[0]?.tasks.filter((t) => t.title === title)).toHaveLength(1);
   if (width === 390) await noHorizontalScroll(page);
+};
+
+const dropOnePatchAnswer = (page: Page, id: string) => page.route(`**/api/tasks/${id}`, async (route) => {
+  if (route.request().method() !== 'PATCH') return route.fallback();
+  expect((await route.fetch()).ok()).toBe(true);
+  return route.fulfill({ status: 500, json: {} });
+}, { times: 1 });
+
+const verifyRevertedTask = async (page: Page, day: string, title: string, detail: string) => {
+  const data = (await (await page.request.get(`/api/tasks?from=${day}&to=${day}`)).json()) as { days: { tasks: { title: string; detail: string }[] }[] };
+  expect(data.days[0]?.tasks.filter((t) => t.title === title && t.detail === detail)).toHaveLength(1);
+  await page.reload();
+  await expect(card(page, title)).toContainText(detail);
+};
+
+export const runRevertFieldAfterLostEdit = async (page: Page, day: string) => {
+  const title = 'AAA';
+  const id = await add(page, title, 'none', day);
+  await stubFonts(page);
+  await page.clock.setFixedTime(new Date(day + 'T10:00:00+08:00'));
+  await page.goto('/today');
+  await parent(page);
+  await openEdit(page, title);
+  await field(page, '任务').fill('AAA new');
+  await field(page, '说明（可不填）').fill('p3');
+  await dropOnePatchAnswer(page, id);
+  await choose(page, '保存');
+  await expect(form(page).getByRole('status')).toHaveText('没有保存好。请再试一次。');
+  await field(page, '任务').fill(title);
+  await choose(page, '保存');
+  await confirmSave(page);
+  await verifyRevertedTask(page, day, title, 'p3');
 };

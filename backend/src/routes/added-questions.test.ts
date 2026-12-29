@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../server';
 import { migrate, openDb, type Db } from '../store/db';
@@ -89,7 +90,7 @@ const checkFiltersAndIsolation = async (w: World) => {
     toAttempt({ source: 'practice', subject: 'math', skill: '凑十法', question: '7+4=', student: '11', correct: '11', right: true, err: '' }, new Date('2026-12-21'), 'pr1'),
   ]);
   const [bSum, bKnow] = [(await w.app.inject('/api/summary')).json(), (await w.app.inject('/api/knowledge')).json()];
-  const tools = voiceTools({ db: w.db, config: w.config, figures: OFF, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) }, {} as never);
+  const tools = voiceTools({ db: w.db, config: w.config, figures: OFF, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) }, {} as never, resolveProfile());
   const bVoice = tools.learner();
   const saved = basePayload({ kind: 'saved', question: '6+7=', correct: '', topics: [t.id] });
   expect((await postAdded(w, saved)).statusCode).toBe(200);

@@ -122,9 +122,11 @@ const checkUnchangedAndButtons = (env: ReturnType<typeof mountAll>) => {
   app.parent.reportDraft(draftOf('2027-01-07', { title: '取消不留' }));
   app.parent.close();
   app = env.render(); app.parent.open('2027-01-07');
-  app.parent.reportDraft(draftOf('2027-01-07', { title: '改好不留' }));
+  app.parent.reportDraft(draftOf('2027-01-07', { title: '改好要留' }));
   app.parent.toggle();
-  expect(env.store.snapshot().parentNotices?.some((n) => n.title === '取消不留' || n.title === '改好不留')).toBe(false);
+  // Only 取消 throws typed text away. 改好了 dropped it too until the review of 8b4d8719 (F162.30).
+  expect(env.store.snapshot().parentNotices?.some((n) => n.title === '取消不留')).toBe(false);
+  expect(env.store.snapshot().parentNotices?.filter((n) => n.title === '改好要留').length).toBe(1);
 };
 
 const checkNoDuplicate = async (env: ReturnType<typeof mountAll>, fetchMock: ReturnType<typeof vi.fn>) => {

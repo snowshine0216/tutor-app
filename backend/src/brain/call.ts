@@ -1,4 +1,5 @@
 // One model call with usage logging and a single retry on unreadable replies.
+import type { ResolvedProfile } from '@tutor/shared';
 import { randomUUID } from 'node:crypto';
 import type { BrainProvider, CompleteRequest, CompleteResult, Effort, ImageInput } from './types';
 import { createAttemptTracker, sanitizeAttempts, sanitizeHost, type CallAttemptInfo } from './providers/call-attempts';
@@ -12,6 +13,7 @@ export type BrainDeps = {
   diagnostic?: (fields: PhotoDiagnostic) => void; // metadata only, supplied by the photo routes
   figures?: boolean; // FIGURES_ENABLED (T108): ask for, parse and stamp figure data; off (the default) is the original behaviour
   privateText?: boolean; // V6 (T160): omit prompt, images, reply and provider error text from usage/trace/export
+  profile?: ResolvedProfile; // learner profile & active grade pack (defaults to Grade 1 pack)
 };
 export type FriendlyCode = 'unreadable' | 'provider_error' | 'no_items' | 'provider_unavailable' | 'timeout' | 'bad_reply';
 

@@ -3,6 +3,7 @@ import { TaskRequestError, type Task } from './api';
 import { day, deferred, task } from './fixtures.test-helper';
 import { buildRequest, formFor, type FormDraft } from './form';
 import { ParentForm } from './ParentForm';
+import { DAY_ALREADY_SAVED_MSG, DayAlreadySavedError } from './parent-idempotency';
 import { submitParentSave } from './parent-submit';
 import { draftOf, findEl, makeAccess, makeStore, mountHook, nextDay, resp } from './t162-forms.helper';
 import { taskKey } from './writes';
@@ -127,6 +128,19 @@ describe('T162 parent form, retries, date limits and fault gaps', () => {
     expect(notice).toMatchObject({ day, title: '失败后新改', draft: { title: '失败后新改' } });
     view.render().openNotice(notice!); expect(view.render().editor?.draft?.title).toBe('失败后新改'); view.unmount();
   });
+  it('keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped', { meta: { guards: ['R397.23'] } }, async () => {
+    const store = makeStore(); store.show(day); const kept = () => store.snapshot().parentNotices ?? [];
+    const view = mountHook(store, rt); const other = { ...task, id: 'other-task', title: '另一个' };
+    await vi.waitFor(() => expect(store.snapshot().weeks[day]?.load).toBe('ready'));
+    const opened = view.render(); opened.open(day, task); opened.reportDraft(formFor(day, task)); opened.open(day, other);
+    expect(kept()).toEqual([]);
+    opened.reportDraft({ ...formFor(day, other), title: '改了一半' }); opened.open(day, task);
+    expect(kept()).toEqual([expect.objectContaining({ day, title: '改了一半', draft: expect.objectContaining({ title: '改了一半' }) })]);
+    expect(view.render().editor?.task?.id).toBe(task.id);
+    opened.reportDraft({ ...formFor(day, task), detail: '第 12 页' }); opened.toggle();
+    expect(kept().map((n) => n.draft.detail)).toEqual([other.detail, '第 12 页']);
+    expect(view.render().editor).toBeUndefined(); view.unmount();
+  });
   it('calls reportDraft from ParentForm on mount and edits', { meta: { guards: ['R397.11'] } }, () => {
     const reportDraft = vi.fn();
     const parent = { editor: { day, openId: 1 }, busy: false, feedback: undefined, reportDraft, setDirty: vi.fn(), close: vi.fn(), submit: vi.fn() } as unknown as Parameters<typeof ParentForm>[0]['parent'];
@@ -138,4 +152,23 @@ describe('T162 parent form, retries, date limits and fault gaps', () => {
     expect(reportDraft).toHaveBeenLastCalledWith(expect.objectContaining({ title: '家长改了标题' }));
   });
   it('treats hidden page (visible false) as background in reportResult and reportError', { meta: { guards: ['R397.12'] } }, checkHiddenVisibility);
+  it('closes an unchanged form without a prior try and resends reverted fields after an unconfirmed try', { meta: { guards: ['R397.22'] } }, async () => {
+    const close1 = vi.fn(); const submit1 = vi.fn();
+    const p1 = { editor: { day, task, openId: 1 }, busy: false, feedback: undefined, reportDraft: vi.fn(), setDirty: vi.fn(), close: close1, submit: submit1, currentSubmitted: () => undefined } as unknown as Parameters<typeof ParentForm>[0]['parent'];
+    const t1 = ParentForm({ day, task, parent: p1 }); rt.flush();
+    (t1.props as { onSubmit: (e: { preventDefault: () => void }) => void }).onSubmit({ preventDefault: () => {} });
+    expect(close1).toHaveBeenCalledTimes(1); expect(submit1).not.toHaveBeenCalled();
+    rt.clear();
+    const close2 = vi.fn(); const submit2 = vi.fn();
+    const last = { request: buildRequest({ ...formFor(day, task), title: '改了' }, day, task).request! };
+    const p2 = { editor: { day, task, openId: 2 }, busy: false, feedback: undefined, reportDraft: vi.fn(), setDirty: vi.fn(), close: close2, submit: submit2, currentSubmitted: () => last } as unknown as Parameters<typeof ParentForm>[0]['parent'];
+    const t2 = ParentForm({ day, task, parent: p2 }); rt.flush();
+    (t2.props as { onSubmit: (e: { preventDefault: () => void }) => void }).onSubmit({ preventDefault: () => {} });
+    expect(close2).not.toHaveBeenCalled();
+    expect(submit2).toHaveBeenCalledWith(expect.objectContaining({ method: 'PATCH', payload: expect.objectContaining({ title: task.title }) }), false, expect.objectContaining({ title: task.title }));
+    const store = makeStore(); store.show(day); const a = makeAccess(store);
+    const req = buildRequest({ ...formFor(day, task), scope: 'onward', repeat: 'none' }, day, task).request!;
+    await submitParentSave(a.access, { key: 'day-err', day, request: req, deleting: false, draft: formFor(day, task), task }, async () => { throw new DayAlreadySavedError(); });
+    expect(a.feedback.at(-1)).toEqual({ text: DAY_ALREADY_SAVED_MSG, error: true });
+  });
 });

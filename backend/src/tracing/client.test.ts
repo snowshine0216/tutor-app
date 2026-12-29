@@ -80,11 +80,12 @@ describe('phoenix HTTP client', () => {
     expect(await badAuth.postSpans([span('aa')])).toEqual({ kind: 'error', code: 'http_401' });
 
     fx.setMode('error', 503);
-    const client = createPhoenixClient({ url: fx.url, apiKey: 'fake-px-2', project: 'tutor-dev', timeoutMs: 30 });
+    const client = createPhoenixClient({ url: fx.url, apiKey: 'fake-px-2', project: 'tutor-dev' });
     expect(await client.postSpans([span('bb')])).toEqual({ kind: 'error', code: 'http_503' });
 
+    const impatient = createPhoenixClient({ url: fx.url, apiKey: 'fake-px-2', project: 'tutor-dev', timeoutMs: 30 });
     fx.setMode('hang');
-    expect(await client.postSpans([span('cc')])).toEqual({ kind: 'error', code: 'timeout' });
+    expect(await impatient.postSpans([span('cc')])).toEqual({ kind: 'error', code: 'timeout' });
   });
 
   it('deletes traces in a time window and treats 404 project as empty', async () => {

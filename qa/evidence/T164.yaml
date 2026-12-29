@@ -1,5 +1,5 @@
 task: T164
-since: 19ec665d18af3f0ba0d9856812afe8186bef73ad
+since: 90b0b3bf6b9a4658e1e3d9b1527de8f3f40870ea
 acs:
   - id: DIARY
     text: 'Typed text survives a reload, and two devices never lose text.'
@@ -46,6 +46,13 @@ acs:
       - 'test: web/src/diary/repairs3.test.tsx :: never reports ok from insertIntoDiary when the diary store refuses the append'
       - 'test: web/src/diary/DiarySection.test.tsx :: shows merge notice, too_long panel and lifts maxLength above 5000'
       - 'test: web/src/diary/DiarySection.test.tsx :: invites writing the diary in the bubble only when all tasks are done and today diary is empty'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText again when undoing after a lost save answer (2a)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when undoing through an intermediate text before any save leaves (2b)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when going back to it during IME composition after a lost answer (2c)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends serverText when undoing after changing to another day and back (2d)'
+      - 'test: web/src/diary/repairs4.test.ts :: sends nothing on an ordinary undo when no save failed (2e)'
+      - 'test: web/src/diary/repairs4.test.ts :: stays unsure when a merge held back while composing is joined after a later lost save (2f)'
+      - 'test: web/src/diary/store.property.test.ts :: converges to the reverted text after lost save answers across 80 seeded histories'
       # also journey: J26 :: 1 type-diary-1280
       # also journey: J26 :: 2 reload-and-other-day-390
       # also journey: J26 :: 1 diary-save-failed-1280
@@ -57,6 +64,7 @@ acs:
       # also journey: J26 :: 1 ime-diary-1280
       # also journey: J26 :: 2 ime-diary-390
       # also journey: J26 :: 1 identical-paragraph-merge-1280
+      # also journey: J26 :: 1 diary-undo-after-lost-save-1280
   - id: VOICE
     text: 'Speak, edit, 放进日记 and 放进备注.'
     kind: ui
@@ -100,6 +108,10 @@ acs:
       - 'test: web/src/dictation/repairs2.test.tsx :: preserves nonzero PCM samples through openMic worklet frame callback'
       - 'test: web/src/dictation/repairs3.test.tsx :: disables 说日记 when diary failed to load and enables it when ready (B8)'
       - 'test: web/src/dictation/repairs3.test.tsx :: stops mic immediately on leaveIfTarget and ignores other targets (B7 / day change)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: keeps edited text and error when 重说 setup times out and then rejects (1a)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: stops late mic and keeps edited text when 重说 setup times out and then opens (1b)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: keeps the second setup timeout and abort signal when the first setup settles late (1c)'
+      - 'test: web/src/dictation/repairs4.test.tsx :: renders the edited text box through the real page component after timeout reject (1d)'
       # also journey: J26 :: 1 voice-failed-then-type-390
       # also journey: J26 :: 1 double-tap-insert-1280
       # also journey: J26 :: 2 double-tap-insert-820
@@ -108,7 +120,7 @@ acs:
     text: 'Diary text and recordings appear in no log, call record or trace.'
     kind: unit
     evidence:
-      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and non-409 error answers'
+      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and error answers'
   - id: H1
     text: 'Waiting for the parent to review and accept.'
     kind: human

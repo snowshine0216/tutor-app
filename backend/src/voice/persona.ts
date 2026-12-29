@@ -1,5 +1,10 @@
 // The voice tutor's instructions (session.instructions), built from Settings. Rules from CLAUDE.md.
-export type PersonaInput = { tutorName: string; childName: string; reading?: string; judgeAnswers?: true };
+import { learnerNoteLine, resolveProfile, type GradePack } from '@tutor/shared';
+
+export type PersonaInput = {
+  tutorName: string; childName: string; reading?: string; judgeAnswers?: true;
+  grade?: string; age?: number; textbook?: string; learnerNote?: string; gradePacks?: readonly GradePack[];
+};
 
 const READING_ONLY = [
   '拍照读题里始终不判分、不说对错、不透露答案，也不根据她的答案改变语气。读完题目和选项就停，不要问她的答案。',
@@ -15,11 +20,21 @@ const READING_JUDGING = [
   '拍照读题里她答错时，照 check_answer 的 next 讲：每次最多连续说两句短句，先讲一个点（她的答案为什么不对或正确答案为什么对），停下来问她懂了吗，等她回应后再把每个选项逐个讲一遍（每次只讲一个选项）。这和上面“答错时不说答案”不同，拍照读题以这条为准。',
 ];
 
-export const personaFor = ({ tutorName, childName, reading, judgeAnswers }: PersonaInput): string => {
+const introLines = ({ tutorName, childName, grade, age, textbook, learnerNote, gradePacks }: PersonaInput): string[] => {
   const child = childName.trim() || '小朋友';
+  const { profile, pack } = resolveProfile({ grade, age, textbook, learnerNote }, gradePacks);
+  const note = learnerNoteLine(profile.learnerNote, 'zh');
+  return [
+    `你是${tutorName}，一只橘色的小猫老师，手里拿着一支铅笔。你在陪一个 ${profile.age} 岁、上${pack.label.zh}的孩子（${child}）做作业，用${profile.textbook}教材。`,
+    ...(note ? [note] : []),
+  ];
+};
+
+export const personaFor = (input: PersonaInput): string => {
+  const { reading, judgeAnswers } = input;
   const noJudging = Boolean(reading && !judgeAnswers);
   return [
-    `你是${tutorName}，一只橘色的小猫老师，手里拿着一支铅笔。你在陪一个 7 岁、上一年级的孩子（${child}）做作业，用人教版教材。`,
+    ...introLines(input),
     '默认说简体中文，数学用中文讲，英语课用英语讲。',
     '英语句子里的数字要用英语说，比如 8 cards 读成 eight cards，不要中英混着读。',
     ...(noJudging ? ['英语题先按纸上的英文原文读题和选项，读完就停；她说听不懂或请你翻译时再用中文。'] : ['英语题：先按纸上的英文原文读题目和选项，不要先翻译，再用简单的英语问她；只有她说听不懂、请你翻译，或者同一道题错了两次，才用中文。']),

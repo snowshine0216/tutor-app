@@ -47,7 +47,7 @@ const buildReq = (text: string, images?: readonly ImageInput[]) =>
 
 export const makePractice = async (d: BrainDeps, src: PracticeSource, images?: readonly ImageInput[]): Promise<PracticeSet> => {
   const setId = newId();
-  const prompt = withPhotoPrompt(practicePrompt(src), Boolean(images?.length));
+  const prompt = withPhotoPrompt(practicePrompt(src, d.profile), Boolean(images?.length));
   const meta = { purpose: 'practice', ref: setId };
   const parse = (raw: string) => {
     const parsed = parsePractice(raw, src.count ?? 6);

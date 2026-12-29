@@ -23,6 +23,6 @@ export const alignExplanations = (reply: readonly ExplainResult[], count: number
 };
 
 export const explainItems = async (d: BrainDeps, input: Input): Promise<Explanation[]> => {
-  const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items) + (input.context ?? '') }, parseExplain, { purpose: 'explain', ref: input.worksheetId });
+  const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items, d.profile) + (input.context ?? '') }, parseExplain, { purpose: 'explain', ref: input.worksheetId });
   return alignExplanations(reply, input.items.length);
 };

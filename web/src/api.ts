@@ -3,6 +3,8 @@ import { PHOTO_CLIENT_MS } from '@tutor/shared';
 import type { Entry, Knowledge, Lesson, GradedItem, Subject as SheetSubject } from '@tutor/shared';
 import { timedSignal } from './request-timeout';
 import type { Choice, Effort, Provider, TruthItem } from './lab/view';
+import type { AddedKind, AddedQuestion, PracticePhoto } from './api-types';
+export type { AddedKind, PracticePhoto };
 
 export type ApiErrorBody = { code?: string; message?: string; missing?: string };
 export class ApiError extends Error {
@@ -52,10 +54,15 @@ export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
   cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean;
+  grade?: string; age?: number; textbook?: string; learnerNote?: string;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
-// Server flags may be absent on an older backend, which means off.
-export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[]; features?: { figures: boolean; followup?: boolean } };
+// Server flags and grade list may be absent on an older backend.
+export type SettingsResponse = {
+  settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[];
+  grades?: import('@tutor/shared').GradeOption[];
+  features?: { figures: boolean; followup?: boolean };
+};
 export const getSettings = () => call<SettingsResponse>('/api/settings');
 export const putSettings = (patch: Partial<Settings>) =>
   call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });
@@ -81,7 +88,6 @@ export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number;
 export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
   post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
 
-export type PracticePhoto = { attempt: string } | { file: string } | { image: string };
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
 export const makePractice = (b: {
   subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
@@ -114,7 +120,6 @@ export const getSummary = (q: Readonly<Record<string, string>> = {}) => call<Lea
 
 // D34: paged lists
 export type Page<T> = { rows: T[]; total: number; page: number; size: number };
-export type AddedKind = 'wrong' | 'right' | 'saved';
 export type AttemptRow = {
   links?: Entry[]; suggestions?: Pick<Entry, 'id' | 'topic'>[];
   id: string; ts: number; day: string; source: 'homework' | 'practice'; added?: AddedKind; subject: SheetSubject; skill: string;
@@ -135,10 +140,7 @@ export const putAttemptPhoto = (id: string, image: string) =>
   call<{ photo: { url: string } }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ image, mime: 'image/jpeg' }) });
 export const deleteAttemptPhoto = (id: string) =>
   call<{ removed: true }>(`/api/attempts/${encodeURIComponent(id)}/photo`, { method: 'DELETE' });
-export const postAddedQuestion = (b: {
-  id: string; kind: AddedKind; subject: SheetSubject; day: string;
-  question: string; student: string; correct: string; err: string; topics: number[];
-}) => post<{ id: string; saved: 1; skill: string }>('/api/attempts/added', b);
+export const postAddedQuestion = (b: AddedQuestion) => post<{ id: string; saved: 1; skill: string }>('/api/attempts/added', b);
 export const getAttempts = (q: Readonly<Record<string, string>>) => call<Page<AttemptRow>>(`/api/attempts${qs(q)}`);
 export const getCalls = (q: Readonly<Record<string, string>>) => call<Page<TraceRow>>(`/api/usage/calls${qs(q)}`);
 export const getFacets = () => call<{ models: string[]; purposes: string[] }>('/api/usage/facets');

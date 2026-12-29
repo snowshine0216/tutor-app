@@ -1,4 +1,5 @@
 // F08: the note pick and its keyword fallback see a question's printed choices; the 检查 explanation prompt does not.
+import { resolveProfile } from '@tutor/shared';
 import { expect, it } from 'vitest';
 import { saveKnowledge } from '../memory/knowledge';
 import { DEFAULT_SETTINGS } from '../settings/schema';
@@ -73,7 +74,7 @@ it('shows the picker the choices on voice homework, and leaves them in its expla
   const provider = fakeProvider([NONE, '{"items":[]}']);
   saveKnowledge(db, { subject: 'english', topic: note.topic, note: note.note, state: 'learned' }, false, 1);
   const deps = { db, config: testConfig({}), figures: { save: () => () => {} }, brainFor: () => ({ provider, effort: 'off' }) };
-  await voiceTools(deps as never, DEFAULT_SETTINGS).explain!('english', [chosen], 'w');
+  await voiceTools(deps as never, DEFAULT_SETTINGS, resolveProfile()).explain!('english', [chosen], 'w');
   expect(asked(provider.calls[0].prompt)).toBe('This is ___ orange. (a / an)');
   expect(provider.calls[1].prompt).toContain('"options":["a","an"]');
   db.close();

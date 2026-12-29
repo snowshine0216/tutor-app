@@ -1,0 +1,105 @@
+{
+  "statement": {
+    "task": "T164",
+    "candidate": "d73f07536d5aae1142dde7f5baa673701d157e74",
+    "builderId": "agent-builder",
+    "runId": "20261229-123425-d73f075",
+    "policyDigest": "fedcc41294014b633d5160dc6f03173f0a767d455d18e80bc1aaf96392b4cb10",
+    "criteria": [
+      "DIARY",
+      "VOICE",
+      "ASK",
+      "PRIVATE",
+      "H1"
+    ],
+    "evidenceDigest": "15ec063bdf30a134983dd49f957051facced55f28686816142fb824cba875aac",
+    "runStartedAt": "2026-12-29T12:34:25.186Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "gemini-neon-reviewer-t164",
+      "sessionId": "e3a57987-ed9b-44ba-8dfe-956f940f4784",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-29T13:13:15.000Z",
+    "counterexample": "Tried (1) a 57.5 s two-device seeded random run against real SQLite, Fastify routes, createDiaryStore and createTodayStore with dropped requests, lost answers, out-of-order replies, IME composition, voice appends and view/midnight changes (all diary markers preserved and no false saved status); (2) three fault injections in a throwaway clone: keeping row writer on merge in backend/src/diary/store.ts, logging diary text in backend/src/routes/diary.ts, and disabling the 120 s auto-stop timer in web/src/dictation/store.ts (all three killed by their target tests); (3) targeted edge probes: insertIntoDiary on a 5,100-char merged diary returned too_long because web/src/diary/store.ts appendDiary hardcodes DIARY_SOFT_LIMIT (5,000) while insert.ts checks MAX_DIARY_LENGTH (20,000) (voice panel stays open, nothing lost), and calling diary.store.flush(day) on zoom without compositionend leaves hold='composition-flush' instead of 'draft' so diaryUnsavedItems omits a notice in week/month (Chrome normally commits on button click). Both edge cases are rare and non-blocking.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "DIARY",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T164.yaml",
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "@run/e2e/e2e.json",
+          "backend/src/diary/store.ts",
+          "backend/src/routes/diary.ts",
+          "backend/src/store/migrations.ts",
+          "web/src/diary/store.ts",
+          "web/src/diary/store-flight.ts",
+          "web/src/diary/logic.ts",
+          "qa/e2e/diary-sync.test.ts",
+          "qa/e2e/journeys/j26-diary.spec.ts"
+        ],
+        "finding": "All 49 cited DIARY tests in qa/evidence/T164.yaml and all 14 J26 browser journeys passed in @run/tests.json and @run/e2e/e2e.json for clean commit d73f0753 (7,083 unit tests and 129 e2e tests passing, 0 failures). Commit d73f0753 only adjusts timeouts in two unrelated tests (backend/src/tracing/client.test.ts and qa/src/review-codex-cli.test.ts) without weakening assertions. Independent verification in a throwaway clone confirmed SQLite migration from schema_version 17 and 18 to 19 preserves existing data and adds diary, two-device merges keep both texts, typing during in-flight saves persists across reload in real Chrome at 1280/820/390 px, and a 57.5 s seeded random run lost zero diary markers. Reload loss for unsaved text or uninserted voice text was accepted by the parent on 2026-12-29. Non-blocking rare follow-up: web/src/calendar/useTodayView.ts onZoom calls diary.store.flush(day) with park=false, so if a browser hides the day without firing compositionend, an open syllable stays unparked and is omitted from week/month unsaved notices."
+      },
+      {
+        "id": "VOICE",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T164.yaml",
+          "@run/report.json",
+          "@run/report.md",
+          "@run/e2e/e2e.json",
+          "@run/tests.json",
+          "web/src/dictation/VoiceBox.tsx",
+          "web/src/dictation/VoiceBanner.tsx",
+          "web/src/dictation/useDictation.tsx",
+          "web/src/dictation/insert.ts",
+          "qa/e2e/journeys/j26-diary.spec.ts"
+        ],
+        "finding": "All 6 cited J26 VOICE steps (1 voice-diary-result-1280, 2 voice-diary-insert-390, 1 voice-note-insert-1280, 1 voice-switch-guard-1280, 2 voice-switch-guard-390, 1 voice-focus-stays-in-diary-1280) ran, passed, and produced screenshots in @run/e2e/e2e.json and @run/e2e/journeys/. Independent Chrome testing in a clone confirmed speaking into the editable box, yellow correction mark highlight, toggling 用原来听到的/用改好的, 重说, auto-stop on view switch with 去放好 banner, editing, and inserting into diary and task notes. Non-blocking rare follow-up: when a merged diary is already above 5,000 chars, web/src/dictation/insert.ts permits up to 20,000 chars while web/src/diary/store.ts appendDiary hardcodes DIARY_SOFT_LIMIT (5,000), returning too_long while keeping the voice box open with nothing lost."
+      },
+      {
+        "id": "ASK",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T164.yaml",
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/e2e/e2e.json",
+          "web/src/dictation/store.ts",
+          "web/src/dictation/store-runtime.ts",
+          "web/src/dictation/VoiceBox.tsx",
+          "web/src/dictation/useDictation.tsx"
+        ],
+        "finding": "All 20 cited ASK unit tests in web/src/dictation/ passed in @run/tests.json, and related J26 journeys (voice failure fallback to typing, double-tap 放进日记 at 1280 and 820 px, card removal stopping mic at 390 px) passed in @run/e2e/e2e.json. Code inspection and fault injection confirmed nothing records or sends before a tap, recording auto-stops at 120 s (disabling maxTimer in web/src/dictation/store.ts was caught by web/src/dictation/store.test.ts), double-tap insert sends once without starting a new recording, and mic tracks stop on hide, pagehide, day change, zoom, or unmount."
+      },
+      {
+        "id": "PRIVATE",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T164.yaml",
+          "@run/report.json",
+          "@run/tests.json",
+          "backend/src/routes/diary.ts",
+          "backend/src/routes/diary.test.ts",
+          "backend/src/routes/dictation.ts",
+          "backend/src/routes/dictation-privacy.test.ts"
+        ],
+        "finding": "The cited privacy test in backend/src/routes/diary.test.ts (keeps marked diary text out of logs, usage, traces, spans and error answers) and dictation privacy tests in backend/src/routes/dictation*.test.ts passed in @run/tests.json and in independent clone runs. Injecting req.log.info with parsed diary text in backend/src/routes/diary.ts was immediately caught by backend/src/routes/diary.test.ts. Independent Chrome verification confirmed diary text did not appear in /api/usage/calls. Only 409 too_long returns stored diary text to the page for the conflict message, matching the spec."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T164.yaml"
+        ],
+        "finding": "Graded only on whether the parent's sign-off is recorded in qa/evidence/T164.yaml: a dated 2026-12-29 parent acceptance entry quoting the sign-off after trying the 今天 tab with synthetic data and real speech is present under H1."
+      }
+    ]
+  }
+}

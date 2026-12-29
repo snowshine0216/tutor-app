@@ -1,4 +1,5 @@
 // F08: /api/explain and voice homework explanations make one note pick call per question, then the explanation call.
+import { resolveProfile } from '@tutor/shared';
 import { expect, it } from 'vitest';
 import { fakeProvider } from '../brain/fake';
 import { saveKnowledge } from '../memory/knowledge';
@@ -68,7 +69,7 @@ it('picks once for voice homework explanations too', { meta: { guards: ['R251.1'
   saveKnowledge(db, { subject: 'math', topic: '凑十法', note: '先凑成十', state: 'learned' }, false, 1);
   saveKnowledge(db, { subject: 'math', topic: '认识钟表', note: '分针指十二是几时', state: 'learned' }, false, 2);
   const deps = { db, config: testConfig({}), figures: { save: () => () => {} }, brainFor: () => ({ provider, effort: 'off' }) };
-  await voiceTools(deps as never, DEFAULT_SETTINGS).explain!('math', [word], 'w');
+  await voiceTools(deps as never, DEFAULT_SETTINGS, resolveProfile()).explain!('math', [word], 'w');
   expect(provider.calls).toHaveLength(2);
   expect(titles(provider.calls[1].prompt)).toEqual([[0, ['凑十法']]]); // the picked note alone
   db.close();

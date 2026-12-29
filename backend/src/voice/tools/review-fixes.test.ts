@@ -1,4 +1,4 @@
-import { spokenNumbers } from '@tutor/shared';
+import { resolveProfile, spokenNumbers } from '@tutor/shared';
 import { expect, it, vi } from 'vitest';
 import type { PracticeSet } from '../../brain/practice';
 import { ON, OFF } from '../../figures/feature';
@@ -51,7 +51,7 @@ const savingRunner = (figures: typeof OFF | typeof ON) => {
   const db = openDb(':memory:');
   const unavailable = () => ({ missing: 'test' });
   const deps = { db, figures, config: testConfig(), pickBrain: unavailable, brainFor: unavailable };
-  const { save } = voiceTools(deps, loadSettings(db));
+  const { save } = voiceTools(deps, loadSettings(db), resolveProfile());
   db.exec(`CREATE TRIGGER fail_save AFTER INSERT ON attempts BEGIN SELECT RAISE(ABORT, 'save failed'); END`);
   return { db, tools: runner({ save }), rows: () => db.prepare('SELECT student, is_right FROM attempts').all() };
 };

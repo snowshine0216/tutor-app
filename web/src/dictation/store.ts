@@ -69,8 +69,8 @@ const bindTimers = (r: Runtime, session: number) => {
 };
 
 const onMicOpened = (r: Runtime, session: number, mic: { stop: () => void }) => {
-  clearOpenTimer(r); r.openAbort = null;
   if (r.session !== session || r.get().phase !== 'opening') { mic.stop(); return; }
+  clearOpenTimer(r); r.openAbort = null;
   r.mic = mic;
   r.publish({ ...r.get(), phase: 'listening', elapsedSec: 0 });
   bindTimers(r, session);
@@ -78,7 +78,14 @@ const onMicOpened = (r: Runtime, session: number, mic: { stop: () => void }) => 
 
 const onOpenTimeout = (r: Runtime, session: number, target: DictationTarget) => {
   if (r.session !== session || r.get().phase !== 'opening') return;
+  r.session += 1;
   abortOpening(r);
+  fail(r, r.get().target ?? target, ERROR_TEXT.micDenied);
+};
+
+const onOpenReject = (r: Runtime, session: number, target: DictationTarget) => {
+  if (r.session !== session) return;
+  clearOpenTimer(r); r.openAbort = null;
   fail(r, r.get().target ?? target, ERROR_TEXT.micDenied);
 };
 
@@ -96,7 +103,7 @@ const startSession = (r: Runtime, target: DictationTarget, keptResult?: KeptResu
   r.openTimer = setTimeout(() => onOpenTimeout(r, session, target), MIC_OPEN_TIMEOUT_MS);
   void r.deps.openMic((frame) => onFrame(r, session, frame), openAbort.signal).then(
     (mic) => onMicOpened(r, session, mic),
-    () => { clearOpenTimer(r); r.openAbort = null; if (r.session === session) fail(r, r.get().target ?? target, ERROR_TEXT.micDenied); },
+    () => onOpenReject(r, session, target),
   );
 };
 

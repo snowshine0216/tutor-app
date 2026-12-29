@@ -160,7 +160,11 @@ export const MIGRATIONS: readonly string[] = [
      question_id INTEGER REFERENCES explained_questions(id) ON DELETE SET NULL,
      PRIMARY KEY (reading_id, n));
    CREATE INDEX IF NOT EXISTS explained_readings_question ON explained_readings (question_id, reading_id);`,
-  // 18: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
+  // 18: T147 grading profile fingerprint per lab run row, so lab stats never mix profiles.
+  `CREATE TABLE IF NOT EXISTS lab_run_profiles (
+     id TEXT PRIMARY KEY,
+     profile_key TEXT NOT NULL);`,
+  // 19: T164 daily diary entries. New table only (CREATE TABLE IF NOT EXISTS), safe to re-run after downgrade.
   `CREATE TABLE IF NOT EXISTS diary (
      day TEXT PRIMARY KEY,
      text TEXT NOT NULL,
@@ -169,7 +173,7 @@ export const MIGRATIONS: readonly string[] = [
      seq INTEGER NOT NULL,
      updated INTEGER NOT NULL
    );`,
-  // 19: T157 own questions. Older versions still start on this database; there a saved row counts as a practice answer.
+  // 20: T157 own questions. Older versions still start on this database; there a saved row counts as a practice answer.
   `CREATE TABLE IF NOT EXISTS added_questions (
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
      kind TEXT NOT NULL CHECK(kind IN ('wrong', 'right', 'saved')),
