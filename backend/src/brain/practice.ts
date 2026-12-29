@@ -42,7 +42,7 @@ const worksheetIssues = (items: readonly PracticeItem[], src: PracticeSource): s
 
 export const makePractice = async (d: BrainDeps, src: PracticeSource): Promise<PracticeSet> => {
   const setId = newId();
-  const prompt = practicePrompt(src);
+  const prompt = practicePrompt(src, d.profile);
   const meta = { purpose: 'practice', ref: setId };
   const parse = (raw: string) => {
     const parsed = parsePractice(raw, src.count ?? 6);

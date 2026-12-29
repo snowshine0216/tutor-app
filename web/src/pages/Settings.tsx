@@ -1,13 +1,63 @@
-import { useEffect, useState } from 'react';
-import { ApiError, getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import type { LearnerProfile } from '@tutor/shared';
+import { getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
 import { OffsiteSection } from '../settings/OffsiteSection';
 import { BrainSlot } from '../settings/BrainSlot';
+import { ProfileFields } from '../settings/ProfileFields';
+import { blurSends, confirmSave, failSave, startField, startSave, type FieldSave } from '../settings/field-save';
+import { saveErrorText } from '../settings/save-error';
 import { speedLabel, toNumber } from '../settings/form';
 
-type Status = { kind: 'idle' | 'saved' | 'error'; text?: string };
+type ProfileField = keyof LearnerProfile;
+type Status = { kind: 'idle' | 'saved' | 'error'; text?: string; field?: ProfileField; savedField?: ProfileField };
 type NumKey = 'dailyLimitMin' | 'fxRate' | 'monthlyBudgetCny';
+type SettingsRequests = Partial<Record<keyof S, symbol>>;
+
+const SAVED = '已保存，马上生效';
+const PROFILE_LABELS: Record<ProfileField, string> = { grade: '年级', age: '年龄', textbook: '教材', learnerNote: '老师要知道的事' };
+const TUTOR_KEYS = new Set<keyof S>(['uiLang', 'tutorName', 'childName', 'readAloud', 'grade']);
+
+const savedStatus = (status: Status, keys: readonly (keyof S)[], field?: ProfileField): Status =>
+  field && status.kind === 'error' && (!status.field || !keys.includes(status.field))
+    ? { ...status, savedField: field } : { kind: 'saved', text: SAVED };
+
+const profileFieldStatus = (status: Status, field: ProfileField, text: string): Status => {
+  if (text) return { kind: 'error', text, field };
+  return status.field === field ? { kind: 'idle' } : status;
+};
+
+const pickSettings = (saved: S, keys: readonly (keyof S)[]): Partial<S> =>
+  Object.fromEntries(keys.map((key) => [key, saved[key]])) as Partial<S>;
+
+// Concurrent saves each return a full snapshot, which can contain older values for other fields.
+const settingsRequest = (latest: RefObject<SettingsRequests>, patch: Partial<S>, field?: ProfileField) => {
+  const keys = Object.keys(patch) as Array<keyof S>;
+  const id = Symbol();
+  latest.current = { ...latest.current, ...Object.fromEntries(keys.map((key) => [key, id])) };
+  const isLatest = (key: keyof S) => latest.current[key] === id;
+  const savedKeys = () => keys.filter(isLatest);
+  return { obsolete: () => (field ? !isLatest(field) : savedKeys().length === 0), savedKeys };
+};
+
+const saveError = (e: unknown, field?: ProfileField): Status =>
+  ({ kind: 'error', text: saveErrorText(e), field });
+
+const applySaved = (saved: S, keys: readonly (keyof S)[], setSpeed: (v: number) => void, applyTutor: (s: Partial<S>) => void) => {
+  const updated = pickSettings(saved, keys);
+  if (keys.includes('speed')) setSpeed(saved.speed);
+  if (keys.some((k) => TUTOR_KEYS.has(k))) applyTutor(updated);
+  return updated;
+};
+
+const SettingsHeading = ({ status }: { status: Status }) => (
+  <>
+    <h2>设置</h2>
+    <p className={status.kind === 'error' ? 'bad' : 'note'} aria-live="polite">{status.text ?? '修改后自动保存，马上生效，不用重启。'}</p>
+    {status.savedField && <p className="note" role="status">{PROFILE_LABELS[status.savedField]}{SAVED}</p>}
+  </>
+);
 
 const NumberField = ({ label, value, step, onSave }: { label: string; value: number; step: string; onSave: (n: number | null) => void }) => {
   const [raw, setRaw] = useState(String(value));
@@ -15,11 +65,27 @@ const NumberField = ({ label, value, step, onSave }: { label: string; value: num
   return <label>{label}<input inputMode="decimal" step={step} value={raw} onChange={(e) => setRaw(e.target.value)} onBlur={() => onSave(toNumber(raw))} /></label>;
 };
 
-const TextField = ({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => void }) => {
+const TextField = ({ label, value, onSave }: { label: string; value: string; onSave: (v: string) => Promise<boolean | undefined> | void }) => {
   const [raw, setRaw] = useState(value);
-  useEffect(() => setRaw(value), [value]);
-  return <label>{label}<input value={raw} maxLength={20} onChange={(e) => setRaw(e.target.value)} onBlur={() => raw !== value && onSave(raw)} /></label>;
+  const slot = useRef<FieldSave<string>>(startField(value));
+  useEffect(() => {
+    setRaw(value);
+    if (slot.current.pending === undefined && !slot.current.unconfirmed) slot.current = { ...slot.current, confirmed: value };
+  }, [value]);
+  const onBlur = async () => {
+    if (slot.current.pending === raw || !blurSends(slot.current, raw)) return;
+    slot.current = startSave(slot.current, raw);
+    const saved = await onSave(raw);
+    if (saved === true) slot.current = confirmSave(slot.current, raw, raw);
+    if (saved === false) slot.current = failSave(slot.current, raw);
+  };
+  return <label>{label}<input value={raw} maxLength={20} onChange={(e) => setRaw(e.target.value)} onBlur={() => { void onBlur(); }} /></label>;
 };
+
+const voiceGroups = (voices: SettingsResponse['voices']) => ({
+  zh: voices.filter((v) => v.lang === 'zh'),
+  en: voices.filter((v) => v.lang === 'en'),
+});
 
 const FeesSection = ({ s, saveNum }: { s: S; saveNum: (k: NumKey) => (n: number | null) => void }) => (
   <>
@@ -31,27 +97,40 @@ const FeesSection = ({ s, saveNum }: { s: S; saveNum: (k: NumKey) => (n: number 
   </>
 );
 
+const VideoDemoSection = ({ checked, followup, onToggle }: { checked: boolean; followup?: boolean; onToggle: (v: boolean) => void }) => (
+  <>
+    <h3>视频小演示</h3>
+    <label className="row">
+      <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} />
+      打开后，检查作业、练一练和拍照读题的讲解下面会出现“生成 5 秒小演示”（每个约 ¥1.50，480P）{followup ? '，在聊一聊里也可以说“做个小视频”。' : '。'}关着时不会生成任何视频。
+    </label>
+  </>
+);
+
 export const Settings = () => {
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [speed, setSpeed] = useState(0);
   const [status, setStatus] = useState<Status>({ kind: 'idle' });
   const tutor = useTutor();
-
+  const latest = useRef<SettingsRequests>({});
   useEffect(() => {
     getSettings().then((d) => { setData(d); setSpeed(d.settings.speed); }).catch(() => setStatus({ kind: 'error', text: '连不上后端' }));
   }, []);
 
-  const save = async (patch: Partial<S>) => {
+  const save = async (patch: Partial<S>, field?: ProfileField) => {
+    const request = settingsRequest(latest, patch, field);
     try {
       const { settings } = await putSettings(patch);
-      setData((d) => d && { ...d, settings });
-      setSpeed(settings.speed);
-      tutor.applySettings(settings);
-      setStatus({ kind: 'saved', text: '已保存，马上生效' });
+      if (request.obsolete()) return true;
+      const savedKeys = request.savedKeys();
+      const updated = applySaved(settings, savedKeys, setSpeed, tutor.applySettings);
+      setData((d) => d && { ...d, settings: { ...d.settings, ...updated } });
+      setStatus((current) => savedStatus(current, savedKeys, field));
+      return true;
     } catch (e) {
-      const fields = e instanceof ApiError ? (e.body as { fields?: Record<string, string> }).fields : undefined;
-      setStatus({ kind: 'error', text: fields ? `没保存：${Object.keys(fields).join('、')} 的值不对` : '保存失败' });
-      setData((d) => d && { ...d }); // re-render inputs from the last saved values
+      if (request.obsolete()) return;
+      setStatus(saveError(e, field));
+      return false;
     }
   };
   const saveNum = (k: NumKey) => (n: number | null) =>
@@ -59,12 +138,11 @@ export const Settings = () => {
 
   if (!data) return <section className="card"><h2>设置</h2><p className="note">{status.text ?? '加载中…'}</p></section>;
   const s = data.settings;
-  const voices = (lang: 'zh' | 'en') => data.voices.filter((v) => v.lang === lang);
+  const groups = voiceGroups(data.voices);
 
   return (
     <section className="card settings">
-      <h2>设置</h2>
-      <p className={status.kind === 'error' ? 'bad' : 'note'} aria-live="polite">{status.text ?? '修改后自动保存，马上生效，不用重启。'}</p>
+      <SettingsHeading status={status} />
 
       <h3>模型</h3>
       <BrainSlot title="批改作业（看照片）" hint="读孩子的手写答案。准确最重要；可以在「识别测试」里比较。" value={s.grading}
@@ -82,8 +160,8 @@ export const Settings = () => {
         </label>
         <label>老师的声音
           <select value={s.voice} onChange={(e) => save({ voice: e.target.value })}>
-            <optgroup label="中文">{voices('zh').map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
-            <optgroup label="English">{voices('en').map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
+            <optgroup label="中文">{groups.zh.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
+            <optgroup label="English">{groups.en.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}</optgroup>
           </select>
         </label>
         <label className="grow">语速 {speedLabel(speed)}
@@ -103,12 +181,9 @@ export const Settings = () => {
         </label>
         <NumberField label="每天时长（分钟，0 = 不限）" value={s.dailyLimitMin} step="5" onSave={saveNum('dailyLimitMin')} />
       </div>
+      <ProfileFields settings={s} grades={data.grades} onSave={save} onError={(field, text) => setStatus((current) => profileFieldStatus(current, field, text))} />
 
-      <h3>视频小演示</h3>
-      <label className="row">
-        <input type="checkbox" checked={s.videoDemos} onChange={(e) => save({ videoDemos: e.target.checked })} />
-        打开后，检查作业、练一练和拍照读题的讲解下面会出现“生成 5 秒小演示”（每个约 ¥1.50，480P）{tutor.followup ? '，在聊一聊里也可以说“做个小视频”。' : '。'}关着时不会生成任何视频。
-      </label>
+      <VideoDemoSection checked={s.videoDemos} followup={tutor.followup} onToggle={(videoDemos) => save({ videoDemos })} />
 
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 

@@ -1,5 +1,6 @@
 // T128 (N5, N6): 拍照读题 get_method spec, focus staleness check and wrong-answer attachment.
 import { z } from 'zod';
+import type { GradePack } from '@tutor/shared';
 import type { KeyedLesson, KeyedQuestion } from '../../brain/reading';
 import { findQuestion } from '../../brain/reading-turn-rules';
 import { EMPTY_NOTES, type QuestionItem } from '../../memory/question-notes';
@@ -34,16 +35,16 @@ const parseReadingN = (raw: unknown): { ok: true; n?: number } | { ok: false } =
 const staleCheck = (next: string, n?: number) => ({ checked: false, stale: true, n, next });
 
 export const runReadingMethod = async (
-  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup, readingOnly = false,
+  lesson: KeyedLesson, raw: unknown, focus: () => number | undefined, load?: NoteLookup, readingOnly = false, pack?: GradePack,
 ): Promise<MethodResult> => {
   const args = parseReadingN(raw);
-  if (!args.ok) return methodResult(EMPTY_NOTES);
+  if (!args.ok) return methodResult(EMPTY_NOTES, pack);
   const q = args.n === undefined ? findQuestion(lesson, focus()) : lesson.questions.find((x) => x.n === args.n);
-  if (!q) return methodResult(EMPTY_NOTES);
+  if (!q) return methodResult(EMPTY_NOTES, pack);
   const startedFocus = focus();
   const chosen = await safeLoad(load, readingNoteItem(lesson, q));
   if (focus() !== startedFocus) return STALE_METHOD;
-  const result = methodResult(chosen);
+  const result = methodResult(chosen, pack);
   return { ...result, n: q.n, ...(readingOnly ? { next: result.next + '只给一个小提示，不核对也不透露答案。' } : {}) };
 };
 

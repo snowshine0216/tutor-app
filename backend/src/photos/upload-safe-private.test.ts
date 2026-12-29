@@ -1,5 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { b64, jpeg, png } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
@@ -84,7 +85,7 @@ describe('upload, safe and private rules', () => {
     writeFileSync(join(w.dataDir, 'photos'), 'blocker'); // mkdirSync(photos) throws EEXIST/ENOTDIR
     const post = await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ worksheetId: hash.slice(0, 16) })] } });
     expect(post.statusCode).toBe(200);
-    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS);
+    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS, resolveProfile());
     expect(() => tools.save!([attemptOf({ worksheetId: hash.slice(0, 16) })])).not.toThrow();
     const dir = w.dataDir;
     await w.close();

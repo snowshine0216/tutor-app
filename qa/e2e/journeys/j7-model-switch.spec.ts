@@ -1,7 +1,9 @@
 // J7 Parent switches the grading model (docs/SPEC-qa.md Rule 2; .claude/skills/verify-tutor/features/j7-model-switch.md):
 // 设置 → 批改作业 model Qwen → DeepSeek → the next check is graded by DeepSeek, and 调用记录 shows it. The side effect is
 // cross-checked in the call ledger (/api/usage/calls), not only on screen.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
+import { blurInput, checkProfileAt1280, checkProfileAt390, expectInline, failProfileSaves, keepDraftAfterReply, keepLatestSaveMessage, openWithTestPacks, saveField, settingsPut, statusLine } from '../profile-settings';
+import { checkRefusedAgeGradeChange, checkSelectInvalidBorder, checkSettingsOutOfOrder } from '../profile-settings-edges';
 import { checkSheet, consoleErrors, MAC, step } from './steps';
 
 test.use(MAC);
@@ -10,7 +12,9 @@ type Row = { ts: number; purpose: string; model: string; ok: boolean };
 
 // Put the default back, so the journey can run again on the same server (--repeat-each, QA_REUSE; P2 review #11).
 test.afterEach(async ({ request }) => {
-  await request.put('/api/settings', { data: { grading: { provider: 'qwen', effort: 'low' } } });
+  await request.put('/api/settings', {
+    data: { grading: { provider: 'qwen', effort: 'low' }, grade: 'g1', age: 7, textbook: '人教版', learnerNote: '', videoDemos: false },
+  });
 });
 
 test('J7 parent switches the grading model: the next check uses it, and the call record shows it', async ({ page }, info) => {
@@ -58,3 +62,137 @@ test('J7 parent switches the grading model: the next check uses it, and the call
 
   expect(errors).toEqual([]);
 });
+
+test('J7 learner profile saves at 1280px', async ({ page }, info) => checkProfileAt1280(page, info));
+test('J7 learner profile saves at 390px', async ({ page }, info) => checkProfileAt390(page, info));
+
+test('J7 keeps a typed age while its save is in flight', async ({ page }, info) => {
+  const ageSave = Promise.withResolvers<void>();
+  await openWithTestPacks(page, ageSave.promise);
+  await step(page, info, 1, 'age-save-in-flight', async () => {
+    const agePut = settingsPut(page);
+    await blurInput(page, '年龄', '09');
+    expect((await agePut).postDataJSON()).toEqual({ age: 9 });
+    const gradePut = settingsPut(page);
+    await page.getByLabel('年级').selectOption('g2');
+    const patch = (await gradePut).postDataJSON();
+    const ageResponse = page.waitForResponse((r) => r.request().postData() === '{"age":9}');
+    await expect(page.getByLabel('年级')).toHaveValue('g2');
+    ageSave.resolve();
+    await ageResponse;
+    expect(patch).toEqual({ grade: 'g2' });
+    await expect(page.getByLabel('年龄')).toHaveValue('9');
+    await expect(page.getByLabel('年级')).toHaveValue('g2');
+  });
+});
+
+test('J7 a failed age save does not count as a typed age', async ({ page }, info) => {
+  await openWithTestPacks(page, undefined, true);
+  await step(page, info, 1, 'failed-age-uses-grade-default', async () => {
+    await blurInput(page, '年龄', '9');
+    await expect(statusLine(page)).toHaveText('保存失败');
+    const gradePut = settingsPut(page);
+    await page.getByLabel('年级').selectOption('g2');
+    expect((await gradePut).postDataJSON()).toEqual({ grade: 'g2', age: 8 });
+    await expect(page.getByLabel('年龄')).toHaveValue('8');
+  });
+});
+
+test('J7 shows failed profile saves beside the field and keeps typed text', async ({ page }, info) => {
+  await openWithTestPacks(page);
+  await failProfileSaves(page);
+  await step(page, info, 1, 'profile-save-failure', async () => {
+    await blurInput(page, '教材', '北师大版');
+    await expect(statusLine(page)).toHaveText('保存失败');
+    await expectInline(page, '教材', '保存失败');
+    await expect(page.getByLabel('教材')).toHaveValue('北师大版');
+    await blurInput(page, '老师要知道的事', '看图快');
+    await expectInline(page, '老师要知道的事', '保存失败');
+    await expect(page.getByLabel('老师要知道的事')).toHaveValue('看图快');
+    await page.getByLabel('年级').selectOption('g2');
+    await expectInline(page, '年级', '保存失败');
+  });
+});
+
+test('J7 clears only the matching status when a profile field is corrected', async ({ page }, info) => {
+  await page.goto('/parent/settings');
+  await step(page, info, 1, 'profile-error-corrected', async () => {
+    const status = statusLine(page);
+    await blurInput(page, '年龄', '70');
+    await expect(status).toHaveText('请输入 5 到 12 的整数');
+    await blurInput(page, '年龄', '7');
+    await expect(page.getByLabel('年龄')).toHaveAttribute('aria-invalid', 'false');
+    await expect(status).not.toHaveClass('bad');
+    await blurInput(page, '年龄', '70');
+    await blurInput(page, '每天时长', 'abc');
+    await expect(status).toHaveText('请输入数字');
+    await blurInput(page, '年龄', '09');
+    await expect(page.getByLabel('年龄')).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.getByLabel('年龄')).toHaveValue('9');
+    await expect(status).toHaveText('请输入数字');
+  });
+});
+
+test('J7 reload forgets that the usual age was typed by hand', async ({ page }, info) => {
+  await openWithTestPacks(page);
+  await step(page, info, 1, 'usual-age-after-reload', async () => {
+    await saveField(page, '年龄', '9', { age: 9 });
+    await saveField(page, '年龄', '7', { age: 7 });
+    const beforeReload = settingsPut(page);
+    await page.getByLabel('年级').selectOption('g2');
+    expect((await beforeReload).postDataJSON()).toEqual({ grade: 'g2' });
+    await expect(page.getByLabel('年级')).toHaveValue('g2');
+    await page.getByLabel('年级').selectOption('g1');
+    await expect(page.getByLabel('年级')).toHaveValue('g1');
+    await page.reload();
+    const afterReload = settingsPut(page);
+    await page.getByLabel('年级').selectOption('g2');
+    expect((await afterReload).postDataJSON()).toEqual({ grade: 'g2', age: 8 });
+  });
+});
+
+test('J7 keeps newer profile text when an earlier save replies', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openWithTestPacks(page);
+  await step(page, info, 1, 'profile-draft-after-reply', async () => {
+    await keepDraftAfterReply(page, '老师要知道的事', 'learnerNote', '怕黑', '怕黑，喜欢恐龙');
+    await keepDraftAfterReply(page, '年龄', 'age', 9, 10);
+    await keepDraftAfterReply(page, '教材', 'textbook', '北师大版', '苏教版');
+    await page.reload();
+    await expect(page.getByLabel('老师要知道的事')).toHaveValue('怕黑，喜欢恐龙');
+    await expect(page.getByLabel('年龄')).toHaveValue('10');
+    await expect(page.getByLabel('教材')).toHaveValue('苏教版');
+  });
+});
+
+const expectLatestSaveMessage = async (page: Page, label: string) => {
+  await expect.soft(page.getByLabel(label)).toHaveAttribute('aria-invalid', 'false', { timeout: 1000 });
+  await expect.soft(statusLine(page)).toHaveText('已保存，马上生效', { timeout: 1000 });
+};
+
+test('J7 only shows results from the latest age and grade saves', async ({ page }, info) => {
+  await openWithTestPacks(page);
+  await step(page, info, 1, 'profile-latest-save-message', async () => {
+    await keepLatestSaveMessage(page, '年龄', 'age', 9, 10);
+    await expectLatestSaveMessage(page, '年龄');
+    await page.reload();
+    await keepLatestSaveMessage(page, '年级', 'grade', 'g2', 'g3');
+    await expectLatestSaveMessage(page, '年级');
+  });
+});
+
+test('J7 shows a profile save alongside an unrelated settings error', async ({ page }, info) => {
+  await page.goto('/parent/settings');
+  await step(page, info, 1, 'profile-saved-with-other-error', async () => {
+    await blurInput(page, '每天时长', 'abc');
+    await expect(statusLine(page)).toHaveText('请输入数字');
+    await blurInput(page, '年龄', '09');
+    await expect(page.getByLabel('年龄')).toHaveValue('9');
+    await expect(page.getByText('年龄已保存，马上生效')).toBeVisible();
+    await expect(statusLine(page)).toHaveText('请输入数字');
+  });
+});
+
+test('J7 keeps newer settings across out-of-order saves', async ({ page }, info) => { expect(await checkSettingsOutOfOrder(page, info)).toEqual({ age: '10', demo: false }); });
+test('J7 keeps a refused age error when grade changes', async ({ page }, info) => { expect(await checkRefusedAgeGradeChange(page, info)).toEqual({ patch: { grade: 'g2' }, age: '70', invalid: 'true' }); });
+test('J7 shows a red border on an invalid grade select', async ({ page }, info) => { await expect(await checkSelectInvalidBorder(page, info)).toHaveCSS('border-top-color', 'rgb(226, 59, 92)'); });

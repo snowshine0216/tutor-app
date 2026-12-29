@@ -160,4 +160,8 @@ export const MIGRATIONS: readonly string[] = [
      question_id INTEGER REFERENCES explained_questions(id) ON DELETE SET NULL,
      PRIMARY KEY (reading_id, n));
    CREATE INDEX IF NOT EXISTS explained_readings_question ON explained_readings (question_id, reading_id);`,
+  // 18: T147 grading profile fingerprint per lab run row, so lab stats never mix profiles.
+  `CREATE TABLE IF NOT EXISTS lab_run_profiles (
+     id TEXT PRIMARY KEY,
+     profile_key TEXT NOT NULL);`,
 ];

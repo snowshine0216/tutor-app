@@ -52,10 +52,15 @@ export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
   cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean;
+  grade?: string; age?: number; textbook?: string; learnerNote?: string;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
-// Server flags may be absent on an older backend, which means off.
-export type SettingsResponse = { settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[]; features?: { figures: boolean; followup?: boolean } };
+// Server flags and grade list may be absent on an older backend.
+export type SettingsResponse = {
+  settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[];
+  grades?: import('@tutor/shared').GradeOption[];
+  features?: { figures: boolean; followup?: boolean };
+};
 export const getSettings = () => call<SettingsResponse>('/api/settings');
 export const putSettings = (patch: Partial<Settings>) =>
   call<{ settings: Settings }>('/api/settings', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) });

@@ -1,6 +1,7 @@
 export * from './types';
 export * from './verify';
 export * from './skills';
+export * from './grades';
 export * from './tip';
 export * from './problems';
 export * from './help';

@@ -105,3 +105,5 @@ T161: [REPEAT:unit, SPLIT:unit, RECORD:unit, ROUTE:unit, PHOTO:unit, H1:human]
 T160: [FAIL:unit, FIX:unit, SECRET:unit, HEAR:eval, H1:human]
 # T146 Remember which questions she needed explained, apart from mistakes. Criteria from docs/SPEC-explain-taps.md; the parent agreed 2026-12-27.
 T146: [COUNT:unit, APART:unit, SAME:unit, ROUTE:unit, STORE:unit, QUIET:unit, SHOW:unit, PAGE:ui, H1:human]
+# T147 The learner's profile and the Grade 1 pack. Criteria from docs/SPEC-learner-profile.md; the parent asked for it 2026-12-26 and 2026-12-27.
+T147: [SAME:unit, PACK:unit, FLOW:unit, NOTE:unit, SAVE:unit, PAGE:ui, REPLAY:eval, H1:human]

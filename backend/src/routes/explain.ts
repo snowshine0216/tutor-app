@@ -6,6 +6,7 @@ import type { ServerDeps } from '../figures/feature';
 import { explainNotes } from '../memory/explain-notes';
 import { explainItems } from '../brain/explain';
 import { notePicker } from '../brain/pick';
+import { loadProfile } from '../settings/profile';
 import { brainDeps, unavailable } from './grade';
 
 const body = z.object({
@@ -21,8 +22,9 @@ export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/explain', async (req, reply) => {
     try {
       const b = body.parse(req.body);
-      const d = brainDeps(deps, 'practice');
-      const context = await explainNotes(deps.db, b.subject, b.items, notePicker(d, b.worksheetId));
+      const profile = loadProfile(deps.db, deps.gradePacks);
+      const d = brainDeps(deps, 'practice', profile);
+      const context = await explainNotes(deps.db, b.subject, b.items, notePicker(d, b.worksheetId), profile.pack);
       const items = b.items.map(({ options: _o, ...it }) => it); // the choices only help choose the note (F08)
       return { items: await explainItems(d, { ...b, items, context }) };
     } catch (e) { return unavailable(reply, e); }
