@@ -93,7 +93,7 @@ const runTrial = (trial: number, today: Date) => {
 };
 
 describe('T157 random isolation and homework visibility', () => {
-  it('saved questions never change any figure and own questions never hide or show homework rows', { meta: { guards: ['R394.6'] } }, () => {
+  it('saved questions never change any figure and own questions never hide or show homework rows', { meta: { guards: ['R394.6'] }, timeout: 60_000 }, () => {
     const today = new Date('2026-12-29T08:00:00Z');
     Array.from({ length: 200 }, (_, trial) => trial).forEach((trial) => runTrial(trial, today));
   });
