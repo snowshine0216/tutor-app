@@ -5,20 +5,29 @@ acs:
     text: 'Yes if the check page and its responses hide the answer display, answer field and character help until reveal or written fallback, and the closing line is heard and captioned after the last step.'
     kind: ui
     evidence:
-      - 'journey: J21 :: 1 hidden-before-talk'
-      - 'journey: J21 :: 6 reload-and-tap-reveal'
-      - 'journey: J21 :: 8 voice-finishes-and-disconnects'
+      - 'journey: J21 :: 1 hidden-before-talk-1280'
+      - 'journey: J21 :: 1 hidden-before-talk-390'
+      - 'journey: J21 :: 6 reload-and-tap-reveal-1280'
+      - 'journey: J21 :: 6 reload-and-tap-reveal-390'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects-390'
       - 'journey: J6 :: 3 how-to-write'
   - id: TALK
     text: 'Yes if a maths talk by voice, a maths-in-English talk and an English talk run to the end with an interruption, with follow-up off at 1280 and 390 pixels.'
     kind: ui
     evidence:
-      - 'journey: J21 :: 2 preparing-and-read-aloud'
-      - 'journey: J21 :: 3 interrupt-and-finish'
-      - 'journey: J21 :: 4 english-math-keywords'
-      - 'journey: J21 :: 5 english-then-chinese'
-      - 'journey: J21 :: 7 voice-interrupts-reading'
-      - 'journey: J21 :: 8 voice-finishes-and-disconnects'
+      - 'journey: J21 :: 2 preparing-and-read-aloud-1280'
+      - 'journey: J21 :: 2 preparing-and-read-aloud-390'
+      - 'journey: J21 :: 3 interrupt-and-finish-1280'
+      - 'journey: J21 :: 3 interrupt-and-finish-390'
+      - 'journey: J21 :: 4 english-math-keywords-1280'
+      - 'journey: J21 :: 4 english-math-keywords-390'
+      - 'journey: J21 :: 5 english-then-chinese-1280'
+      - 'journey: J21 :: 5 english-then-chinese-390'
+      - 'journey: J21 :: 7 voice-interrupts-reading-1280'
+      - 'journey: J21 :: 7 voice-interrupts-reading-390'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J21 :: 8 voice-finishes-and-disconnects-390'
   - id: CARDS
     text: 'Yes if the parent approved the three cards and the labels are reported.'
     kind: human

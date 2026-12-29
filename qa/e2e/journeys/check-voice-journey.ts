@@ -1,6 +1,5 @@
-import { expect, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import { injectMic, sayLine } from './mic';
-import { step } from './steps';
 
 const captions = (page: Page) => page.getByRole('region', { name: '和喵老师讲题' }).getByRole('status');
 
@@ -44,7 +43,7 @@ const watchRecognition = (page: Page) => {
   return state;
 };
 
-const interrupt = async (page: Page, info: TestInfo) => step(page, info, 7, 'voice-interrupts-reading', async () => {
+export const interruptByVoice = async (page: Page) => {
   await page.getByRole('button', { name: '讲给我听', exact: true }).click();
   await expect(page.getByText('正在听你说…')).toBeVisible();
   await expect.poll(() => page.evaluate('window.checkVoicePlayback.starts')).toBeGreaterThan(0);
@@ -55,9 +54,9 @@ const interrupt = async (page: Page, info: TestInfo) => step(page, info, 7, 'voi
   await expect(captions(page)).toContainText('3 比 8 小');
   const witness = await page.evaluate('window.checkVoicePlayback') as { startsAtStop: number; startsAtFinal: number };
   expect(witness.startsAtFinal).toBe(witness.startsAtStop);
-});
+};
 
-const finish = async (page: Page, info: TestInfo) => step(page, info, 8, 'voice-finishes-and-disconnects', async () => {
+const finishTalk = async (page: Page) => {
   await sayLine(page, 'teach-not-enough.wav');
   await expect(captions(page)).toContainText('13 减 8 等于几');
   const recapRead = page.waitForRequest(r => r.url().endsWith('/api/speak') && r.postDataJSON().text.includes('是你自己算出来的'));
@@ -67,7 +66,7 @@ const finish = async (page: Page, info: TestInfo) => step(page, info, 8, 'voice-
   await expect(page.locator('.it.bad')).not.toContainText('应该是');
   await sayLine(page, 'teach-recap.wav');
   await expect(page.locator('.it.bad')).toContainText('应该是 5');
-});
+};
 
 // The fake provider starts a new sound and repeats each reply, as in the family trial: the page is told it ended.
 const expectRecognized = (received: ReturnType<typeof watchRecognition>) => {
@@ -78,14 +77,19 @@ const expectRecognized = (received: ReturnType<typeof watchRecognition>) => {
   ]);
 };
 
-export const checkVoiceJourney = async (page: Page, info: TestInfo, check: () => Promise<void>) => {
+type Heard = ReturnType<typeof watchRecognition>;
+
+export const openVoiceCheck = async (page: Page, check: () => Promise<void>): Promise<Heard> => {
   const received = watchRecognition(page);
   await injectMic(page);
   await page.addInitScript(PLAYBACK_WITNESS);
   await check();
   expect(received.connections).toBe(0);
-  await interrupt(page, info);
-  await finish(page, info);
+  return received;
+};
+
+export const finishByVoice = async (page: Page, received: Heard) => {
+  await finishTalk(page);
   expect(received.connections).toBe(1);
   await expect.poll(() => received.closed).toBe(true);
   expectRecognized(received);

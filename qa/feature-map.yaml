@@ -1789,33 +1789,41 @@ journeys:
       - J21 teaching talk with follow-up off at 1280px
       - J21 teaching talk with follow-up off at 390px
     steps:
-      - 2 preparing-and-read-aloud
-      - 1 hidden-before-talk
-      - 3 interrupt-and-finish
-      - 4 english-math-keywords
-      - 5 english-then-chinese
-      - 6 reload-and-tap-reveal
-      - 7 voice-interrupts-reading
-      - 8 voice-finishes-and-disconnects
+      - 1 hidden-before-talk-1280
+      - 2 preparing-and-read-aloud-1280
+      - 3 interrupt-and-finish-1280
+      - 4 english-math-keywords-1280
+      - 5 english-then-chinese-1280
+      - 6 reload-and-tap-reveal-1280
+      - 7 voice-interrupts-reading-1280
+      - 8 voice-finishes-and-disconnects-1280
+      - 1 hidden-before-talk-390
+      - 2 preparing-and-read-aloud-390
+      - 3 interrupt-and-finish-390
+      - 4 english-math-keywords-390
+      - 5 english-then-chinese-390
+      - 6 reload-and-tap-reveal-390
+      - 7 voice-interrupts-reading-390
+      - 8 voice-finishes-and-disconnects-390
     caseSteps:
       J21 teaching talk with follow-up off at 1280px:
-        - 2 preparing-and-read-aloud
-        - 1 hidden-before-talk
-        - 3 interrupt-and-finish
-        - 4 english-math-keywords
-        - 5 english-then-chinese
-        - 6 reload-and-tap-reveal
-        - 7 voice-interrupts-reading
-        - 8 voice-finishes-and-disconnects
+        - 1 hidden-before-talk-1280
+        - 2 preparing-and-read-aloud-1280
+        - 3 interrupt-and-finish-1280
+        - 4 english-math-keywords-1280
+        - 5 english-then-chinese-1280
+        - 6 reload-and-tap-reveal-1280
+        - 7 voice-interrupts-reading-1280
+        - 8 voice-finishes-and-disconnects-1280
       J21 teaching talk with follow-up off at 390px:
-        - 2 preparing-and-read-aloud
-        - 1 hidden-before-talk
-        - 3 interrupt-and-finish
-        - 4 english-math-keywords
-        - 5 english-then-chinese
-        - 6 reload-and-tap-reveal
-        - 7 voice-interrupts-reading
-        - 8 voice-finishes-and-disconnects
+        - 1 hidden-before-talk-390
+        - 2 preparing-and-read-aloud-390
+        - 3 interrupt-and-finish-390
+        - 4 english-math-keywords-390
+        - 5 english-then-chinese-390
+        - 6 reload-and-tap-reveal-390
+        - 7 voice-interrupts-reading-390
+        - 8 voice-finishes-and-disconnects-390
     acIds:
       - T155.HIDE
       - T155.TALK
