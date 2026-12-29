@@ -158,3 +158,4 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-29 replied "the speech measurement is done. Sign off T160" in session after reading a summary of the loosened number rule, that the recording is not kept, that a failed correction gives the heard text, and that code cannot catch one ordinary word swapped for another'
+      - 'parent: 2026-12-29 replied "A" in session to: a reply cut off by the provider is fixed, and changed rare English number words and very short joined or split sentences become accepted exceptions of rule V4'
