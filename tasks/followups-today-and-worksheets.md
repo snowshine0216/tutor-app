@@ -47,7 +47,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F160.13 A WAV whose header claims more sound than the file holds, or half a sample, is accepted. `backend/src/voice/wav.ts`, `backend/src/routes/dictation.ts`.
 - [ ] F160.14 The server accepts 121 seconds, rule V1 says 2 minutes.
 - [ ] F160.15 Tests missing: `never` as a negation, the request still waits just before 8 s and 30 s, heard text in `grade_cache` is not noticed by the privacy test.
-- [ ] F160.16 In the three real samples the correction changed nothing (10 wrong characters of 106 before and after). Measure again with more recordings before trusting or paying for this step.
+- [ ] F160.16 The correction helps little so far: in the three real samples it changed nothing in one run, and fixed 3 of 10 wrong characters in a second run. Measure with more recordings before trusting or paying for this step.
 
 ## T163 worksheet photos (independent review of 799b5141, 2026-12-29)
 
@@ -92,3 +92,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.14 Keyboard focus is lost after 说日记, 说完了 and 放进日记.
 - [ ] F164.15 After leaving 今天 while a week loads, that week can stay at 正在加载.
 
+## Verification rules (asked for by the parent on 2026-12-29)
+
+- [ ] FQA.1 A last commit that only changes `qa/evidence/logs/` may keep the full verify run and the independent grade of its parent commit. Today the grade request, `verify:done`, the pre-push hook, `grade-tutor` and `merge:safe` all bind to the exact commit, so a new speech measurement (T160) meant repeating about 37 minutes of checks and the grade. The rule must still demand: the parent commit has a full passing run and a passing grade, nothing outside `qa/evidence/logs/` differs, and the new log was made on that parent commit. This changes the gate, so the parent commits it (`QA_APPROVED_GATE_CHANGE=1`).
+- [ ] FQA.2 `full-check.sh` and the grade request notice stale evidence only after the long run. Check it first.
