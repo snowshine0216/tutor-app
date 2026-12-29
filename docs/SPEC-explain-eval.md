@@ -84,7 +84,7 @@ K-note is the written twin of K-use, which covers a whole talk. The wording stay
 | CHECK | each check of section 4 has a reply that passes it and one that fails it | unit |
 | HINT | `/api/explain` and the voice chat's sheet explanations drop a hint that gives the answer, and keep the explanation and the other hints | unit |
 | SPEND | no call without `ALLOW_SPEND=1` and a budget; it stops before the budget is passed | unit |
-| REPLAY | the committed recording passes checks 1 to 4 | eval |
+| REPLAY | the committed recording passes checks 1 to 4, apart from the problems the parent accepted for that recording (section 8) | eval |
 | CARDS | the parent approved K-note and E-mistake | human |
 
 ## 7. Not in this task
@@ -96,3 +96,6 @@ Changing the picker or the explain prompt, an AI judge, the talk (T149), explana
 1. The two cards are right as worded.
 2. Labels do not block the merge.
 3. The app removes a hint that gives the answer from explanations too, not only from practice (2026-12-29).
+4. The recording of 2026-12-29 (¥0.18, 20 of 20 notes right) has two problems, and the parent accepted both: “I'm ok with the two failed ones and i prefer to ship the pr”.
+   en4: the model skipped the last question of the sheet, so it has no explanation (follow-up). zh3: a false alarm, the answer 小 is only part of the word 大小 in the hint.
+   They are listed in `qa/evals/explain/accepted.json`, bound to that recording's bytes. A new recording is judged from scratch.

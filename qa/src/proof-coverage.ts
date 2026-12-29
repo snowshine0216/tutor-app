@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { normalize } from 'node:path';
 import type { Journey } from './journeys';
+import { explainComplete, explainExpected } from './explain-proof';
 import { retrievalComplete, retrievalInputs } from './retrieval-proof';
 import { teachComplete, teachInput } from './teach-proof';
 
@@ -52,6 +53,7 @@ export const OFFLINE = {
   worksheets: ['--mode', 'replay'],
   retrieval: [],
   teach: ['--mode', 'replay'],
+  explain: ['--mode', 'replay'],
 };
 export type Suite = keyof typeof OFFLINE;
 
@@ -65,6 +67,7 @@ export const replayInputs = {
 export const expectedOf = (suite: Suite, read: (path: string) => string | undefined): unknown => {
   const json = (path: string): unknown => JSON.parse(read(path) ?? 'null');
   if (suite === 'retrieval') return { cases: json(retrievalInputs.cases), replies: json(retrievalInputs.replies) };
+  if (suite === 'explain') return explainExpected(read);
   const input = (replayInputs as Partial<Record<Suite, string>>)[suite];
   return input ? json(input) : undefined;
 };
@@ -73,7 +76,7 @@ const record = z.object({
   id: text.optional(), case: text.optional(), repeat: z.number().int().optional(),
   kind: text.optional(), model: text, effort: text,
 });
-type Replay = Exclude<Suite, 'reading' | 'retrieval' | 'teach'>;
+type Replay = Exclude<Suite, 'reading' | 'retrieval' | 'teach' | 'explain'>;
 // Scripted suites report pass or fail; there is nothing recorded to compare with.
 const scriptedPass = z.object({ mode: z.literal('scripted'), passed: z.literal(true) });
 
@@ -102,6 +105,7 @@ const script = z.object({
 const shapeOf = (suite: Suite) => {
   if (suite === 'reading') return script.shape;
   if (suite === 'retrieval') return { ...scriptedPass.shape, results: z.unknown() };
+  if (suite === 'explain') return { mode: z.literal('replay'), cases: z.unknown() };
   return { mode: z.literal('replay'), ...(suite === 'teach' ? { talks: z.unknown(), reader: z.unknown() } : { runs: z.unknown() }) };
 };
 export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
@@ -113,7 +117,8 @@ export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: u
   const complete = () => {
     if (suite === 'reading') return true;
     if (suite === 'teach') return teachComplete(expected, header.data);
-    const data = header.data as { runs?: unknown; results?: unknown };
+    const data = header.data as { runs?: unknown; results?: unknown; cases?: unknown };
+    if (suite === 'explain') return explainComplete(expected, data.cases);
     return suite === 'retrieval' ? retrievalComplete(expected, data.results) : replayComplete(suite, expected, data.runs);
   };
   const valid = header.success && complete();

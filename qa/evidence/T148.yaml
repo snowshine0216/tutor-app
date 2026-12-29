@@ -1,6 +1,5 @@
 task: T148
 since: 2e6489a5fe83886698c9b5e165003db1ef6b0463
-# Live recording (qa/evals/explain/replies.json) and OFFLINE registration wait for the parent's one live run.
 acs:
   - id: CASES
     text: '20 questions with the counts of section 2; each telling note''s sign is absent from the fixed rules'
@@ -45,7 +44,7 @@ acs:
       - 'test: qa/src/evals/explain/replay.test.ts :: refuses live spend without ALLOW_SPEND=1 or budget and stops before exceeding cap'
       - 'test: qa/src/evals/explain/replay.test.ts :: estimate and unapproved live CLI run without reading .env'
   - id: REPLAY
-    text: 'the committed recording passes checks 1 to 4'
+    text: 'the committed recording passes checks 1 to 4, apart from the problems the parent accepted for that recording'
     kind: eval
     evidence:
       - 'eval: @run/explain.json'

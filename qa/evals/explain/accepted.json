@@ -1,0 +1,20 @@
+{
+  "recording": "030d45b6c44299249ba95b281f69124e99d3ffebadbd08001d145e8aab7445ba",
+  "by": "parent",
+  "on": "2026-12-29",
+  "words": "I'm ok with the two failed ones and i prefer to ship the pr",
+  "problems": [
+    {
+      "id": "en4",
+      "check": "calc-or-empty",
+      "detail": "no explanation",
+      "why": "The model skipped the last of the four English questions. A follow-up in tasks/todo-explain-eval.md."
+    },
+    {
+      "id": "zh3",
+      "check": "hint-leak",
+      "detail": "hint still leaks answer \"小\": \"“大”是在比大小还是比数量？反着说该往哪个方面想？\"",
+      "why": "False alarm: the answer 小 is only part of the word 大小."
+    }
+  ]
+}

@@ -13,6 +13,7 @@ import { runDirName } from '../../report';
 import { treeStatus } from '../../tree-status';
 import { fromCaller } from '../paths';
 import { reserveRunDir } from '../run-directory';
+import { acceptedFor, openProblems } from './accepted';
 import { loadExplainCases } from './cases';
 import { explainExitProblems } from './limits';
 import { formatExplainReport } from './report';
@@ -22,6 +23,7 @@ import type { CheckedExplainCase, ExplainEvalReport, ExplainRecording, LoadedExp
 
 const CASES_FILE = fileURLToPath(new URL('../../../evals/explain/cases.json', import.meta.url));
 const DEFAULT_RECORDING = fileURLToPath(new URL('../../../evals/explain/replies.json', import.meta.url));
+const ACCEPTED = fileURLToPath(new URL('../../../evals/explain/accepted.json', import.meta.url));
 const git = (...args: string[]) => spawnSync('git', args, { encoding: 'utf8' }).stdout.trim();
 const stop = (msg: string): never => { console.error(msg); process.exit(1); };
 
@@ -66,11 +68,13 @@ export const replayAllSheets = async (loaded: LoadedExplainCases, recording: Exp
 };
 
 const runReplay = async (root: string, loaded: LoadedExplainCases, from?: string) => {
-  const recording = readRecording(from ? fromCaller(from) : DEFAULT_RECORDING);
-  const { cases, problems } = await replayAllSheets(loaded, recording);
+  const path = from ? fromCaller(from) : DEFAULT_RECORDING;
+  const { cases, problems: all } = await replayAllSheets(loaded, readRecording(path));
+  const ok = acceptedFor(readFileSync(path, 'utf8'), readFileSync(ACCEPTED, 'utf8'));
+  const problems = openProblems(all, ok);
   const sha = git('rev-parse', 'HEAD');
   const report: ExplainEvalReport = { suite: 'explain', mode: 'replay', sha, dirty: treeStatus().trim() !== '', spentCny: 0, cases, problems };
-  const md = formatExplainReport(cases, { mode: 'replay', spentCny: 0, problems });
+  const md = formatExplainReport(cases, { mode: 'replay', spentCny: 0, problems, accepted: all.filter((p) => ok.includes(p)) });
   writeOutputs(root, 'replay', 'eval.json', report, md);
   if (problems.length) stop(`explain eval failed (${problems.length} problem(s))`);
 };

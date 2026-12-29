@@ -1,3 +1,4 @@
+import { explainInputs } from './explain-proof';
 import { replayInputs } from './proof-coverage';
 import { CHECK_NAMES } from './evals/teach/types';
 import { retrievalInputs } from './retrieval-proof';
@@ -30,6 +31,16 @@ const teachProof = (replay: object) => {
     '@run/teach.json': { ...replay, suite: 'teach', talks: [{ transcript: { id: 'talk', caseId: 'c', turns: [{ role: 'tutor' }] }, checks }], reader },
   };
 };
+const explainProof = (replay: object) => {
+  const ok = { ok: true };
+  const checks = { 'note-pick': ok, 'calc-or-empty': ok, 'learned-claim': ok, 'hint-leak': ok };
+  return {
+    [explainInputs.cases]: { sheets: [{ cases: [{ id: 'q1' }] }] },
+    [explainInputs.replies]: { sheets: [] },
+    [explainInputs.accepted]: { recording: '0'.repeat(64), by: 'parent', on: '2026-12-29', words: 'none', problems: [] },
+    '@run/explain.json': { ...replay, suite: 'explain', cases: [{ item: { id: 'q1' }, checks }] },
+  };
+};
 export const exampleProof = (sha: string) => {
   const replay = { sha, set: 'synthetic', mode: 'replay', spentCny: 0, dirty: false };
   const identity = { model: 'example', effort: 'low' };
@@ -47,7 +58,7 @@ export const exampleProof = (sha: string) => {
     '@run/checks.json': [{ id: 'C5', status: 'passed' }],
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
-    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay), ...teachProof(replay),
+    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay), ...teachProof(replay), ...explainProof(replay),
     '@run/reading.json': { ...replay, suite: 'reading', mode: 'scripted', passed: true, failures, figure: { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] } },
   }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))])).set('@run/screen.png', pngFixture);
 };

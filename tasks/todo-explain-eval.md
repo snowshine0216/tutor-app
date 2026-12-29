@@ -10,5 +10,12 @@ Spec: [SPEC-explain-eval](../docs/SPEC-explain-eval.md), approved by the parent 
 - [x] Implement pure section 4 checks, `explainSheet` runner/replayer with prompt digests, report, spend guard and CLI (R374.8–R374.17)
 - [x] Add `eval:rubric --from` support for T148 recordings (`K-note`, `E-mistake`, `E-method`, `G-start`) (R374.18–R374.20)
 - [x] The app drops a hint that gives the answer from explanations too; no case uses its answer as the note's sign (R374.21, R374.22)
-- [ ] Parent live recording (`qa/evals/explain/replies.json`) and register `explain` in `OFFLINE` (`qa/src/proof-coverage.ts`)
+- [x] Parent live recording of 2026-12-29 (`qa/evals/explain/replies.json`, ¥0.18), registered in `OFFLINE`; its two problems accepted by the parent in `qa/evals/explain/accepted.json` (R374.23–R374.25)
 - [ ] Parent and second-reader sheets for `K-note` and `E-mistake`
+
+Follow-ups, fixed after the finish-first tasks:
+
+- [ ] When the model skips a question of the sheet, ask once more for that question only (en4 of the recording had no explanation, the page then says it could not explain)
+- [ ] The hint check counts an answer that is only part of another word (小 in 大小) as given away
+- [ ] The app's hint filter does not catch a Chinese word that is itself the answer
+- [ ] Telling notes: only 4 of 9 explanations show the note's sign (mz1, mz2, mz3, mz6, mz8 do not); the K-note labels decide whether this is weak

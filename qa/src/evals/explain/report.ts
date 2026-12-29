@@ -48,7 +48,7 @@ const rowLine = (c: CheckedExplainCase) => [
   c.styleFindings.map((f) => f.check).join(', ') || '—', statusOf(c),
 ].join(' | ');
 
-export type ReportMeta = { mode: 'replay' | 'live'; spentCny: number; problems: readonly string[]; cutOffCalls?: number };
+export type ReportMeta = { mode: 'replay' | 'live'; spentCny: number; problems: readonly string[]; accepted?: readonly string[]; cutOffCalls?: number };
 
 const headerLines = (cases: readonly CheckedExplainCase[], meta: ReportMeta) => {
   const pickDiffs = cases.filter((c) => !c.checks['note-pick'].ok).length;
@@ -59,6 +59,7 @@ const headerLines = (cases: readonly CheckedExplainCase[], meta: ReportMeta) => 
     `- Spend: ¥${meta.spentCny.toFixed(4)}${meta.cutOffCalls ? ` (cut-off calls: ${meta.cutOffCalls})` : ''}`,
     `- Verdict: ${meta.problems.length ? `FAIL (${meta.problems.length} problem(s))` : 'PASS'}`,
     ...(meta.problems.length ? ['', '## Failures', ...meta.problems.map((p) => `- ${p}`)] : []),
+    ...(meta.accepted?.length ? ['', '## Accepted by the parent for this recording', ...meta.accepted.map((p) => `- ${p}`)] : []),
   ];
 };
 
