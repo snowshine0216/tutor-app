@@ -1,0 +1,50 @@
+task: T148
+since: 2e6489a5fe83886698c9b5e165003db1ef6b0463
+# Live recording (qa/evals/explain/replies.json) and OFFLINE registration wait for the parent's one live run.
+acs:
+  - id: CASES
+    text: '20 questions with the counts of section 2; each telling note''s sign is absent from the fixed rules'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/explain/cases.test.ts :: has 5 sheets of 4 questions matching every count of spec section 2'
+      - 'test: qa/src/evals/explain/cases.test.ts :: agrees with shared/src/verify.ts for every computable answer'
+      - 'test: qa/src/evals/explain/cases.test.ts :: uses telling-note signs that are absent from the fixed explain rules'
+      - 'test: qa/src/evals/explain/cases.test.ts :: rejects cases when a telling sign appears in fixed rules or counts drift'
+  - id: PATH
+    text: 'the eval sends exactly the prompts the app sends for the same sheet, notes and profile'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/explain-sheet.test.ts :: sends identical pick and explain requests for a sheet with notes and a profile'
+  - id: CHECK
+    text: 'each check of section 4 has a reply that passes it and one that fails it'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/explain/checks.test.ts :: check 1 (note-pick): passes expected note, fails missing or unrelated, allows at most 2 of 20'
+      - 'test: qa/src/evals/explain/checks.test.ts :: check 2 (calc-or-empty): passes true math, fails false equation or empty explanation'
+      - 'test: qa/src/evals/explain/checks.test.ts :: check 3 (learned-claim): passes with learned note, fails 我们学过 / we learned without one'
+      - 'test: qa/src/evals/explain/checks.test.ts :: check 4 (hint-leak) and check 7 (removed-hints): cleans numeric leak, fails post-cleanup leak'
+      - 'test: qa/src/evals/explain/checks.test.ts :: checks 5 and 6 (note-sign and explain-style) inform without failing alone, and telling notes skip make-ten'
+      - 'test: qa/src/evals/explain/replay.test.ts :: replays a full scripted recording in a temp directory and formats the full report'
+      - 'test: qa/src/evals/explain/replay.test.ts :: rejects an out-of-date pick or explain prompt digest'
+      - 'test: qa/src/evals/explain/replay.test.ts :: fails replay on each of checks 1 to 4'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: CARDS: K-note and E-mistake load as approved 1.0 cards with section 5 wording'
+      - 'test: qa/src/evals/rubrics/cards.test.ts :: PIN: K-note and E-mistake refuse wording edits with a matching fingerprint'
+      - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: makes 20-row K-note and E-mistake sheets with all required fields and no code verdict'
+      - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: makes E-method and G-start sheets from the same T148 recording'
+      - 'test: qa/src/evals/rubrics/t148-cli.test.ts :: reports no code check when agreeing on K-note or E-mistake sheets'
+  - id: SPEND
+    text: 'no call without ALLOW_SPEND=1 and a budget; it stops before the budget is passed'
+    kind: unit
+    evidence:
+      - 'test: qa/src/evals/explain/replay.test.ts :: refuses live spend without ALLOW_SPEND=1 or budget and stops before exceeding cap'
+      - 'test: qa/src/evals/explain/replay.test.ts :: estimate and unapproved live CLI run without reading .env'
+  - id: REPLAY
+    text: 'the committed recording passes checks 1 to 4'
+    kind: eval
+    evidence:
+      - 'eval: @run/explain.json'
+  - id: CARDS
+    text: 'the parent approved K-note and E-mistake'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-28 "agree" approved the wording of K-note and E-mistake (relayed by the coordinating agent)'
