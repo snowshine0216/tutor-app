@@ -18,6 +18,10 @@ const statedRest = /剩(?!下?的)[^\d，,。；;？?几多]*\d|\d+[^\d.?,]*\ble
 const differenceAsk = /再(?:加|添上?)\s*(?:几|多少)|(?:还|只|就)?(?:差|缺)\s*(?:几|多少)|[多少]\s*(?:几|多少)|(?:加|拆出|分成.{0,4}和)\s*几|how many more|离\s*\d+\s*差/;
 const countTo = /数到\s*\d+[^？?]*要数|\bfrom \d+[^?]*\bto \d+[^?]*how many steps|how many steps[^?]*\bfrom \d+[^?]*\bto \d+/;
 
+// Counting is judged only from a given start: “从几往回数 6 个数是 8” asks for the start.
+const counting = (zh: string, en: string) => new RegExp(
+  `\\d+[^\\d几。？?]{0,8}(?:${zh})\\s*\\d+|(?:from|at) \\d+[^\\d?]*\\bcount(?:ing)? ${en} \\d+(?! to)|\\bcount(?:ing)? ${en} \\d+ (?:\\w+ )?from \\d+`);
+
 // “一共” in a story may ask for groups, days or a part, so a sum needs both numbers side by side, or two owners.
 const WHO = '(?:[我你他她它]|[小阿老]\\p{Script=Han}|(?:\\p{Script=Han})\\p{Script=Han})';
 const sumForms = [
@@ -25,14 +29,14 @@ const sumForms = [
   /\d+\s*再?(?:加上?|plus)\s*(?:剩下的\s*)?\d+/,
   new RegExp(`^\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*(?:他们|她们|两人|两个人)?一共有\\s*${MANY}`, 'u'),
   /^\s*[a-z]+ has \d+[^\d.?]*(?:and|\.) [a-z]+ has \d+[^\d.?]*\. how many\b[^?.]*\b(?:in all|altogether)\s*\?/,
-  /(?:往后数|再数)\s*\d+|\bcount(?:ing)? on \d+(?! to)/,
+  counting('往后数|再数', 'on'),
 ];
 const restForms = [
   new RegExp(`剩(?!下?的)${CLAUSE}${MANY}`),
   /how many\b[^?.,]*\bleft\b(?! (?:the|to|over from))/,
   new RegExp(`\\d+[^\\d，,。；;？?]{0,4}(?:减去?|减掉|拿掉|去掉|拿走|吃掉|飞走|游走)了?\\s*\\d+${CLAUSE}[，,]?${CLAUSE}(?:是|等于|得|还有|现在有)\\s*${MANY}`),
   /\d+ (?:minus|take away) \d+|\btake away \d+ from \d+/,
-  /往回数\s*\d+|\bcount(?:ing)? back \d+(?! to)/,
+  counting('往回数', 'back'),
 ];
 const lost = /拿掉|去掉|拿走|吃掉|飞走|游走|gives? away|gave away/;
 const asksNow = new RegExp(`(?:还|现在)有\\s*${MANY}|how many does (?:he|she|it) have now`);

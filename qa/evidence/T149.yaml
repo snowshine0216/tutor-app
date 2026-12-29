@@ -137,6 +137,7 @@ acs:
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: groups, queues, comparisons and stated totals never mislead the reader of the question'
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: the sure forms are still judged'
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: a story that asks for a total of groups, money, days or a part is never judged by its two numbers'
+      - 'test: shared/src/teach/question-asks.test.ts :: PLAN: the judged forms choose the right operation, and counting without a given start is left open'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit

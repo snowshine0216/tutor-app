@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { ENGLISH_AND_STEP_QUESTIONS } from './questions-en-fixture';
+import { JUDGED_FORM_QUESTIONS } from './questions-forms-fixture';
 import { MORE_QUESTIONS } from './questions-more-fixture';
 import { ENGLISH_UNIT_QUESTIONS } from './questions-units-en-fixture';
 import { CHINESE_UNIT_QUESTIONS } from './questions-units-zh-fixture';
@@ -31,4 +32,10 @@ it('PLAN: the sure forms are still judged', { meta: { guards: ['R367.180'] } }, 
 it('PLAN: a story that asks for a total of groups, money, days or a part is never judged by its two numbers', { meta: { guards: ['R367.181'] } }, () => {
   expect([CHINESE_UNIT_QUESTIONS.length, ENGLISH_UNIT_QUESTIONS.length]).toEqual([110, 90]);
   expect(refused([...CHINESE_UNIT_QUESTIONS, ...ENGLISH_UNIT_QUESTIONS])).toEqual([]);
+});
+
+it('PLAN: the judged forms choose the right operation, and counting without a given start is left open', { meta: { guards: ['R367.182'] } }, () => {
+  expect(JUDGED_FORM_QUESTIONS.length).toBe(150);
+  expect(refused(JUDGED_FORM_QUESTIONS)).toEqual([]);
+  expect(judged(JUDGED_FORM_QUESTIONS).length).toBeGreaterThanOrEqual(130);
 });
