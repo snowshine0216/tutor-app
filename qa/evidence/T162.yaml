@@ -149,6 +149,7 @@ acs:
       - 'journey: J24 :: 1 lost-add-answer-retry-1280'
       - 'journey: J24 :: 1 lost-add-answer-retry-390'
       - 'journey: J24 :: 1 revert-field-after-lost-edit-1280'
+      - 'journey: J24 :: 1 revert-field-after-lost-edit-390'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

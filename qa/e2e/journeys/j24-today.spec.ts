@@ -190,10 +190,9 @@ test('J24 keeps one task when retrying a lost add response', async ({ page }, in
   }
 });
 test('J24 sends a reverted title after a lost edit answer', async ({ page }, info) => {
-  const errors = consoleErrors(page); await page.setViewportSize({ width: 1280, height: 900 });
-  await viewportStep(page, info, 1, 'revert-field-after-lost-edit', () => runRevertFieldAfterLostEdit(page, '2028-03-06'));
-  expect(errors).toEqual([
-    expect.stringMatching(/^HTTP 500 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*500/),
-    expect.stringMatching(/^HTTP 400 \/api\/tasks/), expect.stringMatching(/^console: Failed to load resource:.*400/),
-  ]);
+  for (const [width, day] of [[1280, '2028-03-06'], [390, '2028-03-13']] as const) {
+    const errors = consoleErrors(page); await page.setViewportSize({ width, height: width === 1280 ? 900 : 844 });
+    await viewportStep(page, info, 1, 'revert-field-after-lost-edit', () => runRevertFieldAfterLostEdit(page, day));
+    expect(errors).toEqual([500, 400].flatMap((s) => [expect.stringMatching(new RegExp(`^HTTP ${s} /api/tasks`)), expect.stringMatching(new RegExp(`^console: Failed to load resource:.*${s}`))]));
+  }
 });

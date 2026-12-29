@@ -43,6 +43,8 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.30 A half-typed parent form was dropped without a word when 修改 of another task, ＋ 添加任务 or 改好了 was tapped. It now stays as a notice with 打开, as with a change of day. This reverses one line of R396.21, where the agents had 改好了 drop the text like 取消; the parent's rule that nothing entered is lost while the page is open decides it. 取消 still drops it. (R396.21, R397.23; J24 `switch-form-keeps-text`)
 - [x] F162.31 After a stored change without an answer the form could close without a word (后面的日子 already changed, then 只改这一天), say 已保存。 with a chosen day missing (只改这一天, then a new schedule), or leave two cards on a recorded day (不重复, then another change). It now asks the server first and says that the first version is stored, instead of joining the changes. This also replaces the part of F162.25 about other schedules. (R397.24; Claude review of 7ba24cc9)
 - [ ] F162.32 Tests missing: `recordAttempt` keeps the fields of later tries; no case is known where it matters. (Claude review of 7ba24cc9)
+- [ ] F162.33 After 只改这一天 was stored without an answer, then 这天和以后 whose request never arrived, then 只改这一天 again, the form says 已经保存到以后的每一天了 although only that day changed. `onwardStarted` is set before the request is sent; claim the later days only once `laterResolvedId` is set. Needs two dropped connections. Rare. (Claude review of fcbe2373; deferred by the parent on 2026-12-29)
+- [ ] F162.34 请关掉再打开看看 goes in a circle after 改好了 when the task keeps its number: 修改 opens the kept draft and saving is refused again. 不要了 gets out. Name it in the message or drop the draft. Rare. (Claude review of bd80bd1d)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
@@ -94,6 +96,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F163.10 The notice for a missing task (这个任务这天已经没有了。) can be dismissed with 知道了 and does not come back. (fixed in this branch)
 - [x] F163.11 Tests missing: 检查这张 opens the tapped photo of several, its error is shown, a photo failure is shown on a closed card, the missing-task notice appears, no photo can be picked for a missing task. The property test has no lost answers, parent edits, second device or leaving. (fixed in this branch)
 - [ ] F163.26 After 检查这张 on a photo that another device deleted, 照片没有打开。 stays on screen even when that photo is removed. Rare. (Claude review of 8b4d8719)
+- [ ] F163.27 `photos.property.test.ts` takes 17 s of its 20 s limit on a busy computer. (Claude review of bd80bd1d)
 
 ## T164 diary and microphone (independent review of 760b3b55, 2026-12-29)
 
@@ -179,6 +182,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] F165.14 In 周 the name for screen readers leaves out the tasks and the start of the diary, as in the prototype.
 - [x] F165.15 The feature file names ＋ and dates that J27 does not use.
 - [ ] F165.29 Test missing: the cat's greeting before the week has loaded. (Claude review of 8b4d8719)
+- [ ] F165.30 `verify:checks` assumes that every `viewportStep` runs at 1280 and 390. A test that runs at one width passes it and fails only in the final report of a full run (happened on bd80bd1d). Check it in the short run too.
 
 ## Verification rules (asked for by the parent on 2026-12-29)
 
