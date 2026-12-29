@@ -1195,6 +1195,7 @@ journeys:
       - J24 keeps one task when retrying a lost add response
       - J24 sends a reverted title after a lost edit answer
       - J24 shows 正在保存… across tabs and restores "b" on failure
+      - J24 keeps reverted title on reopened lost-answer notice when switching notices
       - J24 handles 601 minutes on split or gone tasks and covered failed notes
     steps:
       - 1 open-today-820
@@ -1271,6 +1272,8 @@ journeys:
       - 1 revert-field-after-lost-edit-390
       - 1 running-notice-across-tab-1280
       - 1 running-notice-across-tab-390
+      - 1 revert-reopened-notice-1280
+      - 1 revert-reopened-notice-390
       - 1 minutes-follow-split-1280
       - 1 minutes-follow-split-390
       - 2 minutes-gone-dismiss-1280
@@ -1375,6 +1378,9 @@ journeys:
       J24 shows 正在保存… across tabs and restores "b" on failure:
         - 1 running-notice-across-tab-1280
         - 1 running-notice-across-tab-390
+      J24 keeps reverted title on reopened lost-answer notice when switching notices:
+        - 1 revert-reopened-notice-1280
+        - 1 revert-reopened-notice-390
       J24 handles 601 minutes on split or gone tasks and covered failed notes:
         - 1 minutes-follow-split-1280
         - 1 minutes-follow-split-390

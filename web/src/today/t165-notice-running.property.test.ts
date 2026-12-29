@@ -97,7 +97,12 @@ const settleOne = async (env: Env, rng: () => number) => {
   const f = env.flights[idx]!;
   env.flights = env.flights.filter((_item, i) => i !== idx);
   const roll = rng();
-  if (roll < 0.35) { env.server.set(f.isEdit ? task.id : f.key, f.title); env.lost.delete(f.key); f.resolve(resp(true, 200, { id: f.isEdit ? task.id : f.key })); }
+  if (roll < 0.35) {
+    env.server.set(f.isEdit ? task.id : f.key, f.title);
+    env.lost.delete(f.key);
+    if (env.expected.get(f.key) === f.title) env.expected.delete(f.key);
+    f.resolve(resp(true, 200, { id: f.isEdit ? task.id : f.key }));
+  }
   else if (roll < 0.7) f.resolve(resp(false, 500));
   else { env.server.set(f.isEdit ? task.id : f.key, f.title); env.lost.add(f.key); f.resolve(resp(false, 500)); }
   await waitSettled(env.store, f.key);
@@ -107,12 +112,14 @@ const settleOne = async (env: Env, rng: () => number) => {
 const doType = (env: Env, api: ReturnType<ReturnType<typeof mountHook>['render']>, rng: () => number) => {
   if (!api.editor || api.busy) return;
   env.seq.n += 1;
-  const title = rng() < 0.25 && api.editor.task ? api.editor.task.title : `T${env.seq.n}`;
+  const title = rng() < 0.25 ? (api.editor.task ? api.editor.task.title : '') : `T${env.seq.n}`;
   const draft = api.editor.task ? { ...formFor(api.editor.day, api.editor.task), title } : { ...draftOf(title), startDay: api.editor.day };
   api.reportDraft(draft); api.setDirty(isFormDirty(draft, api.editor.day, api.editor.task));
   env.cur.title = title;
   if (!api.openEditorKey) return;
-  if (isFormDirty(draft, api.editor.day, api.editor.task)) env.expected.set(api.openEditorKey, title);
+  const sent = api.currentSubmitted?.()?.request.payload as { title?: string } | undefined;
+  const revertedLost = Boolean(sent?.title !== undefined && title !== sent.title);
+  if (isFormDirty(draft, api.editor.day, api.editor.task) || revertedLost) env.expected.set(api.openEditorKey, title);
   else env.expected.delete(api.openEditorKey);
 };
 
@@ -145,7 +152,7 @@ const doDismiss = (env: Env, api: ReturnType<ReturnType<typeof mountHook>['rende
 
 const stepHistory = async (env: Env, rng: () => number) => {
   const api = env.view.render();
-  const action = Math.floor(rng() * 8);
+  const action = Math.floor(rng() * 9);
   if (action === 0) {
     const beforeId = api.editor?.openId;
     api.open(env.cur.day, rng() < 0.5 ? task : undefined);
@@ -159,7 +166,8 @@ const stepHistory = async (env: Env, rng: () => number) => {
   if (action === 4) { env.view.unmount(); env.view = mountHook(env.store, rt); return; }
   if (action === 5) { const next = env.cur.day === day ? nextDay : day; api.leaveDay(next); env.store.select(next); env.cur.day = next; return; }
   if (action === 6) { doOpenNotice(env, api, rng); return; }
-  doDismiss(env, api, rng);
+  if (action === 7) { doDismiss(env, api, rng); return; }
+  api.toggle();
 };
 
 beforeEach(rt.clear);

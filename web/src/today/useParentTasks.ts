@@ -4,9 +4,9 @@ import { mondayOf } from './days';
 import type { FormDraft, FormRequest } from './form';
 import type { LastSubmittedForm } from './parent-idempotency';
 import { canEditTask, type FocusReturn } from './parent-review';
-import { submitParentSave, type ParentFeedback } from './parent-submit';
+import { differsFromSubmitted, submitParentSave, type ParentFeedback } from './parent-submit';
 import type { createTodayStore } from './store';
-import { hasSavingNotice, isFormDirty, type ParentNotice } from './unsaved';
+import { hasSavingNotice, isFormDirty, sameFormDraft, type ParentNotice } from './unsaved';
 import { newClientUuid } from './write-meta';
 
 type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number; clientId: string; lastSubmitted?: LastSubmittedForm };
@@ -23,6 +23,13 @@ const editorKey = (editor: Edit) =>
 
 type KeptSubmitted = { openId: number; info: LastSubmittedForm };
 
+const shouldKeepDraft = (editor: Edit, draft: FormDraft, lastSubmitted?: LastSubmittedForm) => {
+  if (editor.fromNotice && editor.draft && sameFormDraft(draft, editor.draft)) return false;
+  return isFormDirty(draft, editor.day, editor.task)
+    || differsFromSubmitted(draft, lastSubmitted)
+    || Boolean(editor.fromNotice && editor.draft && !sameFormDraft(draft, editor.draft));
+};
+
 const editorNotice = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused, keptSub?: KeptSubmitted): ParentNotice | undefined => {
   const kept = keptDraft?.openId === editor.openId ? keptDraft.draft : undefined;
   const base = refused?.openId === editor.openId ? refused.notice : undefined;
@@ -32,7 +39,7 @@ const editorNotice = (editor: Edit, keptDraft?: KeptDraft, refused?: KeptRefused
     return { ...base, title: nextDraft.title.trim() || editor.task?.title || base.title || '新任务', draft: nextDraft, clientId: editor.clientId, lastSubmitted };
   }
   const draft = kept ?? editor.draft;
-  if (!draft || !isFormDirty(draft, editor.day, editor.task)) return undefined;
+  if (!draft || !shouldKeepDraft(editor, draft, lastSubmitted)) return undefined;
   return {
     key: editorKey(editor), day: editor.day, title: draft.title.trim() || editor.task?.title || '新任务',
     deleting: false, missing: false, blocked: false, task: editor.task, draft, clientId: editor.clientId, lastSubmitted,

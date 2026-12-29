@@ -5,7 +5,7 @@ import { refusedForm, renameWithNote, retryForm, verifyRenamedNote } from './j24
 import { cancelMissingByKeyboard, closeMissingByDay, focusAfterCancel, focusAfterMutation, inspectFreshEdit, keepMissingForm, waitForFreshEdit } from './j24-parent-review';
 import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRecordWhileAway, leftParentSaveFailed, reopenLeftParentForm } from './j24-unsaved';
 import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice, switchFormKeepsText } from './j24-review2';
-import { runningNoticeAcrossTab } from './j24-notice-running';
+import { revertReopenedNotice, runningNoticeAcrossTab } from './j24-notice-running';
 import { runJ24Followups } from './j24-followup';
 import { runLostAddAnswerRetry, runRevertFieldAfterLostEdit, runTwoDevicesNoteMerge } from './j24-sync';
 import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
@@ -193,7 +193,6 @@ test('J24 sends a reverted title after a lost edit answer', async ({ page }, inf
     expect(errors).toEqual([500, 400].flatMap((s) => [expect.stringMatching(new RegExp(`^HTTP ${s} /api/tasks`)), expect.stringMatching(new RegExp(`^console: Failed to load resource:.*${s}`))]));
   }
 });
-test('J24 shows 正在保存… across tabs and restores "b" on failure', async ({ page }, info) => {
-  await atParentWidths(page, 64, (run) => viewportStep(page, info, 1, 'running-notice-across-tab', () => runningNoticeAcrossTab(run)), [500, 500]);
-});
+test('J24 shows 正在保存… across tabs and restores "b" on failure', ({ page }, info) => atParentWidths(page, 64, (run) => viewportStep(page, info, 1, 'running-notice-across-tab', () => runningNoticeAcrossTab(run)), [500, 500]));
+test('J24 keeps reverted title on reopened lost-answer notice when switching notices', ({ page }, info) => atParentWidths(page, 76, (run) => viewportStep(page, info, 1, 'revert-reopened-notice', () => revertReopenedNotice(run)), [500]));
 test('J24 handles 601 minutes on split or gone tasks and covered failed notes', ({ page }, info) => runJ24Followups(page, info));

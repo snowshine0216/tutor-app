@@ -104,9 +104,12 @@ acs:
       - 'test: web/src/today/t165-notice-running.test.tsx :: removes the running notice key after success, failure and already-stored refusals and never double-counts the open editor'
       - 'test: web/src/today/t165-notice-running.test.tsx :: shows 正在保存… with disabled notice and 修改 buttons while a notice save is running'
       - 'test: web/src/today/t165-notice-running.property.test.ts :: never drops the last typed or lost-answer text across 300 seeded histories'
+      - 'test: web/src/today/t165-followup.test.tsx :: keeps reverted draft on lost-answer notice across all leaves for 修改 and 添加任务, leaves untouched notices intact, and 取消 discards'
       - 'test: web/src/calendar/t165-zoom-compose.test.ts :: parks an open Chinese syllable when zooming to 周 or 月 without compositionend and never saves a normal compositionend twice'
       # also journey: J24 :: 1 running-notice-across-tab-1280
       # also journey: J24 :: 1 running-notice-across-tab-390
+      # also journey: J24 :: 1 revert-reopened-notice-1280
+      # also journey: J24 :: 1 revert-reopened-notice-390
   - id: H1
     text: 'The parent accepts it.'
     kind: human
