@@ -67,9 +67,10 @@ const settleDiaryPut = (
     return;
   }
   if (body.writer === row.writer) { resolve({ day, text: row.text, version: row.version, merged: false }); return; }
-  const text = mergeServer(row.text, body.text);
+  const other = row.text;
+  const text = mergeServer(other, body.text);
   w.diaryDb.set(day, { text, version: row.version + 1, writer: '', seq: body.seq });
-  resolve({ day, text, version: row.version + 1, merged: true });
+  resolve({ day, text, version: row.version + 1, merged: true, other });
 };
 
 const makeDiaryApi = (w: World, dev: number, rand: () => number) => ({

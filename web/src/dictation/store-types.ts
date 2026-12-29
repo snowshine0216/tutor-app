@@ -1,6 +1,7 @@
 import type { DictationReply } from './api';
 
 export const MAX_RECORD_MS = 120_000;
+export const MIC_OPEN_TIMEOUT_MS = 10_000;
 export const REQUEST_TIMEOUT_MS = 60_000;
 export const INSERT_COOLDOWN_MS = 650;
 
@@ -42,7 +43,7 @@ export type DictationSnapshot = {
 };
 
 export type DictationDeps = {
-  openMic: (onFrame: (frame: Int16Array) => void) => Promise<{ stop: () => void }>;
+  openMic: (onFrame: (frame: Int16Array) => void, signal?: AbortSignal) => Promise<{ stop: () => void }>;
   post: (audioBase64: string, signal: AbortSignal) => Promise<DictationReply>;
   stopSpeech: () => void;
 };

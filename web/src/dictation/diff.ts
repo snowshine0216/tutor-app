@@ -1,5 +1,5 @@
 // Pure character diff to highlight words corrected by dictation (<mark>).
-type DiffSegment = { text: string; changed: boolean };
+export type DiffSegment = { text: string; changed: boolean };
 
 const groupSegments = (items: readonly DiffSegment[]): DiffSegment[] =>
   items.reduce<DiffSegment[]>((acc, seg) => {

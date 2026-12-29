@@ -11,6 +11,8 @@ export type Runtime = {
   frames: Int16Array[];
   samples: number;
   abort: AbortController | null;
+  openAbort: AbortController | null;
+  openTimer?: ReturnType<typeof setTimeout>;
   maxTimer?: ReturnType<typeof setTimeout>;
   tickTimer?: ReturnType<typeof setInterval>;
   reqTimer?: ReturnType<typeof setTimeout>;
@@ -22,11 +24,18 @@ const clearRecTimers = (r: Runtime) => {
   if (r.maxTimer !== undefined) { clearTimeout(r.maxTimer); r.maxTimer = undefined; }
   if (r.tickTimer !== undefined) { clearInterval(r.tickTimer); r.tickTimer = undefined; }
 };
+export const clearOpenTimer = (r: Runtime) => {
+  if (r.openTimer !== undefined) { clearTimeout(r.openTimer); r.openTimer = undefined; }
+};
+export const abortOpening = (r: Runtime) => {
+  clearOpenTimer(r);
+  const ctrl = r.openAbort; r.openAbort = null; ctrl?.abort();
+};
 export const clearReqTimer = (r: Runtime) => {
   if (r.reqTimer !== undefined) { clearTimeout(r.reqTimer); r.reqTimer = undefined; }
 };
 export const releaseMic = (r: Runtime) => {
-  clearRecTimers(r);
+  clearRecTimers(r); abortOpening(r);
   const mic = r.mic; r.mic = null; mic?.stop();
 };
 export const dropFrames = (r: Runtime) => { r.frames = []; r.samples = 0; };

@@ -73,7 +73,7 @@ describe('T162 web sync, merge notices and parked minutes', () => {
   it('reconciles a merged note when user kept typing in flight', () => {
     const start = { ...edit(entryFor(day, task), { note: '我' }), sent: { note: '我' } };
     const typedMore = edit(start, { note: '我和妈妈' }, 'typing');
-    const merged = acknowledge(typedMore, { ...task, note: '另一台\n\n我', noteMerged: true } as Task);
+    const merged = acknowledge(typedMore, { ...task, note: '另一台\n\n我', noteMerged: true, noteOther: '另一台' } as Task);
     expect(merged.mergedNotice).toBe(true);
     expect(merged.pending.note).toBe('我和妈妈\n\n另一台');
   });

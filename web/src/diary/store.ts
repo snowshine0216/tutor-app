@@ -49,10 +49,7 @@ const setEntry = (env: StoreEnv, day: string, entry: DiaryDayState, bumpEpoch = 
   env.publish({ entries: { ...s.entries, [day]: entry } });
 };
 
-const clearTimer = (env: StoreEnv, day: string) => {
-  const t = env.timers.get(day);
-  if (t !== undefined) { clearTimeout(t); env.timers.delete(day); }
-};
+const clearTimer = (env: StoreEnv, day: string) => { const t = env.timers.get(day); if (t !== undefined) { clearTimeout(t); env.timers.delete(day); } };
 
 const finishWeek = (env: StoreEnv, week: string, req: WeekReq, data?: DiaryRange) => {
   const s = env.get();
@@ -98,19 +95,24 @@ const received = (env: StoreEnv, day: string, result: DiaryFlightResult) => {
   else clearTimer(env, day);
 };
 
+const readyToSend = (raw: DiaryDayState) =>
+  raw.committed && !raw.committed.ready && isDiaryComposing(raw)
+    ? { ...raw, committed: { ...raw.committed, ready: true } } : raw;
+
 function sendDay(env: StoreEnv, day: string, keepalive: boolean, allowOverlap = false) {
   clearTimer(env, day);
   const raw = entryOf(env, day);
-  const cur = raw.committed && !raw.committed.ready && isDiaryComposing(raw)
-    ? { ...raw, committed: { ...raw.committed, ready: true } } : raw;
+  const cur = readyToSend(raw);
   const text = sendableDiaryText(cur);
   if (text === undefined || text.length > MAX_DIARY_LENGTH) { if (cur !== raw) setEntry(env, day, cur); return; }
-  if (cur.inFlight && (!allowOverlap || cur.inFlight.text === text)) return;
-  env.seq += 1;
-  const body: DiaryPutBody = { text, base: cur.version, writer: env.writer, seq: env.seq };
+  const nextSeq = env.seq + 1;
+  const body: DiaryPutBody = { text, base: cur.version, writer: env.writer, seq: nextSeq };
+  const useKeepalive = canKeepalive(JSON.stringify(body));
+  const sameBusy = cur.inFlight?.text === text && !(keepalive && !useKeepalive);
+  if (cur.inFlight && (!allowOverlap || sameBusy)) return;
+  env.seq = nextSeq;
   setEntry(env, day, { ...cur, inFlight: { text, seq: env.seq }, status: 'saving' }, true);
   env.flights.set(day, appendBatch(env.flights.get(day), body));
-  const useKeepalive = keepalive && canKeepalive(JSON.stringify(body));
   void env.api.put(day, body, { keepalive: useKeepalive }).then(
     (reply) => received(env, day, { req: body, reply }),
     (err) => received(env, day, { req: body, err }),

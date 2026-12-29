@@ -11,20 +11,22 @@ export const noHorizontalScroll = async (page: Page, width: number) => {
   }
 };
 
+const hasNonzeroPcm = (buf: Buffer) => {
+  for (let i = 44; i + 1 < buf.length; i += 2) if (buf.readInt16LE(i) !== 0) return true;
+  return false;
+};
+
 export const checkWavPayload = (rawBody: string | null) => {
   expect(rawBody).toBeTruthy();
-  const parsed = JSON.parse(rawBody!) as { audio: string };
-  const buf = Buffer.from(parsed.audio, 'base64');
+  const buf = Buffer.from((JSON.parse(rawBody!) as { audio: string }).audio, 'base64');
   expect(buf.toString('ascii', 0, 4)).toBe('RIFF');
   expect(buf.toString('ascii', 8, 12)).toBe('WAVE');
-  expect(buf.readUInt16LE(20)).toBe(1);
-  expect(buf.readUInt16LE(22)).toBe(1);
-  expect(buf.readUInt32LE(24)).toBe(16_000);
-  expect(buf.readUInt16LE(34)).toBe(16);
+  expect([buf.readUInt16LE(20), buf.readUInt16LE(22), buf.readUInt32LE(24), buf.readUInt16LE(34)]).toEqual([1, 1, 16_000, 16]);
   const dataSize = buf.readUInt32LE(40);
   expect(dataSize).toBe(buf.length - 44);
   expect(dataSize).toBeGreaterThanOrEqual(Math.round(0.3 * 32_000));
   expect(dataSize).toBeLessThanOrEqual(121 * 32_000);
+  expect(hasNonzeroPcm(buf)).toBe(true);
 };
 
 export const addTask = async (page: Page, title: string, startDay: string) => {

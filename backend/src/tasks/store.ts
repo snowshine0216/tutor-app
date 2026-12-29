@@ -15,7 +15,8 @@ import { hasTaskPhoto, listTaskPhotos, listTaskPhotosInRange, type TaskPhotoOut 
 type Raw = Record<string, string | number | null>;
 type TaskSeriesOut = Omit<TaskSeries, 'weekdays'> & { weekdays: number[] };
 type TaskOnDayOut = Omit<TaskSeriesOut, 'sort'> & {
-  done: boolean; minutes: number | null; difficulty: TaskDifficulty | null; note: string; photos: TaskPhotoOut[]; noteMerged?: boolean;
+  done: boolean; minutes: number | null; difficulty: TaskDifficulty | null; note: string;
+  photos: TaskPhotoOut[]; noteMerged?: boolean; noteOther?: string; stale?: ('done' | 'minutes' | 'difficulty' | 'note')[];
 };
 type DayPatch = { done?: boolean; minutes?: number | null; difficulty?: TaskDifficulty | null; note?: string };
 export type StoreOutcome<T> =
@@ -143,6 +144,13 @@ const nextDayRecord = (id: string, day: string, existing: TaskDayRecord | undefi
   skipped: existing?.skipped ?? false,
 });
 
+const formatPutDay = (target: TaskSeries, next: TaskDayRecord, photos: TaskPhotoOut[], plan: { noteMerged: boolean; noteOther?: string; stale: ('done' | 'minutes' | 'difficulty' | 'note')[] }): TaskOnDayOut => ({
+  ...toTaskOut(target, next, photos),
+  ...(plan.noteMerged ? { noteMerged: true } : {}),
+  ...(plan.noteOther !== undefined ? { noteOther: plan.noteOther } : {}),
+  ...(plan.stale.length ? { stale: plan.stale } : {}),
+});
+
 export const putTaskDay = (db: Db, id: string, day: string, patch: DayPatch, meta: DayWriteMeta = {}): StoreOutcome<TaskOnDayOut> =>
   inTaskTx(db, () => {
     const target = getTaskSeries(db, id);
@@ -154,5 +162,5 @@ export const putTaskDay = (db: Db, id: string, day: string, patch: DayPatch, met
     if (!plan.ok) return plan;
     const next = nextDayRecord(id, day, existing, plan.applied);
     if (plan.changed) { upsertDaySql(db, next); plan.commit(); }
-    return { ok: true, value: { ...toTaskOut(target, next, photos), ...(plan.noteMerged ? { noteMerged: true } : {}) } };
+    return { ok: true, value: formatPutDay(target, next, photos, plan) };
   });

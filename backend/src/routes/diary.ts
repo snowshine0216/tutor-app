@@ -1,4 +1,4 @@
-// Diary API for the 今天 tab: GET /api/diary and PUT /api/diary/:day. Diary text is never logged or echoed on errors.
+// Diary API for the 今天 tab: GET /api/diary and PUT /api/diary/:day. Diary text is never logged; only 409 too_long returns stored text for the conflict message.
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import { z } from 'zod';
 import { getDiaryRange, MAX_DIARY_LENGTH, putDiaryDay } from '../diary/store';

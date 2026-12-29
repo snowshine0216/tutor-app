@@ -23,7 +23,10 @@ const DiaryStatus = ({ day, entry, retry }: { day: string; entry?: DiaryDayState
 };
 
 const TooLongPanel = ({ entry }: { entry?: DiaryDayState }) => {
-  if (entry?.status !== 'too_long' || entry.tooLongOther === undefined) return null;
+  if (entry?.status !== 'too_long') return null;
+  if (entry.tooLongOther === undefined) {
+    return <p className="diary-error-banner" role="alert">太长了，请删短一点再保存。</p>;
+  }
   return <div>
     <p className="diary-error-banner" role="alert">两台设备都写了很多，放不下。请删短一点再保存。</p>
     <div className="diary-other-box" aria-label="另一台设备的日记">{entry.tooLongOther}</div>

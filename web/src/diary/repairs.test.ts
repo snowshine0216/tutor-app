@@ -68,7 +68,7 @@ const assertMergeAfterComposition = async () => {
   const store = await openStore({ get: async () => ({ days: [] }), put: (d, b) => { puts.push(b); return puts.length === 1 ? first.promise : okPut(d, b); } });
   store.type('2026-12-28', '我写的', false); store.flush('2026-12-28');
   store.compose('2026-12-28'); store.type('2026-12-28', '我写的hao', true);
-  first.resolve({ day: '2026-12-28', text: '我写的\n\n妈妈写的', version: 2, merged: true });
+  first.resolve({ day: '2026-12-28', text: '我写的\n\n妈妈写的', version: 2, merged: true, other: '妈妈写的' });
   await flush();
   expect(store.snapshot().entries['2026-12-28']).toMatchObject({ text: '我写的hao', composing: true });
   store.type('2026-12-28', '我写的好', false);
@@ -83,11 +83,11 @@ describe('F164 diary repairs', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it('never strips sent text with replace and keeps both texts whole when unsafe', { meta: { guards: ['R392.8'] } }, () => {
-    const out = reconcileMerge('我画了一只猫', '我', '今天我和妈妈');
+    const out = reconcileMerge('我画了一只猫', '我', '今天我和妈妈', '今天我和妈妈');
     expect(out).toContain('今天我和妈妈');
     expect(out).toContain('我画了一只猫');
     expect(out).not.toContain('今天和妈妈');
-    expect(reconcileMerge('甲'.repeat(12_000), '甲', '乙'.repeat(12_000)).length).toBeGreaterThan(MAX_DIARY_LENGTH);
+    expect(reconcileMerge('甲'.repeat(12_000), '甲', '乙'.repeat(12_000), '乙'.repeat(12_000)).length).toBeGreaterThan(MAX_DIARY_LENGTH);
   });
 
   it('marks too_long without cutting text when client-side merge exceeds 20000', async () => {
@@ -95,7 +95,7 @@ describe('F164 diary repairs', () => {
     const store = await openStore({ get: async () => ({ days: [] }), put: () => first.promise });
     store.type('2026-12-28', '甲', false); store.flush('2026-12-28');
     store.type('2026-12-28', '甲'.repeat(11_000), false);
-    first.resolve({ day: '2026-12-28', text: '乙'.repeat(11_000), version: 2, merged: true });
+    first.resolve({ day: '2026-12-28', text: '乙'.repeat(11_000), version: 2, merged: true, other: '乙'.repeat(11_000) });
     await flush();
     expect(store.snapshot().entries['2026-12-28']).toMatchObject({
       text: '甲'.repeat(11_000), tooLongOther: '乙'.repeat(11_000), status: 'too_long', version: 0,
@@ -107,7 +107,7 @@ describe('F164 diary repairs', () => {
     const { store, first, second } = await makeOverlapStore(calls);
     store.type('2026-12-28', '第一句', false); store.flush('2026-12-28');
     store.type('2026-12-28', '第一句第二句', false); store.suspend();
-    expect(calls).toEqual([{ text: '第一句', keepalive: false }, { text: '第一句第二句', keepalive: true }]);
+    expect(calls).toEqual([{ text: '第一句', keepalive: true }, { text: '第一句第二句', keepalive: true }]);
     second.resolve({ day: '2026-12-28', text: '第一句第二句', version: 2, merged: false }); await flush();
     first.resolve({ day: '2026-12-28', text: '第一句', version: 1, merged: false }); await flush();
     expect(store.snapshot().entries['2026-12-28']).toMatchObject({ text: '第一句第二句', status: 'saved', version: 2 });

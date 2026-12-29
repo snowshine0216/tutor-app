@@ -37,6 +37,13 @@ acs:
       - 'test: web/src/diary/repairs2.test.ts :: keeps other device text when hiding during composition after a merge and never retains stale committed'
       - 'test: web/src/diary/repairs2.test.ts :: sends waiting chosen text after flight while composing and shows 正在保存… only with a live request or timer'
       - 'test: qa/e2e/diary-sync.test.ts :: keeps every mark on the server, freezes box during composition and shows 正在保存… only with a live request or timer across 400 seeds'
+      - 'test: backend/src/routes/diary-t164.test.ts :: returns the exact stored text before the write as other on every merge including containment'
+      - 'test: web/src/diary/repairs3.test.tsx :: keeps other paragraph when contained text was sent and replaced in flight (B4)'
+      - 'test: web/src/diary/repairs3.test.tsx :: sends ordinary diary writes with keepalive when small and resends big bodies on suspend (B1)'
+      - 'test: web/src/diary/repairs3.test.tsx :: marks text above 20000 chars as too_long, never says 已保存, keeps text and warns everywhere (B9)'
+      - 'test: web/src/diary/repairs3.test.tsx :: clears too_long and saves shortened text after 409 conflict without erasing text (B10)'
+      - 'test: web/src/diary/repairs3.test.tsx :: reloads an abandoned loading week after leaving and returning (B12 / F164.15)'
+      - 'test: web/src/diary/repairs3.test.tsx :: never reports ok from insertIntoDiary when the diary store refuses the append'
       - 'test: web/src/diary/DiarySection.test.tsx :: shows merge notice, too_long panel and lifts maxLength above 5000'
       - 'test: web/src/diary/DiarySection.test.tsx :: invites writing the diary in the bubble only when all tasks are done and today diary is empty'
       - 'journey: J26 :: 1 type-diary-1280'
@@ -49,6 +56,7 @@ acs:
       - 'journey: J26 :: 2 overlap-merge-390'
       - 'journey: J26 :: 1 ime-diary-1280'
       - 'journey: J26 :: 2 ime-diary-390'
+      - 'journey: J26 :: 1 identical-paragraph-merge-1280'
   - id: VOICE
     text: 'Speak, edit, 放进日记 and 放进备注.'
     kind: ui
@@ -62,6 +70,10 @@ acs:
       - 'test: web/src/dictation/repairs-ui.test.tsx :: waits during parent edit before inserting into note and follows the renamed task'
       - 'test: web/src/dictation/repairs-ui.test.tsx :: stops waiting to insert into a note on failed load or after 20 seconds and keeps the text'
       - 'test: web/src/dictation/repairs-ui.test.tsx :: renders opening message, switch prompt, missing task copy/drop, cooldown, banner and diary unsaved notice'
+      - 'test: web/src/dictation/repairs2.test.tsx :: keeps the new task id when renamed while waiting for the speech reply (B6)'
+      - 'test: web/src/dictation/repairs2.test.tsx :: says 去掉了重复的字。 when correction only removed words (item 11)'
+      - 'test: web/src/dictation/repairs3.test.tsx :: hides ActiveVoiceBanner when SwitchPrompt is visible and shows it otherwise (item 12)'
+      - 'test: web/src/dictation/repairs3.test.tsx :: keeps the target day from the clicked slot and never hardcodes a fixed date'
       - 'journey: J26 :: 1 voice-diary-result-1280'
       - 'journey: J26 :: 2 voice-diary-insert-390'
       - 'journey: J26 :: 1 voice-note-insert-1280'
@@ -82,14 +94,20 @@ acs:
       - 'test: web/src/dictation/repairs.test.ts :: ignores a late answer from a dropped recording and preserves nothing lost'
       - 'test: web/src/dictation/repairs-ui.test.tsx :: turns mic off on hiding, pagehide and leaving'
       - 'test: web/src/dictation/repairs-ui.test.tsx :: does not insert into a missing task or a full note/diary'
+      - 'test: web/src/dictation/repairs2.test.tsx :: stops track immediately when cancelled during openMic setup and times out after 10s (B11)'
+      - 'test: web/src/dictation/repairs2.test.tsx :: still records at 1:59 and auto-stops at 2:00'
+      - 'test: web/src/dictation/repairs2.test.tsx :: preserves nonzero PCM samples through openMic worklet frame callback'
+      - 'test: web/src/dictation/repairs3.test.tsx :: disables 说日记 when diary failed to load and enables it when ready (B8)'
+      - 'test: web/src/dictation/repairs3.test.tsx :: stops mic immediately on leaveIfTarget and ignores other targets (B7 / day change)'
       - 'journey: J26 :: 1 voice-failed-then-type-390'
       - 'journey: J26 :: 1 double-tap-insert-1280'
       - 'journey: J26 :: 2 double-tap-insert-820'
+      - 'journey: J26 :: 1 voice-card-removed-390'
   - id: PRIVATE
     text: 'Diary text and recordings appear in no log, call record or trace.'
     kind: unit
     evidence:
-      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and error answers'
+      - 'test: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and non-409 error answers'
   - id: H1
     text: 'Waiting for the parent to review and accept.'
     kind: human

@@ -48,26 +48,29 @@ const isStale = (state: DayState, writer: string, seq: number, field: FieldKey):
 
 type Planned =
   | { ok: false; code: 'too_long'; note: string }
-  | { ok: true; applied: DayFields; noteMerged: boolean; changed: boolean; commit: () => void };
+  | { ok: true; applied: DayFields; noteMerged: boolean; noteOther?: string; stale: FieldKey[]; changed: boolean; commit: () => void };
 
 const planNote = (
   state: DayState, existingNote: string, incoming: string, meta: DayWriteMeta,
-): { ok: false; code: 'too_long'; note: string } | { ok: true; note: string; merged: boolean; clearOwner: boolean } => {
+): { ok: false; code: 'too_long'; note: string } | { ok: true; note: string; merged: boolean; other?: string; clearOwner: boolean } => {
   const sameOwner = Boolean(meta.writer && state.owners.note?.writer === meta.writer);
-  if (!meta.writer || meta.baseNote === undefined || meta.baseNote === existingNote || sameOwner || incoming === existingNote) {
+  const extendsOwn = sameOwner && incoming.includes(existingNote);
+  if (!meta.writer || meta.baseNote === undefined || meta.baseNote === existingNote || extendsOwn || !existingNote) {
     return { ok: true, note: incoming, merged: false, clearOwner: false };
   }
   const merged = mergeDiaryText(existingNote, incoming);
   if (merged.length > NOTE_LIMIT) return { ok: false, code: 'too_long', note: existingNote };
-  return { ok: true, note: merged, merged: merged !== incoming, clearOwner: true };
+  return { ok: true, note: merged, merged: true, other: existingNote, clearOwner: true };
 };
 
 const simpleFields: readonly SimpleField[] = ['done', 'minutes', 'difficulty'];
 
-const collectSimple = (state: DayState, patch: DayFields, writer?: string, seq?: number): { applied: DayFields; kept: SimpleField[] } => {
-  const kept = simpleFields.filter((f) => patch[f] !== undefined && !(writer && seq !== undefined && isStale(state, writer, seq, f)));
+const collectSimple = (state: DayState, patch: DayFields, writer?: string, seq?: number): { applied: DayFields; kept: SimpleField[]; stale: FieldKey[] } => {
+  const present = simpleFields.filter((f) => patch[f] !== undefined);
+  const stale = present.filter((f) => Boolean(writer && seq !== undefined && isStale(state, writer, seq, f)));
+  const kept = present.filter((f) => !stale.includes(f));
   const applied = Object.fromEntries(kept.map((f) => [f, patch[f]])) as DayFields;
-  return { applied, kept };
+  return { applied, kept, stale };
 };
 
 const commitFields = (state: DayState, kept: readonly SimpleField[], notePlan: { clearOwner: boolean } | undefined, meta: DayWriteMeta) => {
@@ -89,14 +92,18 @@ export const planDayWrite = (
   const map = stateMap(db);
   const key = `${id}:${day}`;
   const state = map.get(key) ?? { owners: {}, seqs: new Map() };
-  const { applied, kept } = collectSimple(state, patch, meta.writer, meta.seq);
-  const checkNote = patch.note !== undefined && !(meta.writer && meta.seq !== undefined && isStale(state, meta.writer, meta.seq, 'note'));
+  const { applied, kept, stale } = collectSimple(state, patch, meta.writer, meta.seq);
+  const noteStale = Boolean(patch.note !== undefined && meta.writer && meta.seq !== undefined && isStale(state, meta.writer, meta.seq, 'note'));
+  const staleFields: FieldKey[] = noteStale ? [...stale, 'note'] : stale;
+  const checkNote = patch.note !== undefined && !noteStale;
   const notePlan = checkNote ? planNote(state, existingNote, patch.note!, meta) : undefined;
   if (notePlan && !notePlan.ok) return notePlan;
   if (notePlan) applied.note = notePlan.note;
   const changed = kept.length > 0 || Boolean(notePlan);
   return {
-    ok: true, applied, noteMerged: Boolean(notePlan?.merged), changed,
+    ok: true, applied, noteMerged: Boolean(notePlan?.merged),
+    noteOther: notePlan?.ok ? notePlan.other : undefined,
+    stale: staleFields, changed,
     commit: () => { if (changed) commitFields(touchDay(map, key), kept, notePlan, meta); },
   };
 };

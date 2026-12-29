@@ -5,7 +5,7 @@ export const DIARY_DEBOUNCE_MS = 600;
 
 type DiaryHold = 'typing' | 'composition' | 'composition-flush' | 'draft';
 type DiarySaveStatus = 'idle' | 'saving' | 'saved' | 'failed' | 'too_long';
-export type PendingMerge = { sent: string; merged: string; version: number };
+export type PendingMerge = { sent: string; merged: string; other: string; version: number };
 
 export type DiaryDayState = {
   text: string;
@@ -48,24 +48,10 @@ const diaryHasSaveable = (entry?: DiaryDayState): boolean => {
   return entry.dirty && entry.text.length <= MAX_DIARY_LENGTH;
 };
 
-const safeBoundaryOther = (sent: string, merged: string): string | undefined => {
-  if (!sent) return merged;
-  if (merged === sent) return '';
-  if (merged.endsWith(`\n\n${sent}`)) return merged.slice(0, merged.length - sent.length - 2);
-  if (merged.startsWith(`${sent}\n\n`)) return merged.slice(sent.length + 2);
-  return undefined;
-};
-
-export const reconcileMerge = (local: string, sent: string, merged: string): string => {
+export const reconcileMerge = (local: string, sent: string, merged: string, other: string): string => {
   if (local === sent) return merged;
-  if (merged.includes(local)) return merged;
-  if (local.includes(merged)) return local;
-  const other = safeBoundaryOther(sent, merged);
-  if (other !== undefined) {
-    if (!other || local.includes(other)) return local;
-    return local ? `${local}\n\n${other}` : other;
-  }
-  return local ? `${local}\n\n${merged}` : merged;
+  if (!other || local.includes(other)) return local;
+  return local ? `${local}\n\n${other}` : other;
 };
 
 export const diaryMaxLength = (storedText: string): number | undefined =>

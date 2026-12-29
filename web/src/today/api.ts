@@ -16,7 +16,7 @@ export type Task = Fields & {
   endDay: string | null;
   photos?: readonly TaskPhoto[];
 };
-export type TaskPutReply = Task & { noteMerged?: boolean };
+export type TaskPutReply = Task & { noteMerged?: boolean; noteOther?: string; stale?: readonly (keyof Fields)[] };
 export type Week = { days: { day: string; tasks: Task[] }[] };
 
 const errorBody = async (response: Response) => {

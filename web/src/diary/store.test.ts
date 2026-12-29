@@ -65,7 +65,7 @@ describe('diary store', () => {
     store.type('2026-12-28', '我的', false);
     store.flush('2026-12-28');
     store.type('2026-12-28', '我的新增', false);
-    req.resolve({ day: '2026-12-28', text: '我的\n\n他的', version: 2, merged: true });
+    req.resolve({ day: '2026-12-28', text: '我的\n\n他的', version: 2, merged: true, other: '他的' });
     await flushMicro();
     expect(store.snapshot().entries['2026-12-28']).toMatchObject({ text: '我的新增\n\n他的', mergedNotice: true, version: 2 });
     expect(puts[1]).toMatchObject({ text: '我的新增\n\n他的', base: 2 });
@@ -118,7 +118,7 @@ describe('diary store', () => {
     store.type('2026-12-28', '待保存2', false);
     store.suspend();
     await flushMicro();
-    expect(calls).toEqual([{ keepalive: false, text: '待保存' }, { keepalive: true, text: '待保存2' }]);
+    expect(calls).toEqual([{ keepalive: true, text: '待保存' }, { keepalive: true, text: '待保存2' }]);
   });
 
   it('does not auto-retry a failed day on day change or blur until retry is pressed', { meta: { guards: ['R392.7'] } }, async () => {

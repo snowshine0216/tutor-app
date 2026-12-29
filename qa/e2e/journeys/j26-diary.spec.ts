@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { addTask, button, checkOtherDayDiary, checkWavPayload, diaryBox, diarySection, noHorizontalScroll, saveDiary, verifyDiaryRetry, voiceEditBox } from './j26-helpers';
 import { runDoubleTapInsert, runImeDiary, runOverlapMerge, runVoiceSwitchGuard, stubFontsAndClock } from './j26-repairs';
+import { runCardRemovedStopsMic, runIdenticalParagraphMerge } from './j26-review2';
 import { consoleErrors, step } from './steps';
 
 test.use({ timezoneId: 'Asia/Singapore', launchOptions: { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] } });
@@ -173,5 +174,21 @@ test('J26 j double tap on 放进日记 inserts once and never starts recording',
   const errors = consoleErrors(page);
   await step(page, info, 1, 'double-tap-insert-1280', () => runDoubleTapInsert(page, '2027-04-26', 1280));
   await step(page, info, 2, 'double-tap-insert-820', () => runDoubleTapInsert(page, '2027-04-27', 820));
+  expect(errors).toEqual([]);
+});
+
+test('J26 k identical paragraph on two devices keeps both when edited in flight', async ({ browser }, info) => {
+  const [ctxA, ctxB] = [await browser.newContext({ timezoneId: 'Asia/Singapore' }), await browser.newContext({ timezoneId: 'Asia/Singapore' })];
+  const [pageA, pageB] = [await ctxA.newPage(), await ctxB.newPage()];
+  const [errorsA, errorsB] = [consoleErrors(pageA), consoleErrors(pageB)];
+  try {
+    await step(pageB, info, 1, 'identical-paragraph-merge-1280', () => runIdenticalParagraphMerge(pageA, pageB, '2027-09-06', 1280));
+    expect([errorsA, errorsB]).toEqual([[], []]);
+  } finally { await ctxA.close(); await ctxB.close(); }
+});
+
+test('J26 l removing a task card while recording stops the microphone immediately', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'voice-card-removed-390', () => runCardRemovedStopsMic(page, '2027-09-27', 390));
   expect(errors).toEqual([]);
 });

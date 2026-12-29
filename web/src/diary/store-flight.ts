@@ -11,14 +11,14 @@ type FoldAcc = { text: string; tooLongOther?: string };
 
 const foldOneMerge = (acc: FoldAcc, m: PendingMerge): FoldAcc => {
   if (acc.tooLongOther !== undefined) return acc;
-  const merged = reconcileMerge(acc.text, m.sent, m.merged);
-  return merged.length > MAX_DIARY_LENGTH ? { text: acc.text, tooLongOther: m.merged } : { text: merged };
+  const merged = reconcileMerge(acc.text, m.sent, m.merged, m.other);
+  return merged.length > MAX_DIARY_LENGTH ? { text: acc.text, tooLongOther: m.other } : { text: merged };
 };
 
 export const applyPendingMerges = (cur: DiaryDayState, extra: readonly PendingMerge[] = []): DiaryDayState => {
   const queue = [...(cur.pendingMerges ?? []), ...extra];
   if (!queue.length) return cur;
-  const pruned = queue.filter((m, idx) => !queue.slice(idx + 1).some((later) => later.merged.includes(m.merged)));
+  const pruned = queue.filter((m, idx) => !queue.slice(idx + 1).some((later) => later.other.includes(m.other)));
   const out = pruned.reduce<FoldAcc>(foldOneMerge, { text: cur.text });
   if (out.tooLongOther !== undefined) {
     return { ...cur, committed: undefined, pendingMerges: undefined, tooLongOther: out.tooLongOther, status: 'too_long', dirty: true };
@@ -34,7 +34,7 @@ export const applyPendingMerges = (cur: DiaryDayState, extra: readonly PendingMe
 const foldMerges = (cur: DiaryDayState, ordered: readonly DiaryFlightResult[]): DiaryDayState => {
   const merges: PendingMerge[] = ordered
     .filter((r): r is { req: DiaryPutBody; reply: DiaryPutReply } => 'reply' in r && r.reply.merged)
-    .map((r) => ({ sent: r.req.text, merged: r.reply.text, version: r.reply.version }));
+    .map((r) => ({ sent: r.req.text, merged: r.reply.text, other: r.reply.other ?? r.reply.text, version: r.reply.version }));
   if (!merges.length) return cur;
   if (isDiaryComposing(cur)) {
     return { ...cur, pendingMerges: [...(cur.pendingMerges ?? []), ...merges], mergedNotice: true };
@@ -103,16 +103,27 @@ export const nextComposeStart = (cur: DiaryDayState): DiaryDayState => {
   return { ...cur, composing: true, hold, committed };
 };
 
+const finalizeTyped = (cur: DiaryDayState, cleared: DiaryDayState): { next: DiaryDayState; action: 'none' | 'send' | 'schedule' | 'cancel' } => {
+  const merged = applyPendingMerges(cleared);
+  if (merged.status === 'too_long') return { next: merged, action: 'cancel' };
+  if (merged.text.length > MAX_DIARY_LENGTH) {
+    return { next: { ...merged, dirty: true, committed: undefined, status: 'too_long', tooLongOther: undefined }, action: 'cancel' };
+  }
+  const status = cur.status === 'failed' || cur.status === 'too_long' ? 'idle' : merged.status;
+  const dirty = merged.text !== (merged.serverText ?? '');
+  const next: DiaryDayState = { ...merged, dirty, committed: dirty ? { value: merged.text } : undefined, status };
+  return { next, action: cur.hold === 'composition-flush' ? 'send' : dirty ? 'schedule' : 'cancel' };
+};
+
 export const nextTypedDiary = (cur: DiaryDayState, text: string, composing: boolean): { next: DiaryDayState; action: 'none' | 'send' | 'schedule' | 'cancel' } => {
   if (composing) {
     const hold = cur.hold === 'composition-flush' ? 'composition-flush' : 'composition';
     return { next: { ...cur, text, dirty: true, composing: true, hold }, action: 'none' };
   }
-  const merged = applyPendingMerges({ ...cur, text, composing: false, hold: 'typing' });
-  if (merged.status === 'too_long') return { next: merged, action: 'none' };
-  const status = cur.status === 'failed' || cur.status === 'too_long' ? 'idle' : merged.status;
-  const dirty = merged.text !== (merged.serverText ?? '');
-  const next: DiaryDayState = { ...merged, dirty, committed: dirty ? { value: merged.text } : undefined, status };
-  if (cur.hold === 'composition-flush') return { next, action: 'send' };
-  return { next, action: dirty ? 'schedule' : 'cancel' };
+  const cleared: DiaryDayState = {
+    ...cur, text, composing: false, hold: 'typing',
+    status: cur.status === 'too_long' ? 'idle' : cur.status,
+    tooLongOther: cur.status === 'too_long' ? undefined : cur.tooLongOther,
+  };
+  return finalizeTyped(cur, cleared);
 };

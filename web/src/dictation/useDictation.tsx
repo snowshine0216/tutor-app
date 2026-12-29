@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { openMic } from '../audio/mic';
+import { mondayOf } from '../today/days';
 import type { useDiary } from '../diary/useDiary';
 import { useKept } from '../keep';
 import type { useToday } from '../today/useToday';
@@ -24,10 +25,10 @@ type CtxValue = {
 
 const DictationCtx = createContext<CtxValue | null>(null);
 
-const makeBrowserMic = async (onFrame: (frame: Int16Array) => void) => {
+const makeBrowserMic = async (onFrame: (frame: Int16Array) => void, signal?: AbortSignal) => {
   const ctx = prepareAudioContext();
   if (!ctx) throw new Error('AudioContext unavailable');
-  return openMic(ctx, onFrame, () => undefined);
+  return openMic(ctx, onFrame, () => undefined, signal);
 };
 
 export const attachDictationLifecycle = (store: Store) => {
@@ -71,7 +72,9 @@ const useSyncTodayToDictation = (today: ReturnType<typeof useToday>, dictation: 
   useEffect(() => {
     const sync = () => syncTodaySnapshot(today, dictation, refs.current);
     sync();
-    return today.store.subscribe(sync);
+    const u1 = today.store.subscribe(sync);
+    const u2 = dictation.subscribe(sync);
+    return () => { u1(); u2(); };
   }, [dictation, today.store]);
 };
 
@@ -120,6 +123,13 @@ export const stopIfRecordingTask = (dictation: Store | undefined, day: string, t
   if (ds.target?.kind === 'note' && ds.target.day === day && ds.target.taskId === taskId) dictation?.stop();
 };
 
+const isSlotVisible = (
+  t: DictationTarget, day: string, dayShown: boolean, missingTask: boolean | undefined,
+  expanded: Readonly<Record<string, boolean>>, editingTaskId?: string,
+) => dayShown && t.day === day && (
+  t.kind === 'diary' || (!missingTask && editingTaskId !== t.taskId && Boolean(expanded[`${t.day}/${t.taskId}`]))
+);
+
 export const ActiveVoiceBanner = ({
   day, dayShown = true, expanded, editingTaskId,
 }: { day: string; dayShown?: boolean; expanded: Readonly<Record<string, boolean>>; editingTaskId?: string }) => {
@@ -130,17 +140,15 @@ export const ActiveVoiceBanner = ({
     ctx?.dictation.snapshot ?? (() => { throw new Error('missing'); }),
   );
   if (!ctx || !state.target) return null;
-  const t = state.target;
-  const slotVisible = dayShown && t.day === day && (
-    t.kind === 'diary' || (
-      !state.missingTask && editingTaskId !== t.taskId && Boolean(expanded[`${t.day}/${t.taskId}`])
-    )
-  );
+  const switchVisible = state.phase === 'result' && Boolean(state.pendingSwitch)
+    && isSlotVisible(state.pendingSwitch!, day, dayShown, false, expanded, editingTaskId);
+  if (switchVisible) return null;
+  const slotVisible = isSlotVisible(state.target, day, dayShown, state.missingTask, expanded, editingTaskId);
   return <VoiceBanner state={state} visible={slotVisible}
     onStop={ctx.dictation.stop} onDrop={ctx.dictation.drop} onGoTo={ctx.goTo} />;
 };
 
-const VoiceSlot = ({ ctx, target, primary = false }: { ctx: CtxValue; target: DictationTarget; primary?: boolean }) => {
+const VoiceSlot = ({ ctx, target, primary = false, disabled = false }: { ctx: CtxValue; target: DictationTarget; primary?: boolean; disabled?: boolean }) => {
   const state = useSyncExternalStore(ctx.dictation.subscribe, ctx.dictation.snapshot, ctx.dictation.snapshot);
   const insert = (t: DictationTarget, text: string): InsertResult | Promise<InsertResult> => {
     const out = t.kind === 'diary'
@@ -150,12 +158,20 @@ const VoiceSlot = ({ ctx, target, primary = false }: { ctx: CtxValue; target: Di
     return out instanceof Promise ? out.then(track) : track(out);
   };
   return <VoiceBox target={target} state={state} actions={ctx.dictation} insert={insert}
-    primary={primary} recentlyInserted={sameTarget(ctx.recentlyInserted, target)} onGoTo={ctx.goTo} />;
+    primary={primary} disabled={disabled} recentlyInserted={sameTarget(ctx.recentlyInserted, target)} onGoTo={ctx.goTo} />;
 };
 
 export const DiaryVoice = ({ day }: { day: string }) => {
   const ctx = useContext(DictationCtx);
-  return ctx ? <VoiceSlot ctx={ctx} target={{ kind: 'diary', day }} primary /> : null;
+  const diaryState = useSyncExternalStore(
+    ctx?.diary.store.subscribe ?? (() => () => undefined),
+    ctx?.diary.store.snapshot ?? (() => { throw new Error('missing'); }),
+    ctx?.diary.store.snapshot ?? (() => { throw new Error('missing'); }),
+  );
+  if (!ctx) return null;
+  const weekLoad = diaryState.weeks[mondayOf(day)]?.load ?? 'loading';
+  const disabled = !diaryState.entries[day] && (weekLoad === 'failed' || weekLoad === 'loading');
+  return <VoiceSlot ctx={ctx} target={{ kind: 'diary', day }} primary disabled={disabled} />;
 };
 
 export const NoteVoice = ({ taskId }: { taskId: string }) => {

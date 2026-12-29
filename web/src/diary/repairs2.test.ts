@@ -67,7 +67,7 @@ const assertNoStaleCommitted = async () => {
   const merged = applyPendingMerges({
     text: '我写', serverText: '', version: 0, dirty: true, composing: false,
     committed: { value: '旧' }, status: 'idle', mergedNotice: false,
-    pendingMerges: [{ sent: '我', merged: '我\n\n他', version: 2 }],
+    pendingMerges: [{ sent: '我', merged: '我\n\n他', other: '他', version: 2 }],
   });
   expect(merged.committed).toBeUndefined();
   const loaded = mergeLoadedWeek({
@@ -119,7 +119,7 @@ const checkDeferredMergeNotSaving = async (timers: ReturnType<typeof makeTimerTr
   store.type(DAY, '今天', false); store.flush(DAY);
   store.type(DAY, '今天去', false);
   store.compose(DAY); store.type(DAY, '今天去wan', true);
-  gates[0]!.resolve({ day: DAY, text: '今天\n\n妈妈：好', version: 2, merged: true }); await flush();
+  gates[0]!.resolve({ day: DAY, text: '今天\n\n妈妈：好', version: 2, merged: true, other: '妈妈：好' }); await flush();
   const entry = store.snapshot().entries[DAY]!;
   expect(entry.inFlight).toBeUndefined();
   expect(puts.map((p) => p.text)).toEqual(['今天']);

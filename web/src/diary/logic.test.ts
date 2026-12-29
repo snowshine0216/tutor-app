@@ -9,13 +9,13 @@ import {
 
 describe('diary pure helpers', () => {
   it('reconciles a server merge without ever replacing newer local typing', { meta: { guards: ['R392.3'] } }, () => {
-    expect(reconcileMerge('我的', '我的', '我的\n\n他的')).toBe('我的\n\n他的');
-    expect(reconcileMerge('我的', '我的', '他的\n\n我的')).toBe('他的\n\n我的');
-    expect(reconcileMerge('我的补充', '我的', '我的\n\n他的')).toBe('我的补充\n\n他的');
-    expect(reconcileMerge('我的补充', '我的', '他的\n\n我的')).toBe('我的补充\n\n他的');
-    expect(reconcileMerge('我的补充', '我的', '我的')).toBe('我的补充');
-    expect(reconcileMerge('新写的', '', '别处的')).toBe('新写的\n\n别处的');
-    expect(reconcileMerge('已有别处的', '旧', '旧\n\n别处的')).toBe('已有别处的');
+    expect(reconcileMerge('我的', '我的', '我的\n\n他的', '他的')).toBe('我的\n\n他的');
+    expect(reconcileMerge('我的', '我的', '他的\n\n我的', '他的')).toBe('他的\n\n我的');
+    expect(reconcileMerge('我的补充', '我的', '我的\n\n他的', '他的')).toBe('我的补充\n\n他的');
+    expect(reconcileMerge('我的补充', '我的', '他的\n\n我的', '他的')).toBe('我的补充\n\n他的');
+    expect(reconcileMerge('我的补充', '我的', '我的', '我的')).toBe('我的补充');
+    expect(reconcileMerge('新写的', '', '别处的', '别处的')).toBe('新写的\n\n别处的');
+    expect(reconcileMerge('已有别处的', '旧', '旧\n\n别处的', '别处的')).toBe('已有别处的');
   });
 
   it('checks UTF-8 byte size for keepalive (< 60 KB)', () => {

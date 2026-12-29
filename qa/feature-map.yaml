@@ -1394,12 +1394,14 @@ journeys:
       - j26-diary-retry
       - j26-diary-merge
       - j26-diary-overlap-merge
+      - j26-diary-identical-merge
       - j26-diary-ime
       - j26-voice-diary
       - j26-voice-note
       - j26-voice-error
       - j26-voice-switch-guard
       - j26-voice-double-tap
+      - j26-voice-card-removed
     routes:
       - /today
       - /api/diary
@@ -1418,6 +1420,8 @@ journeys:
       - J26 h diary Chinese composition saves chosen text and skips open syllable
       - J26 i unused voice result asks before replacing across diary and note
       - J26 j double tap on 放进日记 inserts once and never starts recording
+      - J26 k identical paragraph on two devices keeps both when edited in flight
+      - J26 l removing a task card while recording stops the microphone immediately
     steps:
       - 1 device-a-writes-1280
       - 2 device-b-merges-390
@@ -1437,6 +1441,8 @@ journeys:
       - 2 voice-switch-guard-390
       - 1 double-tap-insert-1280
       - 2 double-tap-insert-820
+      - 1 identical-paragraph-merge-1280
+      - 1 voice-card-removed-390
     caseSteps:
       J26 a diary text survives reload and each day keeps its own entry:
         - 1 type-diary-1280
@@ -1466,6 +1472,10 @@ journeys:
       J26 j double tap on 放进日记 inserts once and never starts recording:
         - 1 double-tap-insert-1280
         - 2 double-tap-insert-820
+      J26 k identical paragraph on two devices keeps both when edited in flight:
+        - 1 identical-paragraph-merge-1280
+      J26 l removing a task card while recording stops the microphone immediately:
+        - 1 voice-card-removed-390
     acIds:
       - T164.DIARY
       - T164.VOICE

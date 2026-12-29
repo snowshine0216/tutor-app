@@ -15,13 +15,13 @@ export const rng = (seed: number) => {
   };
 };
 
-type NetJob = { dev: number; day: string; kind: 'get' | 'put'; run: () => void };
+type NetJob = { dev: number; day: string; kind: 'get' | 'put'; keepalive?: boolean; text?: string; dead?: boolean; run: (settling?: boolean) => void };
 type TimerTracker = {
   has: (dev: number, day: string) => boolean;
   withKey: <T>(key: string, fn: () => T) => T;
   restore: () => void;
 };
-type Mark = { id: string; day: string };
+export type Mark = { id: string; day: string; owner: number; deleted?: boolean };
 
 export const makeTimerTracker = (): TimerTracker => {
   const map = new Map<unknown, string>();
@@ -50,9 +50,10 @@ export const makeSyncWorld = (seed: number, rand: () => number, timers: TimerTra
   const net: NetJob[] = [];
   const openPuts = new Map<string, number>();
   const marks: Mark[] = [];
+  const deleted = new Set<string>();
   let markSeq = 0;
   return {
-    seed, db, rand, timers, net, openPuts, marks,
+    seed, db, rand, timers, net, openPuts, marks, deleted,
     nextMark: (prefix: string) => `⟪${prefix}-${++markSeq}⟫`,
     pick: <T,>(arr: readonly T[]) => arr[Math.floor(rand() * arr.length)]!,
     serverText: (day: string) => getDiaryRange(db, day, day).days[0]?.text ?? '',
@@ -66,38 +67,48 @@ export type SyncWorld = ReturnType<typeof makeSyncWorld>;
 
 const checkServerWrite = (w: SyncWorld, day: string, before: string, after: string, tag: string) => {
   for (const mark of extractMarks(before)) {
+    if (w.deleted.has(mark)) continue;
     expect(after.includes(mark), `${tag} server wiped ${mark} on ${day}: ${JSON.stringify(after)}`).toBe(true);
   }
 };
 
 const executeRealPut = (
   w: SyncWorld, dev: number, day: string, body: DiaryPutBody, stepTag: string,
-  resolve: (r: DiaryPutReply) => void, reject: (e: unknown) => void,
+  job: NetJob, settling: boolean, resolve: (r: DiaryPutReply) => void, reject: (e: unknown) => void,
 ) => {
-  w.bumpPut(dev, day, -1);
-  if (w.rand() < 0.14) { reject(new DiaryRequestError(500)); return; }
+  if (!job.dead) w.bumpPut(dev, day, -1);
+  if (!settling && !job.dead && w.rand() < 0.14) { reject(new DiaryRequestError(500)); return; }
   const before = w.serverText(day);
   const out = putDiaryDay(w.db, day, body);
-  if (!out.ok) { reject(new DiaryRequestError(409, { code: 'too_long', text: out.text, version: out.version })); return; }
+  if (!out.ok) { if (!job.dead) reject(new DiaryRequestError(409, { code: 'too_long', text: out.text, version: out.version })); return; }
   checkServerWrite(w, day, before, out.value.text, stepTag);
-  if (w.rand() < 0.14) { reject(new DiaryRequestError(500)); return; }
+  if (job.dead) return;
+  if (!settling && w.rand() < 0.14) { reject(new DiaryRequestError(500)); return; }
   resolve(out.value);
 };
 
-const makeApi = (w: SyncWorld, dev: number, getTag: () => string) => ({
+export const makeSyncApi = (w: SyncWorld, dev: number, getTag: () => string) => ({
   get: (from: string, to: string) => new Promise<DiaryRange>((resolve, reject) => {
     const snap = getDiaryRange(w.db, from, to);
-    w.net.push({ dev, day: from, kind: 'get', run: () => (w.rand() < 0.15 ? reject(new Error('net')) : resolve(snap)) });
+    const job: NetJob = {
+      dev, day: from, kind: 'get',
+      run: (settling) => { if (!job.dead) ( !settling && w.rand() < 0.15 ? reject(new Error('net')) : resolve(snap)); },
+    };
+    w.net.push(job);
   }),
-  put: (day: string, body: DiaryPutBody) => new Promise<DiaryPutReply>((resolve, reject) => {
+  put: (day: string, body: DiaryPutBody, opts?: { keepalive?: boolean }) => new Promise<DiaryPutReply>((resolve, reject) => {
     w.bumpPut(dev, day, 1);
-    w.net.push({ dev, day, kind: 'put', run: () => executeRealPut(w, dev, day, body, getTag(), resolve, reject) });
+    const job: NetJob = {
+      dev, day, kind: 'put', keepalive: Boolean(opts?.keepalive), text: body.text,
+      run: (settling) => executeRealPut(w, dev, day, body, getTag(), job, Boolean(settling), resolve, reject),
+    };
+    w.net.push(job);
   }),
 });
 
 export const makeSyncDevice = (w: SyncWorld, dev: number, getTag: () => string) => ({
   dev, hidden: false, composing: false, composedText: '',
-  store: createDiaryStore(makeApi(w, dev, getTag), SYNC_DAYS[0]),
+  store: createDiaryStore(makeSyncApi(w, dev, getTag), SYNC_DAYS[0]),
 });
 export type SyncDevice = ReturnType<typeof makeSyncDevice>;
 
@@ -126,8 +137,25 @@ const checkDeviceDay = (w: SyncWorld, d: SyncDevice, day: string, tag: string) =
 export const checkSyncInvariants = (w: SyncWorld, devs: SyncDevice[], tag: string) => {
   devs.forEach((d) => SYNC_DAYS.forEach((day) => checkDeviceDay(w, d, day, tag)));
   for (const m of w.marks) {
+    if (m.deleted) continue;
     const srv = w.serverText(m.day);
     const boxes = devs.map((d) => d.store.snapshot().entries[m.day]?.text ?? '');
-    expect([srv, ...boxes].some((t) => t.includes(m.id)), `${tag} lost mark ${m.id} on ${m.day}`).toBe(true);
+    const liveKeepalive = w.net.filter((j) => j.kind === 'put' && j.keepalive && j.day === m.day).map((j) => j.text ?? '');
+    expect([srv, ...boxes, ...liveKeepalive].some((t) => t.includes(m.id)), `${tag} lost mark ${m.id} on ${m.day}`).toBe(true);
+  }
+};
+
+export const checkSettledInvariants = (w: SyncWorld, devs: SyncDevice[], tag: string) => {
+  for (const m of w.marks) {
+    if (m.deleted) continue;
+    const srv = w.serverText(m.day);
+    if (srv.includes(m.id)) continue;
+    const holders = devs.filter((d) => (d.store.snapshot().entries[m.day]?.text ?? '').includes(m.id));
+    expect(holders.length, `${tag} settled lost mark ${m.id} on ${m.day}`).toBeGreaterThan(0);
+    for (const d of holders) {
+      const entry = d.store.snapshot().entries[m.day]!;
+      const msg = diaryStatusMessage(entry);
+      expect(msg === '已保存', `${tag} mark ${m.id} held only by box claiming 已保存 on D${d.dev} ${m.day}`).toBe(false);
+    }
   }
 };

@@ -24,7 +24,9 @@ export const diaryUnsavedItems = (
       day: d,
       canRetry: e.status !== 'too_long',
       text: e.status === 'too_long'
-        ? `${shortDayLabel(d)}的日记放不下，请删短一点再保存。`
+        ? (e.tooLongOther === undefined
+          ? `${shortDayLabel(d)}的日记太长了，请删短一点再保存。`
+          : `${shortDayLabel(d)}的日记放不下，请删短一点再保存。`)
         : `${shortDayLabel(d)}的日记还没保存。`,
     }));
 };

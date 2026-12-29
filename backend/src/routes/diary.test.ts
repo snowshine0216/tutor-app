@@ -104,14 +104,14 @@ describe('GET and PUT /api/diary', () => {
   it('merges concurrent writers and clears row writer so repeats merge again', { meta: { guards: ['R392.1'] } }, () => withApp(async ({ app, db }) => {
     await put(app, '2026-12-28', { text: '第一台', base: 0, writer: 'a', seq: 1 });
     const merged = await put(app, '2026-12-28', { text: '第二台', base: 0, writer: 'b', seq: 1 });
-    expect(merged.json()).toEqual({ day: '2026-12-28', text: '第二台\n\n第一台', version: 2, merged: true });
+    expect(merged.json()).toEqual({ day: '2026-12-28', text: '第二台\n\n第一台', version: 2, merged: true, other: '第一台' });
     expect((rawRow(db, '2026-12-28') as { writer: string }).writer).toBe('');
     const repeat = await put(app, '2026-12-28', { text: '第二台改', base: 0, writer: 'b', seq: 2 });
-    expect(repeat.json()).toEqual({ day: '2026-12-28', text: '第二台改\n\n第二台\n\n第一台', version: 3, merged: true });
+    expect(repeat.json()).toEqual({ day: '2026-12-28', text: '第二台改\n\n第二台\n\n第一台', version: 3, merged: true, other: '第二台\n\n第一台' });
     const contained = await put(app, '2026-12-28', { text: '第二台', base: 0, writer: 'c', seq: 1 });
-    expect(contained.json()).toEqual({ day: '2026-12-28', text: '第二台改\n\n第二台\n\n第一台', version: 4, merged: true });
+    expect(contained.json()).toEqual({ day: '2026-12-28', text: '第二台改\n\n第二台\n\n第一台', version: 4, merged: true, other: '第二台改\n\n第二台\n\n第一台' });
     const superset = await put(app, '2026-12-28', { text: '前\n第二台改\n\n第二台\n\n第一台\n后', base: 0, writer: 'd', seq: 1 });
-    expect(superset.json()).toEqual({ day: '2026-12-28', text: '前\n第二台改\n\n第二台\n\n第一台\n后', version: 5, merged: true });
+    expect(superset.json()).toEqual({ day: '2026-12-28', text: '前\n第二台改\n\n第二台\n\n第一台\n后', version: 5, merged: true, other: '第二台改\n\n第二台\n\n第一台' });
   }));
 
   it('returns 409 too_long without changing stored row when merge exceeds 20000', () => withApp(async ({ app, db }) => {
@@ -123,6 +123,7 @@ describe('GET and PUT /api/diary', () => {
     expect(rawRow(db, '2026-12-28')).toMatchObject({ text: first, version: 1, writer: 'a', seq: 1 });
   }));
 
+  // 409 too_long is the one exception: it returns the stored text to the page for the conflict message.
   it('keeps marked diary text out of logs, usage, traces, spans and error answers', { meta: { guards: ['R392.2'] } }, () => withApp(async (ctx) => {
     const secret = '隐私日记标记九五二七';
     const ok = await put(ctx.app, '2026-12-28', { text: secret, base: 0, writer: 'a', seq: 1 });
@@ -136,10 +137,11 @@ describe('GET and PUT /api/diary', () => {
     expect(boom.statusCode).toBe(500);
     const conflict = await put(ctx.app, '2026-12-28', { text: '丙'.repeat(19_995), base: 0, writer: 'd', seq: 1 });
     expect(conflict.statusCode).toBe(409);
-    expect(conflict.body).not.toContain('丙丙丙');
-    const errText = bad.body + longRes.body + boom.body + JSON.stringify({ code: conflict.json().code });
+    expect(conflict.json()).toEqual({ code: 'too_long', text: secret, version: 1 });
+    const errText = bad.body + longRes.body + boom.body;
     expect(ctx.logs.join('')).toContain('/api/diary/2026-12-28');
     await assertNoLeak(ctx, secret, errText);
+    await assertNoLeak(ctx, '丙丙丙');
   }));
 
   it('persists diary rows across schema_version rollback to 16 and re-migration', async () => {
