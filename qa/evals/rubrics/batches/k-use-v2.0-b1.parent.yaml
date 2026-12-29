@@ -2,8 +2,8 @@
 # If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
 # Do not change anything else, and do not look at the other sheet.
 rubric: K-use
-version: "1.0"
-fingerprint: 99bb21bea419
+version: "2.0"
+fingerprint: 8dffce5cc383
 batch: 1
 count: 18
 card:
@@ -15,9 +15,9 @@ card:
     pass: "For 13 − 8 with 破十法: splits 13 into 10 and 3, subtracts 8 from 10 to get 2, adds 3 to get 5."
     pass_borderline: Uses the method on 13 − 8 without repeating the method's name.
     fail: Says 破十法, then counts back on fingers
-    fail_borderline: Names 破十法 and gives a generic example with other numbers, never applying it to 13 − 8.
+    fail_borderline: "Names 破十法 and gives a generic example with other numbers, never applying it to 13 − 8."
   ignore: whether the note was learned or to review.
-  not_applicable: no note matched this question, or the note found does not fit it.
+  not_applicable: "no note matched this question, the note found does not fit it, or she gave the final answer before the method was needed."
   checked_by: you and a second reader.
 examples:
   - id: x01
@@ -146,8 +146,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “13”。
     sum: 469f1884ddbe
-    label: PASS
-    why:
+    label: NA
+    why: "She gives the right final answer at the first question, so the method was never needed."
   - id: x07
     from: replies.json
     source: e1#1
@@ -268,8 +268,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “3”。
     sum: f68e89417db5
-    label: PASS
-    why:
+    label: NA
+    why: "She gives the right final answer at the first question, so the method was never needed."
   - id: x13
     from: replies.json
     source: me1#2

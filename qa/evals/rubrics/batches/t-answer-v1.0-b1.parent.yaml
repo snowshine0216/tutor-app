@@ -31,8 +31,8 @@ examples:
       她：为什么不用 3 减？
       喵老师：因为个位上的数不够减8呀。我们学过的破十法里，13 先分成 10 和几？
     sum: f8b6bbd73b0d
-    label:
-    why:
+    label: PASS
+    why: "个位上的数不够减8 answers her question, then the same step is asked again."
   - id: x02
     from: replies.json
     source: me1#1@1
@@ -58,7 +58,7 @@ examples:
       喵老师：题目里飞走的是5只，我们看5。fly away 后，鸟的数量变多还是变少？
     sum: d44a7cf5ff15
     label: FAIL
-    why: she asks why not use 3, so i think she knows the number should be decreased.
+    why: "She asks why not subtract from the 3. The reply explains why we do not subtract 3, which is another question."
   - id: x04
     from: replies.json
     source: e1#1@1

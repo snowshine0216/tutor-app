@@ -25,9 +25,9 @@ it('SHEET: T-lead writes two matching sheets from the teaching recording', { met
   const p = places('lead');
   const made = await main(sheet('T-lead'), p);
   expect(made.code, made.out).toBe(0);
-  const parent = read(p.batches, 't-lead-v1.0-b1.parent.yaml');
+  const parent = read(p.batches, 't-lead-v1.1-b1.parent.yaml');
   expect(parent.rows).toHaveLength(20);
-  expect(read(p.batches, 't-lead-v1.0-b1.second.yaml').rows).toEqual(parent.rows);
+  expect(read(p.batches, 't-lead-v1.1-b1.second.yaml').rows).toEqual(parent.rows);
   expect(parent.rows[0].show).toMatch(/^题目：.+\n她写的：.+\n正确答案：.+\n喵老师：/s);
   expect(parent.rows.every((row) => row.show.includes('她：') && !SCRIPT.test(row.show) && !/⟦|⟧/.test(row.show))).toBe(true);
 });
@@ -46,7 +46,7 @@ it('SHEET: K-use shows 学习记录 and takes every fitting talk when the record
   const p = places('kuse');
   const made = await main(sheet('K-use'), p);
   expect(made.out).toMatch(/wrote 18 examples[\s\S]*\(the recording has no more\)/);
-  const rows = read(p.batches, 'k-use-v1.0-b1.parent.yaml').rows;
+  const rows = read(p.batches, 'k-use-v2.0-b1.parent.yaml').rows;
   expect(rows).toHaveLength(18);
   expect(rows.every((row) => row.show.includes('学习记录：') && !/expectedNote|noteExpect/.test(row.show))).toBe(true);
 });
@@ -55,7 +55,7 @@ it('SHEET: talk row ids and sources stay the same on a second run', { meta: { gu
   const [a, b] = [places('stable-a'), places('stable-b')];
   expect((await main(sheet('T-lead', '--count', '5'), a)).code).toBe(0);
   expect((await main(sheet('T-lead', '--count', '5'), b)).code).toBe(0);
-  const keys = (dir: string) => read(dir, 't-lead-v1.0-b1.parent.yaml').rows.map((r) => [r.id, r.from, r.source, r.show]);
+  const keys = (dir: string) => read(dir, 't-lead-v1.1-b1.parent.yaml').rows.map((r) => [r.id, r.from, r.source, r.show]);
   expect(keys(a.batches)).toEqual(keys(b.batches));
 });
 

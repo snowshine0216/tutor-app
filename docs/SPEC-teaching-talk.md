@@ -145,7 +145,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - no line scolds, and a reply the script marks as clear is never answered with “没听清楚” or its English equivalent
 - after an interruption the next question belongs to the same step
 
-**Checked by you and a second reader: 20 examples for T-lead, 7 for T-answer and 18 for K-use.** That is all the committed recording holds for the last two; the parent chose this over a new paid recording on 2026-12-29. The parent approved the cards the same day, wording unchanged:
+**Checked by you and a second reader: 20 examples for T-lead, 7 for T-answer and 18 for K-use.** That is all the committed recording holds for the last two; the parent chose this over a new paid recording on 2026-12-29. The parent approved the cards the same day, wording unchanged. After the first labels the parent approved two clearer versions: T-lead 1.1 (choosing plus or minus for her counts as doing her thinking) and K-use 2.0 (does not apply when she gives the final answer before the method is needed):
 
 | Card | Question | FAIL example |
 |---|---|---|

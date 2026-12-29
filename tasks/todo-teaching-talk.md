@@ -17,7 +17,8 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
   - [x] Slice 1 implements typing, tap controls and read-aloud.
   - [x] Slice 2 adds microphone input and interruption, with J21 covering both widths with follow-up off.
   - [x] Parent approved T-lead, T-answer and K-use on 2026-12-29, wording unchanged.
-  - [ ] Labels for the three cards, and the family voice trial.
+  - [x] Labels for the three cards. T-lead is now 1.1 and K-use 2.0, approved by the parent on 2026-12-29.
+  - [ ] The family voice trial.
 
 ## Follow-ups
 
@@ -32,6 +33,8 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.
 - The replay's review table shows `—` for a step whose own clue was filtered out. It should name the fallback clue she would hear (`qa/src/evals/teach/report.ts`).
 - A reply the recogniser repeats after a comma ("7比较大，7比较大") is asked again; after a full stop it is read once.
+- From the T-lead labels, for the next planner prompt and paid recording: in a word problem she should choose plus or minus before the calculation (birds, pears); she should split the teen number herself (ducks, 14 into 10 and 4); and a question must not state what the next one asks (林, 左右并排).
+- From T-answer x03: “为什么不用 3 减？” asks why not subtract from the 3. The speaker explained why not subtract 3.
 
 ## Known limits
 

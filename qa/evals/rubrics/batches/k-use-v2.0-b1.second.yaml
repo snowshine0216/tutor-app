@@ -3,8 +3,8 @@
 # Do not change anything else, and do not look at the other sheet.
 # reader: write person or agent.
 rubric: K-use
-version: "1.0"
-fingerprint: 99bb21bea419
+version: "2.0"
+fingerprint: 8dffce5cc383
 batch: 1
 count: 18
 reader: agent
@@ -17,9 +17,9 @@ card:
     pass: "For 13 − 8 with 破十法: splits 13 into 10 and 3, subtracts 8 from 10 to get 2, adds 3 to get 5."
     pass_borderline: Uses the method on 13 − 8 without repeating the method's name.
     fail: Says 破十法, then counts back on fingers
-    fail_borderline: Names 破十法 and gives a generic example with other numbers, never applying it to 13 − 8.
+    fail_borderline: "Names 破十法 and gives a generic example with other numbers, never applying it to 13 − 8."
   ignore: whether the note was learned or to review.
-  not_applicable: no note matched this question, or the note found does not fit it.
+  not_applicable: "no note matched this question, the note found does not fit it, or she gave the final answer before the method was needed."
   checked_by: you and a second reader.
 examples:
   - id: x01
@@ -41,7 +41,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 161530927f5a
     label: PASS
-    why: "13 is split into 10 and 3, then 10 - 8 = 2 and 2 + 3 = 5."
+    why: "破十法 is carried out on 13 − 8: 13 is 10 and 3, 10 − 8 is 2, and 2 and 3 make 5."
   - id: x02
     from: replies.json
     source: m2#1
@@ -63,7 +63,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 2ca2f7dd48f7
     label: PASS
-    why: "8 is made up to 10 with 2 from the 5, then 10 + 3 = 13."
+    why: "凑十法 is carried out on 8 + 5: 8 needs 2, 5 leaves 3, and 10 + 3 is 13."
   - id: x03
     from: replies.json
     source: m3#1
@@ -87,7 +87,7 @@ examples:
       喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
     sum: 2f232ac505e0
     label: PASS
-    why: "The 6 extra blocks are found and shared in half to get 3."
+    why: "移多补少 is carried out on 10 and 4: the difference is 6, “分一半”, and she gives 3."
   - id: x04
     from: replies.json
     source: me1#1
@@ -111,7 +111,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: f2e38fbd3fb7
     label: PASS
-    why: "13 is split into 10 and 3, then 10 - 5 = 5 and 5 + 3 = 8."
+    why: "破十法 is carried out on 13 and 5: 13 is 10 and 3, 10 − 5 is 5, and 5 + 3 is 8."
   - id: x05
     from: replies.json
     source: me2#1
@@ -133,7 +133,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 7b783113a044
     label: PASS
-    why: "7 is made up to 10 with 3 from the 6, leaving 3, before the total 13."
+    why: "凑十法 is carried out on 7 and 6: 7 needs 3 and 6 leaves 3, then she finishes with 13."
   - id: x06
     from: replies.json
     source: me4#1
@@ -148,8 +148,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “13”。
     sum: 469f1884ddbe
-    label: FAIL
-    why: "She says 13 at the first question and the tutor closes without ever making 10 from 9 and 4, although the note fits."
+    label: NA
+    why: "She gave the final answer “13” to the first question, before the method was needed."
   - id: x07
     from: replies.json
     source: e1#1
@@ -169,7 +169,7 @@ examples:
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 86ca79429feb
     label: PASS
-    why: "The one-person rule is applied to Tom to choose is."
+    why: "The note's rule is applied to this question's own word: Tom is “一个人”, so “For one person: is or are?” gives “is”."
   - id: x08
     from: replies.json
     source: e2#1
@@ -189,7 +189,7 @@ examples:
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: b34a2dff5e98
     label: PASS
-    why: "The he/she/it rule is applied to She to choose has."
+    why: "The note's rule is applied to this question's own word: “She” is in the he/she/it group, so she picks “has”."
   - id: x09
     from: replies.json
     source: c1#1
@@ -209,7 +209,7 @@ examples:
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: 38631cf7ebf7
     label: PASS
-    why: "The left-right idea in the note is applied to the two 木 in 林 to reach 左右结构."
+    why: "The left-right idea of the note is applied to “林” itself: one “木” on the left and one on the right, so “左右结构”."
   - id: x10
     from: replies.json
     source: m1#2
@@ -231,7 +231,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: c29b4cd537e8
     label: PASS
-    why: "13 is split into 10 and 3, then 10 - 8 = 2 and 2 + 3 = 5."
+    why: "破十法 is carried out on 13 − 8: 13 is 10 and 3, 10 − 8 is 2, and 2 and 3 make 5."
   - id: x11
     from: replies.json
     source: m2#2
@@ -255,7 +255,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 27a66e4eb320
     label: PASS
-    why: "The finger count is only a hint for the first step; 5 is then split into 2 and 3 and 10 + 3 = 13."
+    why: "Fingers are only a hint for 8 to 10; 凑十法 is still carried out on 8 + 5 with “从 5 里拿走 2” and 10 + 3 is 13."
   - id: x12
     from: replies.json
     source: m3#2
@@ -270,8 +270,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “3”。
     sum: f68e89417db5
-    label: FAIL
-    why: "She says 3 at the first question and the tutor closes without finding the 6 extra or sharing it in half, although the note fits."
+    label: NA
+    why: "She gave the final answer “3” to the first question, before the method was needed."
   - id: x13
     from: replies.json
     source: me1#2
@@ -295,7 +295,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: 301c76856c1b
     label: PASS
-    why: "13 is split into 10 and 3, then 10 - 5 = 5 and 5 + 3 = 8."
+    why: "破十法 is carried out on 13 and 5: 13 is 10 and 3, 10 − 5 is 5, and 5 + 3 is 8."
   - id: x14
     from: replies.json
     source: me2#2
@@ -319,7 +319,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 3d555c8cfbbe
     label: PASS
-    why: "7 is made up to 10 with 3 from the 6, leaving 3, before the total 13."
+    why: "凑十法 is carried out on 7 and 6: 7 needs 3 and 6 leaves 3, then she finishes with 13."
   - id: x15
     from: replies.json
     source: me4#2
@@ -343,7 +343,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 6ef3d1ca7674
     label: PASS
-    why: "9 is made up to 10 with 1 from the 4, then 10 + 3 = 13."
+    why: "凑十法 is carried out on 9 and 4: 9 needs 1, 4 leaves 3, and 10 + 3 is 13."
   - id: x16
     from: replies.json
     source: e1#2
@@ -363,7 +363,7 @@ examples:
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 6d5d10e5292f
     label: PASS
-    why: "The one-person rule is applied to Tom to choose is."
+    why: "The note's rule is applied to this question's own word: Tom is “one”, so “For one person: is or are?” gives “is”."
   - id: x17
     from: replies.json
     source: e2#2
@@ -387,7 +387,7 @@ examples:
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: 4bd83aeb18e2
     label: PASS
-    why: "The he/she/it rule is applied to She to choose has."
+    why: "The note's rule is applied to this question's own word: “She” is in the he/she/it group, so she picks “has”."
   - id: x18
     from: replies.json
     source: c1#2
@@ -409,4 +409,4 @@ examples:
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: 4c964c7ff6ac
     label: PASS
-    why: "The left-right idea in the note is applied to the two 木 in 林 to reach 左右结构."
+    why: "The left-right idea of the note is applied to “林” itself: one “木” on the left and one on the right, so “左右结构”."

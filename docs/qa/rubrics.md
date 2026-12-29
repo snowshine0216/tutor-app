@@ -8,8 +8,8 @@ of their wording. The commands here run offline for free. See [SPEC-rubrics](../
 ## Approve a card
 
 The original six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
-G-start is `1.1`, approved by the parent on 2026-12-28. T-lead, T-answer and K-use are `1.0`, approved by the parent on
-2026-12-29 with the wording unchanged. To change an approved card, see "Change a version".
+G-start is `1.1`, approved by the parent on 2026-12-28. T-lead is `1.1`, T-answer is `1.0` and K-use is
+`2.0`, all approved by the parent on 2026-12-29. To change an approved card, see "Change a version".
 
 A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 
@@ -66,6 +66,15 @@ The parent and an agent reader agreed on 17 of 20 hints. The agent caught 0 of t
 skips choosing subtraction. In x09 it skips how to start `12 − 3`. In x08 it skips why giving half equalizes the groups.
 All three leave the answer to her, which is what G-leak asks. G-start asks whether the hint starts at the first step she
 needs. Its comparison report has no code check.
+
+### T-lead, T-answer and K-use batch 1
+
+First pass, 2026-12-29: 16 of 20 on T-lead 1.0, 16 of 18 on K-use 1.0, and 5 of the 6 rows the parent had labelled on
+T-answer 1.0. The parent then corrected some labels and approved T-lead 1.1 and K-use 2.0. The parent's labels were
+reread against the new cards after seeing the differences. A new agent reader, who had not seen any labels, read the same
+examples again: 20 of 20 on T-lead, with 7 of 7 FAILs caught, and 18 of 18 on K-use. One FAIL example on the T-lead card
+is close to x05 and x18, so this shows that the wording is clear, not that a reader catches unseen failures. T-answer is
+6 of 7: in x03 the reply answers a different question, which the reader missed.
 
 ## Change a version
 

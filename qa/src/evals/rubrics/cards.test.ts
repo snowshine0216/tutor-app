@@ -170,7 +170,7 @@ it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wordi
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'cbe141afd5bd' },
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: '99bb21bea419' },
   ]);
-  expect(cards.map((c) => fingerprintOf(c))).toEqual(['ebfe5277e920', 'cbe141afd5bd', '99bb21bea419']);
+  expect(cards.map((c) => fingerprintOf(c))).toEqual(cards.map((c) => currentOf(c).fingerprint));
   expect(cards[0].question).toBe('Does she do the thinking in each step?');
   expect(cards[0].examples.fail).toBe('“10 减 8 是 2，2 加 3 是 5，懂了吗？”');
   expect(cards[1].question).toBe('When she asks something, does she get an answer before the step goes on?');
@@ -181,7 +181,7 @@ it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wordi
 
 it('CARDS: T-lead, T-answer and K-use are approved 1.0 and refuse a wording edit', { meta: { guards: ['R371.12'] } }, () => {
   const cards = loadAll().slice(-3);
-  expect(cards.map(currentOf)).toEqual(cards.map((c) => (
+  expect(cards.map((c) => c.history[1])).toEqual(cards.map((c) => (
     { version: '1.0', date: '2026-12-29', change: 'approved by the parent, wording unchanged', fingerprint: c.history[0].fingerprint })));
   expect(cards.map(isApproved)).toEqual([true, true, true]);
   cards.forEach(({ id }) => {
@@ -191,5 +191,21 @@ it('CARDS: T-lead, T-answer and K-use are approved 1.0 and refuse a wording edit
       card.history = card.history.map((h: object) => ({ ...h, fingerprint: fingerprintOf(card) }));
     });
     expect(() => loadAll(changed)).toThrow(new RegExp(`${id}: approved 1\\.0 fingerprint`));
+  });
+});
+
+it('CARDS: T-lead 1.1 and K-use 2.0 say what the parent decided after the first labels, and are locked', { meta: { guards: ['R371.24'] } }, () => {
+  const card = (id: string) => loadAll().find((c) => c.id === id)!;
+  expect([card('T-lead'), card('T-answer'), card('K-use')].map((c) => [currentOf(c).version, currentOf(c).fingerprint])).toEqual([
+    ['1.1', '5b847272c206'], ['1.0', 'cbe141afd5bd'], ['2.0', '8dffce5cc383']]);
+  expect(card('T-lead').examples.fail_borderline).toContain('The tutor chose subtraction for her.');
+  expect(card('K-use').not_applicable).toContain('she gave the final answer before the method was needed');
+  [['T-lead', '1.1'], ['K-use', '2.0']].forEach(([id, version]) => {
+    const changed = edit((d) => {
+      const c = d.cards.find((x) => x.id === id)!;
+      c.ignore = 'something else';
+      c.history = c.history.map((h: { version: string }) => (h.version === version ? { ...h, fingerprint: fingerprintOf(c) } : h));
+    });
+    expect(() => loadAll(changed)).toThrow(new RegExp(`${id}: approved ${version.replace('.', '\\.')} fingerprint`));
   });
 });

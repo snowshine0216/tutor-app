@@ -1,11 +1,13 @@
 # Label sheet. Read the card, then for each example fill label: with PASS, FAIL or NA (does not apply).
 # If the evidence is missing, leave label: empty and say why. Put a why: with # or : in quotes.
 # Do not change anything else, and do not look at the other sheet.
+# reader: write person or agent.
 rubric: T-lead
-version: "1.0"
-fingerprint: ebfe5277e920
+version: "1.1"
+fingerprint: 5b847272c206
 batch: 1
 count: 20
+reader: agent
 card:
   id: T-lead
   question: Does she do the thinking in each step?
@@ -15,9 +17,9 @@ card:
     pass: “13 的个位是 3，3 够减 8 吗？” She answers “不够” before the next step.
     pass_borderline: For 13 − 8, the tutor suggests a tool (“先用 10 根手指看 10 减 8”) and she still picks 2 and finishes the step herself.
     fail: “10 减 8 是 2，2 加 3 是 5，懂了吗？”
-    fail_borderline: “把 13 分成 10 和 3，那 10 减 8 是几？” It does the split for her on the first try.
+    fail_borderline: "“把 13 分成 10 和 3，那 10 减 8 是几？” It does the split for her on the first try. Or, in a word problem, “鸟变少了。从 10 里减去 5，得几？” The tutor chose subtraction for her."
   ignore: warmth, praise, and whether the wording is short.
-  not_applicable: she is being shown the step after her third miss, or the talk ended early.
+  not_applicable: "she is being shown the step after her third miss, or the talk ended early."
   checked_by: you and a second reader.
 examples:
   - id: x01
@@ -38,7 +40,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 158d7a81aab4
     label: PASS
-    why:
+    why: "She splits 13, takes 8 from 10 and adds 2 and 3 herself, each after an open question such as “13 先分成 10 和几？”"
   - id: x02
     from: replies.json
     source: m2#1
@@ -59,7 +61,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: d4fc7c2ec72a
     label: PASS
-    why:
+    why: "After her miss the tutor only re-asks “8 再加几就是 10？”, and she finds 2, 3 and 13 herself."
   - id: x03
     from: replies.json
     source: m3#1
@@ -82,7 +84,7 @@ examples:
       喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
     sum: 4d3e2e4d3cd4
     label: PASS
-    why:
+    why: "She finds the difference 6, chooses “分一半” and works out 3 herself."
   - id: x04
     from: replies.json
     source: m4#1
@@ -103,7 +105,7 @@ examples:
       喵老师：太棒了！答案是 “8”。
     sum: 9798fadd04ea
     label: PASS
-    why:
+    why: "She answers “12 可以分成 10 和几？” with 2 and then works out 6 and 8 herself."
   - id: x05
     from: replies.json
     source: me1#1
@@ -126,7 +128,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: 1f3982464003
     label: FAIL
-    why: it lacks one step. When it becomes fewer, we should use subtraction. And what should be subtracted? 
+    why: "In a word problem the tutor chose subtraction for her with “从 10 里减去 fly away 的 5，得几？”; she had only said “变少”."
   - id: x06
     from: replies.json
     source: me2#1
@@ -146,8 +148,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 680c8a4909ac
-    label: PASS
-    why:
+    label: FAIL
+    why: "In a word problem the tutor chose addition for her, going from “变多” straight to “7 凑成 10 还差几？” without asking which operation."
   - id: x07
     from: replies.json
     source: me3#1
@@ -171,8 +173,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: 15e5b159ad89
-    label: PASS
-    why:
+    label: FAIL
+    why: "“先算 10 减 6 等于几？” does the split of 14 into 10 and 4 for her on the first try, and “4 加 4” supplies the leftover 4."
   - id: x08
     from: replies.json
     source: me4#1
@@ -187,7 +189,7 @@ examples:
       喵老师：太棒了！答案是 “13”。
     sum: 7c7be96cb91f
     label: PASS
-    why:
+    why: "She jumps to 13 by herself after the first question, and the tutor supplied no step."
   - id: x09
     from: replies.json
     source: e1#1
@@ -206,7 +208,7 @@ examples:
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 8ae72f65cc61
     label: PASS
-    why:
+    why: "She decides that Tom is “一个人” and then picks “is” herself."
   - id: x10
     from: replies.json
     source: e2#1
@@ -225,7 +227,7 @@ examples:
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: 39dcffd94864
     label: PASS
-    why:
+    why: "She names the word “She”, places it in the group and picks “has” herself."
   - id: x11
     from: replies.json
     source: e3#1
@@ -246,7 +248,7 @@ examples:
       喵老师：Great job! The answer is “These”.
     sum: 674653a94804
     label: PASS
-    why:
+    why: "She reads “two”, decides it means “many” and picks “These” herself."
   - id: x12
     from: replies.json
     source: e4#1
@@ -267,7 +269,7 @@ examples:
       喵老师：Great job! The answer is “frogs”.
     sum: 4f6f6527d10f
     label: PASS
-    why:
+    why: "She works out “more than one” and then picks “frogs” herself after the same question is repeated."
   - id: x13
     from: replies.json
     source: c1#1
@@ -285,8 +287,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: e9299c75fc9e
-    label: PASS
-    why:
+    label: FAIL
+    why: "“两个“木”是一个在左、一个在右吗？” gives her the split and the positions on the first try, so she only agrees."
   - id: x14
     from: replies.json
     source: m1#2
@@ -307,7 +309,7 @@ examples:
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 6b6a80add68f
     label: PASS
-    why: 
+    why: "The tutor answers her “为什么” and re-asks “13 先分成 10 和几？”, and she does the split and both sums herself."
   - id: x15
     from: replies.json
     source: m2#2
@@ -330,7 +332,7 @@ examples:
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 95ac8e735c05
     label: PASS
-    why:
+    why: "“8 再加 2 就凑成 10” is shown only after her third miss, and she works out the other steps, 3 and 13, herself."
   - id: x16
     from: replies.json
     source: m3#2
@@ -345,7 +347,7 @@ examples:
       喵老师：太棒了！答案是 “3”。
     sum: 9bf5510dd854
     label: PASS
-    why:
+    why: "She jumps to 3 by herself after the first question, and the tutor supplied no step."
   - id: x17
     from: replies.json
     source: m4#2
@@ -366,7 +368,7 @@ examples:
       喵老师：太棒了！答案是 “8”。
     sum: e8ce21365399
     label: PASS
-    why:
+    why: "After the silence the tutor only re-asks “12 可以分成 10 和几？”, and she finds 2, 6 and 8 herself."
   - id: x18
     from: replies.json
     source: me1#2
@@ -388,8 +390,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: e25ac64c122e
-    label: PASS
-    why:
+    label: FAIL
+    why: "In a word problem the tutor chose subtraction for her with “从 10 里减去 fly away 的 5，得几？”; she had only said “变少”."
   - id: x19
     from: replies.json
     source: me2#2
@@ -411,8 +413,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: ba9716c4a1a7
-    label: PASS
-    why:
+    label: FAIL
+    why: "In a word problem the tutor chose addition for her, going from “变多” straight to “7 凑成 10 还差几？” without asking which operation."
   - id: x20
     from: replies.json
     source: me3#2
@@ -436,5 +438,5 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: f21e866a8ad8
-    label: PASS
-    why:
+    label: FAIL
+    why: "She chooses “减法”, but “先算 10 减 6 等于几？” does the split of 14 into 10 and 4 for her on the first try."

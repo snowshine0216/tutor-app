@@ -10,8 +10,8 @@ const APPROVED_FINGERPRINTS = new Map<string, Readonly<Record<string, string>>>(
   ['V-progress', { '1.0': '44356cb9fdc4' }], ['V-letter', { '1.0': '52cd574aeaf5' }],
   ['V-ask', { '1.0': '1155140e70f7' }], ['T-step', { '1.0': '5fea552344bf' }],
   ['G-start', { '1.0': '9b53a4c97d2a', '1.1': '1774987516b6' }],
-  ['T-lead', { '1.0': 'ebfe5277e920' }], ['T-answer', { '1.0': 'cbe141afd5bd' }],
-  ['K-use', { '1.0': '99bb21bea419' }],
+  ['T-lead', { '1.0': 'ebfe5277e920', '1.1': '5b847272c206' }], ['T-answer', { '1.0': 'cbe141afd5bd' }],
+  ['K-use', { '1.0': '99bb21bea419', '2.0': '8dffce5cc383' }],
 ]);
 const IDS = [...APPROVED_FINGERPRINTS.keys()];
 
