@@ -1,6 +1,8 @@
 import { expect, it } from 'vitest';
 import { ENGLISH_AND_STEP_QUESTIONS } from './questions-en-fixture';
 import { MORE_QUESTIONS } from './questions-more-fixture';
+import { ENGLISH_UNIT_QUESTIONS } from './questions-units-en-fixture';
+import { CHINESE_UNIT_QUESTIONS } from './questions-units-zh-fixture';
 import { CHINESE_QUESTIONS } from './questions-zh-fixture';
 import { wordOperationFits } from './question-operation';
 import { spokenNumbers } from './spoken-numbers';
@@ -23,5 +25,10 @@ it('PLAN: groups, queues, comparisons and stated totals never mislead the reader
 });
 
 it('PLAN: the sure forms are still judged', { meta: { guards: ['R367.180'] } }, () => {
-  expect(judged([...CHINESE_QUESTIONS, ...ENGLISH_AND_STEP_QUESTIONS, ...MORE_QUESTIONS]).length).toBeGreaterThanOrEqual(80);
+  expect(judged([...CHINESE_QUESTIONS, ...ENGLISH_AND_STEP_QUESTIONS, ...MORE_QUESTIONS]).length).toBeGreaterThanOrEqual(60);
+});
+
+it('PLAN: a story that asks for a total of groups, money, days or a part is never judged by its two numbers', { meta: { guards: ['R367.181'] } }, () => {
+  expect([CHINESE_UNIT_QUESTIONS.length, ENGLISH_UNIT_QUESTIONS.length]).toEqual([110, 90]);
+  expect(refused([...CHINESE_UNIT_QUESTIONS, ...ENGLISH_UNIT_QUESTIONS])).toEqual([]);
 });

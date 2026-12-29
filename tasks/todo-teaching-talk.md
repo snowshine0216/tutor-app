@@ -24,5 +24,5 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - Non-blocking 9: The same-turn lookup check accepts an unrelated query.
 - The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.
 - The replay's review table shows `—` for a step whose own clue was filtered out. It should name the fallback clue she would hear (`qa/src/evals/teach/report.ts`).
-- Plus or minus in a word question is judged only in sure forms (`shared/src/teach/question-asks.ts`, `giving.ts`), about half of everyday questions. In the others a wrong operation in a plan is not caught by this check.
+- Plus or minus in a word question is judged only in sure forms (`shared/src/teach/question-asks.ts`, `giving.ts`), fewer than half of everyday questions, and a story that asks “一共” only when two named children each have some. In the others a wrong operation in a plan is not caught by this check.
 - A reply the recogniser repeats after a comma ("7比较大，7比较大") is asked again; after a full stop it is read once.

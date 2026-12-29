@@ -8,7 +8,9 @@ type Asked = 'sum' | 'difference' | null;
 const MANY = '(?:几|多少)';
 const CLAUSE = '[^\\d，,。；;？?]*';
 // Groups, places in a line, cuts and comparisons need more than plus or minus on the two numbers.
-const otherSum = /每|平均|倍|份|成双|前面|后面|左边|右边|前边|后边|第|排队|刀|楼|间隔|头尾|连开头|比.*[多少]|同样多|一样多|\b(?:each|every|times|per|behind|in front|on the (?:left|right)|(?:more|fewer|less) than)\b/;
+const otherSum = /每|平均|倍|份|成双|前面|后面|左边|右边|前边|后边|第|排队|刀|楼|间隔|比.*[多少]|同样多|一样多|\b(?:each|every|times|per|behind|in front|on the (?:left|right)|(?:more|fewer|less) than)\b/;
+// Packs, rows, money, days and the digits of a sum: not even a difference is sure.
+const otherUnits = /头尾|连开头|相差\s*\d|位|进|写|组|袋|装|行|列|排|对|双|元.*角|\b(?:pairs?|rows?|packs?|bags?|box(?:es)? of|groups?|teams? of|another|apiece|digit|carry|carried|carries|tens|ones|cents|nickels?|dimes?|penn(?:y|ies)|counting both|including)\b/;
 const asksStart = new RegExp(`(?:原来|原有|原先|本来|一开始|开始时|最初)${CLAUSE}${MANY}|${MANY}${CLAUSE}(?:原来|开始)|at first|to start with|start(?:ed)? with|in the beginning|before`);
 const statedTotal = /(?:一共|总共|合起来|加起来)[^\d，,。；;？?几多]*\d|\bin all\b(?=.*\d.*\?)|\d[^?]*\b(?:in all|altogether)\b(?=[^?]*[.,])/;
 const statedRest = /剩(?!下?的)[^\d，,。；;？?几多]*\d|\d+[^\d.?,]*\bleft\b/;
@@ -16,10 +18,13 @@ const statedRest = /剩(?!下?的)[^\d，,。；;？?几多]*\d|\d+[^\d.?,]*\ble
 const differenceAsk = /再(?:加|添上?)\s*(?:几|多少)|(?:还|只|就)?(?:差|缺)\s*(?:几|多少)|[多少]\s*(?:几|多少)|(?:加|拆出|分成.{0,4}和)\s*几|how many more|离\s*\d+\s*差/;
 const countTo = /数到\s*\d+[^？?]*要数|\bfrom \d+[^?]*\bto \d+[^?]*how many steps|how many steps[^?]*\bfrom \d+[^?]*\bto \d+/;
 
+// “一共” in a story may ask for groups, days or a part, so a sum needs both numbers side by side, or two owners.
+const WHO = '(?:[我你他她它]|[小阿老]\\p{Script=Han}|(?:\\p{Script=Han})\\p{Script=Han})';
 const sumForms = [
-  new RegExp(`(?:一共|总共|合起来|加起来)(?!${CLAUSE}数)${CLAUSE}${MANY}`),
-  /how many\b[^?.]*\b(?:in all|altogether)\s*\?/,
+  /\d+\s*(?:和|与)[^\d，,。；;？?]{0,4}\d+\s*(?:合起来|加起来|一共)/,
   /\d+\s*再?(?:加上?|plus)\s*(?:剩下的\s*)?\d+/,
+  new RegExp(`^\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*${WHO}有\\s*\\d+${CLAUSE}[，,]\\s*(?:他们|她们|两人|两个人)?一共有\\s*${MANY}`, 'u'),
+  /^\s*[a-z]+ has \d+[^\d.?]*(?:and|\.) [a-z]+ has \d+[^\d.?]*\. how many\b[^?.]*\b(?:in all|altogether)\s*\?/,
   /(?:往后数|再数)\s*\d+|\bcount(?:ing)? on \d+(?! to)/,
 ];
 const restForms = [
@@ -46,7 +51,7 @@ const asksSumOrRest = (said: string): Asked => {
 
 export const askedOf = (question: string): Asked => {
   const said = words(question);
-  if (/头尾|连开头/.test(said)) return null;
+  if (otherUnits.test(said)) return null;
   if (differenceAsk.test(said) || countTo.test(said)) return 'difference';
   return otherSum.test(said) || asksStart.test(said) || statedRest.test(said) ? null : asksSumOrRest(said);
 };

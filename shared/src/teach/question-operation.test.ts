@@ -13,7 +13,7 @@ const judged = (questions: readonly string[], right: 1 | -1) => questions.filter
 it('PLAN: the right operation of 150 everyday questions is never refused', { meta: { guards: ['R367.175'] } }, () => {
   expect([SUBTRACT.length, ADD.length]).toEqual([75, 75]);
   expect([refused(SUBTRACT, -1), refused(ADD, 1)]).toEqual([[], []]);
-  expect(judged(SUBTRACT, -1).length + judged(ADD, 1).length).toBeGreaterThanOrEqual(70);
+  expect(judged(SUBTRACT, -1).length + judged(ADD, 1).length).toBeGreaterThanOrEqual(60);
 });
 
 it('PLAN: a total or a remainder the question states, or an asked beginning, does not choose the operation', { meta: { guards: ['R367.176'] } }, () => {
