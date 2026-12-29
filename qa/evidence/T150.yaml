@@ -27,7 +27,7 @@ acs:
       - 'test: backend/src/routes/reading-no-judging.test.ts :: spoken missing letters and answer checks use neutral lines before explicit navigation'
       - 'test: backend/src/routes/reading-no-judging.test.ts :: typed reading keeps word help separate from attempts'
   - id: HELP
-    text: 'Word, reading, meaning and method questions retain their help.'
+    text: 'Word, reading, meaning and method questions retain their help, except the known limit in section 6 of the spec.'
     kind: unit
     evidence:
       - 'test: backend/src/brain/reading-followup.test.ts :: a request to read or explain the question is help without a question mark'

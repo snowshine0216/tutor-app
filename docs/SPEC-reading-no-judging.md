@@ -22,7 +22,7 @@ Each verdict is also saved, so a guess while reading changes her accuracy.
 | says or types an answer (“Yes, I am”, “5”, “p”) | “好，把它写在纸上吧。整页写完，去检查作业看看。” English page: “Okay, write it down! We'll check when the page is done.” |
 | asks “这个答案对吗” or “is it grandfather?” | “先把这页写完，再去检查作业一起看，好吗？” The same in English on an English page |
 | asks for the answer (“告诉我答案”, “答案是什么”) | the same reply as for “这个答案对吗” |
-| asks what a word means, how to read it, what the question asks | as today |
+| asks what a word means, how to read it, what the question asks | as today, except the known limit in section 6 |
 | asks “怎么做” | as today with the switch on: one small hint that does not give the answer |
 | says 下一题, or “5，下一题” | goes to the next question, with no praise and no verdict |
 
@@ -51,7 +51,7 @@ Each verdict is also saved, so a guess while reading changes her accuracy.
 | VOICE | the same for a spoken answer, a missing letter and “5，下一题”; `check_answer` is not offered and a call to it returns no verdict | unit |
 | KEY | no voice instruction, tool result or reply of a reading session holds the answer key | unit |
 | SAVE | nothing she says in 拍照读题 is saved as an attempt or a mistake | unit |
-| HELP | word, reading, meaning and method questions get the same help as before | unit |
+| HELP | word, reading, meaning and method questions get the same help as before, except the known limit in section 6 | unit |
 | PAGE | J11 with the switch on: an answer, “这个答案对吗” and 下一题 at 1280 and 390 px, by voice and typing | ui |
 | REPLAY | the free scripted reading replay passes with the neutral replies and unchanged help | eval |
 | GUARDS | every changed correction guard is listed and the parent agreed | human |
@@ -70,6 +70,11 @@ Decided on 2026-12-29:
 3. The list of correction guards in section 7 is agreed.
 4. **Last round.** T150 merges without further fixes. The table in section 2 and the committed tests decide the criteria. Any other problem a review finds does not
    fail a criterion of T150: the review reports it with exact steps, and it becomes a follow-up in `tasks/todo-reading-no-judging.md`, fixed after the finish-first tasks are done.
+
+5. **Known limit, accepted and not a follow-up.** The code recognises requests for help by their wording. A request it does not recognise is taken as an answer
+   and gets the “write it down” line, where the model helped before. Examples: 这题要做什么, 这题要我做什么, 用中文说, tell me in Chinese, 再来一遍, 慢一点, 有哪些选项.
+   A review found 18 such wordings among 58 everyday ones. No answer is shown, and nothing is judged or saved. This only happens with the follow-up switch on.
+   The parent's reason: the switch is unlikely to be turned on, and if it is, new features will replace this talk.
 
 ## 7. Correction guards this task touches
 
