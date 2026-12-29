@@ -105,7 +105,7 @@ it('PLAN: a last hint may not offer exactly one printed option as the candidate'
 });
 
 const recapItem = minus;
-const way = ['怎么把 9 凑成 10 的？', '13 先分成 10 和几？', '你先做了什么？'];
+const way = ['怎么把 8 凑成 13 的？', '13 先分成 8 和几？', '你先做了什么？'];
 const wrongRecap = ['答案是6，你先做了什么？', '为什么最后填6呢？', '你是怎么算出6的？', '答案是8，你先做了什么？', 'Why did you write 6?', '你是怎么用6的？'];
 const en: TeachItem = { id: 'e', kind: 'english', question: 'Tom ___ happy. (is / are)', options: ['is', 'are'],
   studentAnswer: 'are', correctAnswer: 'is' };

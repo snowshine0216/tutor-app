@@ -1,6 +1,6 @@
 // A complete comparison of the worksheet sides is the final answer, even on an earlier step.
 import { answerShapes } from './child-language';
-import { comparisonClaimTrue, comparisonValues, comparisonWord } from './child-math';
+import { comparedSides, comparisonClaimTrue, comparisonValues, comparisonWord } from './child-math';
 import type { TeachItem, TeachStep } from './types';
 
 const asksCompare = (step: TeachStep): boolean => /○|哪个[大小多少]/.test(`${step.question}${step.questionZh ?? ''}`);
@@ -8,6 +8,8 @@ const asksCompare = (step: TeachStep): boolean => /○|哪个[大小多少]/.tes
 const worksheetComparison = (text: string, item: TeachItem): boolean | null => {
   const pair = comparisonValues(item.question);
   if (!pair) return null;
+  const sides = comparedSides(text);
+  if (sides && !(sides.includes(pair[0]) && sides.includes(pair[1]))) return null; // 8+3=11 is a step, not a claim about 11 ○ 17
   const said = comparisonClaimTrue(text.replace(/吗$/, '').replace(/\bis\b/gi, ' '), pair[0], pair[1]);
   if (said !== null) return said;
   const sign = comparisonWord(text.replace(/吗$/, ''));

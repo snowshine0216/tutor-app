@@ -98,8 +98,8 @@ it('EVAL: a recap or closing line may not offer an answer other than the key', {
   expect(talk('对，答案是 “5”！为什么最后填6呢？', '为什么最后填6呢？')).toMatch(/closing/);
   expect(talk('对，答案是 “5”！你是怎么算出6的？', '你是怎么算出6的？')).toMatch(/closing/);
   expect(talk('2加3等于5，所以填6。你先做了什么？', '你先做了什么？')).toMatch(/closing/);
-  expect(talk('对，答案是 “5”！怎么把 9 凑成 10 的？', '怎么把 9 凑成 10 的？')).toBeUndefined();
-  expect(talk('对，答案是 “5”！13 先分成 10 和几？', '13 先分成 10 和几？')).toBeUndefined();
+  expect(talk('对，答案是 “5”！怎么把 8 凑成 13 的？', '怎么把 8 凑成 13 的？')).toBeUndefined();
+  expect(talk('对，答案是 “5”！13 先分成 8 和几？', '13 先分成 8 和几？')).toBeUndefined();
   expect(talk('对，答案是 “5”！你是怎么用6的？', '你是怎么用6的？')).toMatch(/closing/);
   expect(closingAnswerProblem(recapTalk(english, 'Yes, the answer is “is”! Why did you choose are?', 'Why did you choose are?'))).toMatch(/closing/);
 });

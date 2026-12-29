@@ -66,6 +66,16 @@ export const comparisonValues = (question: string): readonly [number, number] | 
   return left !== null && right !== null ? [left, right] : null;
 };
 
+const namedComparison = (text: string) =>
+  normalizeMath(text, false).match(/^(.+?)\s*(大于|小于|等于|[<>=]|比|greater than|less than)\s*(.+?)([大小])?$/);
+
+/** The two values a reply such as “11小于17” compares. */
+export const comparedSides = (text: string): readonly number[] | null => {
+  const named = namedComparison(text.replace(/\bis\b/gi, ' '));
+  const values = named ? [evalExpr(named[1]), evalExpr(named[3])] : [];
+  return values.length && values.every((v) => v !== null) ? values as number[] : null;
+};
+
 export const comparisonClaimTrue = (text: string, left: number, right: number): boolean | null => {
   const bare = text.replace(/\s+/g, '');
   const sign = comparisonWord(bare);
@@ -75,7 +85,7 @@ export const comparisonClaimTrue = (text: string, left: number, right: number): 
     const value = numberWord(side[1]!);
     return value === null ? null : side[2] === '大' ? value === Math.max(left, right) : value === Math.min(left, right);
   }
-  const named = normalizeMath(text, false).match(/^(.+?)\s*(大于|小于|等于|[<>=]|比|greater than|less than)\s*(.+?)([大小])?$/);
+  const named = namedComparison(text);
   if (!named) return null;
   const a = evalExpr(named[1]), b = evalExpr(named[3]);
   if (a === null || b === null) return null;

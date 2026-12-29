@@ -5,7 +5,7 @@ import { comparisonClaimTrue, comparisonValues, comparisonWord } from './child-m
 import { normalizeMath } from './math-expression';
 import { spokenEquations } from './math-claims';
 import { numberReply } from './numbers';
-import { numberOccurrences } from './spoken-numbers';
+import { numberOccurrences, spokenNumbers } from './spoken-numbers';
 import { offersOnlyKey, statesOfferedKey } from './offered-answer';
 import { candidateOptions } from './option-candidate';
 import type { TeachItem } from './types';
@@ -71,6 +71,7 @@ export const statesOnlyWorksheetKey = (text: string, item: TeachItem, extra: rea
   const math = item.kind === 'math_zh' || item.kind === 'math_en';
   const key = truthOf(item.check) ?? (math ? numberReply(item.correctAnswer) ?? comparisonWord(item.correctAnswer) : null);
   if (typeof key === 'number') {
+    if (spokenNumbers(line).at(-1) !== key) return false; // whatever the wording, the line ends on the answer
     const results = numericResults(line);
     return (results.length > 0 && results.every((result) => result === key))
       || (results.every((result) => result === key) && statesOfferedKey(line, item));

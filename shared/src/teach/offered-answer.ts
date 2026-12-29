@@ -53,12 +53,13 @@ export const offersOnlyKey = (text: string, item: TeachItem): boolean => {
     || (item.acceptedAnswers ?? []).some((key) => sameTeachAnswer(row.value, key)));
 };
 
-// “你怎么得到 6 的？” takes 6 as a result. A result of the way (10, 3, 2) may be asked about; any other number is a wrong answer.
-const result = /(?:用|得到|得出|得|等于|就?是|剩(?:下)?|\b(?:use|gets?|got|equals?|is|makes?|leaves?))\s*["'“‘「]?\s*$/i;
+// A recap asks about her way. Its numbers come from the worksheet or the lesson, and what it calls the final result is the key.
+const finalResult = /(?:最后(?!一步)|答案|结果|finally|in the end|\banswer)[^\d。.!！？?，,]{0,8}$/i;
+const fills = /(?:[填写选](?:上|下|成|入|的?是)?|\b(?:choose|chose|pick|write|fill(?: in)?))\s*["'“‘「]?\s*$/i;
 const wrongResult = (question: string, item: TeachItem, way: readonly number[]): boolean => {
   const known = [...spokenNumbers(item.question), ...way];
-  return numberOccurrences(question).some(({ value, before }) =>
-    result.test(before) && !deny.test(before) && !sameTeachAnswer(String(value), item.correctAnswer) && !known.includes(value));
+  return numberOccurrences(question).some(({ value, before }) => !sameTeachAnswer(String(value), item.correctAnswer)
+    && (!known.includes(value) || finalResult.test(before) || fills.test(before)));
 };
 
 const wrongCandidate = (question: string, item: TeachItem): boolean => {
@@ -68,9 +69,10 @@ const wrongCandidate = (question: string, item: TeachItem): boolean => {
 
 export const recapStatesWrongAnswer = (question: string, item: TeachItem, way: readonly number[] = []): boolean => {
   const line = question.normalize('NFKC');
-  return !offersOnlyKey(line, item) || wrongResult(line, item, way) || wrongCandidate(line, item);
+  const math = item.kind === 'math_zh' || item.kind === 'math_en';
+  return deniesWorksheetKey(line, item) || (math ? wrongResult(line, item, way) : !offersOnlyKey(line, item) || wrongCandidate(line, item));
 };
 
 /** The numbers the plan itself works with: they may come back in the recap. */
-export const wayNumbers = (steps: readonly TeachStep[]): number[] => steps.flatMap(({ question, check }) =>
-  [question, ...(check.kind === 'calc' ? [check.expr, String(check.expected)] : [])].flatMap(spokenNumbers));
+export const wayNumbers = (steps: readonly TeachStep[]): number[] => steps.flatMap(({ question, together, check }) =>
+  [question, together, ...(check.kind === 'calc' ? [check.expr, String(check.expected)] : [])].flatMap(spokenNumbers));
