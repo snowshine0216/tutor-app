@@ -157,8 +157,8 @@ test('J26 g overlapping two-device merge keeps every character', async ({ browse
 
 test('J26 h diary Chinese composition saves chosen text and skips open syllable', async ({ page }, info) => {
   const errors = consoleErrors(page);
-  await step(page, info, 1, 'ime-diary-1280', () => runImeDiary(page, '2027-04-12', 1280));
-  await step(page, info, 2, 'ime-diary-390', () => runImeDiary(page, '2027-04-13', 390));
+  await step(page, info, 1, 'ime-diary-1280', () => runImeDiary(page, '2027-08-16', 1280));
+  await step(page, info, 2, 'ime-diary-390', () => runImeDiary(page, '2027-08-17', 390));
   expect(errors).toEqual([]);
 });
 
