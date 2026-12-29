@@ -2,6 +2,7 @@
 // Only sure forms are judged. Null refuses nothing; a wrong guess would refuse her right answer.
 import { givenAwaySign } from './giving';
 import { asNumbers } from './math-claims';
+import { storySign } from './story-forms';
 
 type Asked = 'sum' | 'difference' | null;
 
@@ -56,7 +57,7 @@ const asksSumOrRest = (said: string): Asked => {
   if (sum && rest) return null;
   if (sum) return 'sum';
   if (rest) return 'difference';
-  const gift = givenAwaySign(said);
+  const gift = storySign(said) ?? givenAwaySign(said);
   return gift === null ? null : gift === 1 ? 'sum' : 'difference';
 };
 

@@ -139,6 +139,8 @@ acs:
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: a story that asks for a total of groups, money, days or a part is never judged by its two numbers'
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: the judged forms choose the right operation, and counting without a given start is left open'
       - 'test: shared/src/teach/question-asks.test.ts :: PLAN: a word for taking away counts only when the question asks what is left'
+      - 'test: shared/src/teach/story-forms.test.ts :: PLAN: the plainest story, some go or come and how many now, is always judged and judged right'
+      - 'test: shared/src/teach/story-forms.test.ts :: PLAN: a story with anything more in it is not read as the plainest one'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
