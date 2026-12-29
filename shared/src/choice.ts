@@ -3,10 +3,11 @@
 // that names several choices is confirmed by a grown-up, never marked wrong. Pure.
 import type { GradedItem } from './types';
 import { samePinyin, syllablesOf } from './pinyin';
+import { toAscii } from './width';
 
 // A label needs its delimiter (A. / b) / 1、), except a circled number: "I live…" or "sū" has no label.
 const LABELLED = /^\s*(?:([①-⑳])|([A-Za-z]|\d{1,2})[.)．、:：])\s*(.*)/s;
-const flat = (s: string) => s.toLowerCase().replace(/[.!?。！？,，\s]/g, '');
+const flat = (s: string) => toAscii(s).toLowerCase().replace(/[.!?。！？,，\s]/g, '');
 const same = (a: string, b: string) => (flat(a) !== '' && flat(a) === flat(b)) || samePinyin(a, b);
 
 const namesOf = (option: string): string[] => {

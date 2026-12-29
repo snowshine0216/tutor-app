@@ -1,10 +1,12 @@
 // Check explicit symbolic exercises against the answer the child will enter. Word-problem meaning stays with the model.
+import { toAscii } from './width';
+
 type Evaluate = (expression: string) => number | null;
 const BLANK = /□|_+|\?+/g;
 const ATOM = String.raw`(?:\d+(?:\.\d+)?|□|_+|\?+|\([\d\s()+\-*×÷/−□_?]+\))`;
 const EXPRESSION = String.raw`[-−]?${ATOM}(?:\s*[+\-*×÷/−xX]\s*[-−]?${ATOM})*`;
 const MATH = new RegExp(String.raw`${EXPRESSION}\s*[=○]\s*(?:${EXPRESSION})?`, 'g');
-const normalize = (text: string) => text.normalize('NFKC').replace(/\(\s*\)/g, '□');
+const normalize = (text: string) => toAscii(text.normalize('NFKC')).replace(/\(\s*\)/g, '□');
 
 const equationAgrees = (left: string, right: string, answer: string, evaluate: Evaluate): boolean => {
   const replace = (s: string) => s.replace(BLANK, answer);

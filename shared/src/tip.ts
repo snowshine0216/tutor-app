@@ -2,6 +2,7 @@
 // a false example is dropped (the AI never puts wrong maths on paper). The ✗ "common mistake" line is
 // wrong on purpose and is not checked.
 import { equationTrue } from './verify';
+import { toAscii } from './width';
 
 export type Tip = { zh: string; examples: string[]; mistake: string };
 
@@ -11,7 +12,7 @@ const MAX_EXAMPLES = 2;
 const MAX_LEN = 80;
 
 export const exampleTrue = (line: string): boolean =>
-  (line.match(EQUATION) ?? []).every((eq) => equationTrue(eq) !== false);
+  (toAscii(line).match(EQUATION) ?? []).every((eq) => equationTrue(eq) !== false);
 
 const clip = (v: unknown): string => (typeof v === 'string' ? v.trim().slice(0, MAX_LEN) : '');
 
