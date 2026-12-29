@@ -178,6 +178,7 @@ export const useParentTasks = (store: Store) => {
   return {
     enabled, busy, dirty, setDirty, open, toggle,
     leaveDay: (nextDay: string) => leaveEditor(store, view, running, { nextDay, resetWhenEmpty: true }),
+    leaveForm: () => leaveEditor(store, view, running, { resetWhenEmpty: true }),
     ...parentNoticeOps(store, view, running), openNotice: openNoticeEditor(store, view, running, dirty, enable),
     submit: makeSubmit(store, view, running, setBusy), ...view,
   };

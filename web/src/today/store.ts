@@ -3,7 +3,7 @@ import { getWeek, putDay, type TaskPutReply, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
 import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
 import { withoutTaskPhoto, withTaskPhotos, type HeldPhoto, type TaskPhotoState } from './photo-state';
-import { clearCheckMessagesMatching, dismissPhotoState, nextPhotoWeeks, remapPhotoRecord, type TaskRenameInfo } from './photo-store-ops';
+import { clearCheckMessagesMatching, dismissPhotoState, nextPhotoWeeks, remapPhotoRecord, remapUnsavableEntries, type TaskRenameInfo } from './photo-store-ops';
 import { isDayShown, stateBox, updateWeek, withoutTask, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
@@ -128,6 +128,7 @@ const notifyRenamed = (reader: Reader, r: TaskRenameInfo) => {
   const state = reader.snapshot();
   reader.publish({
     lastRename: { ...r, seq: (state.lastRename?.seq ?? 0) + 1 },
+    entries: remapUnsavableEntries(state.entries, r),
     photos: remapPhotoRecord(state.photos, r),
     heldPhotos: remapPhotoRecord(state.heldPhotos, r),
     checkMessages: remapPhotoRecord(state.checkMessages, r),

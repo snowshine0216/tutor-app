@@ -8,6 +8,7 @@ type UnsavedHandlers = {
   dismissParent: (key: string) => void;
   dismissGone: (key: string) => void;
   dismissGoneNote: (key: string) => void;
+  dismissMinutes?: (key: string) => void;
   retryEntry: (entry: Entry) => void;
   viewEntry: (entry: Entry) => void;
   retryPhoto: (day: string, id: string) => void;
@@ -44,7 +45,9 @@ const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone
       disabled={handlers.lockedIds?.has(item.entry.base.id)} onClick={() => handlers.retryEntry(item.entry)}>再试一次</button>}
     {item.kind === 'gone-note' && <button type="button" className="today-button"
       onClick={() => handlers.dismissGoneNote(item.key)}>知道了</button>}
-    <button type="button" className="today-button" onClick={() => handlers.viewEntry(item.entry)}>去看看</button>
+    {item.kind === 'failed' && item.gone
+      ? <button type="button" className="today-button" onClick={() => handlers.dismissMinutes?.(item.key)}>不要了</button>
+      : <button type="button" className="today-button" onClick={() => handlers.viewEntry(item.entry)}>去看看</button>}
   </div>
 </>;
 

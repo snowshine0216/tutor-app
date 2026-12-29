@@ -2,7 +2,9 @@ import type { Week } from './api';
 import { mondayOf } from './days';
 import { nextHeldPhotos, nextPhotoStates } from './photo-actions';
 import { isPhotoBusy } from './photo-state';
+import { hasUnsavableMinutes, type Entry } from './saving';
 import { withPhotoWeek, type TodaySnapshot } from './store-state';
+import type { Entries } from './writes';
 
 export type TaskRenameInfo = { oldId: string; newId: string; day: string; scope: 'day' | 'onward' };
 
@@ -30,6 +32,16 @@ export const remapPhotoRecord = <T,>(
     if (!(next in record)) out[next] = value;
   }
   return out;
+};
+
+export const remapUnsavableEntries = (entries: Entries, info: TaskRenameInfo): Entries => {
+  const pairs = Object.entries(entries);
+  const canMove = (k: string, e: Entry) => !e.sent && hasUnsavableMinutes(e) && renamedKey(k, info) !== undefined;
+  if (!pairs.some(([k, e]) => canMove(k, e))) return entries;
+  return Object.fromEntries(pairs.map(([k, e]): [string, Entry] => {
+    const next = canMove(k, e) ? renamedKey(k, info) : undefined;
+    return next && !(next in entries) ? [next, { ...e, base: { ...e.base, id: info.newId } }] : [k, e];
+  }));
 };
 
 export const dismissPhotoState = (state: TodaySnapshot, key: string): Partial<TodaySnapshot> | undefined => {

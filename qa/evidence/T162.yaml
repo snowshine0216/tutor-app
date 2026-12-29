@@ -122,6 +122,15 @@ acs:
       - 'test: web/src/today/t165-notice-running.property.test.ts :: never drops the last typed or lost-answer text across 300 seeded histories'
       # also journey: J24 :: 1 running-notice-across-tab-1280
       # also journey: J24 :: 1 running-notice-across-tab-390
+      - 'test: web/src/today/t162-followup.test.tsx :: carries 601 minutes to the new task id on 只改这一天 and clears when fixed or emptied'
+      - 'test: web/src/today/t162-followup.test.tsx :: says the task is gone with 不要了 (no 去看看) when 601 is typed and another device deletes it'
+      - 'test: web/src/today/t162-followup.test.tsx :: names a failed save and a too_long note while covered by ParentForm without doubling when visible'
+      # also journey: J24 :: 1 minutes-follow-split-1280
+      # also journey: J24 :: 1 minutes-follow-split-390
+      # also journey: J24 :: 1 minutes-gone-dismiss-1280
+      # also journey: J24 :: 1 minutes-gone-dismiss-390
+      # also journey: J24 :: 1 failed-note-covered-by-form-1280
+      # also journey: J24 :: 1 failed-note-covered-by-form-390
       # also journey: J24 :: 1 two-devices-note-merge-1280
       # also journey: J24 :: 1 two-devices-note-merge-390
   - id: EDIT

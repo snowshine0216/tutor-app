@@ -48,6 +48,9 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [x] F162.35 (SAVE, T165 NOW) A changed form sent again after a lost answer, with the view, day or tab changed before the reply, closed without a word when the reply was one of the 已经保存 refusals: the typed text was neither stored nor named. `reportError` returned before it added the notice; all failures now take one path. (R397.26; Claude review of de590841)
 - [x] F162.36 (SAVE, T165 NOW) A notice opened with 打开 and its running save share one key. A save fails, the notice is opened, changed and saved, the answer is slow; after another tab and back the notice is opened again, more is typed and the day changed: the late answer removes or replaces the last text without a word. Rare. Deferred by the parent on 2026-12-29 to the next small PR. (Claude review of df34357b) Fixed after #61: a notice stays locked and says 正在保存… while its save runs. (R397.27 to R397.32, R397.34 to R397.36)
 - [ ] F162.37 Test missing: nothing fails when the refresh after an 已经保存 refusal is removed from `reportError`. (Claude review of df34357b)
+- [x] F162.38 `601` typed as minutes on a repeating task, then the parent changes that task with `只改这一天`: the number vanishes from the card and the notice `的用时还没保存` cannot be cleared before a reload. Fixed: `notifyRenamed` now carries unsavable minutes to the new task id, where it stays editable and its notice ends once corrected or emptied. (R397.37)
+- [x] F162.39 `601` typed, another device deletes the task: the notice in 周 and 月 has only `去看看`, but the card is gone, so it cannot be cleared before a reload. Fixed: when a ready week no longer contains the task, the notice says the task is gone and offers `不要了` (without `去看看`) to clear it explicitly in 日, 周 and 月. (R397.38)
+- [x] F162.40 A failed save (`没保存。`) or a too long note is not named while the parent form covers that card (`unsaved.ts` checks `dayHidden` instead of `cardHidden`). Fixed: `entryItem` now checks `cardHidden` so failed saves and too-long notes appear in notices while covered (with `去看看` uncovering the card) and never double when visible. (R397.39)
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 
@@ -146,6 +149,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [ ] F164.36 When the page is reloaded while a save is on its way, it can show the older text until the next refresh. The server has the new one. Rare. (Claude review of 8b4d8719)
 - [ ] F164.37 A voice result that waits for a task note says 这个任务不在了。 when the task got a new number (这天和以后) while the page was on another tab. The text stays and can be copied (`useSyncTodayToDictation`). Rare. (Claude review of 8b4d8719)
 - [ ] F164.38 Tests missing: dropping all but the last waiting merge; and for the doubt after a lost save: a fresh merge that keeps it, an answer with a held-back merge that clears it, the 没保存。 label of a parked text and the status during a syllable that ignore it. (Claude review of 7ba24cc9)
+- [ ] F164.39 `放进日记` refuses a merged diary above 5,000 characters although typing allows 20,000 there (`dictation/insert.ts`, `diary/store.ts` `appendDiary`).
 
 ## T165 日 周 月 and the first page (Codex review of 98ba2343, 2026-12-29)
 
@@ -187,8 +191,12 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] F165.29 Test missing: the cat's greeting before the week has loaded. (Claude review of 8b4d8719)
 - [ ] F165.30 `verify:checks` assumes that every `viewportStep` runs at 1280 and 390. A test that runs at one width passes it and fails only in the final report of a full run (happened on bd80bd1d). Check it in the short run too.
 - [x] F165.31 (NOW) A changed title is stored but its answer is lost, the old title is typed back, then 打开 is tapped on another notice: the form closes without a notice and the server keeps the changed title, because `openNoticeEditor` does not call `leaveEditor`. Rare. Deferred by the parent on 2026-12-29 to the next small PR. (Claude review of df34357b) Fixed after #61: 打开 on another notice now leaves the open form as a notice first. (R397.33)
+- [ ] F165.32 周 or 月 opened while a Chinese syllable is still being composed in the diary and the browser sends no `compositionend`: no notice for it (`calendar/useTodayView.ts` `onZoom` flushes without park).
+- [ ] F165.33 Test gap: unit test in `web/src/calendar/totals.test.ts` for a week whose diary failed to load while its tasks loaded (must fail when `failedDiaryWeeks` is dropped in `rangeLoadStatus`).
 
 ## Verification rules (asked for by the parent on 2026-12-29)
 
 - [ ] FQA.1 A last commit that only changes `qa/evidence/logs/` may keep the full verify run and the independent grade of its parent commit. Today the grade request, `verify:done`, the pre-push hook, `grade-tutor` and `merge:safe` all bind to the exact commit, so a new speech measurement (T160) meant repeating about 37 minutes of checks and the grade. The rule must still demand: the parent commit has a full passing run and a passing grade, nothing outside `qa/evidence/logs/` differs, and the new log was made on that parent commit. This changes the gate, so the parent commits it (`QA_APPROVED_GATE_CHANGE=1`).
 - [ ] FQA.2 `full-check.sh` and the grade request notice stale evidence only after the long run. Check it first.
+- [ ] FQA.3 (merge gate, the parent commits it): the push hook, grade-tutor and merge:safe ask for a grade of every task named at the start of a commit title, also for notes and merges of a task that is already on main.
+- [ ] FQA.4 `qa/src/verify.ts` calls `process.exit` right after writing the report, so a piped output (GitHub's log) stops at 64 KB and the failed journey is not shown. Print failures first and let the write finish. (Seen on PR 61, 2026-12-30.)

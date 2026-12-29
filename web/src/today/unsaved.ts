@@ -1,5 +1,5 @@
 import type { Patch, Task } from './api';
-import { shortDayLabel } from './days';
+import { mondayOf, shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
 import { hasUnsavableMinutes, isUnsaved, minutesValue, type Entry } from './saving';
 import type { LastSubmittedForm } from './parent-idempotency';
@@ -34,7 +34,7 @@ export type UnsavedItem =
   | { kind: 'parent'; key: string; notice: ParentNotice; text: string; saving?: boolean }
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
-  | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean }
+  | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean; gone?: boolean }
   | PhotoUnsavedItem
   | DiaryUnsavedItem;
 
@@ -70,11 +70,8 @@ export const upsertGoneRecord = (records: readonly GoneRecord[], record: GoneRec
   return records.map((item) => item.key === record.key ? { ...item, lost: merged } : item);
 };
 
-const upsertParentNotice = (notices: readonly ParentNotice[], notice: ParentNotice): readonly ParentNotice[] => {
-  const rest = notices.filter((item) => item.key !== notice.key);
-  return [...rest, notice];
-};
-
+const upsertParentNotice = (notices: readonly ParentNotice[], notice: ParentNotice): readonly ParentNotice[] =>
+  [...notices.filter((item) => item.key !== notice.key), notice];
 const removeByKey = <T extends { key: string }>(items: readonly T[], key: string): readonly T[] =>
   items.filter((item) => item.key !== key);
 
@@ -105,20 +102,25 @@ const goneItem = (record: GoneRecord): UnsavedItem => ({
   detail: record.lost.join(' · '),
 });
 
-const entryItem = (entry: Entry, cardHidden: boolean, dayHidden: boolean): UnsavedItem[] => {
+const isEntryTaskGone = (state: TodaySnapshot, entry: Entry): boolean => {
+  if (entry.status === 'gone' || entry.status === 'gone-note') return true;
+  const week = state.weeks[mondayOf(entry.day)];
+  return week?.load === 'ready' && !week.data?.days.find((r) => r.day === entry.day)?.tasks.some((t) => t.id === entry.base.id);
+};
+
+const entryItem = (entry: Entry, cardHidden: boolean, gone: boolean): UnsavedItem[] => {
   const key = taskKey(entry.day, entry.base.id);
   const when = shortDayLabel(entry.day);
-  if (dayHidden && entry.status === 'gone-note') {
+  if (cardHidden && entry.status === 'gone-note') {
     return entry.pending.note ? [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }] : [];
   }
-  if (dayHidden && entry.status === 'too_long') {
+  if (cardHidden && entry.status === 'too_long') {
     return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的备注放不下，请删短一点再保存。`, canRetry: false }];
   }
-  if (dayHidden && isUnsaved(entry)) {
-    return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
-  }
-  if (cardHidden && hasUnsavableMinutes(entry)) {
-    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的用时还没保存。`, canRetry: false }];
+  if (cardHidden && isUnsaved(entry)) return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
+  if ((cardHidden || gone) && hasUnsavableMinutes(entry)) {
+    const text = gone ? `${when}「${entry.base.title}」的用时还没保存：这个任务这天已经没有了。` : `${when}「${entry.base.title}」的用时还没保存。`;
+    return [{ kind: 'failed', key, entry, text, canRetry: false, ...(gone ? { gone: true } : {}) }];
   }
   return [];
 };
@@ -140,9 +142,9 @@ export const unsavedItems = (
   }),
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries).flatMap((entry) => {
-    const dayHidden = entry.day !== state.day || state.dayShown === false;
-    const cardHidden = dayHidden || (editing?.day === entry.day && editing.id === entry.base.id);
-    return entryItem(entry, cardHidden, dayHidden);
+    const gone = isEntryTaskGone(state, entry);
+    const cardHidden = entry.day !== state.day || state.dayShown === false || (editing?.day === entry.day && editing.id === entry.base.id);
+    return entryItem(entry, cardHidden, gone);
   }),
   ...photoUnsavedItems(state, editing),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
@@ -187,5 +189,11 @@ export const createNoticeActions = (box: NoticeBox) => ({
     const entry = entries[key];
     if (!entry || entry.status !== 'gone-note') return;
     box.publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
+  },
+  dismissInvalidMinutes: (key: string) => {
+    const entries = box.snapshot().entries;
+    const entry = entries[key];
+    if (!entry || !hasUnsavableMinutes(entry)) return;
+    box.publish({ entries: { ...entries, [key]: { ...entry, rawMinutes: undefined, held: { ...entry.held, minutes: undefined } } } });
   },
 });
