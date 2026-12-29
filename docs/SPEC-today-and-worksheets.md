@@ -90,3 +90,8 @@ Login, reminders, moving unfinished tasks by itself, a year view, pinch zoom, di
 | T165 | ZOOM 日, 周 and 月 show the same totals as the stored records (unit); OPEN the app opens on 今天 (ui) |
 
 Every task also has H1: the parent accepts it (human).
+
+**Last round for T162 to T165** (the parent's decision, 2026-12-29). They go to main together as one PR, without further fixes for problems that are not
+critical and not on the main path. A criterion fails when it is false in ordinary use, or when the change loses data, says saved when it is not, spends
+without a tap, shows private data, or weakens an earlier check. Any other problem a review finds is reported with exact steps and becomes a follow-up in
+`tasks/followups-today-and-worksheets.md`.
