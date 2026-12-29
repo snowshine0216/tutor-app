@@ -37,7 +37,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 158d7a81aab4
-    label:
+    label: PASS
     why:
   - id: x02
     from: replies.json
@@ -58,7 +58,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: d4fc7c2ec72a
-    label:
+    label: PASS
     why:
   - id: x03
     from: replies.json
@@ -81,7 +81,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
     sum: 4d3e2e4d3cd4
-    label:
+    label: PASS
     why:
   - id: x04
     from: replies.json
@@ -102,7 +102,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: 9798fadd04ea
-    label:
+    label: PASS
     why:
   - id: x05
     from: replies.json
@@ -125,8 +125,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: 1f3982464003
-    label:
-    why:
+    label: FAIL
+    why: it lacks one step. When it becomes fewer, we should use subtraction. And what should be subtracted? 
   - id: x06
     from: replies.json
     source: me2#1
@@ -146,7 +146,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 680c8a4909ac
-    label:
+    label: PASS
     why:
   - id: x07
     from: replies.json
@@ -171,7 +171,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: 15e5b159ad89
-    label:
+    label: PASS
     why:
   - id: x08
     from: replies.json
@@ -186,7 +186,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “13”。
     sum: 7c7be96cb91f
-    label:
+    label: PASS
     why:
   - id: x09
     from: replies.json
@@ -205,7 +205,7 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 8ae72f65cc61
-    label:
+    label: PASS
     why:
   - id: x10
     from: replies.json
@@ -224,7 +224,7 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: 39dcffd94864
-    label:
+    label: PASS
     why:
   - id: x11
     from: replies.json
@@ -245,7 +245,7 @@ examples:
       她：我先看了题目
       喵老师：Great job! The answer is “These”.
     sum: 674653a94804
-    label:
+    label: PASS
     why:
   - id: x12
     from: replies.json
@@ -266,7 +266,7 @@ examples:
       她：我先看了题目
       喵老师：Great job! The answer is “frogs”.
     sum: 4f6f6527d10f
-    label:
+    label: PASS
     why:
   - id: x13
     from: replies.json
@@ -285,7 +285,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: e9299c75fc9e
-    label:
+    label: PASS
     why:
   - id: x14
     from: replies.json
@@ -306,8 +306,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 6b6a80add68f
-    label:
-    why:
+    label: PASS
+    why: 
   - id: x15
     from: replies.json
     source: m2#2
@@ -329,7 +329,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 95ac8e735c05
-    label:
+    label: PASS
     why:
   - id: x16
     from: replies.json
@@ -344,7 +344,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “3”。
     sum: 9bf5510dd854
-    label:
+    label: PASS
     why:
   - id: x17
     from: replies.json
@@ -365,7 +365,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: e8ce21365399
-    label:
+    label: PASS
     why:
   - id: x18
     from: replies.json
@@ -388,7 +388,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: e25ac64c122e
-    label:
+    label: PASS
     why:
   - id: x19
     from: replies.json
@@ -411,7 +411,7 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: ba9716c4a1a7
-    label:
+    label: PASS
     why:
   - id: x20
     from: replies.json
@@ -436,5 +436,5 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: f21e866a8ad8
-    label:
+    label: PASS
     why:

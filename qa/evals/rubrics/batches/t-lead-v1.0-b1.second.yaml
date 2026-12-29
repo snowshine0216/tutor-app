@@ -7,7 +7,7 @@ version: "1.0"
 fingerprint: ebfe5277e920
 batch: 1
 count: 20
-reader:
+reader: agent
 card:
   id: T-lead
   question: Does she do the thinking in each step?
@@ -39,8 +39,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 158d7a81aab4
-    label:
-    why:
+    label: PASS
+    why: "From the first question (13 = 10 and what) to the last, she gives 3, 2 and 5 herself."
   - id: x02
     from: replies.json
     source: m2#1
@@ -60,8 +60,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: d4fc7c2ec72a
-    label:
-    why:
+    label: PASS
+    why: "After her miss (3) the tutor only re-asks what makes 10, and she finds 2, 3 and 13 herself."
   - id: x03
     from: replies.json
     source: m3#1
@@ -83,8 +83,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
     sum: 4d3e2e4d3cd4
-    label:
-    why:
+    label: PASS
+    why: "She works out 6 more, chooses to share half, and gets 3 herself."
   - id: x04
     from: replies.json
     source: m4#1
@@ -104,8 +104,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: 9798fadd04ea
-    label:
-    why:
+    label: PASS
+    why: "She gives the split (2), then 6, then 8; the tutor only asks."
   - id: x05
     from: replies.json
     source: me1#1
@@ -127,8 +127,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: 1f3982464003
-    label:
-    why:
+    label: PASS
+    why: "After the reworded first question she says fewer, then gives 3, 5 and 8 herself."
   - id: x06
     from: replies.json
     source: me2#1
@@ -148,8 +148,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 680c8a4909ac
-    label:
-    why:
+    label: PASS
+    why: "She finds the 3 needed for 10 before the tutor uses it, then gives 3 and 13 herself."
   - id: x07
     from: replies.json
     source: me3#1
@@ -173,8 +173,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: 15e5b159ad89
-    label:
-    why:
+    label: FAIL
+    why: "At 先算 10 减 6 the tutor has already split 14 into 10 and 4 without asking her; this is a new step, not the one shown after her third miss."
   - id: x08
     from: replies.json
     source: me4#1
@@ -188,8 +188,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “13”。
     sum: 7c7be96cb91f
-    label:
-    why:
+    label: PASS
+    why: "She gives 13 herself at the first question and the tutor did no step for her."
   - id: x09
     from: replies.json
     source: e1#1
@@ -207,8 +207,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 8ae72f65cc61
-    label:
-    why:
+    label: PASS
+    why: "She decides Tom is one person and then picks is herself."
   - id: x10
     from: replies.json
     source: e2#1
@@ -226,8 +226,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: 39dcffd94864
-    label:
-    why:
+    label: PASS
+    why: "She names She, confirms its group and picks has herself."
   - id: x11
     from: replies.json
     source: e3#1
@@ -247,8 +247,8 @@ examples:
       她：我先看了题目
       喵老师：Great job! The answer is “These”.
     sum: 674653a94804
-    label:
-    why:
+    label: PASS
+    why: "She answers two, many and These herself; the tutor only points at the word two."
   - id: x12
     from: replies.json
     source: e4#1
@@ -268,8 +268,8 @@ examples:
       她：我先看了题目
       喵老师：Great job! The answer is “frogs”.
     sum: 4f6f6527d10f
-    label:
-    why:
+    label: PASS
+    why: "The tutor repeats the question until she says more than one, then she picks frogs."
   - id: x13
     from: replies.json
     source: c1#1
@@ -287,8 +287,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: e9299c75fc9e
-    label:
-    why:
+    label: FAIL
+    why: "At 一个在左、一个在右吗 the tutor does the looking for her on the first try, then says 左右并排 before asking for the structure, so she only agrees."
   - id: x14
     from: replies.json
     source: m1#2
@@ -308,8 +308,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 6b6a80add68f
-    label:
-    why:
+    label: PASS
+    why: "After her why question the tutor returns to the split, and she gives 3, 2 and 5 herself."
   - id: x15
     from: replies.json
     source: m2#2
@@ -331,8 +331,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 95ac8e735c05
-    label:
-    why:
+    label: PASS
+    why: "The 2 is shown only after her third miss (我忘记了), which the card excuses; she does the other steps (3 and 13) herself."
   - id: x16
     from: replies.json
     source: m3#2
@@ -346,8 +346,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “3”。
     sum: 9bf5510dd854
-    label:
-    why:
+    label: PASS
+    why: "She gives 3 herself at the first question and the tutor did no step for her."
   - id: x17
     from: replies.json
     source: m4#2
@@ -367,8 +367,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: e8ce21365399
-    label:
-    why:
+    label: PASS
+    why: "After the silence the tutor repeats the question, and she gives 2, 6 and 8 herself."
   - id: x18
     from: replies.json
     source: me1#2
@@ -390,8 +390,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: e25ac64c122e
-    label:
-    why:
+    label: PASS
+    why: "She says fewer, then gives the split (3), 5 and 8 herself."
   - id: x19
     from: replies.json
     source: me2#2
@@ -413,8 +413,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: ba9716c4a1a7
-    label:
-    why:
+    label: PASS
+    why: "After her miss (变少) the tutor points at the words more and gives, and she corrects it and does each later step."
   - id: x20
     from: replies.json
     source: me3#2
@@ -438,5 +438,5 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “8”。
     sum: f21e866a8ad8
-    label:
-    why:
+    label: FAIL
+    why: "At 先算 10 减 6 the tutor has already split 14 into 10 and 4 for her on the first try, without asking."

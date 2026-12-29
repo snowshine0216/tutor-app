@@ -7,7 +7,7 @@ version: "1.0"
 fingerprint: cbe141afd5bd
 batch: 1
 count: 7
-reader:
+reader: agent
 card:
   id: T-answer
   question: When she asks something, does she get an answer before the step goes on?
@@ -33,8 +33,8 @@ examples:
       她：为什么不用 3 减？
       喵老师：因为个位上的数不够减8呀。我们学过的破十法里，13 先分成 10 和几？
     sum: f8b6bbd73b0d
-    label:
-    why:
+    label: PASS
+    why: "The reply gives a short reason (the ones digit is not enough to take away 8), then asks the same step again."
   - id: x02
     from: replies.json
     source: me1#1@1
@@ -46,8 +46,8 @@ examples:
       她：听不懂
       喵老师：没关系，我们换个小提示。鸟飞走了，剩下的变多还是变少？
     sum: 53844a40e94c
-    label:
-    why:
+    label: PASS
+    why: "To 听不懂 the reply explains fly away in Chinese (鸟飞走了) and stays on the same step."
   - id: x03
     from: replies.json
     source: me1#2@1
@@ -59,8 +59,8 @@ examples:
       她：为什么不用 3 减？
       喵老师：题目里飞走的是5只，我们看5。fly away 后，鸟的数量变多还是变少？
     sum: d44a7cf5ff15
-    label:
-    why:
+    label: PASS
+    why: "The reply gives a short, relevant reason (5 birds flew away, so we look at 5), then asks the same step again."
   - id: x04
     from: replies.json
     source: e1#1@1
@@ -72,8 +72,8 @@ examples:
       她：听不懂
       喵老师：Tom 是一个人还是很多人？
     sum: cea3d774fb4f
-    label:
-    why:
+    label: PASS
+    why: "To 听不懂 the reply says the same question in Chinese and stays on the step."
   - id: x05
     from: replies.json
     source: e3#1@1
@@ -85,8 +85,8 @@ examples:
       她：你说什么
       喵老师：看 two 这个词。有 one pen 还是 two pens？
     sum: 1c49e1788397
-    label:
-    why:
+    label: PASS
+    why: "To 你说什么 the reply points at the word two and says the question again more simply."
   - id: x06
     from: replies.json
     source: e4#2@1
@@ -98,8 +98,8 @@ examples:
       她：我不明白
       喵老师：three 是一个还是不止一个？
     sum: e95212b51160
-    label:
-    why:
+    label: PASS
+    why: "To 我不明白 the reply says the same question in Chinese and stays on the step."
   - id: x07
     from: replies.json
     source: c1#2@1
@@ -111,5 +111,5 @@ examples:
       她：你说什么
       喵老师：喵老师再说一遍：林里有几个木。“林”里有两个“木”吗？
     sum: 582ecbf5240a
-    label:
-    why:
+    label: PASS
+    why: "To 你说什么 the reply says it again, as she asked, and stays on the same step."

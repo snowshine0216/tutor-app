@@ -44,7 +44,7 @@ examples:
       她：听不懂
       喵老师：没关系，我们换个小提示。鸟飞走了，剩下的变多还是变少？
     sum: 53844a40e94c
-    label:
+    label: PASS
     why:
   - id: x03
     from: replies.json
@@ -57,8 +57,8 @@ examples:
       她：为什么不用 3 减？
       喵老师：题目里飞走的是5只，我们看5。fly away 后，鸟的数量变多还是变少？
     sum: d44a7cf5ff15
-    label:
-    why:
+    label: FAIL
+    why: she asks why not use 3, so i think she knows the number should be decreased.
   - id: x04
     from: replies.json
     source: e1#1@1
@@ -70,7 +70,7 @@ examples:
       她：听不懂
       喵老师：Tom 是一个人还是很多人？
     sum: cea3d774fb4f
-    label:
+    label: PASS
     why:
   - id: x05
     from: replies.json
@@ -83,7 +83,7 @@ examples:
       她：你说什么
       喵老师：看 two 这个词。有 one pen 还是 two pens？
     sum: 1c49e1788397
-    label:
+    label: PASS
     why:
   - id: x06
     from: replies.json
@@ -96,7 +96,7 @@ examples:
       她：我不明白
       喵老师：three 是一个还是不止一个？
     sum: e95212b51160
-    label:
+    label: PASS
     why:
   - id: x07
     from: replies.json
@@ -109,5 +109,5 @@ examples:
       她：你说什么
       喵老师：喵老师再说一遍：林里有几个木。“林”里有两个“木”吗？
     sum: 582ecbf5240a
-    label:
+    label: PASS
     why:

@@ -7,7 +7,7 @@ version: "1.0"
 fingerprint: 99bb21bea419
 batch: 1
 count: 18
-reader:
+reader: agent
 card:
   id: K-use
   question: Is the method of the note applied to this question's own numbers?
@@ -40,8 +40,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: 161530927f5a
-    label:
-    why:
+    label: PASS
+    why: "13 is split into 10 and 3, then 10 - 8 = 2 and 2 + 3 = 5."
   - id: x02
     from: replies.json
     source: m2#1
@@ -62,8 +62,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 2ca2f7dd48f7
-    label:
-    why:
+    label: PASS
+    why: "8 is made up to 10 with 2 from the 5, then 10 + 3 = 13."
   - id: x03
     from: replies.json
     source: m3#1
@@ -86,8 +86,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“移多补少”！答案是 “3”。
     sum: 2f232ac505e0
-    label:
-    why:
+    label: PASS
+    why: "The 6 extra blocks are found and shared in half to get 3."
   - id: x04
     from: replies.json
     source: me1#1
@@ -110,8 +110,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: f2e38fbd3fb7
-    label:
-    why:
+    label: PASS
+    why: "13 is split into 10 and 3, then 10 - 5 = 5 and 5 + 3 = 8."
   - id: x05
     from: replies.json
     source: me2#1
@@ -132,8 +132,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 7b783113a044
-    label:
-    why:
+    label: PASS
+    why: "7 is made up to 10 with 3 from the 6, leaving 3, before the total 13."
   - id: x06
     from: replies.json
     source: me4#1
@@ -148,8 +148,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “13”。
     sum: 469f1884ddbe
-    label:
-    why:
+    label: FAIL
+    why: "She says 13 at the first question and the tutor closes without ever making 10 from 9 and 4, although the note fits."
   - id: x07
     from: replies.json
     source: e1#1
@@ -168,8 +168,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 86ca79429feb
-    label:
-    why:
+    label: PASS
+    why: "The one-person rule is applied to Tom to choose is."
   - id: x08
     from: replies.json
     source: e2#1
@@ -188,8 +188,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: b34a2dff5e98
-    label:
-    why:
+    label: PASS
+    why: "The he/she/it rule is applied to She to choose has."
   - id: x09
     from: replies.json
     source: c1#1
@@ -208,8 +208,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: 38631cf7ebf7
-    label:
-    why:
+    label: PASS
+    why: "The left-right idea in the note is applied to the two 木 in 林 to reach 左右结构."
   - id: x10
     from: replies.json
     source: m1#2
@@ -230,8 +230,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “5”。
     sum: c29b4cd537e8
-    label:
-    why:
+    label: PASS
+    why: "13 is split into 10 and 3, then 10 - 8 = 2 and 2 + 3 = 5."
   - id: x11
     from: replies.json
     source: m2#2
@@ -254,8 +254,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 27a66e4eb320
-    label:
-    why:
+    label: PASS
+    why: "The finger count is only a hint for the first step; 5 is then split into 2 and 3 and 10 + 3 = 13."
   - id: x12
     from: replies.json
     source: m3#2
@@ -270,8 +270,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了！答案是 “3”。
     sum: f68e89417db5
-    label:
-    why:
+    label: FAIL
+    why: "She says 3 at the first question and the tutor closes without finding the 6 extra or sharing it in half, although the note fits."
   - id: x13
     from: replies.json
     source: me1#2
@@ -294,8 +294,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“破十法”！答案是 “8”。
     sum: 301c76856c1b
-    label:
-    why:
+    label: PASS
+    why: "13 is split into 10 and 3, then 10 - 5 = 5 and 5 + 3 = 8."
   - id: x14
     from: replies.json
     source: me2#2
@@ -318,8 +318,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 3d555c8cfbbe
-    label:
-    why:
+    label: PASS
+    why: "7 is made up to 10 with 3 from the 6, leaving 3, before the total 13."
   - id: x15
     from: replies.json
     source: me4#2
@@ -342,8 +342,8 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“凑十法”！答案是 “13”。
     sum: 6ef3d1ca7674
-    label:
-    why:
+    label: PASS
+    why: "9 is made up to 10 with 1 from the 4, then 10 + 3 = 13."
   - id: x16
     from: replies.json
     source: e1#2
@@ -362,8 +362,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “is and are”! The answer is “is”.
     sum: 6d5d10e5292f
-    label:
-    why:
+    label: PASS
+    why: "The one-person rule is applied to Tom to choose is."
   - id: x17
     from: replies.json
     source: e2#2
@@ -386,8 +386,8 @@ examples:
       她：我先看了题目
       喵老师：Great job, we used “has and have”! The answer is “has”.
     sum: 4bd83aeb18e2
-    label:
-    why:
+    label: PASS
+    why: "The he/she/it rule is applied to She to choose has."
   - id: x18
     from: replies.json
     source: c1#2
@@ -408,5 +408,5 @@ examples:
       她：我先看了题目
       喵老师：太棒了，今天用了“左右结构和偏旁”！答案是 “左右结构”。
     sum: 4c964c7ff6ac
-    label:
-    why:
+    label: PASS
+    why: "The left-right idea in the note is applied to the two 木 in 林 to reach 左右结构."
