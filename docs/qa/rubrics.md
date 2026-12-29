@@ -1,6 +1,6 @@
 # Rubric cards: approve, label, compare
 
-Seven yes/no cards live in [`qa/evals/rubrics/cards.yaml`](../../qa/evals/rubrics/cards.yaml). That file is the only source
+Ten yes/no cards live in [`qa/evals/rubrics/cards.yaml`](../../qa/evals/rubrics/cards.yaml). That file is the only source
 of their wording. The commands here run offline for free. See [SPEC-rubrics](../SPEC-rubrics.md).
 
 `npm run eval:rubric -- status` shows each card's version, its batches and how many labels count.
@@ -8,7 +8,8 @@ of their wording. The commands here run offline for free. See [SPEC-rubrics](../
 ## Approve a card
 
 The original six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
-G-start is `1.1`, approved by the parent on 2026-12-28. To change an approved card, see "Change a version".
+G-start is `1.1`, approved by the parent on 2026-12-28. T-lead, T-answer and K-use are `1.0`, approved by the parent on
+2026-12-29 with the wording unchanged. To change an approved card, see "Change a version".
 
 A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 
@@ -17,7 +18,7 @@ A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
    With unchanged wording the fingerprint is the same as before. With changed wording the command refuses the card and
    prints the new fingerprint to use.
 
-## Make sheets (E-method, G-leak and G-start)
+## Make sheets (E-method, G-leak, G-start, T-lead, T-answer and K-use)
 
 ```
 npm run eval:rubric -- sheet --rubric E-method --batch 1
@@ -28,6 +29,12 @@ examples, the same for both, none labelled before. Each new sheet records the or
 `count` still load and count in `status`. `agree` requires 20 rows in those sheets. `--count` changes the number. `--from <file>` (repeatable) uses only that recording in
 `qa/evals/practice/`. A sheet is never overwritten.
 Make sheets one at a time because the command checks the sheets already saved.
+
+T-lead, T-answer and K-use use the committed teaching recording `qa/evals/teach/replies.json`, played through the current
+talk rules. `--from` is refused for those three. A T-lead row is one whole talk that has a plan. A T-answer row is one
+time she asks something or says she does not understand. A K-use row is one talk whose plan uses a fitting note, with a
+`学习记录` line. When the recording has fewer rows than `--count`, the sheet takes all of them, says so, and records the
+real `count`, so `agree` accepts that sheet.
 
 `count` catches rows that were lost by accident. It does not stop someone who edits `count` as well, so check any change to it in Git.
 

@@ -44,7 +44,10 @@ it('FAULT: rubric modules have no direct fetch calls', { meta: { guards: ['R366.
 const offline = new Set([
   'node:crypto', 'node:fs', 'node:path', 'node:url', 'node:util', 'yaml', 'zod', '@tutor/shared',
   '../explain', '../labels', '../make-ten', '../paths', '../practice',
+  '../teach/cases', '../teach/runner', '../teach/types',
   './agree', './batch', './cards', './examples', './sheet', './status',
+  './talk-examples', './talk-replay', './talk-sheets', './talk-sync', './talk-worker',
+  'node:worker_threads', 'node:os',
 ]);
 const unexpectedImports = (program: ReturnType<typeof programOf>, kind: string) =>
   [...syntaxNodes(program)].flatMap((node) => {
