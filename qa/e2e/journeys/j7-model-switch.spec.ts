@@ -66,7 +66,7 @@ test('J7 parent switches the grading model: the next check uses it, and the call
 test('J7 learner profile saves at 1280px', async ({ page }, info) => checkProfileAt1280(page, info));
 test('J7 learner profile saves at 390px', async ({ page }, info) => checkProfileAt390(page, info));
 
-test('J7 keeps a typed age while its save is in flight', { annotation: { type: 'guard', description: 'R364.15' } }, async ({ page }, info) => {
+test('J7 keeps a typed age while its save is in flight', async ({ page }, info) => {
   const ageSave = Promise.withResolvers<void>();
   await openWithTestPacks(page, ageSave.promise);
   await step(page, info, 1, 'age-save-in-flight', async () => {
@@ -86,7 +86,7 @@ test('J7 keeps a typed age while its save is in flight', { annotation: { type: '
   });
 });
 
-test('J7 a failed age save does not count as a typed age', { annotation: { type: 'guard', description: 'R364.22' } }, async ({ page }, info) => {
+test('J7 a failed age save does not count as a typed age', async ({ page }, info) => {
   await openWithTestPacks(page, undefined, true);
   await step(page, info, 1, 'failed-age-uses-grade-default', async () => {
     await blurInput(page, '年龄', '9');
@@ -98,7 +98,7 @@ test('J7 a failed age save does not count as a typed age', { annotation: { type:
   });
 });
 
-test('J7 shows failed profile saves beside the field and keeps typed text', { annotation: { type: 'guard', description: 'R364.20' } }, async ({ page }, info) => {
+test('J7 shows failed profile saves beside the field and keeps typed text', async ({ page }, info) => {
   await openWithTestPacks(page);
   await failProfileSaves(page);
   await step(page, info, 1, 'profile-save-failure', async () => {
@@ -114,7 +114,7 @@ test('J7 shows failed profile saves beside the field and keeps typed text', { an
   });
 });
 
-test('J7 clears only the matching status when a profile field is corrected', { annotation: { type: 'guard', description: 'R364.21' } }, async ({ page }, info) => {
+test('J7 clears only the matching status when a profile field is corrected', async ({ page }, info) => {
   await page.goto('/parent/settings');
   await step(page, info, 1, 'profile-error-corrected', async () => {
     const status = statusLine(page);
@@ -133,7 +133,7 @@ test('J7 clears only the matching status when a profile field is corrected', { a
   });
 });
 
-test('J7 reload forgets that the usual age was typed by hand', { annotation: { type: 'guard', description: 'R364.23' } }, async ({ page }, info) => {
+test('J7 reload forgets that the usual age was typed by hand', async ({ page }, info) => {
   await openWithTestPacks(page);
   await step(page, info, 1, 'usual-age-after-reload', async () => {
     await saveField(page, '年龄', '9', { age: 9 });
@@ -151,7 +151,7 @@ test('J7 reload forgets that the usual age was typed by hand', { annotation: { t
   });
 });
 
-test('J7 keeps newer profile text when an earlier save replies', { annotation: { type: 'guard', description: 'R364.24' } }, async ({ page }, info) => {
+test('J7 keeps newer profile text when an earlier save replies', async ({ page }, info) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await openWithTestPacks(page);
   await step(page, info, 1, 'profile-draft-after-reply', async () => {
@@ -170,7 +170,7 @@ const expectLatestSaveMessage = async (page: Page, label: string) => {
   await expect.soft(statusLine(page)).toHaveText('已保存，马上生效', { timeout: 1000 });
 };
 
-test('J7 only shows results from the latest age and grade saves', { annotation: { type: 'guard', description: 'R364.25' } }, async ({ page }, info) => {
+test('J7 only shows results from the latest age and grade saves', async ({ page }, info) => {
   await openWithTestPacks(page);
   await step(page, info, 1, 'profile-latest-save-message', async () => {
     await keepLatestSaveMessage(page, '年龄', 'age', 9, 10);
@@ -181,7 +181,7 @@ test('J7 only shows results from the latest age and grade saves', { annotation: 
   });
 });
 
-test('J7 shows a profile save alongside an unrelated settings error', { annotation: { type: 'guard', description: 'R364.26' } }, async ({ page }, info) => {
+test('J7 shows a profile save alongside an unrelated settings error', async ({ page }, info) => {
   await page.goto('/parent/settings');
   await step(page, info, 1, 'profile-saved-with-other-error', async () => {
     await blurInput(page, '每天时长', 'abc');
@@ -193,6 +193,6 @@ test('J7 shows a profile save alongside an unrelated settings error', { annotati
   });
 });
 
-test('J7 keeps newer settings across out-of-order saves', { annotation: { type: 'guard', description: 'R364.27' } }, async ({ page }, info) => { expect(await checkSettingsOutOfOrder(page, info)).toEqual({ age: '10', demo: false }); });
-test('J7 keeps a refused age error when grade changes', { annotation: { type: 'guard', description: 'R364.29' } }, async ({ page }, info) => { expect(await checkRefusedAgeGradeChange(page, info)).toEqual({ patch: { grade: 'g2' }, age: '70', invalid: 'true' }); });
-test('J7 shows a red border on an invalid grade select', { annotation: { type: 'guard', description: 'R364.30' } }, async ({ page }, info) => { await expect(await checkSelectInvalidBorder(page, info)).toHaveCSS('border-top-color', 'rgb(226, 59, 92)'); });
+test('J7 keeps newer settings across out-of-order saves', async ({ page }, info) => { expect(await checkSettingsOutOfOrder(page, info)).toEqual({ age: '10', demo: false }); });
+test('J7 keeps a refused age error when grade changes', async ({ page }, info) => { expect(await checkRefusedAgeGradeChange(page, info)).toEqual({ patch: { grade: 'g2' }, age: '70', invalid: 'true' }); });
+test('J7 shows a red border on an invalid grade select', async ({ page }, info) => { await expect(await checkSelectInvalidBorder(page, info)).toHaveCSS('border-top-color', 'rgb(226, 59, 92)'); });
