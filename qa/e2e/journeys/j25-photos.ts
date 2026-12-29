@@ -95,8 +95,12 @@ export const refuseAndRetryUpload = async (run: PhotoRun) => {
   await run.page.goto('/today');
   await open(run.page, run.title);
   await library(run.page, run.title).setInputFiles(sheet('sheet-1.png'));
-  await expect(card(run.page, run.title).locator('.today-photo-status')).toHaveText('照片没保存。');
-  await expect(card(run.page, run.title).getByRole('button', { name: '再试一次', exact: true })).toBeVisible();
+  const row = card(run.page, run.title);
+  await expect(row.locator('.today-photo-status')).toHaveText('照片没保存。');
+  await expect(row.getByRole('button', { name: '再试一次', exact: true })).toBeVisible();
+  await expect(row.getByRole('button', { name: '不要了', exact: true })).toBeVisible();
+  await expect(row.locator('input[type=file][capture="environment"]')).toBeDisabled();
+  await expect(library(run.page, run.title)).toBeDisabled();
 };
 
 export const completeRetryUpload = async (run: PhotoRun) => {

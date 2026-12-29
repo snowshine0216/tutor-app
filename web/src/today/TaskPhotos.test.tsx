@@ -11,7 +11,7 @@ import { taskKey } from './writes';
 
 const noop = () => undefined;
 const baseActions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
-const photoActions = { pick: noop, retry: noop, remove: noop, check: noop };
+const photoActions = { pick: noop, retry: noop, dismiss: noop, remove: noop, check: noop };
 
 const photosOf = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ name: `p${i + 1}.jpg`, url: `/api/photos/p${i + 1}.jpg` }));
@@ -40,10 +40,11 @@ it('replaces PhotoPick with the limit notice at 6 photos', () => {
 it('renders failure message and 再试一次 when retry photo is kept', () => {
   const retry = { base64: 'A', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,A' };
   const html = renderToStaticMarkup(
-    <TaskPhotos task={{ ...task, photos: [] }} controls={{ state: { message: PHOTO_MSG.saveFailed, error: true, retry }, actions: photoActions }} />,
+    <TaskPhotos task={{ ...task, photos: [] }} controls={{ held: { photo: retry, message: PHOTO_MSG.saveFailed, title: task.title }, actions: photoActions }} />,
   );
   expect(html).toContain(PHOTO_MSG.saveFailed);
   expect(html).toContain('再试一次');
+  expect(html).toContain('不要了');
   expect(day).toBe('2026-12-28');
 });
 
@@ -51,12 +52,12 @@ const renderOpenAndClosed = () => {
   const retry = { base64: 'A', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,A' };
   const photos = photosOf(3);
   const openHtml = renderToStaticMarkup(<TaskPhotos task={{ ...task, photos }} controls={{
-    state: { message: PHOTO_MSG.saveFailed, error: true, retry },
+    held: { photo: retry, message: PHOTO_MSG.saveFailed, title: task.title },
     checkMessage: '照片没有打开。请再试一次。',
     confirmCheck: { photo: photos[1]!, onConfirm: noop, onCancel: noop }, actions: photoActions,
   }} />);
   const closedHtml = renderToStaticMarkup(<TaskCard task={{ ...task, photos }} actions={baseActions} open={false} photo={{
-    state: { message: PHOTO_MSG.saveFailed, error: true, retry },
+    held: { photo: retry, message: PHOTO_MSG.saveFailed, title: task.title },
     checkMessage: '检查作业正在看另一张，等一下再来。', actions: photoActions,
   }} />);
   return { openHtml, closedHtml };

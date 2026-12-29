@@ -44,7 +44,7 @@ const failAndReturn = async (store: ReturnType<typeof makeStore>) => {
   store.show(day); await flush();
   await store.photoActions(day, task).pick(fakeFile);
   store.select('2026-12-29'); store.leave(); store.show(day); store.select(day);
-  expect(photoState(store.snapshot())).toMatchObject({ error: true, message: PHOTO_MSG.saveFailed, retry: photo1 });
+  expect(store.snapshot().heldPhotos?.[taskKey(day, task.id)]).toMatchObject({ message: PHOTO_MSG.saveFailed, photo: photo1 });
 };
 
 it('keeps failure messages and chosen photo in the store across day and tab switches for retry', { meta: { guards: ['R391.5'] } }, async () => {
@@ -73,7 +73,7 @@ it('handles unreadable file, missing task, too_many_photos and failed removal', 
   const { get, store, pa } = await setupFailures();
   await pa.pick(fakeFile);
   expect(photoState(store.snapshot())).toMatchObject({ error: true, message: PHOTO_MSG.unreadable });
-  expect(photoState(store.snapshot())?.retry).toBeUndefined();
+  expect(store.snapshot().heldPhotos?.[taskKey(day, task.id)]).toBeUndefined();
   get.mockResolvedValueOnce({ days: [{ day, tasks: [] }] });
   await pa.pick(fakeFile); await flush();
   expect(photoState(store.snapshot())).toMatchObject({ error: true, message: PHOTO_MSG.missing, missing: true });

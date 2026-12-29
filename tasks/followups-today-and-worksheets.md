@@ -48,6 +48,7 @@ The parent loosened rule V4 on 2026-12-29: T160 gets no more fixes, everything b
 - [x] F163.3 (SAFE) A message of 检查这张 overwrites the photo state: a held photo with 再试一次 disappears, or a running upload is forgotten and a second one is allowed. `setPhotoError` in `web/src/today/photo-actions.ts`. (fixed in this branch)
 - [x] F163.4 (SAFE) A photo already deleted (other device, lost answer) can never be cleared from the open page: 没有删掉。请再试一次。 each time. 404 must count as deleted and load the week again. `classifyDeleteError` in `web/src/today/photo-state.ts`; `photos.test.ts` asserts the wrong behaviour. (fixed in this branch)
 - [x] F163.5 (SAFE) The freeze of F162.12, longer with uploads. Goes away with F162.12; add a test with uploads. (fixed in this branch)
+- [x] F163.16 (SAFE) A waiting photo could be silently replaced by picking another photo or deleting another photo of the same task (`pick` and `remove` overwrote `retry`); waiting photos now live in `heldPhotos`, `拍照`/`从相册选` and the store refuse picks while waiting, `不要了` is shown on the card and other-day notice, and only a working retry or `不要了` clears it. (fixed in this branch)
 
 ### Can wait
 

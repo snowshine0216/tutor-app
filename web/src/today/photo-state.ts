@@ -12,11 +12,17 @@ export const PHOTO_MSG = {
   removeFailed: '没有删掉。请再试一次。',
 } as const;
 
+export type HeldPhoto = {
+  photo: Photo;
+  message: string;
+  title: string;
+};
+export type HeldPhotos = Readonly<Record<string, HeldPhoto>>;
+
 export type TaskPhotoState = {
   busy?: 'saving' | 'removing';
   message?: string;
   error?: boolean;
-  retry?: Photo;
   missing?: boolean;
   lost?: boolean;
   title?: string;
@@ -29,8 +35,8 @@ export const isPhotoBusy = (state?: TaskPhotoState) =>
 export const isTaskPhotoBusy = (states: PhotoStates | undefined, id: string) =>
   Object.entries(states ?? {}).some(([key, state]) => key.endsWith(`/${id}`) && isPhotoBusy(state));
 
-export const isTaskPhotoHeld = (states: PhotoStates | undefined, id: string) =>
-  Object.entries(states ?? {}).some(([key, state]) => key.endsWith(`/${id}`) && Boolean(state.retry));
+export const isTaskPhotoHeld = (held: HeldPhotos | undefined, id: string) =>
+  Object.keys(held ?? {}).some((key) => key.endsWith(`/${id}`));
 
 export const classifyUploadError = (status: number, code?: string) => {
   if (status === 404 || (status === 409 && code === 'not_on_day')) {

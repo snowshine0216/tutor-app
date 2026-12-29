@@ -38,6 +38,7 @@ const photoControls = (state: TodaySnapshot, store: View['store'], check: Return
     : undefined;
   return {
     state: state.photos?.[key],
+    held: state.heldPhotos?.[key],
     checkMessage: state.checkMessages?.[key],
     confirmCheck: confirm,
     checking: check.checkingDay === state.day,

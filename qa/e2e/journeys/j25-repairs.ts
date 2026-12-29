@@ -91,6 +91,7 @@ export const heldPhotoShownOnOtherDay = async (run: PhotoRun) => {
   await button(run.page, '后一天 ›').click();
   const banner = run.page.locator('.today-unsaved');
   await expect(banner).toContainText(`「${run.title}」${shortDayLabel(run.day)}的照片还没保存。`);
+  await expect(banner.getByRole('button', { name: '不要了', exact: true })).toBeVisible();
   const saved = run.page.waitForResponse((r) => r.url().includes(`/api/tasks/${run.id}/days/${run.day}/photos`) && r.request().method() === 'POST' && r.ok());
   await banner.getByRole('button', { name: '再试一次', exact: true }).click();
   await saved;

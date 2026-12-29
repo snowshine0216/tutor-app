@@ -48,7 +48,7 @@ it('blocks a parent edit when a waiting upload fails and when a photo is already
   upload.reject(new TaskRequestError(500));
   await pick; await edit1;
   assertBlocked(send, first.feedback);
-  expect(store.snapshot().photos?.[taskKey(day, task.id)]?.retry).toBe(photo1);
+  expect(store.snapshot().heldPhotos?.[taskKey(day, task.id)]?.photo).toBe(photo1);
   const second = makeAccess(store);
   await submitParentSave(second.access, parentJob(task), send);
   assertBlocked(send, second.feedback);
@@ -100,7 +100,7 @@ it('keeps check messages beside photo state without dropping retry or running up
   await store.photoActions(day, task).pick(fakeFile);
   store.setPhotoError(day, task.id, '检查作业正在看另一张，等一下再来。');
   expect(store.snapshot().checkMessages?.[taskKey(day, task.id)]).toBe('检查作业正在看另一张，等一下再来。');
-  expect(store.snapshot().photos?.[taskKey(day, task.id)]).toMatchObject({ retry: photo1, message: PHOTO_MSG.saveFailed, error: true });
+  expect(store.snapshot().heldPhotos?.[taskKey(day, task.id)]).toMatchObject({ photo: photo1, message: PHOTO_MSG.saveFailed });
   await verifyRetryWaits(store, upload, postPhoto);
 });
 

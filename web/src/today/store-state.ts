@@ -1,6 +1,6 @@
 import type { Patch, Task, Week } from './api';
 import { mondayOf } from './days';
-import type { PhotoStates } from './photo-state';
+import type { HeldPhotos, PhotoStates } from './photo-state';
 import type { GoneRecord, ParentNotice } from './unsaved';
 import type { Entries } from './writes';
 
@@ -18,6 +18,7 @@ export type TodaySnapshot = {
   goneNotice?: string;
   lockedIds?: ReadonlySet<string>;
   photos?: PhotoStates;
+  heldPhotos?: HeldPhotos;
   checkMessages?: Readonly<Record<string, string>>;
   goneRecords?: readonly GoneRecord[];
   parentNotices?: readonly ParentNotice[];

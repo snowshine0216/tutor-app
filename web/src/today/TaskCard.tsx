@@ -46,6 +46,7 @@ const TaskControls = ({ task, entry, actions, open, photo, edit, locked }: Props
 export const TaskCard = (props: Props) => {
   const message = saveMessage(props.entry);
   const photoError = !props.open && props.photo?.state?.error ? props.photo.state.message : undefined;
+  const heldError = !props.open ? props.photo?.held?.message : undefined;
   const checkError = !props.open ? props.photo?.checkMessage : undefined;
   const statusClass = message === '没保存。' ? 'today-save-status today-save-failed' : 'today-save-status';
   return <article className={props.task.done ? 'today-task today-task-done' : 'today-task'}>
@@ -54,6 +55,7 @@ export const TaskCard = (props: Props) => {
     {isUnsaved(props.entry) && <button type="button" className="today-button" disabled={props.locked}
       onClick={props.actions.retry}>再试一次</button>}
     {photoError && <p className="today-save-status today-save-failed" role="status">{photoError}</p>}
+    {heldError && <p className="today-save-status today-save-failed" role="status">{heldError}</p>}
     {checkError && <p className="today-save-status today-save-failed" role="status">{checkError}</p>}
   </article>;
 };

@@ -1,7 +1,7 @@
 import { getWeek, putDay, type Patch, type Task, type Week } from './api';
 import { addDays, localDay, mondayOf } from './days';
-import { createPhotoActions, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
-import { isTaskPhotoBusy, isTaskPhotoHeld, withoutTaskPhoto, withTaskPhotos, type TaskPhotoState } from './photo-state';
+import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type PhotoApi } from './photo-actions';
+import { isPhotoBusy, isTaskPhotoBusy, isTaskPhotoHeld, withoutTaskPhoto, withTaskPhotos, type HeldPhoto, type TaskPhotoState } from './photo-state';
 import { stateBox, updateWeek, withoutTask, withPhotoWeek, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
@@ -117,7 +117,7 @@ const waitForTask = async (
   const entries = Object.values(state.entries).filter((entry) => entry.base.id === id);
   const sending = entries.filter((entry) => entry.sent);
   if (!sending.length && !isTaskPhotoBusy(state.photos, id)) {
-    return !entries.some((entry) => cannotEdit(entry, watched)) && !isTaskPhotoHeld(state.photos, id);
+    return !entries.some((entry) => cannotEdit(entry, watched)) && !isTaskPhotoHeld(state.heldPhotos, id);
   }
   await nextChange(box);
   return waitForTask(box, flushTask, id, new Set([...watched, ...sending.map((entry) => entry.day)]));
@@ -146,28 +146,32 @@ const writerFor = (reader: Reader, put: typeof putDay) => createWrites({
   settled: (key, entry, task) => settled(reader, key, entry, task),
 });
 
-const finishPhoto = (reader: Reader, key: string, day: string, map: (data: Week) => Week, reload: boolean) => {
+const finishPhoto = (reader: Reader, key: string, day: string, map: (data: Week) => Week, reload: boolean, clearHeld = false) => {
   const state = reader.snapshot();
-  reader.publish({ weeks: withPhotoWeek(state, day, map), photos: nextPhotoStates(state.photos, key), epoch: state.epoch + 1 });
+  const heldPhotos = clearHeld ? nextHeldPhotos(state.heldPhotos, key) : state.heldPhotos;
+  reader.publish({ weeks: withPhotoWeek(state, day, map), photos: nextPhotoStates(state.photos, key), heldPhotos, epoch: state.epoch + 1 });
   if (reload && wanted(state).has(mondayOf(day))) load(reader, mondayOf(day));
 };
-
+const dismissHeldPhoto = (reader: Reader, key: string) => {
+  const { photos, heldPhotos } = reader.snapshot();
+  const op = photos?.[key];
+  reader.publish({ heldPhotos: nextHeldPhotos(heldPhotos, key), photos: op?.lost && !isPhotoBusy(op) ? nextPhotoStates(photos, key) : photos });
+};
 const photoCallbacks = (reader: Reader, api: PhotoApi) => ({
-  api,
-  states: () => reader.snapshot().photos,
+  api, states: () => reader.snapshot().photos, held: () => reader.snapshot().heldPhotos,
   blocked: (id: string) => reader.snapshot().lockedIds?.has(id) === true,
   gone: (key: string) => ['gone', 'gone-note'].includes(reader.snapshot().entries[key]?.status ?? ''),
   set: (key: string, next?: TaskPhotoState) => reader.publish({ photos: nextPhotoStates(reader.snapshot().photos, key, next) }),
   setCheckMessage: (key: string, msg?: string) => reader.publish({ checkMessages: nextMessages(reader.snapshot().checkMessages, key, msg) }),
-  settled: (key: string, day: string, id: string, photos: readonly { name: string; url: string }[]) =>
-    finishPhoto(reader, key, day, (d) => withTaskPhotos(d, day, id, photos), false),
-  deleted: (key: string, day: string, id: string, name: string) =>
-    finishPhoto(reader, key, day, (d) => withoutTaskPhoto(d, day, id, name), true),
-  failed: (key: string, day: string, failure: TaskPhotoState, reload: boolean) => {
+  settled: (key: string, day: string, id: string, photos: readonly { name: string; url: string }[], clearHeld: boolean) =>
+    finishPhoto(reader, key, day, (d) => withTaskPhotos(d, day, id, photos), false, clearHeld),
+  deleted: (key: string, day: string, id: string, name: string) => finishPhoto(reader, key, day, (d) => withoutTaskPhoto(d, day, id, name), true),
+  failed: (key: string, day: string, failure: TaskPhotoState | undefined, reload: boolean, hold?: HeldPhoto) => {
     const state = reader.snapshot();
-    reader.publish({ photos: nextPhotoStates(state.photos, key, failure), epoch: state.epoch + Number(reload) });
+    reader.publish({ photos: nextPhotoStates(state.photos, key, failure), heldPhotos: hold ? nextHeldPhotos(state.heldPhotos, key, hold) : state.heldPhotos, epoch: state.epoch + Number(reload) });
     if (reload && wanted(state).has(mondayOf(day))) load(reader, mondayOf(day));
   },
+  dismiss: (key: string) => dismissHeldPhoto(reader, key),
 });
 
 const photosFor = (reader: Reader, api: PhotoApi) => createPhotoActions(photoCallbacks(reader, api));

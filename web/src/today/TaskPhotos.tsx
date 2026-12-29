@@ -3,18 +3,20 @@ import { CHECK_CONFIRM_MSG } from '../check/photo-state';
 import { PhotoPick } from '../components/PhotoPick';
 import { PhotoZoom } from '../dashboard/PhotoZoom';
 import type { Task, TaskPhoto } from './api';
-import { isPhotoBusy, MAX_TASK_PHOTOS, type TaskPhotoState } from './photo-state';
+import { isPhotoBusy, MAX_TASK_PHOTOS, type HeldPhoto, type TaskPhotoState } from './photo-state';
 import type { Entry } from './saving';
 import './today-photos.css';
 
 type TaskPhotoActions = {
   pick: (file: File) => void;
   retry: () => void;
+  dismiss: () => void;
   remove: (name: string) => void;
   check: (photo: TaskPhoto) => void;
 };
 export type TaskPhotoControls = {
   state?: TaskPhotoState;
+  held?: HeldPhoto;
   checkMessage?: string;
   confirmCheck?: { photo: TaskPhoto; onConfirm: () => void; onCancel: () => void };
   actions: TaskPhotoActions;
@@ -71,20 +73,33 @@ const PhotoItem = (props: ItemProps) => {
   </div>;
 };
 
-const PhotoFooter = ({ count, state, checkMessage, busy, disabled, actions }: {
-  count: number; state?: TaskPhotoState; checkMessage?: string; busy: boolean; disabled: boolean; actions: TaskPhotoActions;
+const HeldNotice = ({ held, state, busy, disabled, actions }: {
+  held: HeldPhoto; state?: TaskPhotoState; busy: boolean; disabled: boolean; actions: TaskPhotoActions;
+}) => (
+  <div className="today-photo-held">
+    <p className="today-photo-status today-save-failed" role="status">{held.message}</p>
+    <div className="today-photo-held-actions">
+      <button type="button" className="today-button" disabled={busy || disabled}
+        onClick={actions.retry}>再试一次</button>
+      <button type="button" className="today-button" disabled={busy && state?.busy === 'saving'}
+        onClick={actions.dismiss}>不要了</button>
+    </div>
+  </div>
+);
+
+const PhotoFooter = ({ count, state, held, checkMessage, busy, disabled, actions }: {
+  count: number; state?: TaskPhotoState; held?: HeldPhoto; checkMessage?: string; busy: boolean; disabled: boolean; actions: TaskPhotoActions;
 }) => <>
   {count >= MAX_TASK_PHOTOS
     ? <p className="today-photo-limit">最多放 6 张。</p>
     : <div className="today-row today-photo-pick">
       <PhotoPick onFile={(file) => { if (file) actions.pick(file); }} camera="拍照" library="从相册选"
-        disabled={busy || disabled} primary={false} />
+        disabled={busy || disabled || Boolean(held)} primary={false} />
     </div>}
-  <p className={state?.error ? 'today-photo-status today-save-failed' : 'today-photo-status'} role="status">
-    {state?.message ?? ''}
-  </p>
-  {state?.retry && !busy && <button type="button" className="today-button" disabled={disabled}
-    onClick={actions.retry}>再试一次</button>}
+  {state?.message && <p className={state.error ? 'today-photo-status today-save-failed' : 'today-photo-status'} role="status">
+    {state.message}
+  </p>}
+  {held && <HeldNotice held={held} state={state} busy={busy} disabled={disabled} actions={actions} />}
   {checkMessage && <p className="today-photo-status today-save-failed" role="status">{checkMessage}</p>}
 </>;
 
@@ -115,7 +130,7 @@ export const TaskPhotos = ({ task, entry, controls }: { task: Task; entry?: Entr
       onAsk={setConfirming} onCancel={() => setConfirming(undefined)}
       onRemove={(name) => { setConfirming(undefined); controls.actions.remove(name); }}
       onCheck={controls.actions.check} />
-    <PhotoFooter count={photos.length} state={controls.state} checkMessage={controls.checkMessage}
+    <PhotoFooter count={photos.length} state={controls.state} held={controls.held} checkMessage={controls.checkMessage}
       busy={busy} disabled={disabled} actions={controls.actions} />
   </div>;
 };

@@ -47,10 +47,11 @@ const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone
 const PhotoRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'photo' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    {item.canRetry
-      ? <button type="button" className="today-button" disabled={handlers.lockedIds?.has(item.id)}
-        onClick={() => handlers.retryPhoto(item.day, item.id)}>再试一次</button>
-      : <button type="button" className="today-button" onClick={() => handlers.dismissPhoto(item.key)}>知道了</button>}
+    {item.canRetry && <button type="button" className="today-button"
+      disabled={item.busy || handlers.lockedIds?.has(item.id)}
+      onClick={() => handlers.retryPhoto(item.day, item.id)}>再试一次</button>}
+    <button type="button" className="today-button" disabled={item.retrying}
+      onClick={() => handlers.dismissPhoto(item.key)}>{item.canRetry ? '不要了' : '知道了'}</button>
   </div>
 </>;
 
