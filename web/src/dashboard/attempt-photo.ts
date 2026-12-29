@@ -1,5 +1,5 @@
 // Pure state, view model and save sequence for the 配图 field inside AttemptEditor (T127).
-import type { AttemptRow } from '../api';
+import { friendlyError, type AttemptRow } from '../api';
 import type { Photo } from '../photo';
 
 export const PHOTO_READ_ERROR = '这张图片打不开，请换一张';
@@ -78,7 +78,7 @@ export const saveAttemptWithPhoto = async (
     try {
       await deps.patchAttempt(id, attemptPatchBody(row));
     } catch (err) {
-      return { ok: false, stage: 'text', message: err instanceof Error ? err.message : '保存失败，请重试。' };
+      return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。') };
     }
   }
   return savePhotoOnly(id, draft, deps);

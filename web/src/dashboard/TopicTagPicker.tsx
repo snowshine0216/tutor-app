@@ -33,13 +33,28 @@ const TopicChoiceList = ({ choices, disabled, full, onAdd }: {
   ))}
 </>;
 
+export const topicPageNumber = (state: { subject: Subject; number: number }, subject: Subject): number =>
+  (state.subject === subject ? state.number : 1);
+
+export const handleTopicSearchEnter = (
+  e: { key: string; nativeEvent?: { isComposing?: boolean }; preventDefault: () => void },
+  choices: readonly SelectedTopic[],
+  blocked: boolean,
+  onAdd: (t: SelectedTopic) => void,
+) => {
+  if (e.key !== 'Enter' || e.nativeEvent?.isComposing) return;
+  e.preventDefault();
+  if (choices.length === 1 && !blocked) onAdd({ id: choices[0].id, topic: choices[0].topic });
+};
+
 const TopicPickerBox = ({ text, setText, choices, disabled, full, onAdd, page, number, setNumber, failed }: {
   text: string; setText: (v: string) => void; choices: readonly SelectedTopic[]; disabled?: boolean; full: boolean;
-  onAdd: (t: SelectedTopic) => void; page: { total: number; size: number } | null; number: number; setNumber: (n: number) => void; failed: boolean;
+  onAdd: (t: SelectedTopic) => void; page?: { total: number; size: number }; number: number; setNumber: (n: number) => void; failed: boolean;
 }) => (
   <div className="topic-picker">
     <input type="search" placeholder="查找同科目的知识点" aria-label="查找知识点" disabled={disabled}
-      value={text} onChange={(e) => { setText(e.target.value); setNumber(1); }} />
+      value={text} onChange={(e) => { setText(e.target.value); setNumber(1); }}
+      onKeyDown={(e) => handleTopicSearchEnter(e, choices, Boolean(disabled || full), onAdd)} />
     <TopicChoiceList choices={choices} disabled={disabled} full={full} onAdd={onAdd} />
     {page && page.total > page.size && <Pager page={number} total={page.total} size={page.size} onPage={setNumber} />}
     {failed && <p role="alert">加载知识点失败，请重试。</p>}
@@ -48,7 +63,9 @@ const TopicPickerBox = ({ text, setText, choices, disabled, full, onAdd, page, n
 
 export const TopicTagPicker = ({ subject, selected, disabled, notice, onChange }: Props) => {
   const [text, setText] = useState('');
-  const [number, setNumber] = useState(1);
+  const [pageState, setPageState] = useState({ subject, number: 1 });
+  const number = topicPageNumber(pageState, subject);
+  const setNumber = (n: number) => setPageState({ subject, number: n });
   const { page, failed } = useTopics({ subject, q: text, page: String(number) });
   const add = (topic: SelectedTopic) => {
     if (selected.length < 10 && !selected.some((t) => t.id === topic.id)) onChange([...selected, topic]);

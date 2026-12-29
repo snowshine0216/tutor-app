@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
+import { enterTopicPageAndFocus, keepDraftAndConfirmSwitch, lostAnswerAndDoubleTap, seedManyTopics } from './j21-repairs';
 import { consoleErrors, sheet, step } from './steps';
 
 const clearAttempts = async (page: Page, url: string) => {
@@ -132,7 +133,7 @@ const photoRetrySendsOnlyPhoto = async (page: Page, width: number) => {
 };
 
 const unexpectedErrors = (errors: string[]) =>
-  errors.filter((e) => !e.includes('HTTP 400 /api/attempts/added') && !e.includes('HTTP 500 /api/attempts/') && !e.includes('status of 400') && !e.includes('status of 500'));
+  errors.filter((e) => !e.includes('HTTP 400 /api/attempts/added') && !e.includes('HTTP 500 /api/attempts/') && !e.includes('status of 400') && !e.includes('status of 500') && !e.includes('ERR_FAILED') && !e.includes('Failed to fetch'));
 
 const runAt = async (page: Page, width: number, run: () => Promise<void>) => {
   const world = await startFollowupOff();
@@ -152,6 +153,11 @@ test('J21 add question by hand at 1280px', ({ page }, info) => runAt(page, 1280,
   await step(page, info, 2, 'add-saved-keeps-kpis-1280', () => addSavedKeepsKpis(page, 1280));
   await step(page, info, 3, 'calc-refuses-and-dirty-cancel-1280', () => calculatorRefusesAndDirtyConfirm(page));
   await step(page, info, 4, 'photo-retry-only-photo-1280', () => photoRetrySendsOnlyPhoto(page, 1280));
+  await seedManyTopics(page, new URL(page.url()).origin);
+  await page.reload();
+  await step(page, info, 5, 'enter-topic-page-and-focus-1280', () => enterTopicPageAndFocus(page, 1280));
+  await step(page, info, 6, 'keep-draft-and-confirm-switch-1280', () => keepDraftAndConfirmSwitch(page, 1280));
+  await step(page, info, 7, 'lost-answer-retry-and-cancel-1280', () => lostAnswerAndDoubleTap(page, 1280));
 }));
 
 test('J21 add question by hand at 390px', ({ page }, info) => runAt(page, 390, async () => {
@@ -159,4 +165,9 @@ test('J21 add question by hand at 390px', ({ page }, info) => runAt(page, 390, a
   await step(page, info, 2, 'add-saved-keeps-kpis-390', () => addSavedKeepsKpis(page, 390));
   await step(page, info, 3, 'calc-refuses-and-dirty-cancel-390', () => calculatorRefusesAndDirtyConfirm(page));
   await step(page, info, 4, 'photo-retry-only-photo-390', () => photoRetrySendsOnlyPhoto(page, 390));
+  await seedManyTopics(page, new URL(page.url()).origin);
+  await page.reload();
+  await step(page, info, 5, 'enter-topic-page-and-focus-390', () => enterTopicPageAndFocus(page, 390));
+  await step(page, info, 6, 'keep-draft-and-confirm-switch-390', () => keepDraftAndConfirmSwitch(page, 390));
+  await step(page, info, 7, 'lost-answer-retry-and-cancel-390', () => lostAnswerAndDoubleTap(page, 390));
 }));

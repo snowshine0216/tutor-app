@@ -4,6 +4,7 @@ import { SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { editReview } from '../memory/attempts';
 import { calculatorConflict, type AddedKind } from '../memory/calculator';
+import { setLink } from '../memory/links';
 import { dropAttemptPhotos } from '../photos/cleanup';
 import { removePhotosSafe } from '../photos/store';
 
@@ -12,6 +13,7 @@ const edit = z.object({
   subject: z.enum(SUBJECTS), skill: z.string().trim().min(1).max(80), question: z.string().trim().min(1).max(600),
   student: z.string().max(200), correct: z.string().max(200), right: z.boolean(), err: z.string().max(20).default(''), day: calendarDay,
   kind: z.enum(['wrong', 'right', 'saved']).optional(),
+  topics: z.array(z.number().int().positive()).max(10).optional(),
 });
 
 const removeFilesSafe = (remove: () => void, warn: (f: object, m: string) => void) => {
@@ -59,15 +61,28 @@ const resolveEdit = (previous: ActiveRow, value: z.infer<typeof edit>): Resolved
   return { right: value.right, err: value.right ? '' : value.err, student: value.student, ...(nextKind ? { nextKind } : {}) };
 };
 
-const saveEdit = (db: ServerDeps['db'], previous: ActiveRow, value: z.infer<typeof edit>, resolved: ResolvedEdit) => {
+const syncTopics = (db: ServerDeps['db'], attemptId: string, subject: string, topicIds: readonly number[]): string | null => {
+  const unique = [...new Set(topicIds)];
+  const find = db.prepare('SELECT topic FROM knowledge_details WHERE id = ? AND subject = ?');
+  const titles = unique.map((id) => (find.get(id, subject) as { topic: string } | undefined)?.topic);
+  if (titles.some((t) => t === undefined)) return null;
+  db.prepare('DELETE FROM knowledge_links WHERE attemptId = ?').run(attemptId);
+  unique.forEach((topicId) => setLink(db, attemptId, topicId, true));
+  return unique.length ? (titles[0] ?? '').slice(0, 80) || '未分类' : '未分类';
+};
+
+const saveEdit = (db: ServerDeps['db'], previous: ActiveRow, value: z.infer<typeof edit>, resolved: ResolvedEdit): boolean => {
   db.exec('BEGIN');
   try {
+    const skill = value.topics !== undefined ? syncTopics(db, previous.id, value.subject, value.topics) : value.skill;
+    if (skill === null) { db.exec('ROLLBACK'); return false; }
     db.prepare('INSERT OR IGNORE INTO attempt_originals(id,question,subject) VALUES(?,?,?)').run(previous.id, previous.question, previous.subject);
     db.prepare(`UPDATE attempts SET subject=?,skill=?,question=?,student=?,correct=?,is_right=?,err=?,day=? WHERE id=?`)
-      .run(value.subject, value.skill, value.question, resolved.student, value.correct, Number(resolved.right), resolved.err, value.day, previous.id);
+      .run(value.subject, skill, value.question, resolved.student, value.correct, Number(resolved.right), resolved.err, value.day, previous.id);
     if (resolved.nextKind) db.prepare('UPDATE added_questions SET kind=? WHERE attempt_id=?').run(resolved.nextKind, previous.id);
     editReview(db, String(previous.id), resolved.err, Date.now());
     db.exec('COMMIT');
+    return true;
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
@@ -78,14 +93,16 @@ const patchHandler = (db: ServerDeps['db'], active: Active) =>
     const previous = active.get(req.params.id) as ActiveRow | undefined;
     if (!previous) return reply.code(404).send({ code: 'not_found' });
     const value = parsed.data;
-    if (value.kind !== undefined && previous.added_kind === null) {
+    if ((value.kind !== undefined || value.topics !== undefined) && previous.added_kind === null) {
       return reply.code(400).send({ code: 'bad_request', message: '只有自己添加的题目可以修改类型。' });
     }
     const resolved = resolveEdit(previous, value);
     if (calculatorConflict({ ...value, student: resolved.student, right: resolved.right }, resolved.checkKind)) {
       return reply.code(400).send({ code: 'calculator_conflict', message: '答案或对错状态与计算器不一致，请检查。' });
     }
-    saveEdit(db, previous, value, resolved);
+    if (!saveEdit(db, previous, value, resolved)) {
+      return reply.code(400).send({ code: 'bad_topic', message: '知识点不存在或不属于该科目。' });
+    }
     return { saved: 1 };
   };
 

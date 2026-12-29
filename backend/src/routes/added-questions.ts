@@ -105,7 +105,28 @@ const commitAdded = (db: Db, item: Normalized, now: Date): CommitResult => {
   } catch (error) { db.exec('ROLLBACK'); throw error; }
 };
 
+const readAttemptById = (db: Db, id: string) => {
+  const row = db.prepare(`SELECT a.id, a.ts, a.day, a.source, a.subject, a.skill, a.question, a.student, a.correct,
+    a.is_right, a.err, aq.kind AS added_kind
+    FROM attempts a LEFT JOIN added_questions aq ON aq.attempt_id = a.id
+    WHERE a.id = ? AND NOT EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)`).get(id) as Record<string, string | number | null> | undefined;
+  if (!row) return null;
+  const topics = (db.prepare('SELECT knowledgeId FROM knowledge_links WHERE attemptId = ? AND linked = 1 ORDER BY knowledgeId').all(id) as { knowledgeId: number }[]).map((r) => r.knowledgeId);
+  return {
+    id: String(row.id), ts: Number(row.ts), day: String(row.day), source: String(row.source),
+    ...(row.added_kind == null ? {} : { added: String(row.added_kind) as AddedKind }),
+    subject: String(row.subject), skill: String(row.skill), question: String(row.question),
+    student: String(row.student), correct: String(row.correct), right: Number(row.is_right) === 1,
+    err: String(row.err ?? ''), topics,
+  };
+};
+
 export const addedQuestionRoutes = (app: FastifyInstance, deps: ServerDeps) => {
+  app.get<{ Params: { id: string } }>('/api/attempts/:id', async (req, reply) => {
+    const found = readAttemptById(deps.db, req.params.id);
+    if (!found) return reply.code(404).send({ code: 'not_found' });
+    return found;
+  });
   app.post('/api/attempts/added', async (req, reply) => {
     const parsed = addedBody.safeParse(req.body);
     if (!parsed.success) return reply.code(400).send({ code: 'bad_request', message: '请检查填写的内容。' });

@@ -31,8 +31,12 @@ const attemptQuery = (columns: string, joins: string, includeSaved = false) =>
     LEFT JOIN added_questions aq ON aq.attempt_id=attempts.id
     ${joins}
     LEFT JOIN attempt_stats st ON st.id=attempts.id
-    ${includeSaved ? '' : "WHERE (aq.kind IS NULL OR aq.kind != 'saved')"}
-    ORDER BY ts DESC, attempts.id DESC LIMIT ?`;
+    ${includeSaved
+      ? `WHERE aq.attempt_id IS NOT NULL OR attempts.id IN (
+          SELECT a2.id FROM attempts a2 LEFT JOIN added_questions aq2 ON aq2.attempt_id=a2.id
+          WHERE aq2.attempt_id IS NULL ORDER BY a2.ts DESC, a2.id DESC LIMIT ?
+        ) ORDER BY ts DESC, attempts.id DESC`
+      : `WHERE (aq.kind IS NULL OR aq.kind != 'saved') ORDER BY ts DESC, attempts.id DESC LIMIT ?`}`;
 
 const ON_COLUMNS = 'af.scope AS fig_scope, af.n AS fig_n, af.part AS fig_part, af.hash AS fig_hash, af.missing AS fig_missing, af.figure_id AS fig_id, fs.source AS fig_source,';
 const ON_JOINS = `LEFT JOIN attempt_figures af ON af.attempt_id=attempts.id

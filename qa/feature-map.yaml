@@ -1288,7 +1288,6 @@ journeys:
         - 1 lost-add-answer-retry-390
     acIds:
       - T162.DO
-      - T162.SAVE
       - T162.EDIT
   - id: J25
     title: Worksheet photos
@@ -1389,7 +1388,6 @@ journeys:
     acIds:
       - T163.STORE
       - T163.CHECK
-      - T163.SAFE
   - id: J26
     title: Diary and voice dictation
     result: saves daily diary entries, shows failed saves across days, merges two devices without losing text, and
@@ -1487,9 +1485,7 @@ journeys:
       J26 m slow speech reply for a task note never steals focus from the diary:
         - 1 voice-focus-stays-in-diary-1280
     acIds:
-      - T164.DIARY
       - T164.VOICE
-      - T164.ASK
   - id: J27
     title: Calendar views and first page
     result: opens the root path on 今天, zooms between 日, 周 and 月 (including ＋ back to 日 with keyboard focus
@@ -1676,6 +1672,9 @@ journeys:
       - j21-saved-stats
       - j21-calc-dirty
       - j21-photo-retry
+      - j21-topic-focus
+      - j21-keep-draft
+      - j21-lost-answer
     routes:
       - /parent/dashboard
       - /api/attempts/added
@@ -1693,22 +1692,35 @@ journeys:
       - 2 add-saved-keeps-kpis-1280
       - 3 calc-refuses-and-dirty-cancel-1280
       - 4 photo-retry-only-photo-1280
+      - 5 enter-topic-page-and-focus-1280
+      - 6 keep-draft-and-confirm-switch-1280
+      - 7 lost-answer-retry-and-cancel-1280
       - 1 add-wrong-photo-topics-390
       - 2 add-saved-keeps-kpis-390
       - 3 calc-refuses-and-dirty-cancel-390
       - 4 photo-retry-only-photo-390
+      - 5 enter-topic-page-and-focus-390
+      - 6 keep-draft-and-confirm-switch-390
+      - 7 lost-answer-retry-and-cancel-390
     caseSteps:
       J21 add question by hand at 1280px:
         - 1 add-wrong-photo-topics-1280
         - 2 add-saved-keeps-kpis-1280
         - 3 calc-refuses-and-dirty-cancel-1280
         - 4 photo-retry-only-photo-1280
+        - 5 enter-topic-page-and-focus-1280
+        - 6 keep-draft-and-confirm-switch-1280
+        - 7 lost-answer-retry-and-cancel-1280
       J21 add question by hand at 390px:
         - 1 add-wrong-photo-topics-390
         - 2 add-saved-keeps-kpis-390
         - 3 calc-refuses-and-dirty-cancel-390
         - 4 photo-retry-only-photo-390
-    acIds: []
+        - 5 enter-topic-page-and-focus-390
+        - 6 keep-draft-and-confirm-switch-390
+        - 7 lost-answer-retry-and-cancel-390
+    acIds:
+      - T157.PAGE
   - id: J22
     title: Reference photos in 生成练习单
     result: shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280

@@ -17,11 +17,19 @@ import { firstTryScore, hintOf, isDone, judge, next, practiceAttempt, praise, qT
 type Source = Parameters<typeof makePractice>[0];
 type SeedState = PracticeSeed & { photoToken?: string };
 
+export const mistakesNote = (lang: Lang, mistakes: NonNullable<Source['mistakes']>): string => {
+  const saved = mistakes.filter((m) => m.saved).length;
+  const wrong = mistakes.length - saved;
+  if (!saved) return t(lang, 'fromSheet', { n: mistakes.length });
+  if (!wrong) return t(lang, 'fromSaved', { n: saved });
+  return t(lang, 'fromMixed', { w: wrong, s: saved });
+};
+
 const PracticeHead = ({ set, src, lang, remake }: { set: PracticeSet | null; src: Source | null; lang: Lang; remake: () => void }) => (
   <div className="head">
     <div>
       <h2>{set?.skill ?? src?.skill ?? t(lang, 'practiceSkill')}</h2>
-      {src?.mistakes?.length ? <p className="note">{t(lang, 'fromSheet', { n: src.mistakes.length })}</p> : src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
+      {src?.mistakes?.length ? <p className="note">{mistakesNote(lang, src.mistakes)}</p> : src?.question && <p className="note">{t(lang, 'fromMistake')}{src.question}</p>}
       {src?.focus && <p className="note">学习主题 · {src.focus}</p>}
     </div>
     {set && src && <div className="row"><button className="btn sm" onClick={() => window.print()}>{t(lang, 'print')}</button><button className="btn sm" onClick={remake}>{t(lang, 'newSetBtn')}</button></div>}

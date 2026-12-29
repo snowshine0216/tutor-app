@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router';
 import type { Entry } from '@tutor/shared';
 import { deleteCustomPrompt, getSavedPrompts, saveCustomPrompt, type AttemptRow, type SavedPrompt } from '../api';
-import { practiceForSelection } from '../dashboard/selection';
+import { practiceForSelection, selectionCountText } from '../dashboard/selection';
 import { useWorksheetPhotos } from './useWorksheetPhotos';
 import { WorksheetPhotosField } from './WorksheetPhotosField';
 import './worksheet-options.css';
@@ -88,7 +88,7 @@ export const WorksheetOptions = ({ entries = [], mistakes, close }: Props) => {
   };
   return <section className="worksheet-options" aria-label="生成练习单设置">
     <h3>生成练习单</h3>
-    {mistakes ? <p>已选择 {mistakes.length} 道{mistakes.some((m) => m.added === 'saved') ? '题目' : '错题'}。取消参考以前的错题仍会保留本次选择。</p>
+    {mistakes ? <p>已选择 {selectionCountText(mistakes)}。取消参考以前的错题仍会保留本次选择。</p>
       : <p>已选择 {entries.length} 个知识点。每个知识点至少安排一道题。</p>}
     <ul>{labelsList.map(k => <li key={k.id}>{k.topic.length > 80 ? k.topic.slice(0, 80) + '…' : k.topic}</li>)}</ul>
     <form onSubmit={e => { e.preventDefault(); submit(); }}>

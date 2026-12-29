@@ -8,6 +8,9 @@
 - `j21-saved-stats` Adding a 只是收藏 hides `孩子的答案`, shows `已添加。现在的筛选里看不到它。` with `看看这道题`, displays `自己添加` and `收藏` without `✓`/`✗`, and leaves all four summary figures unchanged.
 - `j21-calc-dirty` The calculator refuses `3+5=` with answer `9`, and cancelling dirty input asks `不保存就关闭吗？` in the page without a browser dialog.
 - `j21-photo-retry` When only the photo upload fails, the form stays open with `图片没保存，请重试。`, and tapping `保存` again sends only the photo without duplicating the question.
+- `j21-topic-focus` Switching 科目 starts topics on page 1, pressing Enter in the topic search never submits (and picks the single hit), and keyboard focus moves into the form, to `不保存就关闭吗？`, and back to the opener button after closing.
+- `j21-keep-draft` Replacing unsaved text asks `不保存就关闭吗？`, switching tabs via the menu keeps typed text, failed loads keep open forms mounted, and `beforeunload` warns only while something is unsaved.
+- `j21-lost-answer` After a lost answer the page checks what the server holds, updates it via the edit route instead of failing with a conflict, shows `连不上，请再试一次。` for network errors, and on `取消` refreshes the list and says what is stored.
 
 ## How to get to it (user POV)
 
