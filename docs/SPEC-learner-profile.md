@@ -58,9 +58,14 @@ The 设置 journey gets a step: change the age, textbook and note, reload, see t
 |---|---|---|
 | SAME | with the default profile every prompt builder and the voice instructions give the bytes of the merge base, over subjects, options, figures and notes | unit |
 | PACK | grade text, skills and number rules come from the pack only, and the static test fails when a grade is written elsewhere | unit |
-| FLOW | another age, textbook, and a test pack with other skills reach every prompt that section 2 lists, through the real routes; an open talk keeps the profile it started with | unit |
+| FLOW | another age, textbook, and a test pack with other skills reach every prompt that section 2 lists and that already named that fact (a prompt that never named the age or the textbook does not start to), through the real routes; an open talk keeps the profile it started with | unit |
 | NOTE | the note reaches the three prompts it may reach and no other, as data, and is limited to 200 characters | unit |
 | SAVE | the fields are saved, checked and restored as in section 1, also from old, broken and newer stored settings | unit |
 | PAGE | the 设置 journey passes at both sizes | ui |
 | REPLAY | the free grading, practice and reading replays give the same results as before | eval |
 | H1 | the parent agreed to a profile in 设置 with presets that can be changed and saved | human |
+
+## 7. Last round (the parent's decision, 2026-12-29)
+
+An early review found four problems that need rare timing or came from the wording of FLOW. The parent agreed that they are follow-ups in `tasks/todo-learner-profile.md`,
+fixed after the finish-first tasks. They do not fail a criterion of T147, and neither does another problem of that kind: the review reports it with exact steps.

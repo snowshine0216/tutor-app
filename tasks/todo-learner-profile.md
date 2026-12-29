@@ -11,3 +11,12 @@ Spec: [SPEC-learner-profile](../docs/SPEC-learner-profile.md).
 - [x] Static test for grade text outside the packs
 - [x] Journey step, `features/` file, README entry, feature map
 - [ ] Review, full verify, independent grade
+
+Follow-ups (the parent's decision, 2026-12-29), fixed after the finish-first tasks:
+
+- [ ] Two saves of one field that reach the server in the wrong order leave the older value stored while the page shows the newer one
+- [ ] A save that never gets an answer is not sent again when the field is left with the same value
+- [ ] English practice does not get the age, and re-marking, photo reading, note choosing and the method help do not get age or textbook: decide whether they should
+- [ ] A voice chat that is open while the profile changes on another device explains with the old profile, but a photo taken in it is graded with the new one
+- [ ] Before a second grade pack (T152): skill names still written in the grading text, typing the usual age by hand does not count as typed, a refused grade choice jumps back and is not sent again
+- [ ] An earlier reply can replace a newer draft of the child's name
