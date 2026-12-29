@@ -127,6 +127,9 @@ acs:
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a wrong 写上, a denied say, and an option as the last word are read for any name'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: giving away leaves fewer, being given leaves more, and an unclear giver is not judged'
       - 'test: shared/src/teach/plan-attacks.test.ts :: PLAN: a pronoun is the owner or the receiver by what the question says, and an open one is not judged'
+      - 'test: shared/src/teach/giving.test.ts :: PLAN: giving and receiving are never read the wrong way round, whoever has the things'
+      - 'test: shared/src/teach/giving.test.ts :: PLAN: the plain ways to say it are still judged'
+      - 'test: shared/src/teach/giving.test.ts :: PLAN: a place, two pronouns or a run-on sentence leaves the owner open, and nothing is judged'
   - id: STEP
     text: 'Every row of the table in section 4 behaves as written, including matching spoken maths answers and safe fallback for an unusable speaker reply.'
     kind: unit
