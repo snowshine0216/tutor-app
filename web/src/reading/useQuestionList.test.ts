@@ -36,7 +36,7 @@ const makeMocks = (speech: { state: string; key?: string }) => {
   const steps = readSteps(lesson);
   const s = { steps, index: 0, step: steps[0], current: lesson.questions[0], tutor: { speech, stopSpeech: vi.fn() } };
   const move = vi.fn((idx: number) => { s.index = idx; s.step = steps[idx]; if (steps[idx].kind === 'question') s.current = lesson.questions[steps[idx].q]; });
-  const v = { chat: { activity: 'idle', stop: vi.fn() }, stopChatBeforeRead: vi.fn(), cancelListen: vi.fn(), nav: { move: vi.fn() }, move };
+  const v = { move };
   const nodes = { heading: { scrollIntoView: vi.fn(), focus: vi.fn() }, row0: { scrollIntoView: vi.fn(), focus: vi.fn() }, row1: { scrollIntoView: vi.fn(), focus: vi.fn() } };
   return { s, v, nodes, closeTalk: vi.fn(), onMarkSeen: vi.fn() };
 };
@@ -68,20 +68,6 @@ beforeEach(() => {
   hook.goCall = vi.fn(); hook.makeGo.mockReset().mockReturnValue(hook.goCall);
 });
 
-const checkStaleFollowNext = (leave: (ctrl: ReturnType<ReturnType<typeof setup>['render']>) => void) => {
-  hook.states = []; hook.refs = []; hook.goCall = vi.fn(); hook.makeGo.mockReset().mockReturnValue(hook.goCall);
-  const t = setup('');
-  t.render().openRow(0);
-  setStep(t, 1);
-  const open = t.render();
-  const askedAt = open.place();
-  leave(open);
-  hook.goCall.mockClear();
-  open.followNext(2, askedAt);
-  expect(hook.goCall).not.toHaveBeenCalled();
-  return t;
-};
-
 describe('useQuestionList', () => {
   it('starts in list with no scroll/focus and does not mark seen while on list or point', { meta: { guards: ['R406.12'] } }, () => {
     const t = setup('');
@@ -92,17 +78,17 @@ describe('useQuestionList', () => {
     expect(t.row0.scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('opens a row with forward go, focuses heading, marks seen, and backToList stops all and focuses the row', { meta: { guards: ['R406.13'] } }, () => {
+  it('opens a row with go, focuses heading, marks seen, and backToList stops media and focuses the row', { meta: { guards: ['R406.13'] } }, () => {
     const t = setup('');
     t.render().openRow(1);
-    expect(hook.goCall).toHaveBeenCalledWith(2, 'forward');
+    expect(hook.goCall).toHaveBeenCalledWith(2);
     setStep(t, 2);
     const open = t.render();
     expect([open.showList, t.onMarkSeen.mock.calls.at(-1)]).toEqual([false, [2]]);
     expect(t.heading.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
     expect(t.heading.focus).toHaveBeenCalledWith({ preventScroll: true });
     open.backToList();
-    expect([t.closeTalk.mock.calls.length, t.s.tutor.stopSpeech.mock.calls.length, t.v.stopChatBeforeRead.mock.calls.length, t.v.nav.move.mock.calls.length]).toEqual([2, 1, 1, 1]);
+    expect([t.closeTalk.mock.calls.length, t.s.tutor.stopSpeech.mock.calls.length]).toEqual([2, 1]);
     expect(t.render().showList).toBe(true);
     expect(t.row1.focus).toHaveBeenCalledWith({ preventScroll: true });
   });
@@ -114,7 +100,7 @@ describe('useQuestionList', () => {
     t.render().openRow(0);
     setStep(t, 1);
     t.render().goBack();
-    expect([t.closeTalk.mock.calls.length, t.s.tutor.stopSpeech.mock.calls.length, t.v.stopChatBeforeRead.mock.calls.length, t.v.nav.move.mock.calls.length]).toEqual([2, 1, 1, 1]);
+    expect([t.closeTalk.mock.calls.length, t.s.tutor.stopSpeech.mock.calls.length]).toEqual([2, 1]);
     expect(t.render().showList).toBe(true);
   });
 
@@ -127,44 +113,26 @@ describe('useQuestionList', () => {
     expect(t.heading.focus).not.toHaveBeenCalled();
   });
 
-  it('opens the question, hides the list, and marks seen when voice or typed 下一题 moves off a 知识点 with the list', { meta: { guards: ['R406.19'] } }, () => {
-    const voice = setup('');
-    const listCtrl = voice.render();
+  it('opens the question, hides the list, and marks seen when moveTo moves off a 知识点 with the list', { meta: { guards: ['R406.19'] } }, () => {
+    const t = setup('');
+    const listCtrl = t.render();
     expect(listCtrl.showList).toBe(true);
-    listCtrl.openFromVoice(2);
-    setStep(voice, 2);
-    expect(voice.render().showList).toBe(false);
-    expect(voice.onMarkSeen).toHaveBeenLastCalledWith(2);
-
-    const typed = setup('');
-    const typedCtrl = typed.render();
-    const askedAt = typedCtrl.place();
-    typedCtrl.followNext(2, askedAt);
-    expect(hook.goCall).toHaveBeenCalledWith(2, 'next');
-    setStep(typed, 2);
-    expect(typed.render().showList).toBe(false);
-    expect(typed.onMarkSeen).toHaveBeenLastCalledWith(2);
+    listCtrl.moveTo(2);
+    expect(hook.goCall).toHaveBeenCalledWith(2);
+    setStep(t, 2);
+    expect(t.render().showList).toBe(false);
+    expect(t.onMarkSeen).toHaveBeenLastCalledWith(2);
   });
 
-  it('refuses a late followNext after backToList, openRow, or moveTo, and cancels pending listen hand-overs on backToList', { meta: { guards: ['R406.20'] } }, () => {
-    const backed = checkStaleFollowNext((c) => c.backToList());
-    expect(backed.v.cancelListen).toHaveBeenCalledTimes(1);
-    checkStaleFollowNext((c) => c.openRow(1));
-    checkStaleFollowNext((c) => c.moveTo(2, 'next'));
-  });
-
-  it('counts leaving 拍照读题 (unmount, tab change, new photo) as a move so a late followNext neither moves nor speaks', { meta: { guards: ['R406.24'] } }, () => {
+  it('backToList stops the voice once and closes the talk', { meta: { guards: ['R406.20'] } }, () => {
     const t = setup('');
     t.render().openRow(0);
     setStep(t, 1);
-    hook.cleanups = [];
     const open = t.render();
-    const askedAt = open.place();
-    hook.cleanups.forEach((fn) => fn());
-    hook.goCall.mockClear();
-    open.followNext(2, askedAt);
-    expect(hook.goCall).not.toHaveBeenCalled();
-    expect(t.v.move).not.toHaveBeenCalled();
-    expect(t.s.tutor.stopSpeech).not.toHaveBeenCalled();
+    t.closeTalk.mockClear();
+    open.backToList();
+    expect(t.s.tutor.stopSpeech).toHaveBeenCalledTimes(1);
+    expect(t.closeTalk).toHaveBeenCalledTimes(1);
+    expect(t.render().showList).toBe(true);
   });
 });

@@ -1,5 +1,3 @@
-import { judgingPage } from '../routes/reading-judging-fixture';
-import { judgePhotoText } from './test-helpers';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -11,7 +9,7 @@ import { saveSettings } from '../settings/repo';
 import { DEFAULT_SETTINGS } from '../settings/schema';
 import { linkPhotos } from './link';
 import { isPhotoServed } from './read';
-import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, readReply, writeTrace, type World } from './test-helpers';
+import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, writeTrace, type World } from './test-helpers';
 
 let w: World | undefined;
 afterEach(async () => { await w?.close(); w = undefined; });
@@ -94,16 +92,6 @@ describe('post-COMMIT removal and upload rollback (items 5 & 6)', () => {
 });
 
 describe('missing guards (item 7 a-h)', () => {
-  it('LINK: /api/read/ask links the saved row for a typed question', { meta: { guards: ['R320.85'] } }, async () => {
-    w = await openPhotoWorld([readReply('What is this?'), '{"reply":"Look closely?"}']);
-    const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: img1, mime: 'image/jpeg' } })).json();
-    const ask = await judgePhotoText(w, judgingPage(readReply('What is this?'), id), '我不懂这题');
-    expect(ask.reply).toBe('Look closely?');
-    expect(ask.mistake?.saved).toBe(true);
-    const [row] = (await w.app.inject('/api/attempts')).json().rows;
-    expect(row.photo).toEqual({ url: `/api/photos/${hash1}.jpg` });
-  });
-
   it('READ: GET /api/photos/:name returns 404 for an unreferenced file in photos/', { meta: { guards: ['R320.86'] } }, async () => {
     w = await openPhotoWorld();
     mkdirSync(join(w.dataDir, 'photos'), { recursive: true });

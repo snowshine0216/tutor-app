@@ -58,12 +58,12 @@ describe('figure.attach: T107 review #12 a replaced reading crop is pruned with 
   it('T107 review #12: replacing a reading crop removes the old file and row once nothing references it', { meta: { guards: ['R199.3'] } }, () => {
     const db = openDb(':memory:');
     const dir = mkdtempSync(join(tmpdir(), 'tutor-test-rc-'));
-    const page = { lesson: lesson('L1'), turns: [], recorded: new Map<number, string>(), solved: new Map<number, string>() };
+    const page = { lesson: lesson('L1'), recorded: new Map<number, string>() };
     const stage = (seed: number) => stageFigure(db, dir, { scope: 'L1', occ: 1, bytes: png(seed), mime: 'image/png' }, new Date());
     const a = stage(1);
-    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, { kind: 'review' }, new Date(), a.id);
+    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, new Date(), a.id);
     const b = stage(2);
-    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, { kind: 'help' }, new Date(), b.id);
+    recordTurn(db, { dataDir: dir, feature: ON }, page, 1, new Date(), b.id);
     expect(files(dir)).toEqual([b.file]);
     expect((db.prepare('SELECT id FROM figures').all() as { id: string }[]).map((r) => r.id)).toEqual([b.id]);
   });

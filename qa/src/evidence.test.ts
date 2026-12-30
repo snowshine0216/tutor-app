@@ -168,9 +168,9 @@ describe('judge: is the task proven?', () => {
     });
   });
 
-  it('path rule: a task that changed brain prompts or persona needs eval evidence', () => {
+  it('path rule: a task that changed brain prompts needs eval evidence', () => {
     expect(problems(base({ taskPaths: ['backend/src/brain/prompts.ts'] }))).toEqual([expect.stringMatching(/eval.*backend\/src\/brain\/prompts.ts/)]);
-    const withEval = base({ taskPaths: ['backend/src/voice/persona.ts'], read: (p) => (p === 'qa/runs/e/eval.json' ? '{"sha":"abc0000","dirty":false}' : base().read(p)) });
+    const withEval = base({ taskPaths: ['backend/src/brain/prompts.ts'], read: (p) => (p === 'qa/runs/e/eval.json' ? '{"sha":"abc0000","dirty":false}' : base().read(p)) });
     const file = withEval.file;
     expect(problems({ ...withEval, file: { ...file, acs: [...file.acs, { id: 'AC5', text: 'no regression', kind: 'eval', evidence: ['eval: qa/runs/e/eval.json'] }] } })).toEqual([]);
   });

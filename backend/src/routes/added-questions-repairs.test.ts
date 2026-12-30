@@ -18,7 +18,7 @@ const makeWorld = async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'tutor-t157-rep-'));
   tempDirs.push(dataDir);
   const db = openDb(':memory:');
-  const config = testConfig({ dataDir, TUTOR_FOLLOWUP_ENABLED: '1' });
+  const config = testConfig({ dataDir });
   const app = await buildServer({ db, config, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app, config, close: async () => { await app.close(); db.close(); } };
 };

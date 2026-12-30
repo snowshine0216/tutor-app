@@ -61,7 +61,7 @@ export const RememberReview = (props: ReviewProps) => {
     <span className="receipt" role="status">
       {label && <><span className="ok">{label}</span>{receipt?.failCount ? <small className="receipt-count">（第 {receipt.failCount} 次）</small> : null}</>}
     </span>
-    {receipt?.status === 'review'
+    {receipt
       ? <button className="btn sm" onClick={() => navigate('/practice', { state: practiseTopic(entry) })}>生成练习单</button>
       : <button disabled={busy || Boolean(wait)} className="btn sm" aria-label={'记为待复习题 ' + entry.topic} onClick={() => void save()}>{busy ? '正在记录…' : '记为待复习题'}</button>}
     {wait && <span className="note figure-wait" role="status">{wait}</span>}

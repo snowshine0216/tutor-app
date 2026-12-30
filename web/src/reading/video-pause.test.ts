@@ -3,14 +3,19 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react';
 
 const hook = vi.hoisted(() => ({
   effects: [] as { fn: () => unknown; deps: unknown[] }[],
-  refs: [] as { current: unknown }[], refIdx: 0,
+  refs: [] as { current: unknown }[], refIdx: 0, stateIdx: 0,
+  task: { taskId: 't1', status: 'SUCCEEDED' as const, url: 'https://example.test/v.mp4', estimateCny: 1.5 },
 }));
 
 vi.mock('react', async (orig) => {
   const real = await orig<typeof import('react')>();
   return {
     ...real,
-    useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, vi.fn()],
+    useState: (initial: unknown) => {
+      const i = hook.stateIdx++;
+      const value = i === 2 ? hook.task : (typeof initial === 'function' ? (initial as () => unknown)() : initial);
+      return [value, vi.fn()];
+    },
     useRef: (initial: unknown) => {
       const i = hook.refIdx++;
       if (!(i in hook.refs)) hook.refs[i] = { current: initial };
@@ -23,7 +28,6 @@ vi.mock('./video', async (orig) => ({
   ...await orig<typeof import('./video')>(),
   videoAvailable: () => Promise.resolve({ available: true, enabled: true, estimateCny: 1.5 }),
 }));
-vi.mock('../tutor', () => ({ useFollowupOn: () => false }));
 
 import { VideoHelp } from './VideoHelp';
 
@@ -39,9 +43,8 @@ const findVideo = (node: ReactNode): ReactElement<{ ref?: { current: unknown } }
 
 describe('VideoHelp pause effect', () => {
   it('wires video ref and pauses it when paused becomes true', () => {
-    hook.effects = []; hook.refs = []; hook.refIdx = 0;
-    const task = { taskId: 't1', status: 'SUCCEEDED' as const, url: 'https://example.test/v.mp4', estimateCny: 1.5 };
-    const el = VideoHelp({ topic: 'math', started: task, paused: false });
+    hook.effects = []; hook.refs = []; hook.refIdx = 0; hook.stateIdx = 0;
+    const el = VideoHelp({ topic: 'math', paused: false });
     const video = findVideo(el);
     expect(video?.props.ref).toBeDefined();
     const pause = vi.fn();
@@ -49,8 +52,8 @@ describe('VideoHelp pause effect', () => {
     hook.effects.forEach((e) => e.fn());
     expect(pause).not.toHaveBeenCalled();
 
-    hook.effects = []; hook.refIdx = 0;
-    VideoHelp({ topic: 'math', started: task, paused: true });
+    hook.effects = []; hook.refIdx = 0; hook.stateIdx = 0;
+    VideoHelp({ topic: 'math', paused: true });
     hook.effects.forEach((e) => e.fn());
     expect(pause).toHaveBeenCalledOnce();
   });

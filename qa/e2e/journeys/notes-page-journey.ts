@@ -1,8 +1,7 @@
-// J11 and J4 with a printed page that has study notes and no questions (T143).
+// J11 with a printed page that has study notes and no questions (T143).
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { consoleErrors, step } from './steps';
-import { injectMic } from './mic';
 
 const NOTES_PHOTO = fileURLToPath(new URL('../../fixtures/images/notes-page.png', import.meta.url));
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -38,28 +37,5 @@ export const notesOnlyReading = async (page: Page, info: TestInfo) => {
   const errors = consoleErrors(page);
   await step(page, info, 1, 'notes-only-first', () => firstNote(page));
   await step(page, info, 2, 'notes-only-nav', () => throughNotes(page));
-  expect(errors).toEqual([]);
-};
-
-const talkNotes = async (page: Page) => {
-  await page.goto('/talk');
-  await button(page, '🎙️ 开始聊天').click();
-  await sees(page, '说吧，老师在听！');
-  await pick(page);
-  for (const text of ['这一页只有知识点，没有题目。', 'Key Points 1: Asking about weather']) await expect(page.locator('.talk-notes')).toContainText(text);
-  await expect(page.locator('.talk-list')).toHaveCount(0);
-  await expect(page.locator('ol.captions')).toContainText('key points');
-  await expect(page.locator('ol.captions')).not.toContainText('第 1 题');
-};
-
-/** Ends the chat too; the caller checks that nothing was saved. */
-export const notesOnlyTalk = async (page: Page, info: TestInfo) => {
-  const errors = consoleErrors(page);
-  await injectMic(page);
-  await step(page, info, 1, 'notes-only-sheet', () => talkNotes(page));
-  await step(page, info, 2, 'notes-only-saved-none', async () => {
-    await button(page, '结束').click();
-    await expect(button(page, '🎙️ 开始聊天')).toBeVisible();
-  });
   expect(errors).toEqual([]);
 };

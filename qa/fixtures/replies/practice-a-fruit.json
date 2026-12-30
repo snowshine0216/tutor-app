@@ -1,0 +1,13 @@
+{
+  "promptIncludes": "Skill: a fruit.",
+  "reply": {
+    "items": [
+      {"level":1,"q_en":"Which one is a fruit?","q_zh":"","answer":"apple","choices":["apple","cat","desk"],"hint_en":"Think of something you can eat."},
+      {"level":2,"q_en":"Fill in the blank: I like ___ (a fruit).","q_zh":"","answer":"apple","choices":[],"hint_en":"Name a red or green fruit."},
+      {"level":3,"q_en":"Tom has a pear. A pear is a fruit.\nIs Tom's pear a fruit?","q_zh":"","answer":"Yes","choices":["Yes","No","A pet"],"hint_en":"Read the second sentence again."},
+      {"level":4,"q_en":"A: What is a banana?\nB: It is ___.","q_zh":"","answer":"a fruit","choices":["a fruit","a pet","a toy"],"hint_en":"Match the phrase from the list."},
+      {"level":5,"q_en":"Which word is a fruit?","q_zh":"","answer":"orange","choices":["orange","chair","dog"],"hint_en":"Think of something sweet from a tree."},
+      {"level":6,"q_en":"Amy buys one apple and one pear. Both are fruit.\nHow many pieces of fruit does Amy buy?","q_zh":"","answer":"two","choices":[],"hint_en":"Count the apple and the pear."}
+    ]
+  }
+}

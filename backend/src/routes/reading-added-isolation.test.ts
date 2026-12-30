@@ -9,11 +9,13 @@ import { OFF } from '../figures/feature';
 import { listAttempts, localDay } from '../memory/attempts';
 import { recordTurn } from '../memory/reading';
 import { fakeProvider } from '../brain/fake';
-import { fakeVoice } from '../voice/fake-provider';
 import { b64, jpeg } from '../figures/test-images';
 import { testConfig } from '../test-config';
-import { judgingPage, openJudgingRelay, recordJudgingText } from './reading-judging-fixture';
+import { readingPage } from './reading-test-helper';
 import { ENGLISH } from './reading-notes-fixtures';
+
+const reviewOnce = (db: Db, page: ReturnType<typeof readingPage>, n: number) =>
+  recordTurn(db, { feature: OFF, dataDir: '' }, page, n);
 
 const tempDirs: string[] = [];
 afterEach(() => { tempDirs.splice(0).forEach((d) => rmSync(d, { recursive: true, force: true })); });
@@ -23,12 +25,12 @@ const ANSWER = ENGLISH.questions[0].answer;
 const SHEET = { ...ENGLISH, questions: [ENGLISH.questions[0]] };
 const ADDED_DAY = '2026-12-20';
 
-const makeWorld = async (followup: '0' | '1') => {
+const makeWorld = async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'tutor-t157-f36-'));
   tempDirs.push(dataDir);
   const db = openDb(':memory:');
   const provider = fakeProvider([JSON.stringify(SHEET), JSON.stringify(SHEET)]);
-  const config = testConfig({ dataDir, TUTOR_FOLLOWUP_ENABLED: followup });
+  const config = testConfig({ dataDir });
   const app = await buildServer({ db, config, brainFor: () => ({ provider, effort: 'off' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app, dataDir, close: async () => { await app.close(); db.close(); } };
 };
@@ -65,9 +67,9 @@ const tapReview = async (w: World) => {
   return res.json();
 };
 
-const checkReviewRoute = async (followup: '0' | '1') => {
-  const withAdded = await makeWorld(followup);
-  const control = await makeWorld(followup);
+const checkReviewRoute = async () => {
+  const withAdded = await makeWorld();
+  const control = await makeWorld();
   try {
     const addedId = await addEnglishMistake(withAdded);
     const before = addedSnapshot(withAdded.db, addedId);
@@ -80,49 +82,31 @@ const checkReviewRoute = async (followup: '0' | '1') => {
   } finally { await Promise.all([withAdded.close(), control.close()]); }
 };
 
-const checkWrongAnswerAndTwice = async () => {
-  const withAdded = await makeWorld('1');
-  const control = await makeWorld('1');
+const checkReviewTwice = async () => {
+  const withAdded = await makeWorld();
+  const control = await makeWorld();
   try {
     const addedId = await addEnglishMistake(withAdded);
     const before = addedSnapshot(withAdded.db, addedId);
-    const p1 = judgingPage(SHEET, 'lesson-1'), p2 = judgingPage(SHEET, 'lesson-2');
-    const c1 = judgingPage(SHEET, 'lesson-1'), c2 = judgingPage(SHEET, 'lesson-2');
-    recordJudgingText(withAdded.db, '', p1, 1, 'a. am');
-    recordJudgingText(control.db, '', c1, 1, 'a. am');
+    const p1 = readingPage(SHEET, 'lesson-1'), p2 = readingPage(SHEET, 'lesson-2');
+    const c1 = readingPage(SHEET, 'lesson-1'), c2 = readingPage(SHEET, 'lesson-2');
+    reviewOnce(withAdded.db, p1, 1);
+    reviewOnce(control.db, c1, 1);
     expect(homeworkRowsOf(withAdded.db)).toEqual(homeworkRowsOf(control.db));
-    recordJudgingText(withAdded.db, '', p2, 1, 'c. are');
-    recordJudgingText(control.db, '', c2, 1, 'c. are');
+    reviewOnce(withAdded.db, p2, 1);
+    reviewOnce(control.db, c2, 1);
     expect(homeworkRowsOf(withAdded.db)).toEqual(homeworkRowsOf(control.db));
-    expect(homeworkRowsOf(withAdded.db)).toMatchObject([{ source: 'homework', student: 'a. am', failCount: 2, right: false, err: 'wrong' }]);
+    expect(homeworkRowsOf(withAdded.db)).toMatchObject([{ source: 'homework', student: '', failCount: 2, right: false, err: 'review' }]);
     expect(addedSnapshot(withAdded.db, addedId)).toEqual(before);
   } finally { await Promise.all([withAdded.close(), control.close()]); }
 };
 
-const checkHelpRightVoiceAndHomeworkPrior = async () => {
-  const w = await makeWorld('1');
-  try {
-    const addedId = await addEnglishMistake(w);
-    const before = addedSnapshot(w.db, addedId);
-    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, judgingPage(SHEET, 'lesson-help'), 1, { kind: 'help' })?.status).toBe('help');
-    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, judgingPage(SHEET, 'lesson-right'), 1, { kind: 'answer', answer: ANSWER, right: true })).toBeNull();
-    const voice = fakeVoice(), pageVoice = judgingPage(SHEET, 'lesson-voice');
-    await openJudgingRelay(w.db, voice, pageVoice);
-    voice.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'a. am' } }]);
-    await expect.poll(() => homeworkRowsOf(w.db)[0]?.failCount).toBe(2);
-    expect(addedSnapshot(w.db, addedId)).toEqual(before);
-    expect(homeworkRowsOf(w.db)).toMatchObject([{ source: 'homework', student: 'a. am', failCount: 2, err: 'wrong' }]);
-  } finally { await w.close(); }
-};
-
 describe('T157 F157.36 added questions never match reading prior mistakes', () => {
-  it('review route ignores an added mistake (follow-ups on and off) and keeps it untouched', { meta: { guards: ['R394.44'] } }, async () => {
-    await checkReviewRoute('1');
-    await checkReviewRoute('0');
+  it('review route ignores an added mistake and keeps it untouched', { meta: { guards: ['R394.44'] } }, async () => {
+    await checkReviewRoute();
   });
 
-  it('wrong answer, reading twice, help, right answer and voice ignore an added mistake while matching homework rows', { meta: { guards: ['R394.45'] } }, async () => {
-    await checkWrongAnswerAndTwice();
-    await checkHelpRightVoiceAndHomeworkPrior();
+  it('recordTurn ignores an added mistake while matching homework rows', { meta: { guards: ['R394.45'] } }, async () => {
+    await checkReviewTwice();
   });
 });

@@ -1,13 +1,12 @@
 import { expect } from 'vitest';
 import { fakeProvider } from '../brain/fake';
-import { loadSettings } from '../settings/repo';
+import { listAttempts } from '../memory/attempts';
+import { summarize } from '../memory/summary';
 import { buildServer } from '../server';
 import { openDb } from '../store/db';
 import { testConfig } from '../test-config';
 import { fakeVoice } from '../voice/fake-provider';
 import { OFF, ON } from '../figures/feature';
-import { voiceTools } from './voice';
-import { resolveProfile } from '@tutor/shared';
 
 const WS_A = 'aaaaaaaaaaaaaaaa';
 export const Q1 = { source: 'homework' as const, subject: 'math' as const, skill: '加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless', worksheetId: WS_A };
@@ -23,7 +22,7 @@ export const readReply = (items: readonly { sentence: string; answer: string }[]
 });
 
 export const openRefreshWorld = async (replies: string[] = [], env: Record<string, string> = {}) => {
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: '1', ...env });
+  const config = testConfig(env);
   const db = openDb(':memory:');
   const provider = fakeProvider(replies);
   const voice = fakeVoice();
@@ -33,10 +32,7 @@ export const openRefreshWorld = async (replies: string[] = [], env: Record<strin
   const post = (url: string, payload: object) => app.inject({ method: 'POST', url, payload });
   const get = (url: string) => app.inject({ method: 'GET', url });
   const patch = (url: string, payload: object) => app.inject({ method: 'PATCH', url, payload });
-  const learnerSummary = () => {
-    const settings = loadSettings(db);
-    return voiceTools(deps, settings, resolveProfile(settings)).learner();
-  };
+  const learnerSummary = () => summarize(listAttempts(db, figures), new Date());
   return { db, app, provider, voice, figures, post, get, patch, learnerSummary, close: async () => { await app.close(); db.close(); } };
 };
 

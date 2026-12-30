@@ -17,7 +17,8 @@ describe('readChangeList', () => {
     const real = readFileSync(new URL('./changes.ts', import.meta.url), 'utf8');
     const result = readChangeList(real);
     expect(result.problems).toEqual([]);
-    expect(new Set(result.changes.map((c) => c.from)).size).toBe(result.changes.length);
+    // A key changed again later has a new entry beside its spent one (compare-spent.test.ts); the same entry never stands twice.
+    expect(new Set(result.changes.map((c) => JSON.stringify(c))).size).toBe(result.changes.length);
     expect(readChangeList(undefined)).toEqual({ changes: [], problems: [] });
   });
   it.each([

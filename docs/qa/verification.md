@@ -82,7 +82,7 @@ them in one pass.
 
 ## T47 (2026-12-11): voice journeys
 
-- **A real mic, end to end.** `getUserMedia` returns a WebAudio stream that plays a synthetic child line, so the page's own capture, resampling and `/ws/voice` relay all run. Only the voice model is scripted. Headless Chrome needs `--disable-audio-output`, or its audio clock never starts and the mic sends silence.
+- **A real mic, end to end.** `getUserMedia` returns a WebAudio stream that plays a synthetic child line, so the page's own capture, resampling and voice WebSocket (`/ws/check-talk`, `/ws/read-understand`) run. Only the voice model is scripted. Headless Chrome needs `--disable-audio-output`, or its audio clock never starts and the mic sends silence.
 - **The fake voice listens.** It finds utterances by loudness (ended by 700 ms of quiet) and picks a script from the length of the first line. It answers from the tool results it gets back, so a wrong tool result changes what the tutor says.
 - **What is "saved" needed care.** `/api/summary` de-duplicates homework by question, so the total rose by 1, not 5, because the seed has the same questions. The journey now counts `/api/attempts` rows by `ts`. `/api/attempts?result=all` is rejected: leave `result` out.
 - **J5's "nothing saved" check is weak on its own.** No sheet was checked in that chat, so nothing could be saved anyway. The real check is the reply: the scripted tutor says `这个字读 tián` only when `record_attempt` returned `not_an_answer`.

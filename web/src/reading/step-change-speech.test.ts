@@ -6,8 +6,6 @@ import { readSteps, spokenQuestion } from './steps';
 const hook = vi.hoisted(() => {
   const h = {
     states: [] as unknown[], stateIdx: 0, refs: [] as { current: unknown }[], refIdx: 0,
-    phase: 'idle' as 'idle' | 'connecting' | 'live',
-    chatStart: vi.fn(), chatStop: vi.fn(), chatSay: vi.fn(),
     fetches: [] as { text: string; signal?: AbortSignal; resolve: (r: ReadResponse) => void }[],
     plays: [] as { onEnd: () => void; stop: ReturnType<typeof vi.fn> }[],
   };
@@ -30,12 +28,6 @@ vi.mock('react', async (orig) => ({
 }));
 
 vi.mock('../api', () => ({ getSettings: async () => ({ settings: {} }) }));
-vi.mock('../talk/useVoiceChat', () => ({
-  useVoiceChat: () => ({
-    phase: hook.phase, activity: 'idle', captions: { lines: [] },
-    start: hook.chatStart, stop: hook.chatStop, say: hook.chatSay,
-  }),
-}));
 vi.mock('../voice/playback', () => ({
   readAloud: makeReader({
     fetchStream: (text, signal) => new Promise<ReadResponse>((resolve) => { hook.fetches.push({ text, signal, resolve }); }),
@@ -64,8 +56,8 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 const makeState = (startIndex: number) => {
   const steps = readSteps(lesson);
   const state = {
-    orderedNs: [1, 2], steps, index: startIndex, step: steps[startIndex],
-    current: lesson.questions[0], autoMode: true, slot: undefined,
+    steps, index: startIndex, step: steps[startIndex],
+    current: lesson.questions[0], slot: undefined,
     tutor: undefined as unknown as Tutor,
     setIndex: (i: number) => {
       state.index = i;
@@ -76,13 +68,12 @@ const makeState = (startIndex: number) => {
   return state;
 };
 
-const makeHarness = (phase: 'idle' | 'live' = 'idle', startIndex = 0) => {
-  hook.phase = phase;
+const makeHarness = (startIndex = 0) => {
   const state = makeState(startIndex);
   const render = () => {
     hook.stateIdx = 0; hook.refIdx = 0;
     state.tutor = (TutorProvider({ children: null }) as { props: { value: Tutor } }).props.value;
-    const v = useReadVoice(lesson, state as unknown as ReadState);
+    const v = useReadVoice(state as unknown as ReadState);
     const list = useQuestionList({ lesson, focus: '', s: state as unknown as ReadState, v, closeTalk: () => undefined });
     return { tutor: state.tutor, v, list, go: makeGo(lesson, state as unknown as ReadState, v) };
   };
@@ -91,12 +82,11 @@ const makeHarness = (phase: 'idle' | 'live' = 'idle', startIndex = 0) => {
 
 beforeEach(() => {
   hook.states = []; hook.stateIdx = 0; hook.refs = []; hook.refIdx = 0;
-  hook.phase = 'idle'; hook.fetches = []; hook.plays = [];
-  hook.chatStart.mockReset(); hook.chatStop.mockReset(); hook.chatSay.mockReset();
+  hook.fetches = []; hook.plays = [];
 });
 
 describe('T159 step change stops old voice (real useReadVoice + TutorProvider + makeReader)', () => {
-  it('stops pending narration on 上一步 from Q2 to Q1 without starting new narration or opening the mic', { meta: { guards: ['R407.10'] } }, async () => {
+  it('stops pending narration on 上一步 from Q2 to Q1 without starting new narration', { meta: { guards: ['R407.10'] } }, async () => {
     const h = makeHarness();
     h.render().list.openRow(1);
     expect(hook.fetches).toHaveLength(1);
@@ -109,10 +99,9 @@ describe('T159 step change stops old voice (real useReadVoice + TutorProvider + 
     hook.fetches[0].resolve({ kind: 'blob', blob: new Blob(['q2']) });
     await flush();
     expect(hook.plays).toHaveLength(0);
-    expect(hook.chatStart).not.toHaveBeenCalled();
   });
 
-  it('stops playing narration on 上一步 from Q2 to Q1 and never opens the mic in 自动模式', { meta: { guards: ['R407.11'] } }, async () => {
+  it('stops playing narration on 上一步 from Q2 to Q1 without starting new narration', { meta: { guards: ['R407.11'] } }, async () => {
     const h = makeHarness();
     h.render().list.openRow(1);
     hook.fetches[0].resolve({ kind: 'blob', blob: new Blob(['q2']) });
@@ -123,11 +112,11 @@ describe('T159 step change stops old voice (real useReadVoice + TutorProvider + 
     expect(hook.plays[0].stop).toHaveBeenCalledOnce();
     expect(hook.fetches).toHaveLength(1);
     hook.plays[0].onEnd();
-    expect(hook.chatStart).not.toHaveBeenCalled();
+    expect(hook.fetches).toHaveLength(1);
   });
 
   it('stops playing and pending narration on 下一个知识点 and 上一步 between 知识点', { meta: { guards: ['R407.12'] } }, async () => {
-    const h = makeHarness('idle', 0);
+    const h = makeHarness(0);
     h.render().tutor.say('Explain 1', { speak: true, lang: 'zh', key: 'read:false:Explain 1' });
     hook.fetches[0].resolve({ kind: 'blob', blob: new Blob(['p1']) });
     await flush();
@@ -143,22 +132,14 @@ describe('T159 step change stops old voice (real useReadVoice + TutorProvider + 
     expect(hook.fetches[1].signal?.aborted).toBe(true);
   });
 
-  it('keeps a live voice chat running on 上一步 and still reads a new question exactly once on go/moveTo/next', { meta: { guards: ['R407.13'] } }, () => {
-    const live = makeHarness('live', 3);
-    const stopSpy = vi.spyOn(live.render().tutor, 'stopSpeech');
-    live.render().list.goBack();
-    expect([live.state.current.n, hook.chatStop.mock.calls.length, stopSpy.mock.calls.length]).toEqual([1, 0, 0]);
-    live.render().go(3, 'next');
-    expect([hook.chatSay.mock.calls.length, hook.fetches.length]).toEqual([1, 0]);
-    stopSpy.mockRestore();
-
-    hook.states = []; hook.refs = []; hook.fetches = []; hook.plays = [];
-    const idle = makeHarness('idle', 1);
-    idle.render().list.moveTo(2);
+  it('stops old narration and reads a new question exactly once on go/moveTo/next', { meta: { guards: ['R407.13'] } }, () => {
+    const h = makeHarness(1);
+    h.render().list.moveTo(2);
     expect(hook.fetches).toHaveLength(1);
-    idle.render().go(3, 'next');
+    h.render().go(3);
     expect(hook.fetches).toHaveLength(2);
-    idle.render().list.backToList();
+    expect(hook.fetches[0].signal?.aborted).toBe(true);
+    h.render().list.backToList();
     expect(hook.fetches[1].signal?.aborted).toBe(true);
   });
 });

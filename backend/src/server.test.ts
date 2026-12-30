@@ -31,7 +31,7 @@ describe('request guard (no login: only this Mac and the tailnet)', () => {
     expect((await get({ host: 'mac.tail1.ts.net', origin: 'https://mac.tail1.ts.net' })).statusCode).toBe(200);
     expect((await get({ host: 'evil.example' })).statusCode).toBe(403);
     expect((await get({ host: 'localhost:8787', origin: 'https://evil.example' })).statusCode).toBe(403);
-    const ws = await get({ host: 'localhost:8787', origin: 'https://evil.example', connection: 'upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }, '/ws/voice');
+    const ws = await get({ host: 'localhost:8787', origin: 'https://evil.example', connection: 'upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' }, '/ws/check-talk');
     expect(ws.statusCode).toBe(403);
     await app.close();
   });
@@ -44,11 +44,11 @@ describe('request guard (no login: only this Mac and the tailnet)', () => {
     expect((await get({ host: 'tutor.example.com', origin: 'http://localhost:5173' })).statusCode).toBe(403);
     const ok = { host: 'tutor.example.com', origin: 'https://tutor.example.com', connection: 'upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==' };
     let accepted = 0;
-    const socket = await app.injectWS('/ws/voice', { headers: { host: 'tutor.example.com', origin: 'https://tutor.example.com' } }, { onOpen: (ws) => { accepted = ws.readyState; } });
+    const socket = await app.injectWS('/ws/check-talk', { headers: { host: 'tutor.example.com', origin: 'https://tutor.example.com' } }, { onOpen: (ws) => { accepted = ws.readyState; } });
     expect(accepted).toBe(1);
     socket.close();
-    expect((await get({ ...ok, origin: 'https://evil.example' }, '/ws/voice')).statusCode).toBe(403);
-    expect((await get({ ...ok, origin: 'https://mac.tail1.ts.net' }, '/ws/voice')).statusCode).toBe(403);
+    expect((await get({ ...ok, origin: 'https://evil.example' }, '/ws/check-talk')).statusCode).toBe(403);
+    expect((await get({ ...ok, origin: 'https://mac.tail1.ts.net' }, '/ws/check-talk')).statusCode).toBe(403);
     await app.close();
   });
 });

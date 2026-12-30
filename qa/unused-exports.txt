@@ -1,6 +1,5 @@
 backend/src/brain/call#FriendlyCode
 backend/src/brain/grade#GradeResult
-backend/src/brain/math-reading#MathText
 backend/src/brain/parse#PracticeReply
 backend/src/brain/prompts#EXPLAIN_RULES
 backend/src/brain/prompts#OPTIONS_RULE
@@ -19,8 +18,6 @@ backend/src/memory/history#AttemptPage
 backend/src/memory/links#relatedAnswers
 backend/src/memory/prompts#SavedPrompt
 backend/src/memory/summary#SkillStat
-backend/src/routes/voice#configVoice
-backend/src/routes/voice#voiceOf
 backend/src/server#ServerOptions
 backend/src/settings/schema#PatchResult
 backend/src/settings/schema#settingsSchema
@@ -34,24 +31,9 @@ backend/src/usage/prices#TokenRates
 backend/src/usage/summary#Period
 backend/src/voice/pacer#Pacer
 backend/src/voice/pacer#TICK_MS
-backend/src/voice/relay#BrowserSocket
-backend/src/voice/relay#ClientMessage
-backend/src/voice/relay#Relay
-backend/src/voice/relay#RelayDeps
-backend/src/voice/relay#ToolKit
 backend/src/voice/seeduplex/client#ConnectOptions
 backend/src/voice/seeduplex/events#INPUT_RATE
 backend/src/voice/seeduplex/events#SessionOptions
-backend/src/voice/speak#Spoken
-backend/src/voice/tools/practice#resolveChoice
-backend/src/voice/tools/reading#CHECK_ANSWER
-backend/src/voice/tools/reading#NEXT_QUESTION
-backend/src/voice/tools/reading#OnReadingAnswer
-backend/src/voice/tools/reading#ReadingKitOptions
-backend/src/voice/tools/reading#spokenNextLine
-backend/src/voice/tools/said#OptionSaid
-backend/src/voice/tools/sheet#SheetInput
-backend/src/voice/tools/turns#allOptions
 backend/src/voice/wav#WavInfo
 shared/src/practice-diversity#EnglishTaskType
 shared/src/practice-diversity#OptionsMode
@@ -79,5 +61,4 @@ web/src/practice/view#Outcome
 web/src/settings/form#PingResult
 web/src/talk/captions#Line
 web/src/talk/connection#SocketHandlers
-web/src/talk/held#PhotoStep
 web/src/tutor#Tutor

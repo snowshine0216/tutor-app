@@ -36,7 +36,7 @@ const settingsView = (deps: ServerDeps) => {
   return {
     settings: loadSettings(deps.db, deps.gradePacks), voices: VOICES, efforts: EFFORTS,
     grades: gradeOptions(deps.gradePacks),
-    features: { figures: deps.figures.enabled, followup: deps.config.followupEnabled },
+    features: { figures: deps.figures.enabled },
     models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
   };
 };

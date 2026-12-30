@@ -1,28 +1,12 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { step } from './steps';
-import { prepareReadingActions } from './reading-actions';
-import { sayLine } from './mic';
-import { askText, expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
+import { expectReceipt, expectSingleAttempt, openQuestion, rowsFor } from './reading-receipts';
 
 type Ctx = { page: Page; info: TestInfo };
 const save = ({ page }: Ctx) => page.getByRole('button', { name: /^记为待复习题/ }).click();
 const practice = ({ page }: Ctx) => page.locator('.study-later').getByRole('button', { name: '生成练习单' });
 const button = ({ page }: Ctx, name: string) => page.getByRole('button', { name, exact: true });
 const card = ({ page }: Ctx) => page.locator('.question-card .original');
-
-const voiceHelpThenManual = async (c: Ctx, q: string) => {
-  const { page } = c;
-  await button(c, '语音追问').click();
-  await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-  await sayLine(page, 'tian.wav');
-  await expect(page.locator('.follow-up')).toContainText('什么意思呀？');
-  await expectReceipt(page, 'none');
-  expect(await rowsFor(page, q)).toHaveLength(0);
-  await save(c);
-  await expectReceipt(page, 'manual');
-  await expect(practice(c)).toBeVisible();
-  await expectSingleAttempt(page, q);
-};
 
 const navigateAwayAndBack = async (c: Ctx, q: string) => {
   const { page } = c;
@@ -39,40 +23,15 @@ const navigateAwayAndBack = async (c: Ctx, q: string) => {
   await expectSingleAttempt(page, q);
 };
 
-const freshManualThenLateHelp = async (c: Ctx) => {
+const manualSaveAndReturn = async (c: Ctx) => {
   const { page, info } = c;
-  await prepareReadingActions(page);
   const q = await openQuestion(page, 's19-english-fills.png', '第2题');
-  await expectReceipt(page, 'none');
-  await voiceHelpThenManual(c, q);
-  await button(c, '结束语音').click();
-  await step(page, info, 2, 'navigate-away-and-back', () => navigateAwayAndBack(c, q));
-};
-
-const automaticAlone = async (c: Ctx) => {
-  const { page, info } = c;
-  const q = await openQuestion(page, 's19-english-fills.png', '第3题');
-  await askText(page, '什么意思呀？');
-  await expectReceipt(page, 'none');
-  await expect(practice(c)).toHaveCount(0);
-  expect(await rowsFor(page, q)).toHaveLength(0);
-  await step(page, info, 4, 'typed-help-then-manual', async () => {
-    await save(c);
-    await expectReceipt(page, 'manual');
-    await expectSingleAttempt(page, q);
-  });
-};
-
-const helpCorrectManual = async (c: Ctx) => {
-  const { page } = c;
-  const q = await openQuestion(page, 's21-two-passages.png');
-  await askText(page, '什么意思呀？');
-  await expectReceipt(page, 'none');
-  await askText(page, 'Mia');
   await expectReceipt(page, 'none');
   await save(c);
   await expectReceipt(page, 'manual');
+  await expect(practice(c)).toBeVisible();
   await expectSingleAttempt(page, q);
+  await step(page, info, 2, 'navigate-away-and-back', () => navigateAwayAndBack(c, q));
 };
 
 type Fake = { status: number; json: unknown };
@@ -110,8 +69,6 @@ const failedSaveThenRetry = async (c: Ctx) => {
 
 export const manualReviewReceipt = async (page: Page, info: TestInfo) => {
   const c = { page, info };
-  await step(page, info, 1, 'voice-help-then-manual', () => freshManualThenLateHelp(c));
-  await step(page, info, 3, 'typed-help-alone', () => automaticAlone(c));
-  await step(page, info, 5, 'help-answer-manual', () => helpCorrectManual(c));
+  await step(page, info, 1, 'manual-save-and-return', () => manualSaveAndReturn(c));
   await step(page, info, 6, 'failed-save-then-retry', () => failedSaveThenRetry(c));
 };

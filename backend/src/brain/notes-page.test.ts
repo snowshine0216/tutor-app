@@ -3,14 +3,8 @@ import { fakeProvider } from './fake';
 import { gradePhoto } from './grade';
 import { parseGrade } from './parse';
 import { gradePrompt } from './prompts';
-import { assessTurn, parseLesson, readLesson } from './reading';
-import { readPrompt } from './reading-prompt';
-import { findQuestion } from './reading-turn-rules';
-import { newSheet, sheetAttempts, sheetForVoice, sheetOpener, sheetText } from '../voice/tools/sheet';
-import { makeTools } from '../voice/tools/runner';
-import { kitFor } from '../voice/tools/notes-kit';
-import { runReadingMethod, withReadingWrongNotes } from '../voice/tools/reading-method';
-import { recordTurn } from '../memory/reading';
+import { parseLesson, readLesson, readPrompt } from './reading';
+import { findQuestion, recordTurn } from '../memory/reading';
 import { openDb } from '../store/db';
 import { OFF } from '../figures/feature';
 import type { KeyedLesson } from './reading-parse';
@@ -76,30 +70,15 @@ describe('notes-only reading page', () => {
     expect(prompt).toMatch(/知识点.*都读不清|题目和知识点.*读不清/);
   });
 
-  it('questionAt, askLesson, recordTurn and voice reading tools handle a notes-only lesson without crashing', { meta: { guards: ['R358.5'] } }, async () => {
+  it('findQuestion and recordTurn handle a notes-only lesson without crashing', { meta: { guards: ['R358.5'] } }, async () => {
     expect(findQuestion(notesLesson, 1)).toBeUndefined();
-    expect(assessTurn({ lesson: notesLesson, turns: [] }, '你好')).toEqual({ kind: 'none' });
     const db = openDb(':memory:');
-    expect(recordTurn(db, { dataDir: '/tmp', feature: OFF }, { lesson: notesLesson, turns: [] }, 1, { kind: 'help' })).toBeNull();
-    expect(await runReadingMethod(notesLesson, {}, () => undefined)).toEqual({ notes: [], next: expect.any(String) });
-    const wrong = { checked: true, right: false, next: 'n' };
-    expect(await withReadingWrongNotes(notesLesson, wrong, () => undefined, async () => ({ via: 'none', notes: [] }))).toEqual(wrong);
-  });
-
-  it('gives the voice tutor a kit that never grades, moves on or saves on a notes-only page', { meta: { guards: ['R358.16'] } }, async () => {
-    const saved: unknown[] = [];
-    const kit = kitFor(notesLesson, { autoNext: true, onAnswer: (...answer) => { saved.push(answer); } });
-    expect(kit.resolveTurn('你好')).toEqual({ kind: 'continue' });
-    expect([kit.guide('你好'), kit.autoAdvance('下一题'), kit.directAnswer('apple')]).toEqual([undefined, undefined, undefined]);
-    expect(() => kit.noteBotTurn('hello')).not.toThrow();
-    const out = await kit.run([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'a' } }]);
-    expect(out).toEqual([{ callId: 'c1', output: expect.objectContaining({ checked: false, not_an_answer: true }) }]);
-    expect(kit.specs).toEqual([]);
-    expect(saved).toEqual([]);
+    expect(recordTurn(db, { dataDir: '/tmp', feature: OFF }, { lesson: notesLesson }, 1)).toBeNull();
+    db.close();
   });
 });
 
-describe('notes-only grading and Talk flow', () => {
+describe('notes-only grading', () => {
   it('gradePhoto accepts a notes-only page with items: [] and points, keeps notes meaning intact, and rejects empty or corrupt items', { meta: { guards: ['R358.6'] } }, async () => {
     const provider = fakeProvider([JSON.stringify({ subject: 'english', title: 'Unit 3 Key Points', points: samplePoints, notes: ['Key Points'], items: [] })]);
     const out = await gradePhoto(deps(provider), { image, subject: 'auto' });
@@ -117,32 +96,6 @@ describe('notes-only grading and Talk flow', () => {
       .rejects.toMatchObject({ code: 'no_items' });
     await expect(gradePhoto(deps(fakeProvider([JSON.stringify({ subject: 'english', title: 'Bad', points: samplePoints, items: [{ n: 1, question: '' }] })])), { image, subject: 'auto' }))
       .rejects.toMatchObject({ code: 'no_items' });
-  });
-
-  const sheetData = { worksheetId: 'w-notes', subject: 'english' as const, title: 'Key Points', items: [], points: samplePoints };
-
-  it('Talk tools accept a notes-only sheet, teach points one at a time in English first, and save no attempts', { meta: { guards: ['R358.7'] } }, () => {
-    const sheet = newSheet(sheetData);
-    const voice = sheetForVoice(sheet);
-    expect(voice).toMatchObject({ subject: 'english', items: [], points: samplePoints });
-    for (const key of ['confirm_first', 'counts']) expect(voice).not.toHaveProperty(key);
-    for (const rule of [/English first/, /one at a time/i, /short question/i, /do not.*answers, scores, or question 1/i]) expect(voice.next).toMatch(rule);
-    expect(sheetOpener(sheet)).toMatch(/key point/i);
-    expect(sheetOpener(sheet)).not.toMatch(/question 1/i);
-    expect(sheetText(sheet).points).toEqual(samplePoints);
-    expect(sheetAttempts(sheet)).toEqual([]);
-  });
-
-  it('a notes-only photo is shown on the Talk page and nothing is saved when the chat ends', { meta: { guards: ['R358.17'] } }, () => {
-    const shown: object[] = [];
-    const saved: unknown[] = [];
-    const unused = async () => { throw new Error('unused'); };
-    const learner = () => ({ total: 0, accuracy: null, days14: 0, weakest: '', bySkill: [], historySkills: [], errors: [], recentMistakes: [], reviewFirst: [] });
-    const tools = makeTools({ askBrowser: unused, practice: unused, learner, save: (list) => saved.push(...list), show: (m) => shown.push(m) });
-    expect(tools.newPhoto({ ok: true, sheet: sheetData })).not.toHaveProperty('error');
-    expect(shown).toContainEqual(expect.objectContaining({ view: 'sheet', items: [], points: samplePoints }));
-    tools.flush();
-    expect(saved).toEqual([]);
   });
 });
 

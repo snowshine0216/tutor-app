@@ -16,4 +16,3 @@ const project = <T>({ id, subject, points, questions }: Lesson, pick: (q: Lesson
 
 export const publicLesson = (lesson: Lesson): PublicLesson =>
   ({ ...project(lesson, pageQuestion), ...(lesson.skipped?.length ? { skipped: lesson.skipped } : {}) });
-export const textLesson = (lesson: Lesson) => project(lesson, textQuestion);

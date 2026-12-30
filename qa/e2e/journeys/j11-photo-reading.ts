@@ -1,6 +1,5 @@
 import { expect, type Page, type TestInfo } from '@playwright/test';
 import { figuresOffResponse, consoleErrors, pickPhoto, step } from './steps';
-import { injectMic } from './mic';
 import { expectReceipt } from './reading-receipts';
 import { practiceFromSavedWord, reviewSavedWord } from './j11-notebook';
 
@@ -26,19 +25,16 @@ const photo = async (page: Page, info: TestInfo) => {
   });
 };
 
-const typedHelp = async (page: Page, info: TestInfo) => {
+const sentenceHelp = async (page: Page, info: TestInfo) => {
   const button = controls(page);
   await step(page, info, 2, 'sentence', async () => {
     await button('帮我读懂').click();
     await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
     await expect(page.getByText('把每个单词和它的意思用线连起来。')).toHaveCount(0);
-    await page.getByLabel('继续提问').fill('each 是什么意思？');
-    await button('提问').click();
-    await expect(page.getByText(/each 是每一个/)).toBeVisible();
     await expectReceipt(page, 'none');
     const history = await (await page.request.get('/api/attempts?result=wrong&size=50')).json();
     expect(history.rows).not.toContainEqual(expect.objectContaining({ question: 'Draw a line from each word to what it means.' }));
-    await button('记为生词 each').click();
+    await button('记为生词 a fruit').click();
     await expect(page.getByText(/已记入知识库/)).toBeVisible();
     await page.getByRole('button', { name: /^记为待复习题/ }).click();
     await expect(page.locator('.study-later .receipt .ok')).toHaveText('已手动加入学习情况');
@@ -54,27 +50,7 @@ const nextQuestion = async (page: Page, info: TestInfo) => {
     await expect(page.locator('.question-card .original')).toHaveText(['Which one is a pet?']); // question 1 is gone
     await expect(page.locator('.bubble')).toContainText('Which one is a pet? cat. apple.');
     await expect(button('下一题')).toHaveCount(0); // the last question
-    const asked = page.waitForRequest(r => r.url().endsWith('/api/read/ask'));
-    await page.getByLabel('继续提问').fill('cat 对吗？');
-    await button('提问').click();
-    expect((await asked).postDataJSON()).toMatchObject({ n: 2, question: 'cat 对吗？' }); // D69: the question on screen
-    await expect(page.getByText("Let's finish this page first, then check it together, okay?")).toBeVisible();
-    await expect(page.getByText(/Shall we do the next one|Do you understand/)).toHaveCount(0); // completed final item
-  });
-};
-
-const voice = async (page: Page, info: TestInfo) => {
-  const button = controls(page);
-  await step(page, info, 4, 'voice', async () => {
-    await expect(button('语音追问')).toHaveClass(/\bpri\b/); // highlighted 语音追问
-    await page.getByLabel(/自动模式/).check();
-    const socket = page.waitForEvent('websocket');
-    await button('语音追问').click();
-    expect((await socket).url()).toMatch(/\/ws\/voice\?reading=[^&]+&q=2&auto=1$/); // D70 + auto mode
-    await expect(button('语音追问')).toBeDisabled(); // disabled automatically while in talking mode
-    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-    await button('结束语音').click();
-    await page.getByLabel(/自动模式/).uncheck();
+    await expect(page.getByRole('region', { name: '帮我读懂' })).toHaveCount(0); // closed when the question changed
   });
 };
 
@@ -85,12 +61,6 @@ const retry = async (page: Page, info: TestInfo) => {
     await page.getByLabel('想看哪一题？').fill('第2题');
     await button('重新识别').click();
     await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?'); // the question she asked for opens directly
-    await button('语音追问').click();
-    await expect(page.getByText('我在听，你说吧。')).toBeVisible();
-    await button('下一题').click(); // D70: while the chat is live the voice tutor reads the next question, not the page
-    await expect(page.getByText(/Question one\. Draw a line from each word/)).toBeVisible();
-    await expect(page.locator('.bubble')).toContainText('Which one is a pet?');
-    await button('结束语音').click();
     await button('帮我读懂').click();
     await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
@@ -99,14 +69,12 @@ const retry = async (page: Page, info: TestInfo) => {
 
 export const photoReading = async (page: Page, info: TestInfo) => {
   const errors = consoleErrors(page);
-  await injectMic(page);
   await photo(page, info);
   await expect(controls(page)('看关键词')).toHaveCount(0);
-  await typedHelp(page, info);
+  await sentenceHelp(page, info);
   const knowledge = await (await page.request.get('/api/knowledge')).json();
   expect(knowledge.entries.some((e: { topic: string }) => e.topic.includes('Draw a line'))).toBe(false);
   await nextQuestion(page, info);
-  await voice(page, info);
   await retry(page, info);
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
   await step(page, info, 6, 'notebook', () => reviewSavedWord(page));

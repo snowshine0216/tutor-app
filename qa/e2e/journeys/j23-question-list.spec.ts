@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askFollowUp24, backStopsAudio, button, finishErrors, list, noOverflow, setupPage } from './j23-helpers';
+import { backStopsAudio, button, finishErrors, list, noOverflow, setupPage } from './j23-helpers';
 import { MIC_LAUNCH } from './mic';
 import { pickPhoto, sheet, step } from './steps';
 
@@ -25,7 +25,6 @@ const openSevenAndNext = async (page: Page, width: number) => {
   await expect(page.locator('.question-card .original')).toHaveText('Who is reading a book in the library?');
   await expect(page.locator('.question-card h3')).toBeFocused();
   await expect(button(page, '回到题目列表')).toBeVisible();
-  await page.getByLabel('继续提问').fill('library 是什么意思？');
   await button(page, '下一题').click();
   await expect(page.locator('.question-card .original')).toHaveText('Read the sign and choose the right meaning.');
   await noOverflow(page, width);
@@ -38,9 +37,6 @@ const backAndKeepState = async (page: Page, width: number) => {
   await expect(list(page).locator('.q-row-seen')).toHaveCount(2);
   await expect(list(page).getByRole('button', { name: /第 7 题/ })).toContainText('看过');
   await expect(list(page).getByRole('button', { name: /第 9 题/ })).toContainText('看过');
-  await list(page).getByRole('button', { name: /第 7 题/ }).click();
-  await expect(page.getByLabel('继续提问')).toHaveValue('library 是什么意思？');
-  await button(page, '回到题目列表').click();
   await page.getByRole('tab', { name: '练一练' }).click();
   await page.getByRole('tab', { name: '拍照读题' }).click();
   await expect(list(page).locator('.q-row-seen')).toHaveCount(2);
@@ -100,14 +96,16 @@ const focusAndSingle = async (page: Page, width: number, state: { mode: string }
   await noOverflow(page, width);
 };
 
-const longPageFollowUp = async (page: Page, width: number) => {
-  // Hit the real /api/read and /api/read/ask routes so the server's order-list limit (30) is exercised end to end.
+const longPage24 = async (page: Page, width: number) => {
+  // Hit the real /api/read route so a 24-question page renders end to end with no chat or follow-up.
   await page.unroute('**/api/read');
   await page.getByLabel('想看哪一题？').fill('');
   await pickPhoto(page, 'read-24.png');
   await expect(list(page)).toContainText('共 24 题');
   await expect(list(page).locator('button.q-row')).toHaveCount(24);
-  await askFollowUp24(page);
+  await list(page).getByRole('button', { name: /第 24 题/ }).click();
+  await expect(page.locator('.question-card .original')).toHaveText('Read each word on the last question carefully.');
+  await expect(page.getByLabel('继续提问')).toHaveCount(0);
   await button(page, '回到题目列表').click();
   await expect(list(page)).toContainText('共 24 题');
   await expect(list(page).getByRole('button', { name: /第 24 题/ })).toBeFocused();
@@ -123,7 +121,7 @@ test('J23 question list at 1280px', async ({ page }, info) => {
   await step(page, info, 3, 'back-seen-kept-1280', () => backAndKeepState(page, 1280));
   await step(page, info, 4, 'retake-and-restore-1280', () => retakeAndRestore(page, 1280, state));
   await step(page, info, 5, 'focus-and-single-1280', () => focusAndSingle(page, 1280, state));
-  await step(page, info, 6, 'long-page-24-1280', () => longPageFollowUp(page, 1280));
+  await step(page, info, 6, 'long-page-24-1280', () => longPage24(page, 1280));
   finishErrors(errors);
 });
 
@@ -135,6 +133,6 @@ test('J23 question list at 390px', async ({ page }, info) => {
   await step(page, info, 3, 'back-seen-kept-390', () => backAndKeepState(page, 390));
   await step(page, info, 4, 'retake-and-restore-390', () => retakeAndRestore(page, 390, state));
   await step(page, info, 5, 'focus-and-single-390', () => focusAndSingle(page, 390, state));
-  await step(page, info, 6, 'long-page-24-390', () => longPageFollowUp(page, 390));
+  await step(page, info, 6, 'long-page-24-390', () => longPage24(page, 390));
   finishErrors(errors);
 });

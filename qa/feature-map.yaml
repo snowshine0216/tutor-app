@@ -144,99 +144,6 @@ journeys:
     acIds:
       - T45.AC2
       - T57.AC3
-  - id: J4
-    title: "Talk: check homework by voice"
-    result: covers the injected mic, the scripted voice, check_homework (photo), marks on screen and in captions,
-      the spoken confirmation, a second photo starting a clean conversation (the first sheet saved then), and
-      saving at the end. The reading eval separately checks the full story and spoken hints. The graded sheet
-      appears without another settings request. A slow full page shows progress even during a voice notice,
-      gives a timing hint, and passes omitted labels to the tutor with a partial grade. A notes-only page
-      shows the key points, teaches them one at a time (English first for English notes), and saves no
-      attempts.
-    subFeatures:
-      - j4-photo-resilience
-      - j4-notes-only
-      - j4-full-passage
-      - j4-math-turns
-      - j4-live
-      - j4-ask-photo
-      - j4-sheet
-      - j4-confirm
-      - j4-save
-      - j4-new-photo
-      - j4-answer-not-command
-      - j4-options
-    routes:
-      - /talk
-      - /ws/voice
-      - /api/grade
-      - /api/attempts
-    guide: .claude/skills/verify-tutor/features/j4-talk-homework.md
-    spec: qa/e2e/journeys/j4-talk-homework.spec.ts
-    cases:
-      - "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved"
-      - J4 a slow full worksheet keeps progress visible and returns a partial page
-      - J4 notes-only page teaches key points and saves no attempts
-    steps:
-      - 1 live
-      - 2 asked-for-photo
-      - 3 sheet-on-screen
-      - 4 confirmed-by-voice
-      - 5 new-photo-new-chat
-      - 6 ended-and-saved
-      - 1 notes-only-sheet
-      - 2 notes-only-saved-none
-      - 1 slow-full-page
-      - 2 partial-page
-    caseSteps:
-      "J4 talk: she asks 喵老师 to check her homework, confirms a reading by voice, and the attempts are saved":
-        - 1 live
-        - 2 asked-for-photo
-        - 3 sheet-on-screen
-        - 4 confirmed-by-voice
-        - 5 new-photo-new-chat
-        - 6 ended-and-saved
-      J4 a slow full worksheet keeps progress visible and returns a partial page:
-        - 1 slow-full-page
-        - 2 partial-page
-      J4 notes-only page teaches key points and saves no attempts:
-        - 1 notes-only-sheet
-        - 2 notes-only-saved-none
-    acIds:
-      - T141.PAGE
-      - T143.JOURNEY
-      - T47.AC1
-  - id: J5
-    title: Talk help questions
-    result: covers show_writing (stroke order) and a help question that is not an answer (nothing saved).
-    subFeatures:
-      - j5-write
-      - j5-not-an-answer
-      - j5-no-save
-    routes:
-      - /talk
-      - /ws/voice
-    guide: .claude/skills/verify-tutor/features/j5-talk-help.md
-    spec: qa/e2e/journeys/j5-talk-help.spec.ts
-    cases:
-      - "J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not
-        saved as an answer"
-    steps:
-      - 1 live
-      - 2 how-to-write
-      - 3 sheet-on-screen
-      - 4 how-to-read
-      - 5 ended-question-not-saved
-    caseSteps:
-      "J5 talk help: she asks how to write and how to read 田; strokes are shown and her question is not saved as an answer":
-        - 1 live
-        - 2 how-to-write
-        - 3 sheet-on-screen
-        - 4 how-to-read
-        - 5 ended-question-not-saved
-    acIds:
-      - T47.AC3
-      - T48b.AC6
   - id: J6
     title: 语文 check
     result: covers 语文 marks, 怎么拼, 怎么写 (stroke order) and the 语文 explanation.
@@ -524,43 +431,30 @@ journeys:
       - T57.AC3
   - id: J11
     title: Photo reading and 知识库
-    result: teaches knowledge boxes, then reads each full question and its options in paper order. With follow-up
-      on, the 1280 and 390 px journeys type and speak an answer, “这个答案对吗”, and 下一题. They check the neutral
-      acknowledgment, deferral until the page is done, one move to the next question and unchanged attempts.
-      Automatic mode can start listening after playback and advance on 好. The journey also covers word and
-      method help, saving vocabulary and review questions, listening after crop upload, audio ownership, photo
-      replacement, loading and retry, slow sheets and notes-only pages.
+    result: teaches knowledge boxes, then reads each full question and its options in paper order. Covers word and
+      review saving, reading aloud progress and duplicate taps, English maths opening, photo A/B/A
+      replacement, leaving mid-upload and retry, figure upload state, manual review receipts, slow sheets and
+      notes-only pages.
     subFeatures:
       - j11-photo-resilience
       - j11-notes-only
-      - j11-full-passage
-      - j11-worksheet-6q
+      - j11-two-passages
       - j11-progressive-math
-      - j11-concise-explain
-      - j11-first-answer
       - j11-pending
       - j11-photo
       - j11-questions
       - j11-points
       - j11-meaning
-      - j11-follow-up
-      - j11-auto-mode
       - j11-figure-race
-      - j11-audio-owner
-      - j11-next-read-listen
+      - j11-audio-replace
       - j11-review-receipt
-      - j11-turn-actions
-      - j11-english-fills
-      - j11-voice-question
       - j11-notebook
       - j11-teaching-context
       - j11-video
     routes:
       - /read
       - /api/read
-      - /api/read/ask
       - /api/read/review
-      - /ws/voice
       - /api/settings
       - /parent/dashboard
       - /parent/knowledge
@@ -572,199 +466,65 @@ journeys:
     guide: .claude/skills/verify-tutor/features/j11-reading.md
     spec: qa/e2e/journeys/j11-reading.spec.ts
     cases:
-      - J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or
-        voice, review a saved word
+      - J11 read a photo without keywords, manually save mistakes, toggle video, review a saved word
       - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
       - J11 English math starts with the printed English and photo connection failures are explicit
-      - J11 typed and spoken answers leave the dashboard unchanged on desktop and phone
-      - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
-        listening once
-      - "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when
-        it settles"
-      - "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live"
-      - "J11 next-read-listen-streamed: 下一题 then 读题目和选项 listens once on the new question, idle or already live"
-      - "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens"
+      - "J11 figure-race: reading aloud works while the diagram crop uploads and settles cleanly"
       - J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive
         across desktop, tablet and phone
-      - "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in
-        auto mode"
-      - "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded"
-      - J11 save receipt appears beside controls and failed review save never implies success
-      - J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone
-      - J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone
-      - J11 F4 help replaces next invitation and retry keeps current question on desktop and phone
-      - J11 reload then read both numbered passages and start one conversation
-      - J11 acknowledges contextual replies and defers an answer check without saving
-      - J11 auto mic denial gives a retry and an off setting survives reload
+      - "J11 F5: leaving mid-upload restores controls on return and retry recovers from timeout"
+      - J11 failed review save never implies success
       - J11 manual-review-receipt
-      - "J11 letter-blank: different letters receive the same acknowledgment and save nothing"
-      - "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note"
+      - "J11 reading-notes: photo call has no saved notes"
       - J11 a slow full worksheet keeps progress visible and returns a partial page
       - J11 notes-only page shows study notes one by one with no question UI
-      - J11 reading acknowledges answers and defers checking at 1280 and 390 px
+      - J11 reload then read both numbered passages
     steps:
-      - 1 answer-orange-1280
-      - 1 answer-orange-390
-      - 2 polite-next-once-1280
-      - 2 polite-next-once-390
-      - 1 repeat-before-answer-1280
-      - 1 repeat-before-answer-390
-      - 2 repeat-after-answer-1280
-      - 2 repeat-after-answer-390
-      - 3 yes-next-one-once-1280
-      - 3 yes-next-one-once-390
-      - 1 help-after-praise-1280
-      - 1 help-after-praise-390
-      - 2 yes-retries-current-1280
-      - 2 yes-retries-current-390
-      - 3 new-completion-can-advance-1280
-      - 3 new-completion-can-advance-390
-      - 1 typed-answer-1280
-      - 1 typed-answer-390
-      - 2 typed-check-1280
-      - 2 typed-check-390
-      - 3 typed-next-1280
-      - 3 typed-next-390
-      - 4 voice-answer-1280
-      - 4 voice-answer-390
-      - 5 voice-check-1280
-      - 5 voice-check-390
-      - 6 voice-next-1280
-      - 6 voice-next-390
-      - 1 idle-next-then-read
-      - 2 live-next-then-read
-      - 3 connecting-handoff
-      - 4 read-after-narration
-      - 5 spoken-answer-on-q2
-      - 1 streamed-idle-next-then-read
-      - 2 streamed-live-next-then-read
-      - 3 streamed-connecting-handoff
-      - 4 streamed-read-after-narration
-      - 5 streamed-spoken-answer-on-q2
-      - 1 live-chat-on-the-knowledge-point
-      - 2 read-stops-it-for-good
       - 1 no-mic-while-crop-uploads
-      - 2 mic-once-after-crop-settles
+      - 2 crop-settles-for-review
       - 2 navigate-away-and-back
-      - 4 typed-help-then-manual
-      - 1 voice-help-then-manual
-      - 3 typed-help-alone
-      - 5 help-answer-manual
+      - 1 manual-save-and-return
       - 6 failed-save-then-retry
-      - 8 first-answer-1280
-      - 8 first-answer-390
-      - 9 dashboard-1280
-      - 9 dashboard-390
-      - 1 wrong-letter
-      - 2 another-reply
-      - 3 right-letter
       - 1 photo
       - 2 sentence
       - 3 next-question
-      - 4 voice
       - 5 retry-phone
       - 6 notebook
       - 7 word-practice
       - 1 photo-no-note
-      - 2 how-gets-note
       - 1 notes-only-first
       - 2 notes-only-nav
       - 1 slow-full-page
       - 2 partial-page
     caseSteps:
-      J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or voice, review a saved word:
+      J11 read a photo without keywords, manually save mistakes, toggle video, review a saved word:
         - 1 photo
         - 2 sentence
         - 3 next-question
-        - 4 voice
         - 5 retry-phone
         - 6 notebook
         - 7 word-practice
       J11 pending reading shows progress and blocks duplicate taps on desktop and phone: []
       J11 English math starts with the printed English and photo connection failures are explicit: []
-      J11 typed and spoken answers leave the dashboard unchanged on desktop and phone:
-        - 8 first-answer-1280
-        - 8 first-answer-390
-        - 9 dashboard-1280
-        - 9 dashboard-390
-      J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once: []
-      "J11 figure-race: auto listening does not start while the diagram crop uploads, then starts once when it settles":
+      "J11 figure-race: reading aloud works while the diagram crop uploads and settles cleanly":
         - 1 no-mic-while-crop-uploads
-        - 2 mic-once-after-crop-settles
-      "J11 next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live":
-        - 1 idle-next-then-read
-        - 2 live-next-then-read
-        - 3 connecting-handoff
-        - 4 read-after-narration
-        - 5 spoken-answer-on-q2
-      "J11 next-read-listen-streamed: 下一题 then 读题目和选项 listens once on the new question, idle or already live":
-        - 1 streamed-idle-next-then-read
-        - 2 streamed-live-next-then-read
-        - 3 streamed-connecting-handoff
-        - 4 streamed-read-after-narration
-        - 5 streamed-spoken-answer-on-q2
-      "J11 next-read-same-question: 学会了，看题目 then 读题目和选项 during a live chat stops it and never reopens":
-        - 1 live-chat-on-the-knowledge-point
-        - 2 read-stops-it-for-good
+        - 2 crop-settles-for-review
       J11 replacing photo A with photo B and back to A while A speech is delayed keeps B controls responsive across desktop, tablet and phone: []
-      "J11 F5/F7: leaving mid-upload restores controls on return, and failed WAV playback never opens mic in auto mode": []
-      "J11 F3: spoken right answer then Yes advances through real readingKit with zero mistakes recorded": []
-      J11 save receipt appears beside controls and failed review save never implies success: []
-      J11 F3 polite confirmation preserves attempt rows and starts next audio once on desktop and phone:
-        - 1 answer-orange-1280
-        - 1 answer-orange-390
-        - 2 polite-next-once-1280
-        - 2 polite-next-once-390
-      J11 F3 reread before and after answer preserves attempts and starts audio once on desktop and phone:
-        - 1 repeat-before-answer-1280
-        - 1 repeat-before-answer-390
-        - 2 repeat-after-answer-1280
-        - 2 repeat-after-answer-390
-        - 3 yes-next-one-once-1280
-        - 3 yes-next-one-once-390
-      J11 F4 help replaces next invitation and retry keeps current question on desktop and phone:
-        - 1 help-after-praise-1280
-        - 1 help-after-praise-390
-        - 2 yes-retries-current-1280
-        - 2 yes-retries-current-390
-        - 3 new-completion-can-advance-1280
-        - 3 new-completion-can-advance-390
-      J11 reload then read both numbered passages and start one conversation: []
-      J11 acknowledges contextual replies and defers an answer check without saving: []
-      J11 auto mic denial gives a retry and an off setting survives reload: []
+      "J11 F5: leaving mid-upload restores controls on return and retry recovers from timeout": []
+      J11 failed review save never implies success: []
       J11 manual-review-receipt:
         - 2 navigate-away-and-back
-        - 4 typed-help-then-manual
-        - 1 voice-help-then-manual
-        - 3 typed-help-alone
-        - 5 help-answer-manual
+        - 1 manual-save-and-return
         - 6 failed-save-then-retry
-      "J11 letter-blank: different letters receive the same acknowledgment and save nothing":
-        - 1 wrong-letter
-        - 2 another-reply
-        - 3 right-letter
-      "J11 reading-notes: photo call has no notes and typing 怎么做 gets only the fitting note":
+      "J11 reading-notes: photo call has no saved notes":
         - 1 photo-no-note
-        - 2 how-gets-note
       J11 a slow full worksheet keeps progress visible and returns a partial page:
         - 1 slow-full-page
         - 2 partial-page
       J11 notes-only page shows study notes one by one with no question UI:
         - 1 notes-only-first
         - 2 notes-only-nav
-      J11 reading acknowledges answers and defers checking at 1280 and 390 px:
-        - 1 typed-answer-1280
-        - 1 typed-answer-390
-        - 2 typed-check-1280
-        - 2 typed-check-390
-        - 3 typed-next-1280
-        - 3 typed-next-390
-        - 4 voice-answer-1280
-        - 4 voice-answer-390
-        - 5 voice-check-1280
-        - 5 voice-check-390
-        - 6 voice-next-1280
-        - 6 voice-next-390
+      J11 reload then read both numbered passages: []
     acIds:
       - T103.T2
       - T104.F5F6F7
@@ -780,6 +540,7 @@ journeys:
       - T141.PAGE
       - T143.JOURNEY
       - T150.PAGE
+      - T177.KEEP
   - id: J12
     title: Selected mistakes
     result: filters 移多补少 by the requested quantity, updates accuracy after topic linking, saves/applies/deletes
@@ -1061,103 +822,51 @@ journeys:
         - 2 english-worksheet-print
     acIds:
       - T105.W1
-  - id: J18
-    title: "Talk: a silent chat says so and comes back"
-    result: covers the 8 s watchdog after her line, the 喵老师没听到 notice, the reconnect about the same photo, and
-      saving the sheet once across the reconnect.
-    subFeatures:
-      - j18-stall
-      - j18-same-photo
-      - j18-counted-once
-    routes:
-      - /talk
-      - /ws/voice
-      - /api/grade
-      - /api/attempts
-    guide: .claude/skills/verify-tutor/features/j18-talk-stall.md
-    spec: qa/e2e/journeys/j18-talk-stall.spec.ts
-    cases:
-      - "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and
-        counts it once"
-    steps:
-      - 1 photo-chat
-      - 2 stalled
-      - 3 reconnected-same-photo
-      - 4 answered
-      - 5 ended-saved-once
-    caseSteps:
-      "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once":
-        - 1 photo-chat
-        - 2 stalled
-        - 3 reconnected-same-photo
-        - 4 answered
-        - 5 ended-saved-once
-    acIds:
-      - T103.T5
   - id: J19
     title: Finish the worksheet first
-    result: runs with follow-up off, opens the chat address directly and redirects to 检查作业, reads a photo through
-      the last question, plays the original and explanation, keeps the review, vocabulary and video controls,
-      and makes no follow-up or voice-chat request at 1280 and 390 px. On a stale reading page, 语音追问 replaces
-      a typed network error with the finish-first message.
+    result: reads a photo to the end with the question list, 下一题, 上一步, reading aloud, 帮我读懂 opening, 记为待复习题 saved,
+      and checks the video setting text at 1280 and 390 px with no removed question or voice controls.
     subFeatures:
-      - j19-talk-redirect
       - j19-read-to-end
       - j19-no-followup
-      - j19-old-page
       - j19-video-copy
     routes:
-      - /parent/dashboard
-      - /talk
-      - /check
+      - /today
       - /read
       - /api/read
+      - /api/read/review
       - /api/speak
+      - /parent/dashboard
       - /parent/settings
       - /api/settings
-      - /api/read/ask
-      - /ws/voice
     guide: .claude/skills/verify-tutor/features/j19-finish-first.md
     spec: qa/e2e/journeys/j19-finish-first.spec.ts
     cases:
       - J19 finish first at 1280px
       - J19 finish first at 390px
-      - J19 page left open and failed settings
     steps:
-      - 1 talk-redirect-1280
       - 2 knowledge-point-1280
       - 3 first-question-1280
       - 4 last-question-1280
       - 5 settings-video-copy-1280
-      - 1 talk-redirect-390
       - 2 knowledge-point-390
       - 3 first-question-390
       - 4 last-question-390
       - 5 settings-video-copy-390
-      - 1 old-page-typed
-      - 2 old-page-reading-voice
-      - 3 old-page-voice
-      - 4 settings-fail
     caseSteps:
       J19 finish first at 1280px:
-        - 1 talk-redirect-1280
         - 2 knowledge-point-1280
         - 3 first-question-1280
         - 4 last-question-1280
         - 5 settings-video-copy-1280
       J19 finish first at 390px:
-        - 1 talk-redirect-390
         - 2 knowledge-point-390
         - 3 first-question-390
         - 4 last-question-390
         - 5 settings-video-copy-390
-      J19 page left open and failed settings:
-        - 1 old-page-typed
-        - 2 old-page-reading-voice
-        - 3 old-page-voice
-        - 4 settings-fail
     acIds:
       - T145.OFF
+      - T177.KEEP
   - id: J24
     title: Today
     result: opens 今天, saves task records and retries failed saves, and lets parents add, edit and delete one-off
@@ -1919,9 +1628,9 @@ journeys:
   - id: J23
     title: Question list in 拍照读题
     result: lists every readable and `没读清楚` question in paper order under any 知识点 at 1280 and 390 px, trims shared
-      stems across neighbouring parts, tracks `看过` per lesson across tab switches, keeps `读题追问` mounted across
-      `回到题目列表`, supports `再拍这一题` with one-level `回到整页题目` restore, opens matching `想看哪一题` directly without
-      auto-reading, and omits the list for one readable question.
+      stems across neighbouring parts, tracks `看过` per lesson across tab switches, stops pending audio on
+      `上一步`, supports `再拍这一题` with one-level `回到整页题目` restore, opens matching `想看哪一题` directly without
+      auto-reading, omits the list for one readable question, and handles a 24-question page.
     subFeatures:
       - j23-list
       - j23-open-and-return
@@ -1968,6 +1677,7 @@ journeys:
         - 6 long-page-24-390
     acIds:
       - T159.PICK
+      - T177.KEEP
   - id: J28
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
@@ -1990,8 +1700,8 @@ journeys:
     guide: .claude/skills/verify-tutor/features/j28-check-talk.md
     spec: qa/e2e/journeys/j28-check-talk.spec.ts
     cases:
-      - J28 teaching talk with follow-up off at 1280px
-      - J28 teaching talk with follow-up off at 390px
+      - J28 teaching talk at 1280px
+      - J28 teaching talk at 390px
     steps:
       - 1 hidden-before-talk-1280
       - 2 preparing-and-read-aloud-1280
@@ -2012,7 +1722,7 @@ journeys:
       - 8 voice-finishes-and-disconnects-390
       - 9 spoken-words-390
     caseSteps:
-      J28 teaching talk with follow-up off at 1280px:
+      J28 teaching talk at 1280px:
         - 1 hidden-before-talk-1280
         - 2 preparing-and-read-aloud-1280
         - 3 interrupt-and-finish-1280
@@ -2022,7 +1732,7 @@ journeys:
         - 7 voice-interrupts-reading-1280
         - 8 voice-finishes-and-disconnects-1280
         - 9 spoken-words-1280
-      J28 teaching talk with follow-up off at 390px:
+      J28 teaching talk at 390px:
         - 1 hidden-before-talk-390
         - 2 preparing-and-read-aloud-390
         - 3 interrupt-and-finish-390
@@ -2035,6 +1745,7 @@ journeys:
     acIds:
       - T155.HIDE
       - T155.TALK
+      - T177.KEEP
   - id: J30
     title: 帮我读懂
     result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, finishes a maths talk
@@ -2090,6 +1801,7 @@ journeys:
         - 5 held-until-end-390
     acIds:
       - T151.CHAT
+      - T177.KEEP
 notDriven:
   - routes:
       - /api/video/:taskId

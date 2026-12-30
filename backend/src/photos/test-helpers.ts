@@ -1,4 +1,8 @@
-import { judgingText } from '../routes/reading-judging-fixture';
+import type { Conversation } from '../brain/reading';
+import { OFF } from '../figures/feature';
+import { saveAttempts, toAttempt } from '../memory/attempts';
+import { recordTurn } from '../memory/reading';
+import { tryLinkPhotos } from './link';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,7 +61,7 @@ export type World = {
 };
 
 export const openPhotoWorld = async (replies: string[] = [gradeReply()], dataDir?: string): Promise<World> => {
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' });
+  const config = testConfig({});
   const dir = dataDir ?? config.dataDir;
   const db = openDb(join(dir, 'tutor.db'));
   const provider = fakeProvider(replies);
@@ -69,5 +73,18 @@ export const openPhotoWorld = async (replies: string[] = [gradeReply()], dataDir
   return { db, app, dataDir: dir, provider, voice, close: async () => { await app.close(); db.close(); } };
 };
 
-export const judgePhotoText = (w: World, page: import('../brain/reading').Conversation, question: string) =>
-  judgingText({ provider: w.provider, effort: 'off', now: () => new Date(), record() {} }, w.db, w.dataDir, page, 1, question);
+export const reviewPhoto = (w: World, page: Conversation) => {
+  const mistake = recordTurn(w.db, { feature: OFF, dataDir: w.dataDir }, page, 1, new Date());
+  if (mistake && w.dataDir) tryLinkPhotos(w.db, w.dataDir);
+  return { mistake };
+};
+
+export const seedRightPhoto = (w: World, lessonId: string, sentence: string, student: string, correct: string) => {
+  const id = `reading-${lessonId}-1`;
+  saveAttempts(w.db, [toAttempt({
+    source: 'homework', subject: 'english', skill: '拍照读题',
+    question: sentence, student, correct, right: true, err: 'help',
+  }, new Date(), id)]);
+  w.db.prepare('INSERT INTO reading_sessions (id, attempt_id) VALUES (?,?)').run(id, id);
+  if (w.dataDir) tryLinkPhotos(w.db, w.dataDir);
+};

@@ -1,5 +1,5 @@
 // Criterion NOLEDGER (docs/SPEC-code-guards.md section 7): a repository with no ledger files and no hooks, holding this
-// checkout's real R111 guarded tests, run through the `verify:checks` entry. The reviewed base is origin/main.
+// checkout's real R64 guarded tests, run through the `verify:checks` entry. The reviewed base is origin/main.
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,10 +19,10 @@ const TSX = join(root, 'node_modules/.bin/tsx');
 const OPTIONS = { timeout: 30_000 };
 
 const GUARDS = extract(readRepoFiles(root, isCode)).guards;
-const R111 = GUARDS.filter((g) => g.correction === 'R111');
-const FILES = [...new Set(R111.map((g) => g.file))];
+const R64 = GUARDS.filter((g) => g.correction === 'R64');
+const FILES = [...new Set(R64.map((g) => g.file))];
 const named = (guards: typeof GUARDS) => guards.map((g) => `${g.key} (${g.file}): removed`);
-// Those files guard other corrections too, so deleting one loses every key in it, not only R111's.
+// Those files guard other corrections too, so deleting one loses every key in it, not only R64's.
 const lost = (files: string[]) => named(GUARDS.filter((g) => files.includes(g.file)));
 
 let repo = '';
@@ -67,7 +67,7 @@ beforeAll(() => {
 beforeEach(() => { git(repo, env, ['checkout', '-q', '--detach', base]); });
 afterAll(cleanupTempDirs);
 
-describe('NOLEDGER: R111 holds with no ledger files and no hooks', () => {
+describe('NOLEDGER: R64 holds with no ledger files and no hooks', () => {
   it('has no C5 finding while the guarded tests are untouched', OPTIONS, () => {
     expect(FILES.length).toBeGreaterThan(1);
     expect([LEDGER_FILE, BINDINGS_FILE].filter((p) => existsSync(join(repo, p)))).toEqual([]);
@@ -83,21 +83,21 @@ describe('NOLEDGER: R111 holds with no ledger files and no hooks', () => {
     failsNaming(lost([file]));
   });
 
-  it('names every R111 key when all guarded tests are deleted', OPTIONS, () => {
+  it('names every R64 key when all guarded tests are deleted', OPTIONS, () => {
     FILES.forEach((file) => rmSync(join(repo, file)));
     commit();
-    expect(lost(FILES)).toEqual(expect.arrayContaining(named(R111)));
+    expect(lost(FILES)).toEqual(expect.arrayContaining(named(R64)));
     failsNaming(lost(FILES));
   });
 
   it('fails when the guards are removed and the tests stay', OPTIONS, () => {
     FILES.forEach((file) => {
       const text = readFileSync(join(repo, file), 'utf8');
-      put(file, text.replace(/\{ meta: \{ guards: \['R111\.\d+'\] \} \}, /g, ''));
+      put(file, text.replace(/\{ meta: \{ guards: \['R64\.\d+'\] \} \}, /g, ''));
     });
     expect(extract(FILES.map((path) => ({ path, text: readFileSync(join(repo, path), 'utf8') }))).guards
-      .filter((g) => g.correction === 'R111')).toEqual([]);
+      .filter((g) => g.correction === 'R64')).toEqual([]);
     commit();
-    failsNaming(named(R111));
+    failsNaming(named(R64));
   });
 });

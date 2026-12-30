@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
-import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, wanted } from './steps';
+import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, wanted } from './steps';
 
 const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({ n, sentence: `Question ${n}?`, meaning: '问你从哪里来', prompt: '你会怎么回答？',
   keywords: [{ word: 'from', meaning: '来自' }], options: [], ...more });
@@ -65,16 +65,7 @@ describe('spokenQuestion (D67)', () => {
   });
 });
 
-describe('voiceNext (D70: 下一题 while the voice chat is live)', () => {
-  it('names the question, then reads it with its options, in the page language', () => {
-    expect(voiceNext(q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'] }), true)).toBe('Question 2. Which one is a pet? cat. apple.');
-    expect(voiceNext(q(4, { sentence: '“里”字共___笔' }), false)).toBe('第 4 题。“里”字共___笔');
-  });
-  it('D71: a sub-question is named by its paper label', { meta: { guards: ['R76.7'] } }, () => {
-    expect(voiceNext(q(3, { label: '2(2)', sentence: '“里”字共___笔' }), false)).toBe('第 2 题第 2 小题。“里”字共___笔');
-    expect(voiceNext(q(3, { label: '2(2)', sentence: 'Which one?' }), true)).toBe('Question 2, part 2. Which one?');
-    expect(voiceNext(q(5, { label: '4', sentence: 'Which one?' }), true)).toBe('Question 4. Which one?');
-  });
+describe('labelOf (D71)', () => {
   it('D71: the label shown is the paper\'s, or the position when there is none', { meta: { guards: ['R76.8'] } }, () => {
     expect(labelOf(q(3, { label: '2(2)' }))).toBe('2(2)');
     expect(labelOf(q(3))).toBe('3');

@@ -13,7 +13,7 @@ import type { TracingLoopOptions } from '../../backend/src/tracing/loop';
 import { openDb } from '../../backend/src/store/db';
 import { settingsBrainFor } from '../../backend/src/settings/brain';
 import { loadSettings } from '../../backend/src/settings/repo';
-import { scriptedVoice } from './fake-voice-script';
+import { fakeVoice } from '../../backend/src/voice/fake-provider';
 import type { VoiceProvider } from '../../backend/src/voice/types';
 import type { SpeechProvider } from '../../backend/src/dictation/speech';
 import type { BrainProvider, BrainProviderId } from '../../backend/src/brain/types';
@@ -63,7 +63,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer(
-    { config, db, brainFor, pickBrain, voice: o.voice ?? (() => scriptedVoice()), speech: o.speech ?? (() => scriptedSpeech()), videoFetch: scriptedVideoFetch },
+    { config, db, brainFor, pickBrain, voice: o.voice ?? (() => fakeVoice().provider), speech: o.speech ?? (() => scriptedSpeech()), videoFetch: scriptedVideoFetch },
     { serveWeb: true, tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
@@ -74,7 +74,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.QA_PORT ?? 8788);
   if (!existsSync(fileURLToPath(new URL('../../web/dist', import.meta.url)))) console.warn('web/dist is missing: run npm run build first to serve the app');
-  const s = await bootFakeServer({ env: { ...PLACEHOLDER_KEYS, TUTOR_FOLLOWUP_ENABLED: '1' } });
+  const s = await bootFakeServer({ env: { ...PLACEHOLDER_KEYS } });
   await s.app.listen({ port, host: '127.0.0.1' });
   console.log(`fake-mode tutor on http://127.0.0.1:${port} (dataDir ${s.dataDir}); Ctrl-C to stop`);
   const stop = async () => { await s.close(); process.exit(0); };

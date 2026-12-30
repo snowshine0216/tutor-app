@@ -5,16 +5,12 @@ import { expect, it } from 'vitest';
 import type { Entry, Subject } from '@tutor/shared';
 import { EXPLAIN_RULES, explainPrompt, gradePrompt, practicePrompt, regradePrompt } from './prompts';
 import { pickPrompt } from './pick-prompt';
-import { readPrompt, READING_RULES, RULES_CHECKED } from './reading-prompt';
-import { explainContext, followupContext } from '../memory/note-prompt';
-import { personaFor } from '../voice/persona';
-import { methodResult } from '../voice/tools/get-method';
-import { MAKE_VIDEO, TOOL_SPECS, toolSpecsFor } from '../voice/tools/specs';
+import { readPrompt } from './reading-prompt';
+import { explainContext } from '../memory/note-prompt';
 import { videoPrompt } from '../video/happywan';
 
 const dir = dirname(fileURLToPath(import.meta.url));
 const fixturePath = join(dir, '__fixtures__', 't147-baseline-prompts.json');
-const toolSpecsFixturePath = join(dir, '__fixtures__', 't147-baseline-tool-specs.json');
 
 const sampleNote: Entry = {
   id: 1,
@@ -78,13 +74,9 @@ const readingAndNotesCases = () => ({
   'read:empty:figures=true': readPrompt('', true),
   'read:focus:figures=false': readPrompt('第 2 题', false),
   'read:focus:figures=true': readPrompt('第 2 题', true),
-  'reading:rules': READING_RULES,
-  'reading:rulesChecked': RULES_CHECKED,
   'notes:explain:empty': explainContext([{ via: 'none', notes: [] }]),
   'notes:explain:link': explainContext([{ via: 'link', notes: [sampleNote] }]),
   'notes:explain:mixed': explainContext([{ via: 'none', notes: [] }, { via: 'search', notes: [sampleNote] }]),
-  'notes:followup:empty': followupContext({ via: 'none', notes: [] }, 2),
-  'notes:followup:link': followupContext({ via: 'link', notes: [sampleNote] }, 2),
 });
 
 const voiceAndVideoCases = () => ({
@@ -93,12 +85,6 @@ const voiceAndVideoCases = () => ({
     i: 0, n: 2, part: '答', question: 'size?', answer: '大小', correct_answer: 'size',
     accepted_answers: ['大小'], options: ['size', 'colour'],
   }]),
-  'persona:talk:named': personaFor({ tutorName: '喵老师', childName: '小雨' }),
-  'persona:talk:anon': personaFor({ tutorName: '喵老师', childName: '' }),
-  'persona:reading:named': personaFor({ tutorName: '喵老师', childName: '小雨', reading: '{"lesson":{"questions":[]}}' }),
-  'persona:reading:anon': personaFor({ tutorName: '喵老师', childName: '', reading: '{"lesson":{"questions":[]}}' }),
-  'method:empty': methodResult({ via: 'none', notes: [] }).next,
-  'method:withNotes': methodResult({ via: 'link', notes: [sampleNote] }).next,
   'video:math': videoPrompt('8 + 5 = 13'),
   'video:english': videoPrompt('Look at the cat.'),
   explainRules: EXPLAIN_RULES,
@@ -113,22 +99,16 @@ const collectPrompts = (): Record<string, string> => ({
   ...voiceAndVideoCases(),
 });
 
-it('SAME: every prompt builder and voice instruction matches the merge base byte for byte', { meta: { guards: ['R364.1'] } }, () => {
+const RETIRED_PREFIXES = ['persona:', 'method:', 'notes:followup:'];
+const RETIRED_KEYS = new Set(['reading:rules', 'reading:rulesChecked']);
+const isRetired = (key: string) => RETIRED_KEYS.has(key) || RETIRED_PREFIXES.some((p) => key.startsWith(p));
+
+it('SAME: every prompt builder matches the merge base byte for byte', { meta: { guards: ['R364.1'] } }, () => {
   const expected = JSON.parse(readFileSync(fixturePath, 'utf8')) as Record<string, string>;
+  const stayingKeys = Object.keys(expected).filter((key) => !isRetired(key)).sort();
   const actual = collectPrompts();
-  expect(Object.keys(actual).sort()).toEqual(Object.keys(expected).sort());
-  for (const key of Object.keys(expected)) {
+  expect(Object.keys(actual).sort()).toEqual(stayingKeys);
+  for (const key of stayingKeys) {
     expect(actual[key], key).toBe(expected[key]);
   }
-});
-
-it('SAME: default voice tool specs match the merge base byte for byte', { meta: { guards: ['R364.31'] } }, () => {
-  const expected = JSON.parse(readFileSync(toolSpecsFixturePath, 'utf8'));
-  const actual = {
-    TOOL_SPECS,
-    MAKE_VIDEO,
-    videoOff: toolSpecsFor({ video: false }),
-    videoOn: toolSpecsFor({ video: true }),
-  };
-  expect(actual).toEqual(expected);
 });

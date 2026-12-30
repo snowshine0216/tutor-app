@@ -75,7 +75,7 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
-  voiceRoutes(app, deps, readingRoutes(app, deps), video);
+  readingRoutes(app, deps); voiceRoutes(app, deps);
   if (opts.serveWeb) await registerWeb(app);
   const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
   app.addHook('onClose', async () => { stop(); stopTracing(); });

@@ -97,8 +97,8 @@ describe('deepDemands from the reviewed adapter', () => {
     expect(out).toEqual(expect.arrayContaining(['brain.parse:property', 'brain.parse:fuzz', 'brain.parse:integration', 'shared.verify:property']));
   });
 
-  it('demands model and replay for the voice relay and nothing for the harness', async () => {
-    expect(await demandsFor(['voice.relay'])).toEqual(expect.arrayContaining(['voice.relay:model', 'voice.relay:replay', 'voice.relay:integration']));
+  it('demands model for memory.reading, replay for brain.practice, and nothing for the harness', async () => {
+    expect(await demandsFor(['memory.reading', 'brain.practice'])).toEqual(expect.arrayContaining(['memory.reading:model', 'brain.practice:replay']));
     expect(await demandsFor(['qa.harness'])).toEqual([]);
   });
 

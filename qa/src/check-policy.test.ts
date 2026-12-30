@@ -56,14 +56,6 @@ describe('planChecks routing with isolated HOME (no ~/.agents)', () => {
     expect(plan.requiredClasses).toEqual(['property', 'replay', 'static', 'unit']);
   });
 
-  it('routes backend/src/voice/relay.ts to all seven voice classes and impacts voice.recovery', () => {
-    const { repo, home, env, base } = initFixtureRepo(['backend/src/voice/relay.ts']);
-    commitEdit(repo, env, 'backend/src/voice/relay.ts');
-    const plan = planChecks({ root: repo, base, home });
-    expect(plan.requiredClasses).toEqual(['browser', 'integration', 'model', 'mutation', 'replay', 'static', 'unit']);
-    expect(plan.impactedCapabilities).toContain('voice.recovery');
-  });
-
   it('flags unclassified files as classification gaps', () => {
     const { repo, home, env, base } = initFixtureRepo([]);
     commitEdit(repo, env, 'tools/unmapped.ts');

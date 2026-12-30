@@ -1,6 +1,6 @@
 # J28 Teaching talk on 检查作业
 
-After the marks, 喵老师 prepares the wrong or blank question for a short talk. She reads each line and listens for a reply. The child can also type or tap. The journey runs with follow-up off.
+After the marks, 喵老师 prepares the wrong or blank question for a short talk. She reads each line and listens for a reply. The child can also type or tap.
 
 ## Sub-features
 
@@ -16,7 +16,7 @@ After the marks, 喵老师 prepares the wrong or blank question for a short talk
 
 ## Driving it with Playwright
 
-- Run `QA_PORT=8896 npm run -s verify:e2e -- j28-check-talk`. J28 starts its own fake server with follow-up off.
+- Run `QA_PORT=8896 npm run -s verify:e2e -- j28-check-talk`. J28 starts its own fake server.
 - Open talks at 1280 and 390 pixels. See 备课, listen to the opening, interrupt with a typed question and finish the recap. Reload and reveal with one tap. Then make a fresh check and interrupt an audible maths line with the injected mic, finish by voice, and check that the socket closes.
 
 ## Gotchas

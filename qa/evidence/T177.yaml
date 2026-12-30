@@ -1,0 +1,75 @@
+task: T177
+since: 95bfeabd280f7fca416efa21222ebd82bf0239f2
+acs:
+  - id: GONE
+    text: 'Yes if no tab, control, route, socket or switch of the follow-up question or 聊一聊 is left.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/followup-gone.test.ts :: POST /api/read/ask is 404 and starts no model call %s'
+      - 'test: backend/src/routes/followup-gone.test.ts :: websocket /ws/voice is refused and opens no voice session %s'
+      - 'test: backend/src/routes/followup-gone.test.ts :: GET /api/settings has no features.followup %s'
+      - 'test: web/src/followup-gone.test.tsx :: child tabs are 今天, 检查作业, 拍照读题, 练一练'
+      - 'test: web/src/followup-gone.test.tsx :: /talk opens 今天 even when server says followup is true'
+      - 'test: web/src/followup-gone.test.tsx :: reading page drops follow-up controls and keeps reading controls regardless of server or localStorage'
+      - 'test: web/src/followup-gone.test.tsx :: hides follow-up controls while preserving reading and save controls'
+  - id: KEEP
+    text: 'Yes if reading to the end, 帮我读懂, 讲给我听 and 记为待复习题 still work at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J19 :: 2 knowledge-point-1280'
+      - 'journey: J19 :: 3 first-question-1280'
+      - 'journey: J19 :: 4 last-question-1280'
+      - 'journey: J19 :: 5 settings-video-copy-1280'
+      - 'journey: J19 :: 2 knowledge-point-390'
+      - 'journey: J19 :: 3 first-question-390'
+      - 'journey: J19 :: 4 last-question-390'
+      - 'journey: J19 :: 5 settings-video-copy-390'
+      - 'journey: J23 :: 1 list-1280'
+      - 'journey: J23 :: 2 open-and-next-1280'
+      - 'journey: J23 :: 3 back-seen-kept-1280'
+      - 'journey: J23 :: 6 long-page-24-1280'
+      - 'journey: J23 :: 1 list-390'
+      - 'journey: J23 :: 2 open-and-next-390'
+      - 'journey: J23 :: 3 back-seen-kept-390'
+      - 'journey: J23 :: 6 long-page-24-390'
+      - 'journey: J11 :: 2 navigate-away-and-back'
+      - 'journey: J11 :: 1 manual-save-and-return'
+      - 'journey: J11 :: 6 failed-save-then-retry'
+      - 'journey: J11 :: 3 next-question'
+      - 'journey: J28 :: 1 hidden-before-talk-1280'
+      - 'journey: J28 :: 2 preparing-and-read-aloud-1280'
+      - 'journey: J28 :: 3 interrupt-and-finish-1280'
+      - 'journey: J28 :: 7 voice-interrupts-reading-1280'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J28 :: 1 hidden-before-talk-390'
+      - 'journey: J28 :: 2 preparing-and-read-aloud-390'
+      - 'journey: J28 :: 3 interrupt-and-finish-390'
+      - 'journey: J28 :: 7 voice-interrupts-reading-390'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-390'
+      - 'journey: J30 :: 1 math-open-1280'
+      - 'journey: J30 :: 2 math-voice-1280'
+      - 'journey: J30 :: 3 english-open-1280'
+      - 'journey: J30 :: 4 english-tap-1280'
+      - 'journey: J30 :: 5 held-until-end-1280'
+      - 'journey: J30 :: 1 math-open-390'
+      - 'journey: J30 :: 2 math-voice-390'
+      - 'journey: J30 :: 3 english-open-390'
+      - 'journey: J30 :: 4 english-tap-390'
+      - 'journey: J30 :: 5 held-until-end-390'
+  - id: HISTORY
+    text: 'Yes if stored voice and follow-up records still show, and a review of an old record keeps what it held.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/old-chats.test.ts :: old voice, read-followup and chat-saved attempt rows still appear in cost, trace and summary routes'
+      - 'test: backend/src/memory/reading-model.test.ts :: reading.receipt.source: review across old rows, sessions and two questions never double-saves, drops student/manual or writes vocabulary'
+  - id: SAME
+    text: 'Yes if the replays of understand and long-page pass with the recordings of main.'
+    kind: eval
+    evidence:
+      - 'eval: @run/understand.json'
+      - 'eval: @run/long-page.json'
+  - id: H1
+    text: 'Yes if the parent accepts it.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-31 typed "accept T177" to the approval script; the parent also replied "Agree" to the plan in session'

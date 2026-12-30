@@ -54,7 +54,7 @@ export const downHarness = async (graded: string, voice?: AppDeps['voice']) => {
   const db = openDb(':memory:');
   const provider = fakeProvider([graded]);
   const state: HangState = { hanging: true, inFlight: 0, stored: [], waiters: [] };
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: '1', PHOENIX_URL: 'http://127.0.0.1:6006', PHOENIX_API_KEY: 'fake-px-key', PHOENIX_PROJECT: 'tutor-dev' });
+  const config = testConfig({ PHOENIX_URL: 'http://127.0.0.1:6006', PHOENIX_API_KEY: 'fake-px-key', PHOENIX_PROJECT: 'tutor-dev' });
   const app = await buildServer({ config, db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: (c) => ({ provider, effort: c.effort }), voice }, {
     tracing: { fetcher: hangFetch(state), timeoutMs: 2_000, intervalMs: 10 },
   });

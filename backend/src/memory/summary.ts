@@ -108,4 +108,4 @@ export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptF
     reviewFirst: skills.filter((s) => s.p < REVIEW_BELOW).slice(0, 3),
   };
 };
-export type LearnerSummary = ReturnType<typeof summarize>;
+type LearnerSummary = ReturnType<typeof summarize>;

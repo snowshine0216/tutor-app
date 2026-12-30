@@ -1,142 +1,149 @@
 import { OFF } from '../figures/feature';
 import { expect, it } from 'vitest';
-import { openDb } from '../store/db';
+import { openDb, type Db } from '../store/db';
 import { parseLesson } from '../brain/reading';
-import { listAttempts } from './attempts';
+import { listAttempts, localDay, markReview, saveAttempts, toAttempt } from './attempts';
 import { recordTurn } from './reading';
 
-const lesson = { id: 'test', ...parseLesson(JSON.stringify({ subject: 'english', questions: [
-  { sentence: 'Which is a fruit?', options: ['apple', 'ball'], kind: 'choose', answer: 'apple', meaning: '水果', prompt: '选哪个？' },
-] })) };
-const events = [
-  { kind: 'answer', right: true, answer: 'apple' }, { kind: 'answer', right: false, answer: 'ball' },
-  { kind: 'help' }, { kind: 'review' }, { kind: 'ignore' },
+const two = {
+  id: 'test', ...parseLesson(JSON.stringify({
+    subject: 'english', questions: [
+      { sentence: 'Which is a fruit?', options: ['apple', 'ball'], kind: 'choose', answer: 'apple', meaning: '水果', prompt: '选哪个？' },
+      { sentence: 'Which is a toy?', options: ['apple', 'ball'], kind: 'choose', answer: 'ball', meaning: '玩具', prompt: '选哪个？' },
+    ],
+  })),
+};
+
+const START_ROWS = [
+  { name: 'none', row: null },
+  { name: 'blank', row: { student: '', right: false, err: 'blank', manual: false } },
+  { name: 'help', row: { student: '', right: false, err: 'help', manual: false } },
+  { name: 'wrong', row: { student: 'ball', right: false, err: 'wrong', manual: false } },
+  { name: 'rightWithHelp', row: { student: 'apple', right: true, err: 'help', manual: false } },
+  { name: 'manual', row: { student: 'ball', right: false, err: 'review', manual: true } },
 ] as const;
 
-const two = { id: 'test', ...parseLesson(JSON.stringify({ subject: 'english', questions: [
-  { sentence: 'Which is a fruit?', options: ['apple', 'ball'], kind: 'choose', answer: 'apple', meaning: '水果', prompt: '选哪个？' },
-  { sentence: 'Which is a toy?', options: ['apple', 'ball'], kind: 'choose', answer: 'ball', meaning: '玩具', prompt: '选哪个？' },
-] })) };
-const moves = [
-  { kind: 'answer', right: true, answer: 'apple' }, { kind: 'answer', right: false, answer: 'ball' },
-  { kind: 'help' }, { kind: 'review' }, { kind: 'review' }, { kind: 'lost' },
-] as const; // a repeated review is a retry; lost is a delivery that never reached the server
+const MOVES = ['review', 'lost'] as const;
+type Move = (typeof MOVES)[number];
+type StartKind = (typeof START_ROWS)[number];
 
 const product = <T,>(items: readonly T[], size: number): T[][] =>
-  size === 0 ? [[]] : product(items, size - 1).flatMap(rest => items.map(item => [...rest, item]));
+  size === 0 ? [[]] : product(items, size - 1).flatMap((rest) => items.map((item) => [...rest, item]));
 
-type Row = { student: string; right: boolean; err: string; failCount: number };
-type Move = (typeof moves)[number] | { readonly kind: 'answer'; readonly right: boolean; readonly answer: string };
-type Sess = { solved?: string; row?: Row };
-type World = { rows: Row[]; receipts: (string | null)[] };
+const callReview = (db: Db, page: { lesson: typeof two; recorded: Map<number, string> }, n: number, now: Date) =>
+  recordTurn(db, { feature: OFF, dataDir: '' }, page, n, now);
 
-// Independent oracle, written from the documented rules (R150, R184), not from decideReadingAttempt:
-// a right first answer records nothing; help and review record one row; a repeat of an unsolved question refreshes that
-// row; an explicit manual review (err review) is never turned back into help, wrong or resolved by a later event.
-const status = (r: Row, obs: string): string =>
-  r.right ? 'resolved' : obs === 'review' || r.err === 'review' ? 'review' : obs === 'help' ? 'help' : 'wrong';
-const fresh = (obs: Move, solved?: string): Row =>
-  obs.kind === 'review' ? { student: solved ?? '', right: false, err: 'review', failCount: 1 }
-    : obs.kind === 'help' ? { student: solved ?? '', right: !!solved, err: solved ? 'help' : 'blank', failCount: 1 }
-      : { student: 'ball', right: false, err: 'wrong', failCount: 1 };
-// The stored err a first answer leaves on a row that had none, by whether the row is a manual review (rule table, T105/R184/R189).
-const FIRST_ANSWER_ERR = { manual: { right: 'review', wrong: 'review' }, auto: { right: 'help', wrong: 'wrong' } } as const;
-const inSession = (row: Row, obs: Move): Row | null => {
-  if (obs.kind === 'review') return { ...row, right: false, err: 'review' };
-  if (obs.kind !== 'answer' || row.student) return null;
-  const err = FIRST_ANSWER_ERR[row.err === 'review' ? 'manual' : 'auto'][obs.right ? 'right' : 'wrong'];
-  return { ...row, student: obs.answer, right: obs.right && row.err !== 'review', err };
+const T0 = new Date('2026-12-01T09:00:00');
+const atStep = (i: number) => new Date(T0.getTime() + (i + 1) * 86_400_000);
+
+type Row = {
+  id: string; student: string; right: boolean; err: string;
+  failCount: number; manual: boolean; ts: number; day: string;
 };
-const refreshed = (prior: Row, obs: Move, solved = ''): Row => ({ ...prior, failCount: prior.failCount + 1,
-  student: prior.student || (obs.kind === 'answer' ? obs.answer : solved),
-  err: prior.err === 'review' || obs.kind === 'review' ? 'review'
-    : prior.student ? prior.err : obs.kind === 'answer' ? 'wrong' : prior.err });
-const bySig = (rows: Row[]) => [...rows].sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)));
-const step = (w: World, s: Sess, obs: Move): { w: World; s: Sess } => {
-  if (obs.kind === 'lost' || (obs.kind === 'answer' && s.solved !== undefined)) return { w, s };
-  const solved = obs.kind === 'help' || obs.kind === 'review' ? s.solved : undefined;
-  const done = (rows: Row[], row: Row, kind: string, sess: Sess = s) =>
-    ({ w: { rows, receipts: [...w.receipts, status(row, kind)] }, s: { ...sess, row } });
-  const solvedNow = obs.kind === 'answer' && obs.right ? { ...s, solved: obs.answer } : s;
-  if (s.row) {
-    const next = inSession(s.row, obs);
-    return next ? done(w.rows.map(r => (r === s.row ? next : r)), next, obs.kind) : { w, s };
+type Receipt = { status: 'review'; updated: boolean; failCount: number };
+type State = { rows: Row[]; aliases: Map<string, string>; checks: Map<string, number>; receipts: Receipt[] };
+const emptyState = (): State => ({ rows: [], aliases: new Map(), checks: new Map(), receipts: [] });
+
+const seedStart = (db: Db, kind: StartKind, linked: boolean): State => {
+  if (!kind.row) return emptyState();
+  const { student, right, err, manual } = kind.row;
+  const id = 'old-1';
+  const a = toAttempt({ source: 'homework', subject: 'english', skill: '拍照读题', question: 'Which is a fruit?', student, correct: 'apple', right, err }, T0, id);
+  saveAttempts(db, [a]);
+  if (manual) markReview(db, id, T0.getTime());
+  const aliases = new Map<string, string>();
+  if (linked) {
+    db.prepare('INSERT INTO reading_sessions (id, attempt_id) VALUES (?,?)').run('reading-L0-1', id);
+    aliases.set('reading-L0-1', id);
   }
-  if (obs.kind === 'answer' && obs.right) return { w, s: solvedNow };
-  const prior = w.rows.find(r => !r.right);
-  const row = fresh(solved && prior?.err === 'review' ? { kind: 'review' } : obs, solved);
-  if (!prior || (obs.kind === 'help' && solved)) return done([...w.rows, row], row, obs.kind);
-  if (obs.kind === 'help' && prior) return { w, s };
-  const next = refreshed(prior, obs, solved);
-  return done(w.rows.map(r => (r === prior ? next : r)), next, obs.kind);
+  return { rows: [{ id, student, right, err, failCount: 1, manual, ts: T0.getTime(), day: localDay(T0) }], aliases, checks: new Map(), receipts: [] };
 };
 
-// Play one trace through the real recorder and the model side by side; a lost event reaches neither.
-const play = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
-  const sessions = [0, 1].map(i => ({ lesson: { ...two, id: `L${i}` }, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() }));
-  let model = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
-  let model2 = { w: { rows: [], receipts: [] } as World, s: {} as Sess };
-  let statuses2: string[] = []; // question two's receipt statuses, in order
-  const receipts = trace.map((event, i) => {
-    const page = sessions[i < 2 ? 0 : 1]; // a second recognition of the same worksheet has its own lesson id
-    if (i === 2) { model = { ...model, s: {} }; model2 = { ...model2, s: {} }; }
-    model = step(model.w, model.s, event);
-    if (event.kind === 'lost') return null;
-    const second = i % 2 ? { kind: 'help' as const } : { kind: 'answer' as const, right: true, answer: 'ball' };
-    model2 = step(model2.w, model2.s, second);
-    const r2 = recordTurn(db, { feature: OFF, dataDir: '' }, page, 2, second);
-    if (r2) statuses2 = [...statuses2, r2.status];
-    return recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
-  });
-  return { model, model2, receipts, statuses2 };
+const touchCheck = (checks: Map<string, number>, r: Row) => {
+  const next = new Map(checks);
+  if (r.failCount === 1 && !next.has(r.id)) next.set(r.id, r.ts);
+  return next;
 };
 
-const rowsOf = (db: ReturnType<typeof openDb>, question: string): Row[] => listAttempts(db, OFF).filter(a => a.question === question)
-  .map(a => ({ student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1 }));
-
-// A manual review opens the first session (event 0): the next event of that session, right or wrong, leaves a review receipt
-// (a first answer on it, or a repeated review) and the stored row is still err review.
-const manualPersists = (trace: readonly Move[], receipts: ({ status: string } | null)[], rows: Row[]): boolean => {
-  if (trace[0].kind !== 'review') return true;
-  const later = receipts[1] ? [receipts[1].status] : [];
-  return later.every(s => s === 'review') && rows.some(r => r.err === 'review');
+const pushRow = (st: State, key: string, rows: Row[], next: Row, checks: Map<string, number>, updated: boolean): State => {
+  const aliases = new Map(st.aliases).set(key, next.id);
+  return { rows, aliases, checks, receipts: [...st.receipts, { status: 'review', updated, failCount: next.failCount }] };
 };
 
-const checkTrace = (db: ReturnType<typeof openDb>, trace: readonly (typeof moves)[number][]) => {
-  const { model, model2, receipts, statuses2 } = play(db, trace);
-  const label = JSON.stringify(trace.map(e => e.kind));
-  const statuses = receipts.flatMap(r => (r ? [r.status] : []));
-  expect(bySig(rowsOf(db, 'Which is a fruit?')), label).toEqual(bySig(model.w.rows));
-  expect(statuses, label).toEqual(model.w.receipts);
-  expect(manualPersists(trace, receipts, rowsOf(db, 'Which is a fruit?')), label).toBe(true);
-  expect(bySig(rowsOf(db, 'Which is a toy?')), label).toEqual(bySig(model2.w.rows));
-  expect(statuses2, label).toEqual(model2.w.receipts); // question two: exact rows above, exact receipts here
+const applySession = (st: State, key: string, session: Row, now: Date): State => {
+  const checks = session.right ? touchCheck(st.checks, session) : st.checks;
+  const next: Row = {
+    ...session, right: false, err: 'review', manual: true,
+    ts: session.right ? now.getTime() : session.ts, day: session.right ? localDay(now) : session.day,
+  };
+  return pushRow(st, key, st.rows.map((r) => (r.id === session.id ? next : r)), next, checks, true);
+};
+
+// Independent oracle for 记为待复习题 across new questions, repeated sessions, prior open mistakes, and all old row kinds.
+const stepReview = (st: State, lessonId: string, n: number, now: Date): State => {
+  const key = `reading-${lessonId}-${n}`;
+  const session = st.rows.find((r) => r.id === (st.aliases.get(key) ?? key));
+  if (session) return applySession(st, key, session, now);
+  const prior = st.rows.find((r) => !r.right);
+  if (!prior) {
+    const next: Row = { id: key, student: '', right: false, err: 'review', failCount: 1, manual: true, ts: now.getTime(), day: localDay(now) };
+    return pushRow(st, key, [...st.rows, next], next, st.checks, false);
+  }
+  const next: Row = { ...prior, right: false, err: 'review', manual: true, failCount: prior.failCount + 1, ts: now.getTime(), day: localDay(now) };
+  return pushRow(st, key, st.rows.map((r) => (r.id === prior.id ? next : r)), next, touchCheck(st.checks, prior), true);
+};
+
+const sortedRows = (rows: Row[]) => [...rows].sort((a, b) => a.id.localeCompare(b.id));
+const snapshotRows = (db: Db, question: string): Row[] =>
+  sortedRows(listAttempts(db, OFF).filter((a) => a.question === question)
+    .map((a) => ({ id: a.id, student: a.student, right: a.right, err: a.err, failCount: a.failCount ?? 1, manual: Boolean(a.manual), ts: a.ts, day: a.day })));
+const snapshotChecks = (db: Db) =>
+  new Map((db.prepare('SELECT attempt_id, ts FROM attempt_checks').all() as { attempt_id: string; ts: number }[]).map((r) => [r.attempt_id, r.ts]));
+
+const resetDb = (db: Db) => {
+  db.exec('DELETE FROM attempts; DELETE FROM reading_sessions; DELETE FROM attempt_reviews; DELETE FROM attempt_stats; DELETE FROM attempt_checks; DELETE FROM knowledge');
+};
+
+const assertTrace = (db: Db, label: string, q1: State, q2: State, got1: Receipt[], got2: Receipt[]) => {
+  expect(snapshotRows(db, 'Which is a fruit?'), label).toEqual(sortedRows(q1.rows));
+  expect(got1, label).toEqual(q1.receipts);
+  expect(snapshotRows(db, 'Which is a toy?'), label).toEqual(sortedRows(q2.rows));
+  expect(got2, label).toEqual(q2.receipts);
+  expect(snapshotChecks(db), label).toEqual(new Map([...q1.checks, ...q2.checks]));
   expect(db.prepare('SELECT count(*) AS n FROM knowledge').get(), label).toMatchObject({ n: 0 });
 };
 
-it('reading.receipt.source: two questions across a new session never double-save, overwrite manual or write vocabulary', { meta: { guards: ['R189.2', 'R191.1', 'R204.2', 'R209.3'] }, timeout: 30_000 }, () => {
-  const db = openDb(':memory:');
-  try {
-    for (const trace of product(moves, 4)) {
-      db.exec('DELETE FROM attempts; DELETE FROM reading_sessions; DELETE FROM knowledge; DELETE FROM attempt_stats');
-      checkTrace(db, trace);
-    }
-  } finally { db.close(); }
-});
+const playTrace = (db: Db, start: StartKind, linked: boolean, trace: readonly Move[]) => {
+  resetDb(db);
+  let [q1, q2] = [seedStart(db, start, linked), emptyState()];
+  const pages = [0, 1].map((i) => ({ lesson: { ...two, id: `L${i}` }, recorded: new Map<number, string>() }));
+  const got: [Receipt[], Receipt[]] = [[], []];
+  trace.forEach((move, i) => {
+    if (move === 'lost') return;
+    const page = pages[i < 2 ? 0 : 1];
+    q1 = stepReview(q1, page.lesson.id, 1, atStep(i));
+    const r1 = callReview(db, page, 1, atStep(i));
+    if (r1) got[0].push({ status: r1.status, updated: r1.updated, failCount: r1.failCount });
+    q2 = stepReview(q2, page.lesson.id, 2, atStep(i));
+    const r2 = callReview(db, page, 2, atStep(i));
+    if (r2) got[1].push({ status: r2.status, updated: r2.updated, failCount: r2.failCount });
+  });
+  assertTrace(db, `${start.name}/${linked ? 'same' : 'other'}/${trace.join(',')}`, q1, q2, got[0], got[1]);
+};
 
-it('G4 models first-answer and review history across every three-event sequence', { meta: { guards: ['R150.3'] } }, () => {
+const runAll = (db: Db) => {
+  const traces = product(MOVES, 4);
+  const cases = START_ROWS.flatMap((start) => (start.row ? [true, false] : [false]).map((linked) => ({ start, linked })));
+  cases.forEach(({ start, linked }) => traces.forEach((trace) => playTrace(db, start, linked, trace)));
+};
+
+it('reading.receipt.source: review across old rows, sessions and two questions never double-saves, drops student/manual or writes vocabulary', { meta: { guards: ['R189.2', 'R191.1', 'R204.2', 'R209.3'] }, timeout: 30_000 }, () => {
   const db = openDb(':memory:');
   try {
-    for (const trace of product(events, 3)) {
-      db.exec('DELETE FROM attempts');
-      const page = { lesson, turns: [], solved: new Map<number, string>(), recorded: new Map<number, string>() };
-      for (const event of trace) recordTurn(db, { feature: OFF, dataDir: '' }, page, 1, event);
-      const first = trace.find(e => e.kind === 'answer');
-      const manual = trace.some(e => e.kind === 'review');
-      const help = trace.some(e => e.kind === 'help');
-      const expected = manual || help || first?.right === false
-        ? [{ student: first?.answer ?? '', right: !manual && first?.right === true, failCount: 1 }] : [];
-      expect(listAttempts(db, OFF), JSON.stringify(trace)).toMatchObject(expected);
-    }
+    runAll(db);
+    resetDb(db);
+    seedStart(db, START_ROWS[3], true);
+    db.prepare('INSERT INTO deleted_attempts (id) VALUES (?)').run('old-1');
+    expect(callReview(db, { lesson: { ...two, id: 'L0' }, recorded: new Map() }, 1, atStep(0))).toBeNull();
   } finally { db.close(); }
 });

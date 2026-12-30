@@ -1,6 +1,3 @@
-import { OFF } from '../figures/feature';
-// FIGURES_ENABLED off (the production default): the original-figure feature (T108) is inert. Every user-visible and stored
-// outcome matches origin/main. Real routes, prompt builders, parsers and the voice payload; fake providers only.
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -8,13 +5,9 @@ import { fakeProvider } from '../brain/fake';
 import { gradePrompt } from '../brain/prompts';
 import { parseGrade } from '../brain/parse';
 import { parseLesson, readPrompt } from '../brain/reading';
-import { readingFor } from '../routes/voice';
-import { listAttempts } from '../memory/attempts';
 import { buildServer } from '../server';
 import { openDb } from '../store/db';
 import { testConfig } from '../test-config';
-import { voiceSave } from './bind';
-import { qkeyOf } from './occurrences';
 import { stageFigure } from './store';
 import { png, b64 } from './test-images';
 import { ATTEMPT, count, history, openWorld, postAttempts, seedOccurrence, type World } from './test-harness';
@@ -42,10 +35,10 @@ const server = async (replies: string[], env: Record<string, string> = {}) => {
 describe('FIGURES_ENABLED off: config', () => {
   it('FIGURES_ENABLED off: /api/settings tells the page the flag state', async () => {
     const off = await server([]);
-    expect((await off.app.inject('/api/settings')).json().features).toEqual({ figures: false, followup: false });
+    expect((await off.app.inject('/api/settings')).json().features).toEqual({ figures: false });
     await off.close();
     const on = await server([], { FIGURES_ENABLED: '1' });
-    expect((await on.app.inject('/api/settings')).json().features).toEqual({ figures: true, followup: false });
+    expect((await on.app.inject('/api/settings')).json().features).toEqual({ figures: true });
     await on.close();
   });
 });
@@ -94,11 +87,10 @@ describe('FIGURES_ENABLED off: routes', () => {
     expect(rowsIn(db)).toEqual([0, 0, 0, 0, 0]);
     await done(app, db);
   });
-  it('FIGURES_ENABLED off: a review or help save with a figure ref or a visual question writes no figure, marker or pending row', async () => {
+  it('FIGURES_ENABLED off: a review save with a figure ref writes no figure, marker or pending row', async () => {
     const { post, db, app } = await setup([readReply]);
     const { id } = (await post('/api/read', { image: 'photo' })).json();
     expect((await post('/api/read/review', { id, n: 1, figure: 'fig_unknown' })).statusCode).toBe(200);
-    expect((await post('/api/read/ask', { id, question: '帮帮我', n: 1, figure: { missing: true } })).statusCode).toBe(200);
     expect(db.prepare('SELECT count(*) AS n FROM attempts').get()).toEqual({ n: 1 });
     expect(rowsIn(db)).toEqual([0, 0, 0, 0, 0]);
     await done(app, db);
@@ -121,22 +113,7 @@ describe('FIGURES_ENABLED off: routes', () => {
   });
 });
 
-describe('FIGURES_ENABLED off: voice and cleanup', () => {
-  it('FIGURES_ENABLED off: a voice save binds no crop and records no missing or pending marker', () => {
-    const db = openDb(':memory:');
-    stageFigure(db, testConfig({}).dataDir, { scope: 'w1', occ: 0, bytes: png(1), mime: 'image/png' }, new Date()); // staged earlier, with the flag on
-    db.prepare('INSERT INTO figure_occurrences (scope, occ, seq, n, part, qkey) VALUES (?,?,?,?,?,?)').run('w1', 0, 0, 1, '', qkeyOf('数一数，有几个正方体？'));
-    db.prepare('INSERT INTO figure_occurrence_meta (scope, occ, visual, recorded) VALUES (?,?,?,?)').run('w1', 0, 1, 1);
-    voiceSave(db, false)([{ ...ATTEMPT, worksheetId: 'w1', source: 'homework' } as never], [{ occ: 0, n: 1, part: '' }]);
-    expect(listAttempts(db, OFF)).toHaveLength(1);
-    expect(listAttempts(db, OFF)[0].figure).toBeUndefined();
-    expect((db.prepare('SELECT count(*) AS n FROM attempt_figures').get() as { n: number }).n).toBe(0);
-  });
-  it('FIGURES_ENABLED off: the voice reading payload has the same allowlist and no figure text', () => {
-    const page = { lesson: { id: 'l', subject: 'math', points: [], questions: [{ n: 1, sentence: '数一数', options: [], keywords: [], meaning: 'm', prompt: 'p?', figure: DIAGRAM, answer: '4' }] }, turns: [], staged: 'fig_secret' };
-    const payload = readingFor(page as never);
-    ['figure', 'regions', 'fig_secret', '"answer"'].forEach((s) => expect(payload).not.toContain(s));
-  });
+describe('FIGURES_ENABLED off: cleanup', () => {
   it('FIGURES_ENABLED off: the startup and interval cleanup sweep does not run; on, it does', async () => {
     const scheduled: number[] = [];
     const schedule = (_fn: () => void, ms: number) => { scheduled.push(ms); return { unref: () => undefined }; };

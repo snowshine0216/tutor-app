@@ -3,8 +3,7 @@
 import { spokenBlanks } from '@tutor/shared';
 import type { VoiceProvider, VoiceSession } from './types';
 import { OUTPUT_RATE, type VoiceUsage } from './seeduplex/events';
-import { READ_ALOUD } from './persona';
-import { DEFAULT_SPEAK_LIMITS, type SpeakInput, type SpeakLimits } from './speak';
+import { DEFAULT_SPEAK_LIMITS, READ_ALOUD, type SpeakInput, type SpeakLimits } from './speak';
 import { speakKey } from './speak-cache';
 import { wavFromPcm } from './wav';
 

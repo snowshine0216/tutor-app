@@ -17,7 +17,6 @@ export type Config = {
   dashscopeBaseUrl?: string;
   happywanWorkspaceId?: string;
   figuresEnabled: boolean; // FIGURES_ENABLED: the original-figure feature (T108), off unless explicitly 1 or true
-  followupEnabled: boolean;
   publicHost?: string;
   offsiteStatus?: string;
   tracing?: TracingConfig;
@@ -48,7 +47,6 @@ export const loadConfig = (env: Env): Config => ({
   dashscopeBaseUrl: clean(env.DASHSCOPE_BASE_URL),
   happywanWorkspaceId: clean(env.HAPPY_WAN_WORKSPACE_ID),
   figuresEnabled: flag(env.FIGURES_ENABLED),
-  followupEnabled: flag(env.TUTOR_FOLLOWUP_ENABLED),
   publicHost: parsePublicHost(env.TUTOR_PUBLIC_HOST),
   offsiteStatus: clean(env.TUTOR_OFFSITE_STATUS),
   tracing: parseTracingConfig(env),

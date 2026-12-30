@@ -54,7 +54,7 @@ export const setupProfileServer = async (replies: string[], extra: Partial<AppDe
   }) as typeof fetch;
   const pickBrain = (c: BrainChoice) => ({ provider, effort: c.effort });
   const deps: AppDeps = {
-    config: testConfig({ DEEPSEEK_API_KEY: 'k', DASHSCOPE_API_KEY: 'k', HAPPY_WAN_WORKSPACE_ID: 'ws-test', TUTOR_FOLLOWUP_ENABLED: '1' }),
+    config: testConfig({ DEEPSEEK_API_KEY: 'k', DASHSCOPE_API_KEY: 'k', HAPPY_WAN_WORKSPACE_ID: 'ws-test' }),
     db, pickBrain, brainFor: settingsBrainFor(db, pickBrain), voice: () => voice.provider, videoFetch, ...extra,
   };
   return { app: await buildServer(deps), provider, voice, videoPrompts };
@@ -63,11 +63,6 @@ export const setupProfileServer = async (replies: string[], extra: Partial<AppDe
 export type ProfileHarness = Awaited<ReturnType<typeof setupProfileServer>>;
 export const lastPrompt = (calls: { prompt: string }[]) => calls[calls.length - 1].prompt;
 export const prevPrompt = (calls: { prompt: string }[]) => calls[calls.length - 2].prompt;
-export const openVoice = async (h: ProfileHarness) => {
-  const ws = await h.app.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } });
-  await new Promise((r) => setTimeout(r, 40));
-  return ws;
-};
 export const seedNote = (h: ProfileHarness) => h.app.inject({
   method: 'POST', url: '/api/knowledge',
   payload: { subject: 'math', topic: '积木', state: 'learned', note: '用积木拼一拼', pitfalls: '' },

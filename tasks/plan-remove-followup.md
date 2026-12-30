@@ -28,8 +28,9 @@ Steps 3 to 5 are one Helium brief each and end in a working app.
 
 ## The approval in step 6
 
-- The merge gate wants one entry for each removed guard: about 400. A script writes them from the list of step 1; the parent reads the list by group and runs one command.
-- `qa/src/guards/changes.ts` then passes the 200-line limit (C10), so the same commit adds one line for it to `qa/code-limits.txt`.
+- The merge gate wants one entry for each removed guard: 591, and 45 for guards that stay with a changed title, place or body. A script writes them from the reviewed list; the parent reads the groups and runs one command.
+- The size limit takes no exception for new growth, so `qa/src/guards/changes.ts` gets one line for each area, with one entry and reason for each guard.
+- The frozen ledger still names the removed tests. `qa/src/guards/retired-memberships.json` holds exactly those lines, and the parity test requires exactly them.
 
 ## Other branches
 

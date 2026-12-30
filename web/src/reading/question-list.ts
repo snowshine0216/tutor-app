@@ -5,7 +5,6 @@ import type { FeatureResponse } from '../api';
 import { emptyBindings, type Bindings, type Slot } from '../figure/binding';
 import { keptValue, type Store } from '../keep';
 import type { Photo } from '../photo';
-import { pruneFollowUpInStore } from './followup-keep';
 import { labelOf, wanted } from './steps';
 
 export type QuestionRow =
@@ -179,12 +178,11 @@ const restoreFigures = (all: Store, saved: Bindings): Bindings => {
   return { scope: saved.scope, slots };
 };
 
-export const restoreWholePage = (all: Store, saved: SavedWholePage): Store =>
-  pruneFollowUpInStore({
-    ...all,
-    'read.photo': saved.photo,
-    'read.lesson': saved.lesson,
-    'read.focus': saved.focus,
-    'read.figures': restoreFigures(all, saved.figures),
-    'read.wholePage': null,
-  }, [saved.lesson.id]);
+export const restoreWholePage = (all: Store, saved: SavedWholePage): Store => ({
+  ...all,
+  'read.photo': saved.photo,
+  'read.lesson': saved.lesson,
+  'read.focus': saved.focus,
+  'read.figures': restoreFigures(all, saved.figures),
+  'read.wholePage': null,
+});

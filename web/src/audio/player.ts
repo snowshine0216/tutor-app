@@ -2,7 +2,7 @@
 import { int16ToFloat, normalizeSpeech, PLAY_RATE } from './pcm';
 import { nextSlot } from './schedule';
 
-export type Player = { play: (pcm: ArrayBuffer) => void; flush: () => void; playing: () => boolean; remaining: () => number };
+type Player = { play: (pcm: ArrayBuffer) => void; flush: () => void; playing: () => boolean; remaining: () => number };
 
 export const makePlayer = (ctx: AudioContext, onPlaying: (on: boolean) => void): Player => {
   // I/O edge: what is scheduled, and until when.

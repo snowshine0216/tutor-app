@@ -1,5 +1,4 @@
-// Voice routes: POST /api/speak (Doubao read-aloud → WAV) and GET /ws/voice (Talk page relay, voice/relay.ts).
-import { join } from 'node:path';
+// Voice read-aloud routes: POST /api/speak (Doubao read-aloud → WAV) and its cache.
 import { PassThrough } from 'node:stream';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
@@ -11,60 +10,9 @@ import { createSpeakHub, type SpeakHub } from '../voice/speak-stream';
 import { voiceRow } from '../voice/usage';
 import { wavStreamHeader } from '../voice/wav';
 import { OUTPUT_RATE } from '../voice/seeduplex/events';
-import { startRelay } from '../voice/relay';
-import { personaFor } from '../voice/persona';
-import type { ToolDeps } from '../voice/tools/runner';
-import { makePractice } from '../brain/practice';
-import { readingHelpTurns, textLesson, type Conversation } from '../brain/reading';
-import { kitFor } from '../voice/tools/notes-kit';
-import { chatNotes } from './note-lookup';
-import type { NoteLookup } from '../voice/tools/get-method';
-import type { QuestionNoteCache } from '../memory/question-notes';
-import { sheetExplainer } from './sheet-explain';
-import { listAttempts } from '../memory/attempts';
-import { summarize } from '../memory/summary';
-import { tryLinkPhotos } from '../photos/link';
-import { brainDeps } from './grade';
-import type { VideoService } from '../video/service';
-import type { Settings } from '../settings/schema';
-import { spokenDeep, resolveProfile, type ResolvedProfile } from '@tutor/shared';
-import { providerForSession, voiceOf } from './voice-session-provider';
+import { voiceOf } from './voice-session-provider';
 
 const speakBody = z.object({ text: z.string().trim().min(1).max(800) });
-
-// A clip costs money: the toggle is read again on every request, so turning it off mid-conversation stops it (review #1).
-const videoTool = (deps: ServerDeps, video: VideoService, profile: ResolvedProfile) => (topic: string) =>
-  (loadSettings(deps.db, deps.gradePacks).videoDemos ? video.start(topic, profile) : Promise.reject(new Error('video_off')));
-
-type Warn = (fields: object, msg: string) => void;
-const saveAndLink = (deps: ServerDeps, warn?: Warn) => {
-  const save = deps.figures.save(deps.db);
-  return (list: Parameters<typeof save>[0], items?: Parameters<typeof save>[1]) => {
-    save(list, items);
-    tryLinkPhotos(deps.db, deps.config.dataDir, warn, deps.figures);
-  };
-};
-
-// Server side of the voice tools. One save = one moment, so a checked sheet stays one check in 学习情况.
-export const voiceTools = (deps: ServerDeps, s: Settings, profile: ResolvedProfile, video?: VideoService, warn?: Warn, notes?: NoteLookup, cache: QuestionNoteCache = new Map()): Omit<ToolDeps, 'askBrowser' | 'show'> => ({
-  ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video, profile) } : {}),
-  ...(notes ? { notes } : {}),
-  gradePack: profile.pack,
-  practice: (src) => makePractice(brainDeps(deps, 'practice', profile), src),
-  explain: sheetExplainer(deps, cache, profile),
-  learner: () => summarize(listAttempts(deps.db, deps.figures), new Date()),
-  save: saveAndLink(deps, warn),
-});
-
-// H2 (R70): the 拍照读题 page for the voice model, numbers in its English text spelled ("8 cards" → "eight cards").
-// D66: no answer key. D70: at = the question on screen when the chat opened.
-// figure.attach: an explicit allowlist, never a spread of the conversation, so no image data, file path, staged figure
-// ref or other private reference on the server-side page can reach the voice provider.
-export const readingFor = (page: Conversation, at?: number): string => {
-  const lesson = textLesson(page.lesson);
-  const questions = lesson.questions.map(({ n, label, sentence, options }) => ({ n, label, sentence, options }));
-  return JSON.stringify(spokenDeep({ lesson: { ...lesson, questions }, turns: readingHelpTurns(page), ...(at ? { at } : {}) }));
-};
 
 const recordSpeak = (deps: ServerDeps, model: string, reply: string, usage: Parameters<typeof voiceRow>[0], t0: number) =>
   recordUsage(deps.db, voiceRow(usage, { model, purpose: 'speak', now: new Date(), latencyMs: Date.now() - t0, reply: reply.slice(0, 20_000) }));
@@ -112,64 +60,9 @@ const streamFromHub = (hub: SpeakHub, deps: ServerDeps, req: FastifyRequest, rep
   return pipeSpeak(sub, req, reply);
 };
 
-// Read when the conversation starts: hot.
-const learnerNow = (deps: ServerDeps) => {
-  const s = loadSettings(deps.db, deps.gradePacks);
-  return { s, sessionProfile: resolveProfile(s, deps.gradePacks) };
-};
-
-export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps, lookup: (id: string) => Conversation | undefined, video?: VideoService) => {
+export const voiceRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   const speakHub = createSpeakHub();
   app.addHook('preClose', async () => speakHub.shutdown());
-  app.get('/ws/voice', { websocket: true }, (socket, req) => {
-    const { reading, q, auto, order: orderParam } = req.query as { reading?: string; q?: string; auto?: string; order?: string };
-    const provider = providerForSession(deps, reading ? 'reading' : 'talk', socket);
-    if (!provider) return;
-    const at = Number(q) > 0 ? Math.floor(Number(q)) : undefined;
-    const autoNext = auto === '1' || auto === 'true';
-    const order = orderParam
-      ? orderParam.split(',').map((x) => Number(x.trim())).filter((n) => Number.isInteger(n) && n > 0)
-      : undefined;
-    const page = reading ? lookup(reading) : undefined;
-    if (reading && !page) {
-      socket.send(JSON.stringify({ type: 'error', message: '请点“重新识别”再提问。' }));
-      return socket.close();
-    }
-    const { s, sessionProfile } = learnerNow(deps);
-    let current = at;
-    const sendJson = (m: object) => { if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(m)); };
-    const { cache, notes } = chatNotes(deps, page, sessionProfile);
-    const relay = startRelay({
-      incidentDir: join(deps.config.dataDir, 'voice-incidents'),
-      initialFocus: at,
-      focus: n => { if (page?.lesson.questions.some(x => x.n === n)) current = n; },
-      updateInstructions: page ? (n) => personaFor({ ...s, ...sessionProfile.profile, gradePacks: deps.gradePacks, reading: readingFor(page, n) }) : undefined,
-      socket: {
-        sendJson,
-        sendBinary: (b) => { if (socket.readyState === socket.OPEN) socket.send(b); },
-        close: () => socket.close(),
-      },
-      provider,
-      settings: { ...s, ...sessionProfile.profile, gradePacks: deps.gradePacks, reading: page ? readingFor(page, at) : undefined },
-      record: (r) => recordUsage(deps.db, r),
-      now: () => new Date(),
-      tools: page ? undefined : voiceTools(deps, s, sessionProfile, video, (f, m) => req.log.warn(f, m), notes, cache),
-      kit: page ? kitFor(page.lesson, {
-        onAdvance: (n) => { current = n; },
-        ...(s.videoDemos && video && !video.missing ? { video: videoTool(deps, video, sessionProfile) } : {}),
-        show: sendJson,
-        autoNext,
-        order,
-        focus: () => current, notes, gradePack: sessionProfile.pack,
-      }) : undefined,
-      log: (event, fields) => req.log.info(fields ?? {}, event), // R71 (D63): the family server's terminal
-    });
-    // Messages that arrive while the session is opening wait for it, in order.
-    socket.on('message', (data, isBinary) => {
-      void relay.then((r) => (isBinary ? r.onBinary(Buffer.from(data as Buffer)) : r.onText(data.toString())));
-    });
-    socket.on('close', () => { void relay.then((r) => r.onClose()).catch((e) => req.log.warn({ err: (e as Error).message }, 'voice close failed')); });
-  });
   app.get('/api/speak/cache', async () => speakCache(deps.config.dataDir).stats());
   app.delete('/api/speak/cache', async () => ({ removed: speakCache(deps.config.dataDir).clear() }));
   app.post('/api/speak', async (req, reply) => {

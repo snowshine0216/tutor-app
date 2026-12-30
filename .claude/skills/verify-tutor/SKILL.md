@@ -15,25 +15,21 @@ journey. Read it first, then the feature file you are proving.
 
 Apply these checks when changing photo extraction, read-aloud, reading memory, teaching prompts, answer tools,
 translation, hint timing, mistake routing, or voice turns. Use [J3](features/j3-practice.md), [J11](features/j11-reading.md),
-[J12](features/j12-selected.md), [J4](features/j4-talk-homework.md) and [J18](features/j18-talk-stall.md).
+[J12](features/j12-selected.md), [J28](features/j28-check-talk.md) and [J30](features/j30-read-understand.md).
 The [reading eval guide](reading-eval.md) defines the cases and evidence.
 
-1. Run `npm run eval -- reading` and `npm run verify` on the committed revision. Check all **five** reading eval
-   result groups (`reading`, `talk`, `math`, `worksheet`, `explanation`) plus J3, J4, J11, J12 and J18. A missing group
-   or failed check needs investigation.
+1. Run `npm run eval -- reading` and `npm run verify` on the committed revision. Check the reading eval
+   results plus J3, J11, J12, J28 and J30. A missing group or failed check needs investigation.
 2. Verify full-page photo extraction: whole multiline story + blank + ordered options (`s16`), English math translation-first
-   and two distinct single-step hints (`s17`), and all 2 knowledge boxes + all 6 numbered questions (`s18`). Confirm
-   explanations stay concise and interactive (≤ 2 short sentences per turn ending with an understanding check).
-3. **Mistake routing invariant (错题库 vs 知识库)**: Verify that every incorrect question — across 检查作业, 练一练
-   (saved immediately on a wrong 1st try without duplicating on try 2), 聊一聊, and 拍照读题 (typed wrong answer/help,
-   voice `check_answer`, direct spoken wrong answer even without a tool call, and explicit `记为待复习题` button click
-   even after answering right with help) — is saved to **错题库 (`/api/attempts`, `is_right = 0`, visible on `/parent/dashboard`)**
+   (`s17`), and all 2 knowledge boxes + all 6 numbered questions (`s18`).
+3. **Mistake routing invariant (错题库 vs 知识库)**: Verify that every incorrect or manually saved question — across 检查作业, 练一练
+   (saved immediately on a wrong 1st try without duplicating on try 2), and 拍照读题 (explicit `记为待复习题` button click)
+   — is saved to **错题库 (`/api/attempts`, `is_right = 0`, visible on `/parent/dashboard`)**
    with repeat date refresh and `fail_count`, and **never** saved into **知识库 (`/api/knowledge`)**, which holds only
    vocabulary words (`记为生词`) and parent knowledge notes.
-4. Check `拍照读题` and parent UX: no `关键词` section, highlighted `读原文` and `语音追问` (automatically disabled while
-   talking), `自动模式` and `开启视频讲解` toggles, saved custom prompts on `/parent/dashboard` & `/parent/knowledge`,
-   and evident `.alert-banner` warnings on desktop and 390px phone for unheard speech, ASR failures, unclear snapshots,
-   and server disconnects.
+4. Check `拍照读题` and parent UX: no `关键词` section, highlighted `读原文`, `开启视频讲解` toggle, saved custom prompts
+   on `/parent/dashboard` & `/parent/knowledge`, and evident `.alert-banner` warnings on desktop and 390px phone for
+   unclear snapshots and server disconnects.
 5. For model claims follow the guide's budgeted live run and score actual voice transcripts separately.
    Never spend without the parent's approval. Report unavailable live or audio evidence as unverified.
    Keep the commit, run directories, per-mode failures, spend and human listening notes separate.
@@ -94,9 +90,8 @@ QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance l
   (从相册选), and item cards `.items .it` with state classes `unsure` / `ok` / `bad` / `blank`.
 - Photos: synthetic sheets only, from `qa/fixtures/images/sheet-{1,2,3,4,5,6,7,8}.png`. Each has a scripted reply in
   `qa/fixtures/replies/` that matches by hash or pixel size.
-- Voice (聊一聊): `test.use(MIC_LAUNCH)`, `injectMic(page)`, then `sayLine(page, 'check.wav')` plays a synthetic child line
-  (`qa/fixtures/audio/`, macOS TTS) into an injected mic. The fake voice (`qa/e2e/fake-voice-script.ts`) picks its script by
-  the length of the first line, calls the tools, and answers from the tool results.
+- Voice (讲题对话): `test.use(MIC_LAUNCH)`, `injectMic(page)`, then `sayLine(page, 'check.wav')` plays a synthetic child line
+  (`qa/fixtures/audio/`, macOS TTS) into an injected mic against `/ws/check-talk` or `/ws/read-understand`.
 - By hand: launch, doctor, then drive `http://127.0.0.1:8788` with Claude in Chrome. Capture a screenshot per action.
 
 ## Evidence

@@ -1,15 +1,11 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { b64, jpeg, png } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
 import { summarize } from '../memory/summary';
 import { listAttempts } from '../memory/attempts';
 import { OFF } from '../figures/feature';
-import { readingFor, voiceTools } from '../routes/voice';
-import { personaFor } from '../voice/persona';
-import { DEFAULT_SETTINGS } from '../settings/schema';
 import { attemptOf, hashOf, openPhotoWorld, paddedJpeg, photoFiles, readReply, writeTrace, type World } from './test-helpers';
 
 let w: World | undefined;
@@ -78,32 +74,27 @@ describe('upload, safe and private rules', () => {
     expect(res.json().photo.url).toMatch(/^\/api\/photos\/[a-f0-9]{64}\.jpg$/);
   });
 
-  it('SAFE: when linking throws, POST /api/attempts, voice save and server start still succeed', { meta: { guards: ['R320.28'] } }, async () => {
+  it('SAFE: when linking throws, POST /api/attempts and server start still succeed', { meta: { guards: ['R320.28'] } }, async () => {
     w = await openPhotoWorld();
     const hash = hashOf(validJpg);
     writeTrace(w.dataDir, `${hash}.jpg`, jpeg(16, 16));
     writeFileSync(join(w.dataDir, 'photos'), 'blocker'); // mkdirSync(photos) throws EEXIST/ENOTDIR
     const post = await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ worksheetId: hash.slice(0, 16) })] } });
     expect(post.statusCode).toBe(200);
-    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS, resolveProfile());
-    expect(() => tools.save!([attemptOf({ worksheetId: hash.slice(0, 16) })])).not.toThrow();
     const dir = w.dataDir;
     await w.close();
     w = await openPhotoWorld([], dir);
     expect((await w.app.inject('/api/health')).statusCode).toBe(200);
   });
 
-  it('PRIVATE: no photo field or file name in voice instructions, learner summary or model prompt', { meta: { guards: ['R320.29'] } }, async () => {
-    w = await openPhotoWorld([readReply(), '{"reply":"Think?"}']);
+  it('PRIVATE: no photo field or file name in learner summary or model prompt', { meta: { guards: ['R320.29'] } }, async () => {
+    w = await openPhotoWorld([readReply()]);
     const hash = hashOf(validJpg);
     const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: validJpg, mime: 'image/jpeg' } })).json();
     await w.app.inject({ method: 'POST', url: '/api/read/review', payload: { id, n: 1 } });
-    await w.app.inject({ method: 'POST', url: '/api/read/ask', payload: { id, n: 1, question: 'help' } });
     const summary = JSON.stringify(summarize(listAttempts(w.db, OFF), new Date()));
-    const page = { lesson: { id, subject: 'english', points: [], questions: [{ n: 1, sentence: 'cat', options: [], keywords: [], meaning: 'm', prompt: 'p?', answer: 'a' }] }, turns: [], photo: `${hash}.jpg` };
-    const instructions = personaFor({ ...DEFAULT_SETTINGS, reading: readingFor(page as never) });
     const prompts = w.provider.calls.map((c) => c.prompt).join('\n');
-    for (const text of [summary, instructions, prompts]) {
+    for (const text of [summary, prompts]) {
       expect(text).not.toContain(hash);
       expect(text).not.toContain('/api/photos/');
       expect(text).not.toContain('"photo"');

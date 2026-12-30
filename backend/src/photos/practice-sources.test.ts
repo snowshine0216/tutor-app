@@ -1,5 +1,5 @@
-import { judgingPage } from '../routes/reading-judging-fixture';
-import { judgePhotoText } from './test-helpers';
+import { readingPage as judgingPage } from '../routes/reading-test-helper';
+import { reviewPhoto } from './test-helpers';
 import { afterEach, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { linkPhotos } from './link';
@@ -43,7 +43,7 @@ const savePractice = async (text = question) => {
 const readAgain = async (image = page, source = lesson()) => {
   await new Promise((resolve) => setTimeout(resolve, 5));
   const { id } = await request('POST', '/api/read', imageBody(image));
-  const result = await judgePhotoText(w!, judgingPage(source, id), 'no');
+  const result = reviewPhoto(w!, judgingPage(source, id));
   expect(result.mistake).toMatchObject({ saved: true });
   return (await rows())[0];
 };

@@ -30,8 +30,7 @@ The page is private to your tailnet (`tailscale serve`, not Funnel): nothing is 
    ```bash
    npm run build && caffeinate -i npm start   # caffeinate keeps the Mac awake while the app runs
    ```
-2. On the iPad, make sure Tailscale is connected, open the address in Safari, and allow the microphone the first
-   time you open 聊一聊 if follow-up is enabled. Optional: Share → Add to Home Screen for a full-screen app.
+2. On the iPad, make sure Tailscale is connected and open the address in Safari. Optional: Share → Add to Home Screen for a full-screen app.
 3. When finished, press Ctrl-C on the Mac.
 
 The server listens on `127.0.0.1` only, so other devices on the Wi-Fi cannot reach it; Tailscale forwards the
@@ -40,12 +39,6 @@ iPad's requests locally. To stop sharing completely: `tailscale serve reset`.
 **If something is wrong:**
 - Page does not load: is Tailscale on (both devices) and is `npm start` running? `curl -s localhost:8787/api/health`.
 - "not found" instead of the app: the dev server is running, not `npm start` — the dev server does not serve the page.
-- No microphone on 聊一聊: Safari → Settings for this website → Microphone → Allow.
-
-## Follow-up questions
-
-Follow-up is off by default. The 聊一聊 tab and the typed and voice follow-up controls in 拍照读题 are hidden.
-To enable them, add `TUTOR_FOLLOWUP_ENABLED=1` to `.env` and restart the tutor server.
 
 ## Verify changes
 

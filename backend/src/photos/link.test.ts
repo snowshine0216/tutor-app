@@ -1,6 +1,4 @@
-import { collectJudgingRelay, judgingPage } from '../routes/reading-judging-fixture';
 import { join } from 'node:path';
-import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
 import { saveAttempts, toAttempt } from '../memory/attempts';
@@ -9,7 +7,6 @@ import { MIGRATIONS } from '../store/migrations';
 import { OFF } from '../figures/feature';
 import { DEFAULT_SETTINGS } from '../settings/schema';
 import { saveSettings } from '../settings/repo';
-import { voiceTools } from '../routes/voice';
 import { attemptOf, gradeReply, hashOf, openPhotoWorld, photoFiles, readReply, writeTrace, type World } from './test-helpers';
 
 const traceCalls = vi.hoisted(() => ({ count: 0 }));
@@ -30,10 +27,6 @@ afterEach(async () => { await w?.close(); w = undefined; });
 const imgB64 = b64(jpeg(16, 16));
 const imgHash = hashOf(imgB64);
 const wsId = imgHash.slice(0, 16);
-const twoChoices = JSON.stringify({ subject: 'english', points: [], questions: [
-  { n: 1, sentence: 'Pick one:', options: ['yes', 'no'], kind: 'choose', answer: 'yes', meaning: '选一个', prompt: '选哪个？' },
-  { n: 2, sentence: 'Pick two:', options: ['up', 'down'], kind: 'choose', answer: 'up', meaning: '选一个', prompt: '选哪个？' },
-] });
 
 describe('photo linking', () => {
   it('LINK: creates attempt_photos table and file index idempotently across downgrade', { meta: { guards: ['R320.1'] } }, async () => {
@@ -56,16 +49,7 @@ describe('photo linking', () => {
     expect(photoFiles(w.dataDir)).toEqual([`${imgHash}.jpg`]);
   });
 
-  it('LINK: links a voice homework row saved through voiceTools', { meta: { guards: ['R320.3'] } }, async () => {
-    w = await openPhotoWorld();
-    writeTrace(w.dataDir, `${imgHash}.jpg`, jpeg(16, 16));
-    const tools = voiceTools({ db: w.db, config: { dataDir: w.dataDir } as never, figures: OFF } as never, DEFAULT_SETTINGS, resolveProfile());
-    tools.save!([attemptOf({ worksheetId: wsId })]);
-    const [row] = (await w.app.inject('/api/attempts')).json().rows;
-    expect(row.photo).toEqual({ url: `/api/photos/${imgHash}.jpg` });
-  });
-
-  it('LINK: links a 拍照读题 row saved from review and ask', { meta: { guards: ['R320.4'] } }, async () => {
+  it('LINK: links a 拍照读题 row saved from review', { meta: { guards: ['R320.4'] } }, async () => {
     w = await openPhotoWorld([readReply(), '{"reply":"Think again?"}']);
     const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: imgB64, mime: 'image/jpeg' } })).json();
     expect((await w.app.inject({ method: 'POST', url: '/api/read/review', payload: { id, n: 1 } })).statusCode).toBe(200);
@@ -114,24 +98,6 @@ describe('photo linking', () => {
     await w.app.inject({ method: 'POST', url: '/api/attempts', payload: { attempts: [attemptOf({ worksheetId: second.worksheetId })] } });
     const [row] = (await w.app.inject('/api/attempts')).json().rows;
     expect(row.photo).toEqual({ url: `/api/photos/${imgHash}.jpg` });
-  });
-
-  it('LINK: voice reading callbacks (onAnswer and onHelp) link the saved row', { meta: { guards: ['R320.9'] } }, async () => {
-    w = await openPhotoWorld([twoChoices]);
-    const { id } = (await w.app.inject({ method: 'POST', url: '/api/read', payload: { image: imgB64, mime: 'image/jpeg' } })).json();
-    const { relay, received } = await collectJudgingRelay(w.db, w.voice, judgingPage(twoChoices, id), { at: 2, dataDir: w.dataDir });
-    try {
-      await expect.poll(() => w!.voice.opened.length).toBe(1);
-      w.voice.emit().userText?.("I don't understand", true);
-      await expect.poll(() => received.filter((m) => m.type === 'mistakeSaved').length).toBe(1);
-      relay.onText(JSON.stringify({ type: 'focus', n: 1 }));
-      relay.onBinary(Buffer.from([1, 2]));
-      await expect.poll(() => w!.voice.audio.length).toBe(1);
-      w.voice.emit().toolCalls?.([{ name: 'check_answer', callId: 'c1', args: { n: 1, answer: 'no' } }]);
-      await expect.poll(() => received.filter((m) => m.type === 'mistakeSaved').length).toBe(2);
-      const rows = (await w.app.inject('/api/attempts')).json().rows as Array<{ photo?: { url: string } }>;
-      expect(rows.map((r) => r.photo)).toEqual([{ url: `/api/photos/${imgHash}.jpg` }, { url: `/api/photos/${imgHash}.jpg` }]);
-    } finally { await relay.onClose(); }
   });
 
   it('LINK: reads all attempts for latestHomework beyond the 5000 default', { meta: { guards: ['R320.10'] } }, async () => {

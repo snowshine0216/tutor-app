@@ -55,8 +55,8 @@ const replay = (file: string) => {
 };
 
 const voiceFailures = (file: string) => {
-  const sessions = z.object({reading:capture,talk:capture}).parse(read(file));
-  return { voiceReading: checkVoice(sessions.reading), voiceTalk: checkVoice(sessions.talk) };
+  const sessions = z.object({reading:capture}).parse(read(file));
+  return { voiceReading: checkVoice(sessions.reading) };
 };
 
 export const runReading = async (args: string[]) => {
@@ -73,7 +73,7 @@ export const runReading = async (args: string[]) => {
   const write = (name:string, data:unknown) => writeFileSync(join(dir,name+'.json'),JSON.stringify(data,null,2)+'\n');
   if (mode === 'scripted') {
     const blank = { passage:'', turns:script.map(({question}) => ({question,reply:''})) };
-    write('voice-template',{reading:blank,talk:blank});
+    write('voice-template',{reading:blank});
   }
   const budget = Number(v.budget);
   let spentCny = 0;

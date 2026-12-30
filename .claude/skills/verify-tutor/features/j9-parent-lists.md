@@ -13,7 +13,7 @@ so. The pages stay usable on a phone (no sideways scroll at 390 px).
 - `j9-dashboard` is 学习情况: KPIs (做过的题 …), with date and subject filters for both KPIs and history. 来源, 对错, 知识点 and 移多补少变式 filter history only. J12 covers selection by variant.
 - `j9-empty` shows `没有符合条件的调用记录。` / `没有符合条件的记录。` with `共 0 条`.
 - `j9-phone` keeps the parent pages without sideways scroll at 390 px.
-- 费用 and 调用记录 also list 拍照读题, 读题追问 and estimated video usage. Video filtering has route coverage.
+- 费用 and 调用记录 also list 拍照读题 and estimated video usage. Video filtering has route coverage.
 - Not driven yet: date filters, the 今天 / 最近 7 天 / 本月 tabs, replay, and the budget banner.
 
 ## How to get to it (user POV)

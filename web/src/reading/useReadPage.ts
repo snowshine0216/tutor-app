@@ -2,10 +2,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Lesson } from '@tutor/shared';
 import { readPhoto, type FeatureResponse } from '../api';
-import { keptValue, useKeepStore, useKept, type Store } from '../keep';
+import { keptValue, useKeepStore, useKept } from '../keep';
 import { photoErrorText } from '../photo-feedback';
 import { shrinkPhoto, type Photo } from '../photo';
-import { pruneFollowUpInStore } from './followup-keep';
 import { markSeenIn, restoreWholePage, wholePageBackup, type SavedWholePage } from './question-list';
 
 type Req = { start: () => { signal: AbortSignal; current: () => boolean }; cancel: () => void };
@@ -39,21 +38,14 @@ const useReadState = () => {
 
 type State = ReturnType<typeof useReadState>;
 
-const keepIdsFor = (all: Store, lessonId: string) => {
-  const wp = keptValue<SavedWholePage | null>(all, 'read.wholePage', null);
-  return wp ? [lessonId, wp.lesson.id] : [lessonId];
-};
-
 const prepareRead = (s: State, stopSpeech: () => void, file?: File, retakeLabel?: string) => {
   const nextFocus = retakeLabel ?? s.focus;
   if (retakeLabel) {
     const backup = wholePageBackup(s.keep.read());
     if (backup) s.setWholePage(backup);
     s.setFocus(nextFocus);
-    s.keep.update((all) => pruneFollowUpInStore(all, backup ? [backup.lesson.id] : []));
   } else if (file) {
     s.setWholePage(null);
-    s.keep.update((all) => pruneFollowUpInStore(all, []));
   }
   stopSpeech(); s.wait(true); s.fail(''); s.setLesson(null);
   return nextFocus;
@@ -67,7 +59,7 @@ const runRead = async (s: State, req: Req, stopSpeech: () => void, file?: File, 
     if (!current() || !source) return;
     s.setPhoto(source);
     const next = await readPhoto(source, nextFocus, signal);
-    if (current()) s.keep.update((all) => pruneFollowUpInStore({ ...all, 'read.lesson': next }, keepIdsFor(all, next.id)));
+    if (current()) s.setLesson(next);
   } catch (e) {
     if (!current() || signal.aborted) return;
     s.fail(photoErrorText(e));

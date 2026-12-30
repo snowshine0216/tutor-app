@@ -1,7 +1,7 @@
 // J11 steps 6 and 7: the saved word in the parent notebook, then a practice sheet made from it.
 import { expect, type Page } from '@playwright/test';
 
-const wordCard = (page: Page) => page.getByRole('article').filter({ has: page.getByText('each', { exact: true }) });
+const wordCard = (page: Page) => page.getByRole('article').filter({ has: page.getByText('a fruit', { exact: true }) });
 
 export const reviewSavedWord = async (page: Page) => {
   await page.getByRole('tab', { name: '家长' }).click();
@@ -17,7 +17,6 @@ export const reviewSavedWord = async (page: Page) => {
 export const practiceFromSavedWord = async (page: Page) => {
   const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
   await wordCard(page).getByRole('button', { name: '生成练习单' }).click();
-  expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'each', focus: 'each' });
+  expect((await making).postDataJSON()).toMatchObject({ subject: 'english', skill: 'a fruit', focus: 'a fruit' });
   await expect(page.locator('.print-sheet .qcard')).toHaveCount(6);
-  await expect(page.locator('.print-sheet')).toContainText('Each child');
 };

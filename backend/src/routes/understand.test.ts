@@ -25,7 +25,7 @@ const photo = JSON.stringify({
 });
 
 const world = async (replies: string[] = []) => {
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: undefined });
+  const config = testConfig({});
   const db = openDb(':memory:');
   const provider = fakeProvider([photo, ...replies]);
   const voice = fakeVoice();

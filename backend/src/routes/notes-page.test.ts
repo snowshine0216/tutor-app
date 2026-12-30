@@ -11,12 +11,12 @@ const points = [
 
 const setup = (provider: ReturnType<typeof fakeProvider>) => {
   const db = openDb(':memory:');
-  const app = buildServer({ config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = buildServer({ config: testConfig({}), db, brainFor: () => ({ provider, effort: 'low' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app };
 };
 
 describe('notes-only HTTP routes', () => {
-  it('POST /api/read returns a notes-only lesson in one call, and /api/read/ask and /api/read/review return non-500 responses', { meta: { guards: ['R358.12'] } }, async () => {
+  it('POST /api/read returns a notes-only lesson in one call, and /api/read/review returns 422', { meta: { guards: ['R358.12'] } }, async () => {
     const provider = fakeProvider([JSON.stringify({ visibleLabels: [], subject: 'english', points, questions: [] })]);
     const { db, app } = setup(provider);
     const server = await app;
@@ -25,9 +25,6 @@ describe('notes-only HTTP routes', () => {
     const lesson = readRes.json();
     expect(lesson).toMatchObject({ questions: [], points });
     expect(provider.calls).toHaveLength(1);
-
-    const askRes = await server.inject({ method: 'POST', url: '/api/read/ask', payload: { id: lesson.id, question: '这一页怎么读？' } });
-    expect([askRes.statusCode, askRes.json().reply]).toEqual([200, expect.stringMatching(/key points|知识点/i)]);
 
     const reviewRes = await server.inject({ method: 'POST', url: '/api/read/review', payload: { id: lesson.id, n: 1 } });
     expect(reviewRes.statusCode).toBe(422);

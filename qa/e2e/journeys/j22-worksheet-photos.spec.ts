@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startFollowupOff } from '../followup-world';
+import { startOwnServer } from '../own-world';
 import { deletedAllQuestionsRefusedAndKeepsDraft, draftKeptAfterSkillAndPrunesDeleted, sharedUploadMsgAndDraftKeep } from './j22-repairs';
 import { editAfterRestoreKeepsDraft, slowWorksheetReplacedByNewer } from './j22-review3';
 import { consoleErrors, sheet, step } from './steps';
@@ -160,7 +160,7 @@ const makeErrorLog = (page: Page) => {
 const ERR_PRACTICE_400: ExpectedErr[] = ['HTTP 400 /api/practice', expect.stringMatching(/^console: Failed to load resource:.*400/)];
 
 const runAt = async (page: Page, width: number, run: (url: string, log: ReturnType<typeof makeErrorLog>) => Promise<void>) => {
-  const world = await startFollowupOff();
+  const world = await startOwnServer();
   try {
     await page.setViewportSize({ width, height: 844 });
     const log = makeErrorLog(page);
