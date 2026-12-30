@@ -15,12 +15,18 @@ export { questionKey, sameQuestion } from './question';
 // then per homework question the latest answer wins. Practice attempts are all real tries and stay.
 const isHomework = (a: Attempt) => a.source === 'homework';
 
-// A refreshed row (failCount > 1) keeps its own newer ts without becoming a newer check of the whole sheet.
-const isCheckRow = (a: Attempt) => (a.failCount ?? 1) === 1;
+// A refreshed row keeps its check time in checkTs; without one, failCount > 1 means its check time is unknown.
+const checkTimeOf = (a: Attempt): number | undefined =>
+  a.checkTs ?? ((a.failCount ?? 1) === 1 ? a.ts : undefined);
 
-const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
-  new Map([...Map.groupBy(list.filter((a) => isHomework(a) && a.worksheetId && isCheckRow(a)), (a) => a.worksheetId as string)]
-    .map(([id, xs]) => [id, Math.max(...xs.map((x) => x.ts))]));
+const lastCheckOf = (list: readonly Attempt[]): Map<string, number> => {
+  const pairs = list.filter((a) => isHomework(a) && a.worksheetId).flatMap((a) => {
+    const time = checkTimeOf(a);
+    return time === undefined ? [] : [[a.worksheetId as string, time] as const];
+  });
+  return new Map([...Map.groupBy(pairs, ([id]) => id)]
+    .map(([id, xs]) => [id, Math.max(...xs.map(([, time]) => time))]));
+};
 
 const inLatestCheck = (last: ReadonlyMap<string, number>) => (a: Attempt): boolean => {
   if (!isHomework(a) || !a.worksheetId) return true;

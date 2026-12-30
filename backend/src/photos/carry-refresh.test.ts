@@ -26,20 +26,22 @@ const lineOf = (world: World, id: string) =>
 const uploadOn = (world: World, id: string, img: string) =>
   world.app.inject({ method: 'PUT', url: `/api/attempts/${id}/photo`, payload: { image: img, mime: 'image/jpeg' } });
 
+const seedCheckOne = (world: World) => {
+  seed(world, 'c1-right', 200, qRight);
+  seed(world, 'c1-left', 300, qLeft, 2);
+  world.db.prepare('INSERT INTO attempt_checks (attempt_id, ts) VALUES (?, ?)').run('c1-left', 200);
+};
+
 it('SHEET: editing a refreshed row photo never deletes a hidden twin claimed by a visible sibling of the same check', { meta: { guards: ['R398.6'] } }, async () => {
   expect([sameQuestion(qBase, qLeft), sameQuestion(qBase, qRight), sameQuestion(qLeft, qRight)]).toEqual([true, true, false]);
   w = await openPhotoWorld();
   writeTrace(w.dataDir, `${hash1}.jpg`, jpeg(16, 16));
-  // Check 0 (hidden behind Check 1): parent picture for qBase.
   seed(w, 'old-base', 100, qBase);
   linkPhotos(w.db, w.dataDir);
   expect((await uploadOn(w, 'old-base', img2)).statusCode).toBe(200);
   const oldLine = lineOf(w, 'old-base');
   expect(oldLine?.origin).toBe('parent');
-
-  // Check 1: qRight (unlinked at ts=200) and qLeft (refreshed to ts=300, failCount=2). Both are visible.
-  seed(w, 'c1-right', 200, qRight);
-  seed(w, 'c1-left', 300, qLeft, 2);
+  seedCheckOne(w);
   linkPhotos(w.db, w.dataDir);
   expect(lineOf(w, 'c1-right')).toEqual({ file: `${hash1}.jpg`, origin: 'sheet' });
   expect((await uploadOn(w, 'c1-left', img3)).statusCode).toBe(200);

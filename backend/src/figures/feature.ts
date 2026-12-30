@@ -23,12 +23,13 @@ const schemas = { followup: followup.extend(binding), review: review.extend(bind
 
 const attemptQuery = (columns: string, joins: string, includeSaved = false) =>
   `SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
-    aq.kind AS added_kind,
+    aq.kind AS added_kind, ac.ts AS check_ts,
     COALESCE(st.fail_count, 1) AS fail_count, ${columns}
     EXISTS(SELECT 1 FROM attempt_reviews ar WHERE ar.attempt_id=attempts.id) AS manual,
     EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id=attempts.id) AS deleted
     FROM attempts LEFT JOIN attempt_originals o ON o.id=attempts.id
     LEFT JOIN added_questions aq ON aq.attempt_id=attempts.id
+    LEFT JOIN attempt_checks ac ON ac.attempt_id=attempts.id
     ${joins}
     LEFT JOIN attempt_stats st ON st.id=attempts.id
     ${includeSaved

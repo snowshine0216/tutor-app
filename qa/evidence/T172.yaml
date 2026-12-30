@@ -10,17 +10,22 @@ acs:
       - 'test: backend/src/routes/sheet-refresh-cases.test.ts :: SHEET: refreshed sheets stay accurate with edits, deletes, figures on/off, added questions, filters, pages, topics and voice summary'
       - 'test: backend/src/photos/carry-refresh.test.ts :: SHEET: editing a refreshed row photo never deletes a hidden twin claimed by a visible sibling of the same check'
       - 'test: backend/src/memory/summary-refresh-model.test.ts :: SHEET: seeded random sequences of checks, re-checks, refreshes, edits and deletes match the rule model'
+      - 'test: backend/src/memory/attempt-checks.test.ts :: SHEET: attempt_checks records first check ts on refresh and touchDate, skips legacy rows, cascades and rolls back'
+      - 'test: backend/src/store/attempt-checks-migration.test.ts :: SHEET: upgrading a step 20 database with refreshed rows keeps all data, reveals hidden siblings and is idempotent'
   - id: RECHECK
     text: 'Checking a sheet again still counts it once.'
     kind: unit
     evidence:
       - 'test: backend/src/routes/sheet-refresh.test.ts :: RECHECK: check-refresh-check, check-check-refresh, D64 double save and refreshed earlier checks count each question once'
+      - 'test: backend/src/routes/sheet-refresh-round2.test.ts :: RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back'
   - id: SAME
     text: 'For data without a refresh every figure and list is as before.'
     kind: unit
     evidence:
       - 'test: backend/src/routes/sheet-refresh-cases.test.ts :: SAME: data without refreshes keeps every summary figure, history row and topic count identical'
       - 'test: backend/src/memory/summary-refresh-model.test.ts :: SAME: seeded random sequences without refreshes match the previous exact-ts rule'
+      - 'test: backend/src/routes/sheet-refresh-round2.test.ts :: SAME: English reading photo choice (upload and removal) carries to a later Math check missing the final ？'
+      - 'test: backend/src/photos/carry-model.test.ts :: SAME: seeded comparison without refresh matches the independent carry oracle across 220 sequences'
   - id: H1
     text: 'The parent agreed on 2026-12-30 to repair this in its own change.'
     kind: human

@@ -15,11 +15,17 @@ const mathLesson = (id: string, sentence: string, answer: string) => ({
 });
 
 const refreshViaVoice = async (world: RefreshWorld, id: string, sentence: string, answer: string, userText: string) => {
-  const page = judgingPage(readReply([{ sentence, answer }]), id);
-  const { relay } = await collectJudgingRelay(world.db, world.voice, page);
-  await relay.onText(JSON.stringify({ type: 'noop' }));
-  world.voice.emit().userText?.(userText, true);
-  await relay.onClose();
+  const sheet = {
+    subject: 'math',
+    questions: [{ label: '1', kind: 'fill', sentence, options: [], answer, check: { kind: 'arith', expr: '15-7' }, meaning: '算一算', prompt: '等于几？' }],
+  };
+  const page = judgingPage(sheet, id);
+  const { relay, received } = await collectJudgingRelay(world.db, world.voice, page, { at: 1, autoNext: true });
+  try {
+    world.voice.emit().userText?.(userText, true);
+    await new Promise((r) => setTimeout(r, 15));
+    return received;
+  } finally { await relay.onClose(); }
 };
 
 const checkAllRefreshed = async () => {
@@ -58,6 +64,16 @@ it('SHEET: reading one, two or all wrong questions again via /api/read/review hi
   await checkAllRefreshed();
 });
 
+const assertVoiceRefreshed = async (wMulti: RefreshWorld, received: Record<string, unknown>[]) => {
+  expect(received.some((m) => m.type === 'mistakeSaved' && m.updated === true)).toBe(true);
+  const multiRows = await rowsOf(wMulti);
+  expect([multiRows.total, (await summaryOf(wMulti)).total]).toEqual([4, 4]);
+  const q3Row = multiRows.rows.find((r) => r.question === Q3.question);
+  expect(q3Row).toMatchObject({ day: '2026-12-12', failCount: 2 });
+  expect(wMulti.db.prepare('SELECT ts FROM attempt_checks WHERE attempt_id = ?').get(String(q3Row?.id)))
+    .toEqual({ ts: setDay(2026, 12, 10).getTime() });
+};
+
 const checkMultiActions = async () => {
   const wMulti = await openRefreshWorld([], { TUTOR_FOLLOWUP_ENABLED: '1' });
   try {
@@ -71,8 +87,7 @@ const checkMultiActions = async () => {
     recordTurn(wMulti.db, store, ctx('r3', Q3.question, Q3.correct), 1, { kind: 'help' }, new Date());
     vi.setSystemTime(setDay(2026, 12, 12));
     recordTurn(wMulti.db, store, ctx('r4', Q4.question, Q4.correct), 1, { kind: 'review' }, new Date());
-    await refreshViaVoice(wMulti, 'v1', Q3.question, Q3.correct, '10');
-    expect([(await rowsOf(wMulti)).total, (await summaryOf(wMulti)).total]).toEqual([4, 4]);
+    await assertVoiceRefreshed(wMulti, await refreshViaVoice(wMulti, 'v1', Q3.question, Q3.correct, '10'));
   } finally { await wMulti.close(); }
 };
 

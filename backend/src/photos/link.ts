@@ -18,9 +18,10 @@ type LinkCtx = {
 };
 
 const CANDIDATES_SQL = `
-  SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question,
+  SELECT a.id, COALESCE(ac.ts, a.ts) AS ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question,
          p.attempt_id IS NOT NULL AS has_line
   FROM attempts a
+  LEFT JOIN attempt_checks ac ON ac.attempt_id = a.id
   LEFT JOIN attempt_originals o ON o.id = a.id
   LEFT JOIN attempt_photos p ON p.attempt_id = a.id
   WHERE NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
@@ -29,7 +30,7 @@ const CANDIDATES_SQL = `
         AND NOT EXISTS (SELECT 1 FROM attempt_sources s WHERE s.attempt_id = a.id)))
       AND EXISTS (SELECT 1 FROM reading_sessions r WHERE r.attempt_id = a.id)
     ))
-  ORDER BY a.ts DESC, a.id DESC`;
+  ORDER BY COALESCE(ac.ts, a.ts) DESC, a.id DESC`;
 
 const indexTrace = (files: readonly string[]): Index => ({
   traceSet: new Set(files),

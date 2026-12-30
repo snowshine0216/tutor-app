@@ -178,4 +178,8 @@ export const MIGRATIONS: readonly string[] = [
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
      kind TEXT NOT NULL CHECK(kind IN ('wrong', 'right', 'saved')),
      created INTEGER NOT NULL);`,
+  // 21: T172 original check time of refreshed attempts so summary and photo carry keep the row's check.
+  `CREATE TABLE IF NOT EXISTS attempt_checks (
+     attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
+     ts INTEGER NOT NULL);`,
 ];
