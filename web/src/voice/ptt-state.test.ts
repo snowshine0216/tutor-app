@@ -62,6 +62,20 @@ describe('ptt-state (T176 PTT)', () => {
     expect([...openRel.effects, ...shortTap.effects, ...slide.effects]).not.toContain('sendMic');
   });
 
+  it('cancels without sending when sliding up during mic startup (opening -> micReady -> release)', () => {
+    const moved = run([{ type: 'press', y: 400, now: 0 }, { type: 'move', y: 320 }]);
+    expect(moved.state.phase).toBe('opening');
+    expect(pttLabel(moved.state)).toBe('松开取消');
+    const readyThenUp = run([
+      { type: 'press', y: 400, now: 0 }, { type: 'move', y: 320 },
+      { type: 'micReady', now: 400 }, { type: 'release', now: 900 },
+    ]);
+    const relEarly = run([{ type: 'press', y: 400, now: 0 }, { type: 'move', y: 320 }, { type: 'release', now: 150 }]);
+    expect(readyThenUp.state).toMatchObject({ phase: 'idle', hint: '' });
+    expect(relEarly.state).toMatchObject({ phase: 'idle', hint: '' });
+    expect([...readyThenUp.effects, ...relEarly.effects]).not.toContain('sendMic');
+  });
+
   it('auto-stops and sends at 60 s when recording, cancels without sending if sliding to cancel', () => {
     const normal = run([{ type: 'press', y: 300, now: 0 }, { type: 'micReady', now: 10 }, { type: 'autoStop', now: 10 + PTT_MAX_MS }]);
     const cancelled = run([{ type: 'press', y: 300, now: 0 }, { type: 'micReady', now: 10 }, { type: 'move', y: 200 }, { type: 'autoStop', now: 10 + PTT_MAX_MS }]);

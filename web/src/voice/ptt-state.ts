@@ -7,6 +7,7 @@ export type PttState = {
   startY: number;
   recordedAt: number;
   hint: string;
+  cancelPending?: boolean;
 };
 
 export type PttEvent =
@@ -33,9 +34,11 @@ export const PTT_HINTS = {
 
 export const initialPttState = (): PttState => ({ phase: 'idle', startY: 0, recordedAt: 0, hint: '' });
 
-export const pttLabel = (phase: PttPhase): string => {
+export const pttLabel = (state: Pick<PttState, 'phase' | 'cancelPending'> | PttPhase): string => {
+  const phase = typeof state === 'string' ? state : state.phase;
+  const cancelPending = typeof state === 'string' ? false : Boolean(state.cancelPending);
   if (phase === 'idle') return '按住说话';
-  if (phase === 'cancelling') return '松开取消';
+  if (phase === 'cancelling' || (phase === 'opening' && cancelPending)) return '松开取消';
   if (phase === 'transcribing') return '正在识别…';
   return '松开发送 · 上滑取消';
 };
@@ -49,13 +52,14 @@ const onPress = (state: PttState, ev: Extract<PttEvent, { type: 'press' }>): Ste
   state.phase === 'idle' ? { state: { phase: 'opening', startY: ev.y, recordedAt: ev.now, hint: '' }, effect: 'openMic' } : stay(state);
 
 const onMove = (state: PttState, y: number): Step => {
+  if (state.phase === 'opening') return stay({ ...state, cancelPending: state.startY - y >= PTT_CANCEL_PX });
   if (state.phase !== 'recording' && state.phase !== 'cancelling') return stay(state);
   const phase: PttPhase = state.startY - y >= PTT_CANCEL_PX ? 'cancelling' : 'recording';
   return stay({ ...state, phase });
 };
 
 const onRelease = (state: PttState, now: number): Step => {
-  if (state.phase === 'opening') return reset(PTT_HINTS.TOO_SHORT, 'closeMic');
+  if (state.phase === 'opening') return reset(state.cancelPending ? '' : PTT_HINTS.TOO_SHORT, 'closeMic');
   if (state.phase === 'cancelling') return reset('', 'closeMic');
   if (state.phase !== 'recording') return stay(state);
   if (now - state.recordedAt < PTT_MIN_MS) return reset(PTT_HINTS.TOO_SHORT, 'closeMic');
@@ -77,7 +81,7 @@ const onAbort = (state: PttState): Step => {
 export const reducePtt = (state: PttState, ev: PttEvent): Step => {
   switch (ev.type) {
     case 'press': return onPress(state, ev);
-    case 'micReady': return state.phase === 'opening' ? stay({ ...state, phase: 'recording', recordedAt: ev.now }) : stay(state);
+    case 'micReady': return state.phase === 'opening' ? stay({ ...state, phase: state.cancelPending ? 'cancelling' : 'recording', recordedAt: ev.now, cancelPending: false }) : stay(state);
     case 'micFailed': return isMicActive(state.phase) ? reset(ev.hint, 'closeMic') : stay(state);
     case 'move': return onMove(state, ev.y);
     case 'release': return onRelease(state, ev.now);

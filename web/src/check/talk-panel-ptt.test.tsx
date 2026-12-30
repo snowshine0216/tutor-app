@@ -26,6 +26,8 @@ vi.mock('./useCheckTalk', () => ({
   }),
 }));
 
+const makeRun = () => ({ say: vi.fn(), stopSpeech: vi.fn(), update: vi.fn(), answer: vi.fn(), written: vi.fn(), pushToTalk: true });
+
 describe('TalkPanel & check-controller PTT mode (T176 CHECK)', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -36,19 +38,35 @@ describe('TalkPanel & check-controller PTT mode (T176 CHECK)', () => {
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
   it('pauses silence watchdog while PTT is busy and resumes remaining time cleanly', async () => {
-    const run = { say: vi.fn(), stopSpeech: vi.fn(), update: vi.fn(), answer: vi.fn(), written: vi.fn(), pushToTalk: true };
+    const run = makeRun();
     const talk = createCheckController({ checkId: 'c1', item: 0 }, run);
     talk.start(); await vi.advanceTimersByTimeAsync(0);
     run.say.mock.calls[0][1].onSettled();
     await vi.advanceTimersByTimeAsync(1_000);
-    talk.pauseSilence();
-    await vi.advanceTimersByTimeAsync(SILENCE_PROMPT_MS * 2);
+    run.stopSpeech.mockClear(); talk.pauseSilence();
+    expect(run.stopSpeech).toHaveBeenCalledOnce();
     Object.assign(document, { hidden: true }); talk.visibility();
     Object.assign(document, { hidden: false }); talk.visibility();
     await vi.advanceTimersByTimeAsync(SILENCE_PROMPT_MS * 2);
     expect(sendCheckEvent).not.toHaveBeenCalled();
     talk.resumeSilence();
     await vi.advanceTimersByTimeAsync(SILENCE_PROMPT_MS - 1_001);
+    expect(sendCheckEvent).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(sendCheckEvent).toHaveBeenCalledExactlyOnceWith({ checkId: 'c1', item: 0 }, { type: 'silence', elapsedMs: SILENCE_PROMPT_MS }, 'sess-ptt', expect.any(AbortSignal));
+    talk.leave();
+  });
+
+  it('arms silence watchdog after PTT interrupts active tutor speech and is cancelled (B2)', async () => {
+    const run = makeRun();
+    const talk = createCheckController({ checkId: 'c1', item: 0 }, run);
+    talk.start(); await vi.advanceTimersByTimeAsync(0);
+    run.stopSpeech.mockClear(); talk.pauseSilence();
+    expect(run.stopSpeech).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(SILENCE_PROMPT_MS * 2);
+    expect(sendCheckEvent).not.toHaveBeenCalled();
+    talk.resumeSilence();
+    await vi.advanceTimersByTimeAsync(SILENCE_PROMPT_MS - 1);
     expect(sendCheckEvent).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(sendCheckEvent).toHaveBeenCalledExactlyOnceWith({ checkId: 'c1', item: 0 }, { type: 'silence', elapsedMs: SILENCE_PROMPT_MS }, 'sess-ptt', expect.any(AbortSignal));

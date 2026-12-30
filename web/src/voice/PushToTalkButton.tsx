@@ -15,7 +15,7 @@ const pttHandlers = (phase: string, blocked: boolean, dispatch: ReturnType<typeo
     dispatch({ type: 'press', y: e.clientY, now: Date.now() });
   },
   onPointerMove: (e: PointerEvent<HTMLButtonElement>) => {
-    if (phase === 'recording' || phase === 'cancelling') dispatch({ type: 'move', y: e.clientY });
+    if (phase === 'opening' || phase === 'recording' || phase === 'cancelling') dispatch({ type: 'move', y: e.clientY });
   },
   onPointerUp: () => dispatch({ type: 'release', now: Date.now() }),
   onPointerCancel: () => dispatch({ type: 'abort' }),
@@ -27,13 +27,14 @@ const pttHandlers = (phase: string, blocked: boolean, dispatch: ReturnType<typeo
 });
 
 export const PushToTalkButton = (props: PushToTalkOptions) => {
-  const { view: { phase, hint }, dispatch } = usePushToTalk(props);
+  const { view, dispatch } = usePushToTalk(props);
+  const { phase, hint } = view;
   const blocked = Boolean(props.disabled) || phase === 'transcribing';
   const pressed = phase === 'opening' || phase === 'recording' || phase === 'cancelling';
   return <div className="ptt-wrap">
     <button type="button" className={`btn pri ptt-btn ptt-${phase}`} disabled={blocked}
       aria-pressed={pressed} aria-busy={phase === 'transcribing'} {...pttHandlers(phase, blocked, dispatch)}>
-      {pttLabel(phase)}
+      {pttLabel(view)}
     </button>
     {hint && <p className="note ptt-hint" role="status" aria-live="polite">{hint}</p>}
   </div>;
