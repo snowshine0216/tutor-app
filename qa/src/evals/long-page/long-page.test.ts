@@ -103,7 +103,7 @@ const checkCliMessages = () => {
   });
   expect(estRun.status, estRun.stderr).toBe(0);
   expect(estRun.stdout).toContain('long-page estimate: 42 questions, 2 pages');
-  const missingReplay = spawnSync(process.execPath, ['--import', 'tsx', cli, 'long-page', '--mode', 'replay'], {
+  const missingReplay = spawnSync(process.execPath, ['--import', 'tsx', cli, 'long-page', '--mode', 'replay', '--from', '/nonexistent/replies.json'], {
     encoding: 'utf8', env: { PATH: process.env.PATH },
   });
   expect(missingReplay.status).toBe(1);
