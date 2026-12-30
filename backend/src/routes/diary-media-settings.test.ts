@@ -45,11 +45,11 @@ describe('diary media settings schema and API', () => {
     }
   });
 
-  it('persists valid limits and exposes features.diaryMedia on /api/settings', async () => {
+  it('persists valid limits and exposes diaryMedia.enabled on /api/settings', async () => {
     const { app } = setup();
     const a = await app;
     const initial = (await a.inject({ method: 'GET', url: '/api/settings' })).json();
-    expect(initial.features.diaryMedia).toBe(false);
+    expect(initial.diaryMedia).toEqual({ enabled: false });
     expect(initial.settings).toMatchObject({ diaryMaxPhotos: 10, diaryMaxVideos: 5, diaryMaxVideoMb: 150 });
     const put = await a.inject({
       method: 'PUT',

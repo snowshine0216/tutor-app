@@ -25,7 +25,7 @@ In the `今天` tab's Diary section, let the child or parent attach up to **10 p
   - `DIARY_MEDIA_BUCKET`: lowercase letters, digits, `-` (3–63 chars).
   - `DIARY_MEDIA_KEY_SECRET`: never logged, returned by any API, or stored in SQLite; included in Phoenix secret redaction (`collectSecrets`).
 - `testConfig()` ignores real `DIARY_MEDIA_*` env vars.
-- `GET /api/settings` exposes `features.diaryMedia: boolean` alongside `figures` and `followup`.
+- `GET /api/settings` exposes `diaryMedia: { enabled: boolean }` (keeping `features: { figures, followup }` unchanged).
 
 ## 4. Database & Rollback Safety (`backend/src/store/migrations.ts`)
 

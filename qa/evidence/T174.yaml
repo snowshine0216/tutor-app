@@ -28,7 +28,7 @@ acs:
     evidence:
       - 'test: backend/src/routes/diary-media-settings.test.ts :: defaults diary media limits and keeps valid stored values'
       - 'test: backend/src/routes/diary-media-settings.test.ts :: rejects out-of-range and non-integer values'
-      - 'test: backend/src/routes/diary-media-settings.test.ts :: persists valid limits and exposes features.diaryMedia on /api/settings'
+      - 'test: backend/src/routes/diary-media-settings.test.ts :: persists valid limits and exposes diaryMedia.enabled on /api/settings'
       - 'test: web/src/diary/diary-media.test.tsx :: renders parent-adjustable limits and validates integer bounds'
   - id: STORE
     text: 'diary_media migration survives rollback and re-migration without data loss, and leaving DIARY_MEDIA_* unset disables media cleanly without breaking text/voice diary (partial config fails startup naming the missing variable).'

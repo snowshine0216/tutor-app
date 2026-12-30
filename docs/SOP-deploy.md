@@ -486,5 +486,5 @@ Diary media uses a **separate private R2 bucket** from the T130 offsite backup b
    ```bash
    ssh -n root@<server-ip> 'systemctl restart tutor'
    ```
-   Verify `features.diaryMedia` is `true` in `GET /api/settings` on the loopback port.
+   Verify `diaryMedia.enabled` is `true` in `GET /api/settings` on the loopback port.
 6. Per-day limits (default: 10 photos, 5 videos, 150 MB per video) can be adjusted anytime in `设置 → 日记照片与视频`. Setting photos or videos to `0` disables new uploads while keeping existing items viewable and deletable.
