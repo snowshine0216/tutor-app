@@ -22,7 +22,7 @@ vi.mock('./check-api', () => ({ startCheckTalk: vi.fn(), sendCheckEvent: vi.fn()
 vi.mock('./check-mic', () => ({ beginCheckMic: vi.fn(() => ({ close: vi.fn(), connect: vi.fn() })), isReadEcho: () => false }));
 vi.mock('./useCheckTalk', () => ({
   useCheckTalk: () => ({
-    turn: talkHook.turn, busy: false, message: '', retry: false, pushToTalk: talkHook.pushToTalk, controller: talkHook.controller,
+    turn: talkHook.turn, busy: false, message: '', retry: false, messages: [], pushToTalk: talkHook.pushToTalk, controller: talkHook.controller,
   }),
 }));
 

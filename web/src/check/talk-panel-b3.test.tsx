@@ -20,7 +20,7 @@ vi.mock('react', async (orig) => ({
 }));
 vi.mock('./useCheckTalk', () => ({
   useCheckTalk: () => ({
-    turn: talkHook.turn, busy: false, message: '', retry: false, pushToTalk: talkHook.pushToTalk,
+    turn: talkHook.turn, busy: false, message: '', retry: false, messages: [], pushToTalk: talkHook.pushToTalk,
     controller: { current: ctrl },
   }),
 }));
@@ -33,7 +33,8 @@ const walk = (node: ReactNode, pred: (el: ReactElement<Record<string, unknown>>)
 
 const renderInputs = () => {
   const panel = TalkPanel({ target: { checkId: 'c1', item: 0 }, callbacks: { answer: vi.fn(), written: vi.fn() } });
-  const inputs = walk(panel, (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'TalkInputs')[0];
+  const chat = walk(panel, (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'TalkChat')[0];
+  const inputs = chat.props.answer as ReactElement<Record<string, unknown>>;
   return (inputs.type as (p: Record<string, unknown>) => ReactNode)(inputs.props);
 };
 
