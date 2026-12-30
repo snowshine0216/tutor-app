@@ -74,7 +74,22 @@ export const finishMathByVoice = async (page: Page, hold: Hold) => {
   await hearMathWords(page);
   await assertHeld(page, hold, MATH_MEANING);
   await sayLine(page, 'understand-birds.wav');
-  await expect(page.locator('.understand-meaning')).toHaveText(MATH_MEANING);
+  await expect(page.locator('.understand-meaning')).toContainText(MATH_MEANING);
+};
+
+export const seeSpokenChat = async (page: Page) => {
+  await startTalk(page);
+  const reading = page.getByRole('button', { name: '读题目和选项', exact: true });
+  await expect(reading).toBeEnabled();
+  await expect(reading.locator('.spinner')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '帮我读懂', exact: true })).toBeEnabled();
+  await expect(page.getByText('正在准备，请稍等…')).toHaveCount(0);
+  await expect(page.getByText('正在听你说…')).toBeVisible();
+  await sayLine(page, 'understand-ok.wav');
+  await expect(talk(page).locator('.talk-from-child').filter({ hasText: '好' })).toBeVisible();
+  await expect(status(page)).toContainText('fly away 是什么意思');
+  await expect(talk(page).getByLabel('正在听你说')).toHaveCount(0, { timeout: 8_000 });
+  await expect(talk(page).locator('.talk-chat-list')).toBeVisible();
 };
 
 const forgetFirstWord = async (page: Page) => {
@@ -82,7 +97,7 @@ const forgetFirstWord = async (page: Page) => {
   await expect(status(page)).toContainText(/Draw a line/);
   await type(page, '不知道');
   await type(page, '不知道');
-  await expect(page.getByRole('button', { name: '记为生词 Draw a line' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '记为生词 Draw a line' })).toHaveCount(0);
   await type(page, '每一个');
   await expect(status(page)).toContainText(/整句话|whole sentence/);
 };
@@ -96,7 +111,9 @@ const hardThenRetell = async (page: Page, hold: Hold) => {
   await talk(page).getByRole('button', { name: 'each word', exact: true }).click();
   await expect(status(page)).toContainText(/每个单词|each word/);
   await type(page, '把每个单词和它的意思用线连起来');
-  await expect(page.locator('.understand-meaning')).toHaveText(ENGLISH_MEANING);
+  await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
+  await expect(page.getByText('这些词再记一记：')).toBeVisible();
+  await expect(page.getByRole('button', { name: '记为生词 Draw a line' })).toBeVisible();
 };
 
 export const finishEnglishByTap = async (page: Page, hold: Hold) => {

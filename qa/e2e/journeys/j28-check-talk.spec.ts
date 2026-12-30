@@ -14,6 +14,12 @@ const type = async (page: Page, text: string) => {
   await button(page, '发送').click();
 };
 
+const seeSpokenWords = async (page: Page) => {
+  await expect(talk(page).locator('.talk-from-child').filter({ hasText: '从 10 里减' })).toBeVisible();
+  await expect(talk(page).getByLabel('正在听你说')).toHaveCount(0, { timeout: 8_000 });
+  await expect(talk(page).locator('.talk-chat-list')).toBeVisible();
+};
+
 const childCheck = async (page: Page, url: string, image: string) => {
   await page.goto(url + '/check');
   await pickPhoto(page, image);
@@ -123,6 +129,7 @@ test('J28 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt
     const heard = await openVoiceCheck(page, () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 7, 'voice-interrupts-reading-1280', () => interruptByVoice(page));
     await step(page, info, 8, 'voice-finishes-and-disconnects-1280', () => finishByVoice(page, heard));
+    await step(page, info, 9, 'spoken-words-1280', () => seeSpokenWords(page));
   },
 }));
 
@@ -139,5 +146,6 @@ test('J28 teaching talk with follow-up off at 390px', ({ page }, info) => runAt(
     const heard = await openVoiceCheck(page, () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 7, 'voice-interrupts-reading-390', () => interruptByVoice(page));
     await step(page, info, 8, 'voice-finishes-and-disconnects-390', () => finishByVoice(page, heard));
+    await step(page, info, 9, 'spoken-words-390', () => seeSpokenWords(page));
   },
 }));

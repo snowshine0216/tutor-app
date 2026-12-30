@@ -79,3 +79,10 @@ Recording needs a paid run: I ask first, with a cap of ¥2. The changed photo ca
 | EVAL | the 24 chats pass every code check in the replay | eval |
 | CARDS | the parent approved the three cards, and the labels are reported | human |
 | H1 | the parent and she tried it once by voice | human |
+
+## Changes after the parent's voice trial (2026-12-30)
+
+1. **Chat like WeChat.** 帮我读懂 and the teaching talk on 检查作业 share one chat: the tutor on the left with the cat, she on the right with 我, newest at the bottom, a WeChat-style bar, and the same small actions as before. Key words and tappable pieces sit under the tutor's newest bubble. The whole meaning is not shown again below when that bubble already says it. The knowledge point on 检查作业 stays.
+2. **Show what she said.** Speech start shows a green “…” bubble; her transcript replaces it before the reply. Typed answers, tapped pieces and 我不懂 are green bubbles too. A failed request keeps her message. 再试一次 and 再讲一次 start an empty list. Messages stay in page memory only.
+3. **Leftover buttons.** After 帮我读懂 ends, forgotten words appear in one card “这些词再记一记：”, each with the word, its meaning and 记为生词. The card goes away when a new talk starts or she moves to another question.
+4. **No spinning.** While the tutor prepares a talk line, 读题目和选项 and the options do not spin, and 帮我读懂 / 上一步 / 下一题 stay usable. A tap stops the tutor's line and reads what she tapped. When she tapped a reading button, only that button spins. The 听 buttons on 检查作业 behave the same way.

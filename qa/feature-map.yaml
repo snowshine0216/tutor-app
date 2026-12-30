@@ -1906,12 +1906,13 @@ journeys:
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
       hidden answers, and restarting after reload at 1280 and 390 px. The microphone opens on the tap,
-      interrupts a maths line, and closes after the spoken recap.
+      interrupts a maths line, and closes after the spoken recap. Her spoken words show in the chat.
     subFeatures:
       - j28-hide
       - j28-talk
       - j28-voice
       - j28-restart
+      - j28-chat
     routes:
       - /check
       - /api/grade
@@ -1934,6 +1935,7 @@ journeys:
       - 6 reload-and-tap-reveal-1280
       - 7 voice-interrupts-reading-1280
       - 8 voice-finishes-and-disconnects-1280
+      - 9 spoken-words-1280
       - 1 hidden-before-talk-390
       - 2 preparing-and-read-aloud-390
       - 3 interrupt-and-finish-390
@@ -1942,6 +1944,7 @@ journeys:
       - 6 reload-and-tap-reveal-390
       - 7 voice-interrupts-reading-390
       - 8 voice-finishes-and-disconnects-390
+      - 9 spoken-words-390
     caseSteps:
       J28 teaching talk with follow-up off at 1280px:
         - 1 hidden-before-talk-1280
@@ -1952,6 +1955,7 @@ journeys:
         - 6 reload-and-tap-reveal-1280
         - 7 voice-interrupts-reading-1280
         - 8 voice-finishes-and-disconnects-1280
+        - 9 spoken-words-1280
       J28 teaching talk with follow-up off at 390px:
         - 1 hidden-before-talk-390
         - 2 preparing-and-read-aloud-390
@@ -1961,6 +1965,7 @@ journeys:
         - 6 reload-and-tap-reveal-390
         - 7 voice-interrupts-reading-390
         - 8 voice-finishes-and-disconnects-390
+        - 9 spoken-words-390
     acIds:
       - T155.HIDE
       - T155.TALK
@@ -1968,12 +1973,14 @@ journeys:
     title: 帮我读懂
     result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, finishes a maths talk
       by voice and an English talk by typing and tapping, and keeps the whole meaning off the page until the
-      end. Follow-up stays off.
+      end. Her spoken words show in the chat, and reading buttons do not spin while the tutor speaks.
+      Follow-up stays off.
     subFeatures:
       - j30-open
       - j30-voice
       - j30-typed
       - j30-hold
+      - j30-chat
     routes:
       - /read
       - /api/read
@@ -1990,11 +1997,13 @@ journeys:
     steps:
       - 1 math-open-1280
       - 2 math-voice-1280
+      - 6 chat-words-1280
       - 3 english-open-1280
       - 4 english-tap-1280
       - 5 held-until-end-1280
       - 1 math-open-390
       - 2 math-voice-390
+      - 6 chat-words-390
       - 3 english-open-390
       - 4 english-tap-390
       - 5 held-until-end-390
@@ -2002,12 +2011,14 @@ journeys:
       J30 read understand at 1280px:
         - 1 math-open-1280
         - 2 math-voice-1280
+        - 6 chat-words-1280
         - 3 english-open-1280
         - 4 english-tap-1280
         - 5 held-until-end-1280
       J30 read understand at 390px:
         - 1 math-open-390
         - 2 math-voice-390
+        - 6 chat-words-390
         - 3 english-open-390
         - 4 english-tap-390
         - 5 held-until-end-390
