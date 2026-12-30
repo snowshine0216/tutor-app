@@ -12,7 +12,7 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - [ ] First recording (paid, waits for the parent's yes, cap ¥2)
 - [ ] Review, full verify, independent grade
 
-- [ ] **T155 The teaching talk on 检查作业**
+- [x] **T155 The teaching talk on 检查作业** (merged as #66)
   - Accept: HIDE the answer display, answer field and character help wait for reveal, and the recap line follows the last step (ui), TALK the voice and typed talks work at 1280 and 390 px with follow-up off (ui), CARDS the parent approves and labels the three cards (human), H2 the parent and child try a talk by voice (human).
   - [x] Slice 1 implements typing, tap controls and read-aloud.
   - [x] Slice 2 adds microphone input and interruption, with J28 covering both widths with follow-up off.
@@ -38,7 +38,10 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - From T-answer x03: “为什么不用 3 减？” asks why not subtract from the 3. The speaker explained why not subtract 3.
 - From the family voice trial of 2026-12-29: she waited about 40 seconds for the lesson, because the first plan took 27 seconds and was refused, and the second took 15. Make planning faster, or say something useful while she waits.
 - From T155's review: the same check open in two tabs shares one talk, so an answer in one tab moves the other on.
-- From T155's review: `/api/check/confirm` sent twice for one check ignores the second set of corrected readings.
+- From T155's grade (30 December 2026): her words in a talk are kept in the trace records of `teach-speak` and `teach-read`, and go to Phoenix when it is on, as with the voice chat. `privateText` in `backend/src/brain/call.ts` would leave them out.
+- From T155's grade: 看答案 during 备课 shows the answer, but then 讲给我听 stays disabled and 再讲一次 is missing.
+- From T155's grade: a model reply with the answer inside `error_type` puts the answer in the page's data (`check-view.ts`), not on the page.
+- From T155's grade: the J1 guide still says the explanation request starts while she confirms. It starts after.
 - From T155's review: the same `/api/attempts` request sent twice saves the attempts twice. This was so before T155.
 - The nightly full check on GitHub fails in its mutation step on main (28 and 29 December 2026, before the talk engine was merged). The cause is not known yet.
 
