@@ -3,13 +3,11 @@ import type { CheckMic } from './check-mic';
 import { useTutor } from '../tutor';
 import { createCheckController, initialTalkView, type TalkCallbacks, type TalkTarget } from './check-controller';
 
-const listen = (talk: ReturnType<typeof createCheckController>) => {
+export const listen = (talk: ReturnType<typeof createCheckController>) => {
   document.addEventListener('visibilitychange', talk.visibility);
-  document.addEventListener('pointerdown', talk.interrupt);
   window.addEventListener('pagehide', talk.leave);
   return () => {
     document.removeEventListener('visibilitychange', talk.visibility);
-    document.removeEventListener('pointerdown', talk.interrupt);
     window.removeEventListener('pagehide', talk.leave);
     talk.leave();
   };
