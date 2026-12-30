@@ -24,8 +24,8 @@ test('J11 read a photo without keywords, manually save mistakes, use auto/video 
 test('J11 pending reading shows progress and blocks duplicate taps on desktop and phone', async ({ page }, info) => {
   for (const width of [1280, 390]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto('/read');
-    await pickPhoto(page, 'sheet-7.png');
+    await page.goto('/read'); await pickPhoto(page, 'sheet-7.png');
+    await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
     let calls = 0;
     let handled: () => void = () => {};
     const finished = new Promise<void>(resolve => { handled = resolve; });
@@ -53,8 +53,7 @@ test('J11 manual Read stops live voice chat without reopening, and refreshed sin
   const errors = consoleErrors(page);
   await injectMic(page);
   await page.setViewportSize({ width: 820, height: 1180 });
-  await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
+  await page.goto('/read'); await pickPhoto(page, 'sheet-7.png');
   await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
   await page.getByLabel(/自动模式/).check();
 
@@ -283,7 +282,6 @@ test('J11 F3: spoken right answer then Yes advances through real readingKit with
   await page.goto('/read');
   await page.getByLabel('想看哪一题？').fill('第2题');
   await pickPhoto(page, 'sheet-7.png');
-  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
   await page.getByLabel(/自动模式/).check();
   // Rotated start: Q2 ("Which one is a pet?") is first, Q1 ("Draw a line...") is next in rotated order!
   await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
@@ -308,8 +306,8 @@ test('J11 save receipt appears beside controls and failed review save never impl
   await page.setViewportSize({ width: 820, height: 1180 });
   await page.goto('/read');
   // Use a fresh question. Asking about a previously reviewed item does not create another receipt.
-  await page.locator('input[type=file]:not([capture])').setInputFiles(
-    fileURLToPath(new URL('../../evals/grading/synthetic/s19-english-fills.png', import.meta.url)));
+  await page.locator('input[type=file]:not([capture])').setInputFiles(fileURLToPath(new URL('../../evals/grading/synthetic/s19-english-fills.png', import.meta.url)));
+  await page.locator('button.q-row').first().click();
   await expect(page.locator('.question-card .original')).toContainText('Can I have some water');
   await page.getByLabel('继续提问').fill('water 是什么意思？');
   await page.getByRole('button', { name: '提问', exact: true }).click();
@@ -416,8 +414,8 @@ test('J11 reload then read both numbered passages and start one conversation', a
     await page.setViewportSize({ width, height: 844 });
     await page.reload();
     if (index) await page.getByLabel('想看哪一题？').fill('20');
-    await page.locator('input[type=file]:not([capture])').setInputFiles(
-      fileURLToPath(new URL('../../evals/grading/synthetic/s21-two-passages.png', import.meta.url)));
+    await page.locator('input[type=file]:not([capture])').setInputFiles(fileURLToPath(new URL('../../evals/grading/synthetic/s21-two-passages.png', import.meta.url)));
+    if (!index) await page.locator('button.q-row').first().click();
     const card = page.locator('.question-card .original');
     await expect(card).toHaveText(pair.items[index].question);
     expect(sockets).toBe(index);
@@ -461,8 +459,8 @@ test('J11 acknowledges contextual replies and defers an answer check without sav
   const errors = consoleErrors(page);
   await page.goto('/read');
   const before = await contextualMistakes(page);
-  await page.locator('input[type=file]:not([capture])').setInputFiles(
-    fileURLToPath(new URL('../../evals/grading/synthetic/s22-context.png', import.meta.url)));
+  await page.locator('input[type=file]:not([capture])').setInputFiles(fileURLToPath(new URL('../../evals/grading/synthetic/s22-context.png', import.meta.url)));
+  await page.locator('button.q-row').first().click();
   await contextualReplies(page, before);
   await page.reload();
   expect(await contextualMistakes(page)).toEqual(before);
@@ -471,8 +469,8 @@ test('J11 acknowledges contextual replies and defers an answer check without sav
 
 test('J11 auto mic denial gives a retry and an off setting survives reload', async ({ page }) => {
   await injectMic(page);
-  await page.goto('/read');
-  await pickPhoto(page, 'sheet-7.png');
+  await page.goto('/read'); await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
   const auto = page.getByLabel(/自动模式/);
   await auto.check();
   await page.evaluate(`(() => {
@@ -489,8 +487,8 @@ test('J11 auto mic denial gives a retry and an off setting survives reload', asy
   await expect(page.getByText('我在听，你说吧。')).toBeVisible();
   await page.getByRole('button', { name: '结束语音', exact: true }).click();
   await auto.uncheck();
-  await page.reload();
-  await pickPhoto(page, 'sheet-7.png');
+  await page.reload(); await pickPhoto(page, 'sheet-7.png');
+  await page.getByRole('button', { name: '学会了，看题目', exact: true }).click();
   await expect(auto).not.toBeChecked();
   await read.click();
   await expect(read).toBeEnabled();

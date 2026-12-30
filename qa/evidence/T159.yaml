@@ -1,0 +1,44 @@
+task: T159
+since: 97b752f87a434a0e233704395395bcac2473dd44
+acs:
+  - id: ALL
+    text: 'Yes if every question on the page is listed, unreadable ones too.'
+    kind: unit
+    evidence:
+      - 'test: web/src/reading/question-list.test.ts :: places skipped labels between neighbours, keeps duplicates, and puts non-numbers last'
+      - 'test: web/src/reading/question-list.test.ts :: keeps readable questions in paper order even when labels are out of order'
+      - 'test: web/src/reading/question-list.test.ts :: trims shared stems only on neighbouring parts of one question and never returns empty'
+      - 'test: web/src/reading/question-list.test.ts :: chooses initial view for focus, single readable question, and list cases'
+      - 'test: web/src/reading/question-list.test.ts :: tracks seen questions per lesson id without mutation'
+      - 'test: web/src/reading/question-list.test.ts :: keeps the original whole page across a second retake and restores atomically'
+      - 'test: web/src/reading/question-list-random.test.ts :: seeded random test: rows equal all questions plus all skipped, keeping readable order and never empty'
+      - 'test: web/src/reading/QuestionList.test.tsx :: renders heading with total count, button rows, trimmed parts, seen badge, and no meanings'
+      - 'test: web/src/reading/QuestionList.test.tsx :: renders skipped rows with 再拍这一题 and disables all rows while busy'
+      - 'test: web/src/reading/QuestionList.test.tsx :: renders skipped list under 知识点 on a NotesOnly page with no readable questions'
+      - 'test: web/src/reading/QuestionList.test.tsx :: keeps the question pane mounted with display:none while showing the list, and omits list for one readable question'
+      - 'test: web/src/reading/useQuestionList.test.ts :: starts in list with no scroll/focus and does not mark seen while on list or point'
+      - 'test: web/src/reading/useQuestionList.test.ts :: opens a row with forward go, focuses heading, marks seen, and backToList stops all and focuses the row'
+      - 'test: web/src/reading/useQuestionList.test.ts :: blocks openRow when pageBusy and stops media when stepping back to a 知识点'
+      - 'test: web/src/reading/useQuestionList.test.ts :: marks seen on mount when opened via 想看哪一题 without scrolling'
+  - id: PICK
+    text: 'Yes if a tap explains that question and returns to the list.'
+    kind: ui
+    evidence:
+      - 'journey: J23 :: 1 list-1280'
+      - 'journey: J23 :: 2 open-and-next-1280'
+      - 'journey: J23 :: 3 back-seen-kept-1280'
+      - 'journey: J23 :: 4 retake-and-restore-1280'
+      - 'journey: J23 :: 5 focus-and-single-1280'
+      - 'journey: J23 :: 1 list-390'
+      - 'journey: J23 :: 2 open-and-next-390'
+      - 'journey: J23 :: 3 back-seen-kept-390'
+      - 'journey: J23 :: 4 retake-and-restore-390'
+      - 'journey: J23 :: 5 focus-and-single-390'
+  - id: MANY
+    text: 'Yes if a page of more than 15 is read whole.'
+    kind: eval
+    evidence: []
+  - id: H1
+    text: 'Yes if the parent accepts it.'
+    kind: human
+    evidence: []

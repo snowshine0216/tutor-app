@@ -6,18 +6,14 @@ import { injectMic, sayLine } from './mic';
 import { expectOneMicAtATime, expectRetiredBeforePlayback, mark, nonChatPlaybacksSince, tracksSince, usedWebAudioSince, voiceProxy } from './next-listen';
 import { attempts } from './reading-actions';
 import { routeSpeakMode, type SpeakMode, type SpeakRoute } from './speak-route';
-
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
 const tablet = (page: Page) => page.setViewportSize({ width: 820, height: 1180 });
-
-// ---- next-read-listen: 下一题 then 读题目和选项 listens once on the new question, idle or already live ----
 type Voice = Awaited<ReturnType<typeof voiceProxy>>;
 type Mark = Awaited<ReturnType<typeof mark>>;
 type World = { page: Page; voice: Voice; speak: SpeakRoute; before: unknown[] };
 const Q1 = 'Draw a line from each word to what it means.';
 const listening = (page: Page) => page.getByText('我在听，你说吧。');
 const onQ2 = (page: Page) => expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?');
-// Her answers only: opening an explanation again raises 听过讲解 N 次 on the same row (T146) and writes no answer.
 const writesToQ1 = async (page: Page) => (await attempts(page)).filter(a => a.question === Q1)
   .map(row => ({ ...row, explainedCount: undefined }));
 
@@ -190,9 +186,13 @@ const readStopsItForGood = async (page: Page, voice: Voice) => {
 
 export const nextReadSameQuestion = async (page: Page, info: TestInfo) => {
   const errors = consoleErrors(page);
-  const voice = await openAutoReading(page);
-  await page.getByLabel(/自动模式/).check();
+  // Single readable question keeps the card beside its 知识点 (T159 list only exists for 2+ rows).
+  await page.route('**/api/read', async (route) => {
+    const response = await route.fetch(); const lesson = await response.json();
+    await route.fulfill({ response, json: { ...lesson, questions: lesson.questions.slice(0, 1) } });
+  });
+  const voice = await openAutoReading(page); await page.getByLabel(/自动模式/).check();
   await step(page, info, 1, 'live-chat-on-the-knowledge-point', () => liveChatOnKnowledgePoint(page, voice));
   await step(page, info, 2, 'read-stops-it-for-good', () => readStopsItForGood(page, voice));
-  expect(errors).toEqual([]);
+  await page.unroute('**/api/read'); expect(errors).toEqual([]);
 };
