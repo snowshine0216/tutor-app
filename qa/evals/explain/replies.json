@@ -1,0 +1,677 @@
+{
+  "suite": "explain",
+  "model": "deepseek-flash",
+  "effort": "low",
+  "sheets": [
+    {
+      "id": "math-zh-1",
+      "subject": "math",
+      "model": "deepseek-flash",
+      "effort": "low",
+      "pickCalls": [
+        {
+          "itemIndex": 0,
+          "caseId": "mz1",
+          "promptDigest": "7ad28e3f66175be01fc3c1cf232d3fd2680c7396bc9cdb100fdb2acd540ce920",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[1]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 631,
+                "cachedInputTokens": 0,
+                "outputTokens": 111,
+                "reasoningTokens": 96
+              },
+              "latencyMs": 1061,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1055,
+                  "headersMs": 178,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 1,
+          "caseId": "mz2",
+          "promptDigest": "11b322b26166b8d1c793028ba00e2b30861be7c6597facf1e95a9118c78e9803",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[2]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 631,
+                "cachedInputTokens": 0,
+                "outputTokens": 157,
+                "reasoningTokens": 142
+              },
+              "latencyMs": 1192,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1185,
+                  "headersMs": 173,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 2,
+          "caseId": "mz3",
+          "promptDigest": "e299cd132da68d4ef4bce43dc3b4aeb664d53ba0047e87e54979a8e1136db074",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[3]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 630,
+                "cachedInputTokens": 0,
+                "outputTokens": 80,
+                "reasoningTokens": 65
+              },
+              "latencyMs": 887,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 879,
+                  "headersMs": 190,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 3,
+          "caseId": "mz4",
+          "promptDigest": "5bd3161fe5b48f3f0ecba6f08770d8d38e33776d606a49fe7df9c061bedb7f23",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 643,
+                "cachedInputTokens": 0,
+                "outputTokens": 106,
+                "reasoningTokens": 92
+              },
+              "latencyMs": 1013,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1005,
+                  "headersMs": 209,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "explainPromptDigest": "52154b52598644338b761788c3bf04876ab644f1eca0ab4f1e5f0b6c74d59655",
+      "explainCalls": [
+        {
+          "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 6 不对，因为 13 拿走 8 后，不会还剩 6 个那么多。下次要记住：分两步减时，第二步也要做完。把 8 分成 3 和 5。13 先减 3 是 10。10 再减 5 是 5。所以 13 - 8 = 5，还剩 5 个，你一定能记住两步都减完！\",\"hint_zh\":\"13 减 8，先减 3 到 10，13 减 3 得多少？\"},{\"i\":1,\"explain_zh\":\"你写的 4 不对，因为 9 + 4 = 13，不是 14，还差 1。下次看到减法，要想清楚 9 加几才正好是 14。14 - 9 就想：9 加几等于 14？9 + 5 = 14。所以 14 - 9 = 5，这个空填 5，你真棒！\",\"hint_zh\":\"14 减 9，先想 9 加几等于 14？\"},{\"i\":2,\"explain_zh\":\"这道题问 6 + 7 一共是多少。先画 6 个●：●●●●●●。再画 7 个●：●●●●●●●。把 7 分成 4 和 3，6 + 4 = 10。10 + 3 = 13。所以 6 + 7 = 13，一共有 13 个，你会凑十啦！\",\"hint_zh\":\"6 + 7，先从 7 里拿几个和 6 凑成 10？\"},{\"i\":3,\"explain_zh\":\"你写的 4 不对，因为 4 是拿走的个数，不是剩下的个数。下次要分清：拿走的和剩下的不一样。桌上有 9 个正方形积木。拿走 4 个，就从 9 里减 4。9 - 4 = 5，还剩 5 个。所以还剩 5 个正方形积木，你分清拿走和剩下就很棒！\",\"hint_zh\":\"桌上有 9 个，拿走 4 个，求还剩几个，要用加法还是减法？\"}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 1281,
+            "cachedInputTokens": 0,
+            "outputTokens": 4102,
+            "reasoningTokens": 3590
+          },
+          "latencyMs": 22846,
+          "host": "api.deepseek.com",
+          "attempts": [
+            {
+              "ms": 22845,
+              "headersMs": 153,
+              "outcome": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-zh-2",
+      "subject": "math",
+      "model": "deepseek-flash",
+      "effort": "low",
+      "pickCalls": [
+        {
+          "itemIndex": 0,
+          "caseId": "mz5",
+          "promptDigest": "c15765dfcb8cac412b2a536ffade77fcbad0572c562f360bac22310106e6f6ef",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[5]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 540,
+                "cachedInputTokens": 0,
+                "outputTokens": 64,
+                "reasoningTokens": 49
+              },
+              "latencyMs": 687,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 686,
+                  "headersMs": 162,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 1,
+          "caseId": "mz6",
+          "promptDigest": "d12fab0b7398a0e896f6ae3835e38c9d2608adf0de41c23721b120d8a4d5147d",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[6]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 525,
+                "cachedInputTokens": 0,
+                "outputTokens": 93,
+                "reasoningTokens": 78
+              },
+              "latencyMs": 950,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 949,
+                  "headersMs": 148,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 2,
+          "caseId": "mz7",
+          "promptDigest": "393c3f05056ed2f0d339195605a8aa77a683701db71812004731c79f355335af",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[7]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 526,
+                "cachedInputTokens": 0,
+                "outputTokens": 98,
+                "reasoningTokens": 83
+              },
+              "latencyMs": 899,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 897,
+                  "headersMs": 183,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 3,
+          "caseId": "mz8",
+          "promptDigest": "057b6f4dc72dd6124d14e1c7849144e7a847bd5dd32e2ec86f5fcf5475029cc3",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[8]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 542,
+                "cachedInputTokens": 0,
+                "outputTokens": 132,
+                "reasoningTokens": 117
+              },
+              "latencyMs": 1149,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1147,
+                  "headersMs": 187,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "explainPromptDigest": "9efd224e280a60d0c147487c6e7381e26c84cd4142c2e634d48bb86112b5dbf0",
+      "explainCalls": [
+        {
+          "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"分针指着 6，就喊一声“半”。时针刚走过哪个数字，就是几时半。时针在 3 和 4 中间，是刚过了 3，还没走到 4。你写的 4时半，要时针走到 4 和 5 中间才对，所以 4时半不对。下次看半时，就看时针刚过哪个数字，不要看前面还没到的数字。所以现在是 3时半。你分针看得很准，真棒！\",\"hint_zh\":\"时针在 3 和 4 中间，是刚过了哪个数字呢？\"},{\"i\":1,\"explain_zh\":\"8 + 5 可以凑十来做。把 5 分成 2 和 3。8 + 2 = 10，先凑成一个 10。10 + 3 = 13，再把剩下的 3 加上。你写的 12 是凑成 10 以后只加了 2，剩下的 3 没加完。下次跳到 10 后，记得把剩下的小格也跳完。所以 8 + 5 = 13。你会用凑十，思路真对！\",\"hint_zh\":\"8 再加几就能凑成 10 呢？\"},{\"i\":2,\"explain_zh\":\"个位 5 不够减 7，要从 10 里减。15 分成 10 和 5。10 - 7 = 3，先从 10 里减掉 7。3 + 5 = 8，再把剩下的加回去。你写的 7 是忘了把 10 里剩下的 3 加回 5 上。下次破十以后，最后一步要加回去，别写成减。所以 15 - 7 = 8。你会把 15 分成 10 和 5，做得很好！\",\"hint_zh\":\"15 分成 10 和 5 以后，10 减 7 还剩几呀？\"},{\"i\":3,\"explain_zh\":\"小红 9 朵，小明 5 朵，要问小红比小明多几朵。把 9 朵画成 ●●●●●●●●●，把 5 朵画成 ●●●●●，一个对一个排好队。对齐以后，小红那边多出 ●●●● 4 个。9 - 5 = 4，所以多 4 朵。你写的 14 是把 9 和 5 加起来了，那是两人合起来一共的花，不是多出来的。下次看到“多几朵”，先比一比，用减法。所以小红比小明多 4 朵。你会画点子比一比，真棒！\",\"hint_zh\":\"要多出来的几朵，是把两堆合起来，还是比一比谁多呢？\"}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 1307,
+            "cachedInputTokens": 0,
+            "outputTokens": 1804,
+            "reasoningTokens": 1178
+          },
+          "latencyMs": 10475,
+          "host": "api.deepseek.com",
+          "attempts": [
+            {
+              "ms": 10475,
+              "headersMs": 159,
+              "outcome": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "math-en-1",
+      "subject": "math",
+      "model": "deepseek-flash",
+      "effort": "low",
+      "pickCalls": [
+        {
+          "itemIndex": 0,
+          "caseId": "me1",
+          "promptDigest": "0308db1b7719de6d4358d527defe7139185db2faa20090dac0f40b0ddda2990e",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[4]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 452,
+                "cachedInputTokens": 0,
+                "outputTokens": 68,
+                "reasoningTokens": 53
+              },
+              "latencyMs": 876,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 875,
+                  "headersMs": 162,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 1,
+          "caseId": "me2",
+          "promptDigest": "3ecf1e4982834c3b63405236a5307dc9ec936dd2b11a4263da88694b3da39a54",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[7]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 452,
+                "cachedInputTokens": 0,
+                "outputTokens": 105,
+                "reasoningTokens": 90
+              },
+              "latencyMs": 896,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 894,
+                  "headersMs": 174,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 2,
+          "caseId": "me3",
+          "promptDigest": "4465529830274ad970bb662bf1347b478b00146c567eeb3874ad6b32ad424d45",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 456,
+                "cachedInputTokens": 0,
+                "outputTokens": 109,
+                "reasoningTokens": 95
+              },
+              "latencyMs": 1015,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1013,
+                  "headersMs": 194,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 3,
+          "caseId": "me4",
+          "promptDigest": "213b10d8eac195e923a3f78bd5a4fdf4ffeab31e98711c70b1a3343a50564e5e",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 454,
+                "cachedInputTokens": 0,
+                "outputTokens": 340,
+                "reasoningTokens": 326
+              },
+              "latencyMs": 2541,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 2540,
+                  "headersMs": 210,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "explainPromptDigest": "af62e99142fcb38282684190bbc469e36763cafbabc69354f2393f5e702c5adc",
+      "explainCalls": [
+        {
+          "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 13 不对，因为 9 + 1 = 10 后，还要加 4，不是加 3。下次要记住：拆开小数后，别漏掉或写错第二部分。把 5 分成 1 和 4。9 + 1 = 10。10 + 4 = 14，所以一共有 14 个苹果。一共有 14 个苹果。你一定能越算越准，加油！\",\"hint_zh\":\"9 再添上几才能凑成 10 呢？\"},{\"i\":1,\"explain_zh\":\"你写的 9 不对，因为 10 - 8 = 2 后，还要把 6 加回来。下次要记住：破十法最后一步是加，不是减，也要加对。把 16 分成 10 和 6。10 - 8 = 2。2 + 6 = 8，所以还剩 8 只蜜蜂。还剩 8 只蜜蜂。你认真一步步算，真棒！\",\"hint_zh\":\"16 先分成 10 和几呢？\"},{\"i\":2,\"explain_zh\":\"你写的 > 不对，因为 > 表示左边比右边大，可 5 + 3 只有 8。下次要记住：先把左边算出来，再和右边比多少。5 + 3：先画 5 个●，再画 3 个●，一共 8 个●。9 是 9 个●，8 个●比 9 个●少。所以 5 + 3 < 9，要填 <。5 + 3 比 9 小，应该填 <。你越来越会啦，加油！\",\"hint_zh\":\"5 + 3 一共是多少呢？\"},{\"i\":3,\"explain_zh\":\"你写的 13 不对，因为 3 张是给出去的，贴纸会变少，不能把 3 加上去。下次要记住：看到“给出去”“拿走”，就用减法。Mia 有 10 张，给 Sam 3 张，就从 10 个●里划掉 3 个●。10 - 3 = 7，Mia 还剩 7 张。Mia 还剩 7 张贴纸。你愿意动脑筋，真棒！\",\"hint_zh\":\"10 张给出 3 张，是变多还是变少呢？\"}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 1181,
+            "cachedInputTokens": 0,
+            "outputTokens": 2452,
+            "reasoningTokens": 1896
+          },
+          "latencyMs": 14305,
+          "host": "api.deepseek.com",
+          "attempts": [
+            {
+              "ms": 14305,
+              "headersMs": 157,
+              "outcome": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "english-1",
+      "subject": "english",
+      "model": "deepseek-flash",
+      "effort": "low",
+      "pickCalls": [
+        {
+          "itemIndex": 0,
+          "caseId": "en1",
+          "promptDigest": "cf0eecddf803aa9e1b6538ec6a65142b5c662434a1e60fd8b5a47eea9cfc461a",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[10]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 507,
+                "cachedInputTokens": 0,
+                "outputTokens": 71,
+                "reasoningTokens": 56
+              },
+              "latencyMs": 734,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 731,
+                  "headersMs": 173,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 1,
+          "caseId": "en2",
+          "promptDigest": "7eddd4b72818d948cbd343cbfcd379556a4b754151e30bc401ff5139457dc0c6",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[11]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 505,
+                "cachedInputTokens": 0,
+                "outputTokens": 56,
+                "reasoningTokens": 41
+              },
+              "latencyMs": 670,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 667,
+                  "headersMs": 168,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 2,
+          "caseId": "en3",
+          "promptDigest": "4037c06553a19b498087cae020b0a5dd61286a32db7fa83c20a66d5236dcc0bc",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[12]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 510,
+                "cachedInputTokens": 0,
+                "outputTokens": 59,
+                "reasoningTokens": 44
+              },
+              "latencyMs": 683,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 682,
+                  "headersMs": 159,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 3,
+          "caseId": "en4",
+          "promptDigest": "0732837b880be2f09c50ae81ffaeafb9f5d5103d8df7304ff48259bde4ec624d",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 509,
+                "cachedInputTokens": 0,
+                "outputTokens": 124,
+                "reasoningTokens": 110
+              },
+              "latencyMs": 992,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 990,
+                  "headersMs": 165,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "explainPromptDigest": "43b32f0455e14ce009cafce33adf59d33a3144436a7331a023f595fdb72ce2a6",
+      "explainCalls": [
+        {
+          "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 are 是给两个及以上的人或东西用的，比如 they 用 are；这里只有一个 She，所以 are 不合适。am 只跟我 I 配，I am...；这里不是 I，所以 am 不合。is 是单数他她它用，She 是她一个人，所以 is 正好配 She。下次选 am/is/are，先看空前面是 I、you 还是一个人，再套口诀。答案是：She is my teacher。你套口诀一定行！\",\"explain_en\":\"You wrote are; we use are for two or more people or things, like they. Here there is only one She, so are does not fit. am goes with I only, so am does not fit. is goes with one he, she or it; She is one girl, so is fits She. Next time, look at the word before the blank, then use the chant. Answer: She is my teacher — you can do the chant!\",\"hint_zh\":\"先看空前面是 She 还是 I，再套口诀，She 该配哪一句？\",\"hint_en\":\"Look at She or I before the blank, then use the chant: which one goes with She?\"},{\"i\":1,\"explain_zh\":\"这题问：横线上填 a 还是 an，要听 orange 开头的音。a 用在不是元音声音开头的词前，orange 开头是 o 的元音声音，所以 a 不合。an 用在元音声音开头的词前，orange 开头就是 o 的声音，所以 an 正好。下次选 a/an，先听单词开头的声音，不要只看字母。答案是：This is an orange。你听得很准！\",\"explain_en\":\"This question asks: put a or an. Listen to the first sound of orange. a is for a word that does not start with a vowel sound; orange starts with the o vowel sound, so a does not fit. an is for a word that starts with a vowel sound; orange starts with the o sound, so an fits. Next time, listen to the first sound, not just the letter. Answer: This is an orange — you heard it well!\",\"hint_zh\":\"orange 开头听到的是元音声音吗？那该用 a 还是 an？\",\"hint_en\":\"Does orange start with a vowel sound? Then should it be a or an?\"},{\"i\":2,\"explain_zh\":\"你写的 Her 是女孩的东西，Tom 是男孩，所以 Her 不合适。His 是男孩的东西，Tom 的 kite 是男孩的，所以 His 正好。下次看是谁的东西：男孩用 His，女孩用 Her。答案是：His kite is big。你分得清男孩女孩啦！\",\"explain_en\":\"You wrote Her; Her is for a girl's thing. Tom is a boy, so Her does not fit. His is for a boy's thing; Tom's kite is Tom's, so His fits. Next time, ask who owns it: a boy uses His, a girl uses Her. Answer: His kite is big — you can tell boys and girls apart!\",\"hint_zh\":\"Tom 是男孩还是女孩？男孩的东西用哪个词？\",\"hint_en\":\"Is Tom a boy or a girl? Which word is for a boy's thing?\"}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 1161,
+            "cachedInputTokens": 0,
+            "outputTokens": 3840,
+            "reasoningTokens": 3118
+          },
+          "latencyMs": 21179,
+          "host": "api.deepseek.com",
+          "attempts": [
+            {
+              "ms": 21177,
+              "headersMs": 176,
+              "outcome": 200
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chinese-1",
+      "subject": "chinese",
+      "model": "deepseek-flash",
+      "effort": "low",
+      "pickCalls": [
+        {
+          "itemIndex": 0,
+          "caseId": "zh1",
+          "promptDigest": "0a58272d461818dd342afdf45367677c011b8044814c0cbd8f05c77256ee04d3",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[14]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 484,
+                "cachedInputTokens": 0,
+                "outputTokens": 53,
+                "reasoningTokens": 38
+              },
+              "latencyMs": 621,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 620,
+                  "headersMs": 164,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 1,
+          "caseId": "zh2",
+          "promptDigest": "799b30e648f7c68b5484a7460f2a018100f3d29aa926b4a078f5ad1010a5eaa8",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[15]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 497,
+                "cachedInputTokens": 0,
+                "outputTokens": 52,
+                "reasoningTokens": 37
+              },
+              "latencyMs": 626,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 625,
+                  "headersMs": 157,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 2,
+          "caseId": "zh3",
+          "promptDigest": "08e0db7f2b0c6a7273c3eed5fd3a4704de59c6eda103202ef7ee24d6524b0225",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 481,
+                "cachedInputTokens": 0,
+                "outputTokens": 51,
+                "reasoningTokens": 37
+              },
+              "latencyMs": 605,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 604,
+                  "headersMs": 193,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "itemIndex": 3,
+          "caseId": "zh4",
+          "promptDigest": "b1fa12aafddb33c08b6dfbe4aa7ede5e04ebee1a2435b5d9adfb1e56be1ff308",
+          "calls": [
+            {
+              "text": "{\"items\":[{\"i\":0,\"notes\":[]}]}",
+              "finishReason": "stop",
+              "usage": {
+                "inputTokens": 493,
+                "cachedInputTokens": 0,
+                "outputTokens": 194,
+                "reasoningTokens": 180
+              },
+              "latencyMs": 1300,
+              "host": "api.deepseek.com",
+              "attempts": [
+                {
+                  "ms": 1299,
+                  "headersMs": 210,
+                  "outcome": 200
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "explainPromptDigest": "9f675d2a0a55b29c94d34cf32f0a8d2d7f9aabaf910e3e5ab205042ca6d8b4db",
+      "explainCalls": [
+        {
+          "text": "{\"items\":[{\"i\":0,\"explain_zh\":\"你写的 xíao 把声调帽子戴在 i 上，可这个音节里有 a，按“有 a 不放过”要先给 a 戴，所以你的写法不合适。x 是声母，iao 是韵母，读三声，声调帽子戴在 a 上，写成 xiǎo。记住：有 a 不放过，没 a 找 o e，i u 并列标在后。下次先找 a，再给韵母戴帽子。答案是 xiǎo，小。你找得准，继续加油！\",\"hint_zh\":\"先找一找，这个音节里有没有 a？声调帽子该先戴给谁？\"},{\"i\":1,\"explain_zh\":\"你选的“口字旁”多和嘴巴、说话、吃东西有关，可“河”不是用嘴说出来的东西，所以它不合适。先看“三点水”，它像小水滴，多和水有关，“河”里有水，正合适。再看“木字旁”，它像一棵树，多和树木有关，“河”不是树，不选它。“河”是左右结构，先写左边的“氵”，再写右边的“可”，比如“小河”。选偏旁时，先想想这个字的意思和什么有关，再去对偏旁。所以“河”的偏旁是“三点水”，你下次先看意思再选，加油！\",\"hint_zh\":\"想一想，“河”和什么有关？哪个偏旁的意思和它连得上？\"},{\"i\":2,\"explain_zh\":\"你写的“多”是说数量多，而“大”说的是大小，它们不是同一个方面反着说，所以“多”不合适。大和小比的是大小，就像大皮球和小皮球。多和少比的是数量，就像很多糖和很少糖。反义词要像跷跷板，在同一个方面往反方向想。下次先问自己：这是在比大小，还是在比数量？答案是“小”，你下次往同一个方面反着找，加油！\",\"hint_zh\":\"“大”是在比大小还是比数量？反着说该往哪个方面想？\"},{\"i\":3,\"explain_zh\":\"你圈的“山”读 shān，声母是 sh，舌头要翘起来，所以它不是平舌音。四读 sì，声母是 s，舌头平平的，是平舌音。虫读 chóng，声母是 ch，也要翘舌。平舌音的声母是 z、c、s，翘舌音的声母是 zh、ch、sh、r。下次先看声母是不是 z、c、s，再看舌头要不要翘。答案是“四”，你下次先读声母再圈，加油！\",\"hint_zh\":\"先读一读声母，舌头是平平的还是翘起来的？\"}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 1236,
+            "cachedInputTokens": 0,
+            "outputTokens": 2753,
+            "reasoningTokens": 2130
+          },
+          "latencyMs": 16028,
+          "host": "api.deepseek.com",
+          "attempts": [
+            {
+              "ms": 16027,
+              "headersMs": 212,
+              "outcome": 200
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

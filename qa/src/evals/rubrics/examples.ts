@@ -9,9 +9,19 @@ import type { PracticeRecorded } from '../practice-jobs';
 import type { Card } from './cards';
 
 export type ByCode = 'E-method' | 'G-leak';
-export type RecordedRubric = ByCode | 'G-start';
+export type RecordedRubric = ByCode | 'G-start' | 'K-note' | 'E-mistake';
 export type Recording = { file: string; recorded: readonly PracticeRecorded[] };
 export type Example = { from: string; source: string; show: string };
+
+type RawCall = { text?: string; error?: string };
+type ExplainRec = {
+  suite: 'explain';
+  sheets: readonly { id: string; subject: 'math' | 'english' | 'chinese'; pickCalls: readonly { caseId: string; calls: readonly RawCall[] }[]; explainCalls: readonly RawCall[] }[];
+};
+type ExplainCaseSource = {
+  notes: readonly { id: number; topic: string; state: string; note: string }[];
+  sheets: readonly { id: string; cases: readonly { id: string; question: string; student: string; correct: string; options?: readonly string[] }[] }[];
+};
 
 // An operator beside a number or a blank: the question shows what to calculate. A word problem shows none.
 const SHOWS_CALCULATION = /[\d)）□_?？]\s*[+＋\-−－×÷○]|[+＋\-−－×÷○]\s*[\d(（□_]/;
@@ -61,7 +71,63 @@ const hints = (r: PracticeRecorded): string[] => {
 
 export const examplesOf = (rubric: RecordedRubric, recordings: readonly Recording[]): Example[] =>
   recordings.flatMap(({ file, recorded }) => recorded.flatMap((r) =>
-    (rubric === 'E-method' ? explanations(r) : hints(r)).map((show) => ({ from: file, source: r.id, show }))));
+    (rubric === 'E-method' ? explanations(r) : rubric === 'K-note' || rubric === 'E-mistake' ? [] : hints(r))
+      .map((show) => ({ from: file, source: r.id, show }))));
+
+const lastReplyText = (calls: readonly RawCall[]): string => {
+  const hit = [...calls].reverse().find((c) => typeof c.text === 'string');
+  return hit?.text ?? '';
+};
+
+const pickedNotesText = (calls: readonly RawCall[], byId: ReadonlyMap<number, { topic: string; state: string; note: string }>): string => {
+  const raw = lastReplyText(calls);
+  const match = raw.match(/\{[\s\S]*\}/);
+  if (!match) return '（无）';
+  try {
+    const ids = (JSON.parse(match[0])?.items?.[0]?.notes ?? []) as number[];
+    const notes = ids.map((id) => byId.get(id)).filter((n): n is { topic: string; state: string; note: string } => Boolean(n));
+    return notes.length ? notes.map((n) => `${n.topic}（${n.state}）：${n.note}`).join('；') : '（无）';
+  } catch { return '（无）'; }
+};
+
+export const isExplainRecording = (v: unknown): v is ExplainRec =>
+  Boolean(v && typeof v === 'object' && (v as { suite?: string }).suite === 'explain' && Array.isArray((v as { sheets?: unknown }).sheets));
+
+const explainRowShow = (
+  rubric: RecordedRubric,
+  subject: 'math' | 'english' | 'chinese',
+  it: { question: string; student: string; correct: string; options?: readonly string[] },
+  exp: { explain_zh?: string; hint_zh?: string; hint_en?: string },
+  notesText: string,
+): string | null => {
+  if (rubric === 'K-note' || rubric === 'E-mistake') {
+    return lines([['题目', it.question], ['她写的', it.student || '（空白）'], ['正确答案', it.correct], ['学习记录', notesText], ['讲解', exp.explain_zh ?? '']]);
+  }
+  if (rubric === 'E-method') {
+    return exp.explain_zh && applies(it.question)
+      ? lines([['题目', it.question], ['她写的', it.student || '（空白）'], ['正确答案', it.correct], ['讲解', exp.explain_zh]])
+      : null;
+  }
+  const hint = subject === 'english' ? exp.hint_en || exp.hint_zh : exp.hint_zh || exp.hint_en;
+  return hint ? lines([['题目', it.question], ['选项', (it.options ?? []).join(' / ')], ['答案', it.correct], ['提示', hint]]) : null;
+};
+
+/** Examples from a T148 explain recording: never includes any code check result. */
+export const explainExamplesOf = (rubric: RecordedRubric, file: string, rec: ExplainRec, source: ExplainCaseSource): Example[] => {
+  const noteById = new Map(source.notes.map((n) => [n.id, n]));
+  const sheetById = new Map(source.sheets.map((s) => [s.id, s]));
+  return rec.sheets.flatMap((sheet) => {
+    const def = sheetById.get(sheet.id);
+    if (!def) return [];
+    const pickByCase = new Map(sheet.pickCalls.map((p) => [p.caseId, p.calls]));
+    const items = def.cases.map((c) => ({ question: c.question, student: c.student, correct: c.correct }));
+    const exps = checkExplain({ subject: sheet.subject, items }, lastReplyText(sheet.explainCalls)).explanations;
+    return def.cases.flatMap((c, k) => {
+      const show = explainRowShow(rubric, sheet.subject, c, exps[k] ?? {}, pickedNotesText(pickByCase.get(c.id) ?? [], noteById));
+      return show ? [{ from: file, source: `${sheet.id}#${c.id}`, show }] : [];
+    });
+  });
+};
 
 /** True is "fail"; false only means a reader is needed, never PASS. */
 export const codeFlags = (rubric: ByCode, show: string): boolean => {

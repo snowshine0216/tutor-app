@@ -3,9 +3,8 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { SUBJECTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
-import { explainNotes } from '../memory/explain-notes';
-import { explainItems } from '../brain/explain';
-import { notePicker } from '../brain/pick';
+import { explainSheet } from '../memory/explain-notes';
+import { listKnowledge } from '../memory/knowledge';
 import { loadProfile } from '../settings/profile';
 import { brainDeps, unavailable } from './grade';
 
@@ -24,9 +23,8 @@ export const explainRoutes = (app: FastifyInstance, deps: ServerDeps) => {
       const b = body.parse(req.body);
       const profile = loadProfile(deps.db, deps.gradePacks);
       const d = brainDeps(deps, 'practice', profile);
-      const context = await explainNotes(deps.db, b.subject, b.items, notePicker(d, b.worksheetId), profile.pack);
-      const items = b.items.map(({ options: _o, ...it }) => it); // the choices only help choose the note (F08)
-      return { items: await explainItems(d, { ...b, items, context }) };
+      const { explanations } = await explainSheet(d, { entries: listKnowledge(deps.db), ...b });
+      return { items: explanations };
     } catch (e) { return unavailable(reply, e); }
   });
 };

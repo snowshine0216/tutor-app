@@ -50,4 +50,28 @@ describe('explainItems', () => {
     expect(alignExplanations([{ i: 1, explain_zh: '一' }, { i: 2, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
     expect(alignExplanations([{ i: 0, explain_zh: '一' }, { i: 1, explain_zh: '二' }], 2).map((x) => x.explain_zh)).toEqual(['一', '二']);
   });
+  it('drops a hint that gives the answer, keeps the explanation and the hints that only point the way (T148)', { meta: { guards: ['R374.21'] } }, async () => {
+    const { d } = deps(JSON.stringify({ items: [
+      { i: 0, explain_zh: '8 加 2 是 10，再加 3 是 13。', hint_zh: '答案是 13。' },
+      { i: 1, explain_zh: '一', hint_zh: '8 还差几个到 10？' },
+      { i: 2, explain_zh: '中间是 a。', explain_en: 'It is cat.', hint_zh: '中间听到什么音？', hint_en: 'The word is cat.' },
+    ] }));
+    const r = await explainItems(d, { subject: 'math', worksheetId: 'w', items: [wrong, wrong, { question: 'c_t', student: 'cut', correct: 'cat' }] });
+    expect(r).toEqual([
+      { explain_zh: '8 加 2 是 10，再加 3 是 13。' },
+      { explain_zh: '一', hint_zh: '8 还差几个到 10？' },
+      { explain_zh: '中间是 a。', explain_en: 'It is cat.', hint_zh: '中间听到什么音？' },
+    ]);
+  });
+  it('an English choice named in a hint never reaches her, and a good English hint does (T148)', { meta: { guards: ['R374.30'] } }, async () => {
+    const { d } = deps(JSON.stringify({ items: [
+      { i: 0, explain_en: 'We say an before a vowel sound.', hint_en: 'Use an.' },
+      { i: 1, explain_en: 'She is one girl.', hint_en: 'Is She one person or more than one?' },
+    ] }));
+    const items = [{ question: 'This is ___ orange. (a / an)', student: 'a', correct: 'an' }, { question: 'She ___ happy.', student: 'are', correct: 'is' }];
+    expect(await explainItems(d, { subject: 'english', worksheetId: 'w', items })).toEqual([
+      { explain_en: 'We say an before a vowel sound.' },
+      { explain_en: 'She is one girl.', hint_en: 'Is She one person or more than one?' },
+    ]);
+  });
 });

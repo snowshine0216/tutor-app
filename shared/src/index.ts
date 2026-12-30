@@ -8,6 +8,7 @@ export * from './help';
 export * from './pinyin';
 export * from './items';
 export * from './hint';
+export * from './hint-blank';
 export { questionNumericText } from './question-numbers';
 export * from './lab-rows';
 export * from './learning';

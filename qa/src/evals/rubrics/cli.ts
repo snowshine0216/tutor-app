@@ -11,21 +11,21 @@ import { fromCaller, LABELS, LIVE_PRACTICE, PRACTICE_DIR } from '../paths';
 import { agreeReport } from './agree';
 import { chooseBatch, type Used } from './batch';
 import { currentOf, isApproved, labelName, readCards, type Card } from './cards';
-import { examplesOf, withoutCardQuestions, type RecordedRubric, type Recording } from './examples';
+import { examplesOf, explainExamplesOf, isExplainRecording, withoutCardQuestions, type RecordedRubric, type Recording } from './examples';
 import { readSheet, renderSheet, type Sheet } from './sheet';
 import { statusReport } from './status';
 import { isTalkRubric } from './talk-examples';
 import { chooseTalks, talkWrote } from './talk-sheets';
 
-export type Places = { cards: string; batches: string; practice: string; labels: string; teach?: string };
+export type Places = { cards: string; batches: string; practice: string; labels: string; teach?: string; explain?: string };
 
 const rubrics = fileURLToPath(new URL('../../../evals/rubrics', import.meta.url));
 const TEACH = fileURLToPath(new URL('../../../evals/teach', import.meta.url));
-const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS, teach: TEACH };
+const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS, teach: TEACH, explain: join(rubrics, '../explain') };
 const RECORDINGS = ['live-20261212-07c7159-deepseek-low.replies.json', basename(LIVE_PRACTICE)];
-const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak|G-start|T-lead|T-answer|K-use --batch N [--count 20] [--from <replies.json>] | status';
+const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak|G-start|T-lead|T-answer|K-use|K-note|E-mistake --batch N [--count 20] [--from <replies.json>] | status';
 const ROLES = ['parent', 'second'] as const;
-const PRACTICE = new Set(['E-method', 'G-leak', 'G-start']);
+const SINGLE = new Set<string>(['E-method', 'G-leak', 'G-start', 'K-note', 'E-mistake']);
 
 const fail = (why: string): never => { throw new Error(why); };
 const whole = (value: string | undefined, name: string) =>
@@ -44,7 +44,7 @@ const loadCards = (p: Places) => readCards(readFileSync(p.cards, 'utf8'), p.card
 const cardFor = (p: Places, id: string | undefined): Card => {
   const cards = loadCards(p);
   const card = cards.find((c) => c.id === id) ?? fail(`no card ${id ?? '(name one with --rubric)'}; the cards are ${cards.map((c) => c.id).join(', ')}`);
-  if (!PRACTICE.has(card.id) && !isTalkRubric(card.id)) {
+  if (!SINGLE.has(card.id) && !isTalkRubric(card.id)) {
     return fail(`${card.id} is judged on real conversations: label them in Phoenix, never in a committed folder`);
   }
   if (!isApproved(card)) return fail(`${card.id} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
@@ -56,7 +56,9 @@ const recordingPath = (p: Places, typed: string): string => {
   const path = fromCaller(typed);
   if (!existsSync(path)) return fail(`${typed}: no such file`);
   const real = realpathSync(path);
-  return dirname(real) === realpathSync(p.practice) ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
+  const inPractice = dirname(real) === realpathSync(p.practice);
+  const inExplain = Boolean(p.explain && existsSync(p.explain) && dirname(real) === realpathSync(p.explain));
+  return inPractice || inExplain ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
 };
 
 const readJson = (path: string): unknown => {
@@ -73,8 +75,8 @@ const load = (path: string): Recording => {
 const sheetsIn = (p: Places): Sheet[] => (existsSync(p.batches) ? readdirSync(p.batches) : [])
   .filter((f) => f.endsWith('.yaml')).sort().map((f) => readSheet(readFileSync(join(p.batches, f), 'utf8'), join(p.batches, f)));
 
-const samePool = (rubric: RecordedRubric, usedRubric: string) => rubric === 'E-method'
-  ? usedRubric === rubric : usedRubric === 'G-leak' || usedRubric === 'G-start';
+const samePool = (rubric: RecordedRubric, usedRubric: string) =>
+  rubric === 'G-leak' || rubric === 'G-start' ? usedRubric === 'G-leak' || usedRubric === 'G-start' : usedRubric === rubric;
 
 const usedBy = (p: Places, rubric: string): Used[] => {
   if (isTalkRubric(rubric)) return sheetsIn(p).filter((s) => s.rubric === rubric).flatMap((s) => s.rows);
@@ -87,9 +89,21 @@ const usedBy = (p: Places, rubric: string): Used[] => {
 
 const pathsFor = (p: Places, name: string, batch: number) => ROLES.map((role) => join(p.batches, `${name}-b${batch}.${role}.yaml`));
 
+const explainExamples = (p: Places, card: Card, paths: readonly string[]) => {
+  const casesFile = join(p.explain ?? join(rubrics, '../explain'), 'cases.json');
+  const source = readJson(casesFile) as Parameters<typeof explainExamplesOf>[3];
+  const all = paths.flatMap((path) => {
+    const data = readJson(path);
+    return isExplainRecording(data) ? explainExamplesOf(card.id as RecordedRubric, basename(path), data, source) : fail(`${basename(path)}: not an explain recording`);
+  });
+  return { candidates: withoutCardQuestions(card, all), all: withoutCardQuestions(card, all) };
+};
+
 const examplesFor = (p: Places, card: Card, from: readonly string[]) => {
   const defaults = RECORDINGS.map((f) => join(p.practice, f));
   const chosen = from.length ? from.map((f) => recordingPath(p, f)) : defaults;
+  if (chosen.some((f) => isExplainRecording(readJson(f)))) return explainExamples(p, card, chosen);
+  if (card.id === 'K-note' || card.id === 'E-mistake') return fail(`${card.id} needs --from <explain replies.json>`);
   const known = new Set([...defaults, ...chosen].map((f) => realpathSync(f)));
   const examples = (paths: Set<string>) => withoutCardQuestions(card, examplesOf(card.id as RecordedRubric, [...paths].map(load)));
   return { candidates: examples(new Set(chosen)), all: examples(known) };

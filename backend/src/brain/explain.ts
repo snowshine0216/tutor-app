@@ -1,5 +1,5 @@
 // D27: explanations and hints for the wrong / blank items of a checked sheet, from the practice & explanations model.
-import type { Subject } from '@tutor/shared';
+import { explainHintGivesAnswer, type Subject } from '@tutor/shared';
 import { callAndParse, type BrainDeps } from './call';
 import { explainPrompt, type ExplainInput } from './prompts';
 import { parseExplain, type ExplainResult } from './parse';
@@ -22,7 +22,11 @@ export const alignExplanations = (reply: readonly ExplainResult[], count: number
   return Array.from({ length: count }, (_, k) => { const e = pick(k); return e ? clean(e) : {}; });
 };
 
+/** A hint is the first thing she hears, so one that gives the answer is dropped, as in practice (T148). */
+const withSafeHints = (e: Explanation, { question, correct }: ExplainInput): Explanation =>
+  Object.fromEntries(Object.entries(e).filter(([field, text]) => !field.startsWith('hint_') || !explainHintGivesAnswer(text, { question, answer: correct })));
+
 export const explainItems = async (d: BrainDeps, input: Input): Promise<Explanation[]> => {
   const reply = await callAndParse(d, { prompt: explainPrompt(input.subject, input.items, d.profile) + (input.context ?? '') }, parseExplain, { purpose: 'explain', ref: input.worksheetId });
-  return alignExplanations(reply, input.items.length);
+  return alignExplanations(reply, input.items.length).map((e, k) => withSafeHints(e, input.items[k]));
 };
