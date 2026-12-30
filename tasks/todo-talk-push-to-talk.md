@@ -3,6 +3,7 @@
 Source spec: [SPEC-talk-push-to-talk.md](../docs/SPEC-talk-push-to-talk.md)
 Plan: [plan-talk-push-to-talk.md](plan-talk-push-to-talk.md)
 
+- [ ] **T176 Push-to-Talk Voice + Typing in Teaching Talk & 拍照读题**
 - Accept: FLAG pushToTalk defaults true in settings, persists cleanly, survives rollback and updates 检查作业 and 拍照读题 live (unit), ASR POST /api/talk/transcribe validates 0.3-60s WAV, works with followup off, records talk-asr with meta.turns/ref for Phoenix and writes zero audio to disk (unit), PTT state machine and PushToTalkButton handle hold, release-to-send, slide-up cancel, short tap, 60s cap and unmount cleanup without leaking mic (unit), CHECK 检查作业 Teaching Talk default ON uses 按住说话 + typing without opening /ws/check-talk and OFF restores always-on voice at 1280 and 390 px (ui), READ 拍照读题 with followup ON uses 按住说话 + typing to ask and OFF keeps 语音追问 while followup OFF keeps J19 unchanged (ui), H1 parent approval (human).
 
 ## Task 1: `pushToTalk` parent setting
