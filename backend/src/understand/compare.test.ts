@@ -49,3 +49,9 @@ it('tells the model that a near meaning counts, and what counts as saying what t
   expect(d.provider.calls[0].prompt).toContain('意思差不多就算说到');
   expect(d.provider.calls[0].prompt).toContain('“得多少”');
 });
+
+it('counts an asking word in her sentence as saying what the question asks', { meta: { guards: ['R404.15'] } }, async () => {
+  const missed = '{"present":["who","happens"],"missing":["asks"]}';
+  expect(await compareSentence(deps([missed]), { said: '13 减 5 得多少', parts, ref: 's1' })).toEqual({ kind: 'parts', present: ['who', 'happens', 'asks'], missing: [] });
+  expect(await compareSentence(deps([missed]), { said: '13 只鸟，飞走 5 只', parts, ref: 's1' })).toMatchObject({ missing: ['asks'] });
+});

@@ -13,7 +13,7 @@ const APPROVED_FINGERPRINTS = new Map<string, Readonly<Record<string, string>>>(
   ['T-lead', { '1.0': 'ebfe5277e920', '1.1': '5b847272c206' }], ['T-answer', { '1.0': 'cbe141afd5bd' }],
   ['K-use', { '1.0': '99bb21bea419', '2.0': '8dffce5cc383' }],
   ['K-note', { '1.0': 'ff4ddbd7a0ac' }], ['E-mistake', { '1.0': '69d7578f26e0' }],
-  ['R-words', {}], ['R-self', {}], ['R-meaning', {}],
+  ['R-words', { '1.0': 'b78fdb3f4e6c' }], ['R-self', { '1.0': '864ec0452ab7' }], ['R-meaning', { '1.0': '9ccb01cd158d' }],
 ]);
 const IDS = [...APPROVED_FINGERPRINTS.keys()];
 

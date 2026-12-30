@@ -9,7 +9,7 @@ of their wording. The commands here run offline for free. See [SPEC-rubrics](../
 
 The original six cards are `1.0`, approved by the parent on 2026-12-25 with the wording unchanged. They can be labelled.
 G-start is `1.1`, approved by the parent on 2026-12-28. T-lead is `1.1`, T-answer is `1.0` and K-use is
-`2.0`, all approved by the parent on 2026-12-29. To change an approved card, see "Change a version".
+`2.0`, all approved by the parent on 2026-12-29. R-words, R-self and R-meaning are `1.0`, approved by the parent on 2026-12-30 and not labelled yet. To change an approved card, see "Change a version".
 
 A card that is still a draft (`draft-N`) cannot be labelled. To approve a draft:
 

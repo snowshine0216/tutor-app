@@ -41,13 +41,16 @@ export const missingQuestion = (missing: readonly string[], parts: readonly Mean
   return language === 'en' ? 'What is still missing?' : '还少了哪一部分？';
 };
 
+// The photo call sometimes ends a part with its own full stop.
+const bare = (text: string) => text.replace(/[。.，,；;\s]+$/, '');
+
 export const praisePresent = (present: readonly string[], parts: readonly MeaningPart[], language: UnderstandLanguage) => {
-  const bits = parts.filter((p) => present.includes(p.id)).map((p) => p.text);
+  const bits = parts.filter((p) => present.includes(p.id)).map((p) => bare(p.text));
   if (!bits.length) return '';
   return language === 'en' ? `Yes, ${bits.join(', ')}.` : `对，${bits.join('，')}。`;
 };
 
-export const tellLines = (parts: readonly MeaningPart[]) => parts.map((p) => p.text).join('。') + '。';
+export const tellLines = (parts: readonly MeaningPart[]) => parts.map((p) => bare(p.text)).join('。') + '。';
 
 export const ownWordsQuestion = (language: UnderstandLanguage) =>
   language === 'en' ? 'Can you say it in your own words?' : '你能用自己的话说一遍吗？';
@@ -64,7 +67,7 @@ export const pieceLine = (part: string, item: UnderstandItem, language: Understa
   const hit = item.parts.find((p) => p.from && (fold(part).includes(fold(p.from)) || fold(p.from).includes(fold(part))))
     ?? item.parts.find((p) => fold(part).includes(fold(p.text)) || fold(p.text).includes(fold(part)));
   const keys = keysIn(hit?.from ?? part, item).map((k) => wordAnswer(k, language)).join('');
-  if (hit) return `${hit.text}。${keys}`;
+  if (hit) return `${bare(hit.text)}。${keys}`;
   if (keys) return keys;
   return PIECE_FALLBACK[language];
 };

@@ -8,6 +8,7 @@ import type { BrainProvider } from '../../../../backend/src/brain/types';
 import { loadUnderstandCases } from './cases';
 import { replayRecording } from './cli';
 import { noPicture } from './pages';
+import { photoProblems } from './limits';
 import { formatUnderstandReport } from './report';
 import { runAll } from './runner';
 import { scriptedUnderstandProvider } from './scripted-replies';
@@ -44,6 +45,13 @@ describe('understand eval replay and spend (REPLAY, SPEND)', () => {
     await expect(replayRecording(loaded, stale)).rejects.toThrow(/out of date.*photo prompt/);
     const missing: UnderstandRecording = { ...rec, sheets: rec.sheets.map((s, i) => i === 0 ? { ...s, photoCalls: [] } : s) };
     await expect(replayRecording(loaded, missing)).rejects.toThrow(/Missing recorded reply/);
+  });
+
+  it('replays the committed recording with every check passed', { timeout: 60_000, meta: { guards: ['R404.18'] } }, async () => {
+    const file = fileURLToPath(new URL('../../../evals/understand/replies.json', import.meta.url));
+    const result = await replayRecording(loaded, JSON.parse(readFileSync(file, 'utf8')) as UnderstandRecording);
+    expect(result.problems).toEqual([]);
+    expect(photoProblems(result.photo)).toEqual([]);
   });
 
   it('rejects a talk prompt that changed, although the app hides a failed call', { timeout: 60_000, meta: { guards: ['R404.7'] } }, async () => {

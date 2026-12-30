@@ -1,4 +1,4 @@
-// The three T151 cards for 帮我读懂, still drafts until the parent approves.
+// The three T151 cards for 帮我读懂, approved by the parent on 2026-12-30 with the wording unchanged.
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { currentOf, fingerprintOf, isApproved, readCards } from './cards';
@@ -48,9 +48,10 @@ const R_MEANING = {
   checked_by: 'code looks for calculations and answers. You find the hidden hints.',
 };
 
-const expectDraft = (card: ReturnType<typeof loadAll>[number]) => {
-  expect(isApproved(card)).toBe(false);
-  expect(currentOf(card)).toMatchObject({ version: 'draft-1', date: '2026-12-30', change: 'first draft, from T151 SPEC section 5' });
+const expectApproved = (card: ReturnType<typeof loadAll>[number]) => {
+  expect(isApproved(card)).toBe(true);
+  expect(card.history[0]).toMatchObject({ version: 'draft-1', date: '2026-12-30', change: 'first draft, from T151 SPEC section 5' });
+  expect(currentOf(card)).toMatchObject({ version: '1.0', date: '2026-12-30', fingerprint: card.history[0]!.fingerprint });
   expect(fingerprintOf(card)).toBe(currentOf(card).fingerprint);
 };
 
@@ -59,5 +60,5 @@ it('CARDS: R-words, R-self and R-meaning load as draft-1 cards with section 5 wo
   expect(byId.get('R-words')).toMatchObject(R_WORDS);
   expect(byId.get('R-self')).toMatchObject(R_SELF);
   expect(byId.get('R-meaning')).toMatchObject(R_MEANING);
-  [byId.get('R-words')!, byId.get('R-self')!, byId.get('R-meaning')!].forEach(expectDraft);
+  [byId.get('R-words')!, byId.get('R-self')!, byId.get('R-meaning')!].forEach(expectApproved);
 });

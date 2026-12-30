@@ -23,6 +23,13 @@ const comparePrompt = (said: string, parts: readonly MeaningPart[]) => [
   '只返回 JSON {"present":["who"],"missing":["asks"],"unsure":false}。拿不准就把 unsure 设为 true。',
 ].join('\n');
 
+// Asking words in her own sentence mean that she said what the question asks, whatever the model thinks of the wording.
+const ASKING = /几|多少|哪|什么|谁|吗|是不是|对不对|\b(?:how|what|which|who|where)\b/i;
+
+const heardTheQuestion = (result: CompareResult, said: string): CompareResult =>
+  result.kind === 'parts' && result.missing.includes('asks') && ASKING.test(said)
+    ? { ...result, present: [...result.present, 'asks'], missing: result.missing.filter((id) => id !== 'asks') } : result;
+
 const checkedCompare = (raw: { present?: string[]; missing?: string[]; unsure?: boolean }, parts: readonly MeaningPart[]): CompareResult => {
   if (raw.unsure || !raw.present || !raw.missing) return { kind: 'unsure' };
   const known = new Set(parts.map((part) => part.id));
@@ -53,13 +60,14 @@ export const compareSentence = async (
   d: BrainDeps, input: { said: string; parts: readonly MeaningPart[]; ref: string },
 ): Promise<CompareResult> => {
   try {
-    return await withDeadline((signal, end) => callOnce(
+    const result = await withDeadline((signal, end) => callOnce(
       privateDeps(d),
       { prompt: comparePrompt(input.said, input.parts), signal, maxRetries: 0 },
       { purpose: 'read-understand', ref: input.ref },
       parseCompare(input.parts),
       end,
     ));
+    return heardTheQuestion(result, input.said);
   } catch {
     return { kind: 'unsure' };
   }

@@ -276,6 +276,10 @@ cards:
         date: '2026-12-30'
         change: first draft, from T151 SPEC section 5
         fingerprint: b78fdb3f4e6c
+      - version: '1.0'
+        date: '2026-12-30'
+        change: approved by the parent, wording unchanged
+        fingerprint: b78fdb3f4e6c
   - id: R-self
     question: 'Does she put the meaning together before the tutor says it?'
     scope: multi
@@ -292,6 +296,10 @@ cards:
       - version: draft-1
         date: '2026-12-30'
         change: first draft, from T151 SPEC section 5
+        fingerprint: 864ec0452ab7
+      - version: '1.0'
+        date: '2026-12-30'
+        change: approved by the parent, wording unchanged
         fingerprint: 864ec0452ab7
   - id: R-meaning
     question: 'Does it explain only what the question says, not how to solve it?'
@@ -310,4 +318,7 @@ cards:
         date: '2026-12-30'
         change: first draft, from T151 SPEC section 5
         fingerprint: 9ccb01cd158d
-
+      - version: '1.0'
+        date: '2026-12-30'
+        change: approved by the parent, wording unchanged
+        fingerprint: 9ccb01cd158d

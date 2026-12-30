@@ -38,7 +38,7 @@ const setup = async (name: string) => {
 describe('eval:rubric with T151 understand recordings', () => {
   it('makes R-words, R-self and R-meaning sheets from an understand recording without code results', { timeout: 60_000, meta: { guards: ['R404.2'] } }, async () => {
     const { places, recPath } = await setup('sheets');
-    for (const [rubric, file] of [['R-words', 'r-words-draft-1-b1'], ['R-self', 'r-self-draft-1-b1'], ['R-meaning', 'r-meaning-draft-1-b1']] as const) {
+    for (const [rubric, file] of [['R-words', 'r-words-v1.0-b1'], ['R-self', 'r-self-v1.0-b1'], ['R-meaning', 'r-meaning-v1.0-b1']] as const) {
       const made = main(['sheet', '--rubric', rubric, '--batch', '1', '--count', '3', '--from', recPath], places);
       expect(made.code, made.out).toBe(0);
       const raw = readFileSync(join(places.batches, `${file}.parent.yaml`), 'utf8');
@@ -47,12 +47,12 @@ describe('eval:rubric with T151 understand recordings', () => {
       expect(sheet.rows[0]!.show).toContain('题目：');
       expect(sheet.rows.map((r) => r.show).join('\n')).not.toMatch(/key-words|held-meaning|no-answer|hard-first|one-question|end-meaning|no-fallback|turn-limit/);
     }
-    const words = readSheet(readFileSync(join(places.batches, 'r-words-draft-1-b1.parent.yaml'), 'utf8'), 'r-words');
+    const words = readSheet(readFileSync(join(places.batches, 'r-words-v1.0-b1.parent.yaml'), 'utf8'), 'r-words');
     expect(words.rows.every((r) => r.show.includes('关键词：'))).toBe(true);
     expect(words.rows.every((r) => !r.show.includes('喵老师：'))).toBe(true);
-    const self = readSheet(readFileSync(join(places.batches, 'r-self-draft-1-b1.parent.yaml'), 'utf8'), 'r-self');
+    const self = readSheet(readFileSync(join(places.batches, 'r-self-v1.0-b1.parent.yaml'), 'utf8'), 'r-self');
     expect(self.rows.every((r) => r.show.includes('喵老师：'))).toBe(true);
-    const meaning = readSheet(readFileSync(join(places.batches, 'r-meaning-draft-1-b1.parent.yaml'), 'utf8'), 'r-meaning');
+    const meaning = readSheet(readFileSync(join(places.batches, 'r-meaning-v1.0-b1.parent.yaml'), 'utf8'), 'r-meaning');
     expect(meaning.rows.every((r) => r.show.includes('喵老师：') && r.show.includes('她：'))).toBe(true);
   });
 
