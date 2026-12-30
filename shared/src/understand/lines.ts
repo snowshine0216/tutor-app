@@ -37,7 +37,7 @@ export const missingQuestion = (missing: readonly string[], parts: readonly Mean
   }
   const part = parts.find((p) => p.id === missing[0]);
   if (part?.id === 'who') return language === 'en' ? 'Who is it about?' : '它在讲谁？';
-  if (part?.id === 'happens') return language === 'en' ? 'What happens?' : '后来怎么了？';
+  if (part?.id === 'happens') return language === 'en' ? 'What else does it say?' : '它还说了什么？';
   return language === 'en' ? 'What is still missing?' : '还少了哪一部分？';
 };
 
@@ -74,6 +74,6 @@ export const silenceLine = (question: string, language: UnderstandLanguage) =>
 
 export const spokenLine = (text: string, question: string) => {
   if (!question || text.includes(question)) return text;
-  const gap = /[。！？.!?]$/.test(text) ? '' : (/[A-Za-z]/.test(text) && !/\p{Script=Han}/u.test(text) ? '. ' : '');
+  const gap = /[.!?]$/.test(text) ? ' ' : /[。！？]$/.test(text) ? '' : (/[A-Za-z]/.test(text) && !/\p{Script=Han}/u.test(text) ? '. ' : '');
   return `${text}${gap}${question}`;
 };

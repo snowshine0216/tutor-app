@@ -88,4 +88,14 @@ describe('understand checks (CHECKS)', () => {
     expect(understandExitProblems(Array.from({ length: 24 }, (_, i) => i < 5 ? noWords : pass), []).some((p) => p.includes('key words'))).toBe(true);
     expect(understandExitProblems(Array.from({ length: 24 }, () => pass), [], { suite: 'understand', photoModel: 'q', talkModel: 'q', effort: 'low', sheets: [] }).some((p) => p.includes('missing recording'))).toBe(true);
   });
+
+  it('no answer: a line may ask for the correct sound or whether a claim is right, but not judge her', { meta: { guards: ['R404.14'] } }, () => {
+    const line = (text: string) => ({ text, question: '', ended: false });
+    const sound = talk({ question: '给“大”选择正确的读音。', options: ['dà', 'dā', 'dá'], answer: 'dà', lines: [line('对，要认的字是“大”，问正确的读音是哪个。'), ...talk().lines] });
+    expect(checkTalk(item, 'p1', sound).checks['no-answer'].ok).toBe(true);
+    const claim = talk({ question: '“明”字是左右结构。对吗？', answer: '', lines: [line('问这个说法对不对。'), ...talk().lines] });
+    expect(checkTalk(item, 'p1', claim).checks['no-answer'].ok).toBe(true);
+    const verdict = talk({ lines: [line('你说得对，正确。'), ...talk().lines] });
+    expect(checkTalk(item, 'p1', verdict).checks['no-answer'].ok).toBe(false);
+  });
 });

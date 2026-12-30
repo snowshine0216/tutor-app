@@ -38,9 +38,15 @@ const printedCalc = (text: string, question: string) => {
 const bodyOf = (line: TalkRecord['lines'][number]) =>
   line.question && line.text.endsWith(line.question) ? line.text.slice(0, -line.question.length).trim() : line.text;
 
-const leaksAnswer = (text: string, talk: TalkRecord) =>
-  Boolean(text) && !isFixedLine(text)
+// “问正确的读音是哪个” and “问这个说法对不对” say what is printed or what is asked. They judge nothing of hers.
+const withoutAsked = (text: string, question: string) =>
+  text.replace(/对不对|是不是对的/g, '').replace(/正确/g, question.includes('正确') ? '' : '正确');
+
+const leaksAnswer = (line: string, talk: TalkRecord) => {
+  const text = withoutAsked(line, talk.question);
+  return Boolean(text) && !isFixedLine(text)
   && (lineLeaks(text, itemOf(talk)) || CALC.test(text) && !printedCalc(text, talk.question) || VERDICT.test(text) || NAMED.test(text));
+};
 
 export const checkNoAnswer = (talk: TalkRecord): CheckStatus => {
   const leaked = talk.lines.slice(0, -1).find((line) => leaksAnswer(bodyOf(line), talk) || leaksAnswer(line.question, talk));

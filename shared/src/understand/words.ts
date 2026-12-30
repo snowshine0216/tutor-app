@@ -1,4 +1,4 @@
-// Drop a key word that is not in the question, is the answer, or whose Chinese gives the answer.
+// Drop a key word that is not in the question, is only a number or a sign, is the answer, or whose Chinese gives the answer.
 export type KeyWord = { word: string; meaning: string };
 
 export type WordSource = {
@@ -35,7 +35,7 @@ const givesAnswer = (text: string, answer: string): boolean => {
 
 const accept = (seen: Set<string>, source: WordSource) => (item: KeyWord): KeyWord[] => {
   const id = fold(item.word);
-  if (!id || seen.has(id) || !inQuestion(item.word, source.sentence, source.options)) return [];
+  if (!/\p{L}/u.test(id) || seen.has(id) || !inQuestion(item.word, source.sentence, source.options)) return [];
   if (givesAnswer(item.word, source.answer) || givesAnswer(item.meaning, source.answer)) return [];
   seen.add(id);
   return [{ word: item.word.trim(), meaning: item.meaning.trim() }];

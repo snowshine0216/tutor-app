@@ -4,6 +4,7 @@ import { mathSubject } from './math-reading';
 import { extractJson, figureField, subjectField } from './parse';
 import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
+import { withoutTrailingChoices } from './trailing-choices';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
 const PAGE_LIMIT = 15;
@@ -155,7 +156,8 @@ export const missing = (inventory: string[], kept: string[]) => {
 // Without its choices nobody can tell the answer 2 from choice 2, so the question is explained and never marked.
 const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
 
-const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
+const toQuestion = (read: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
+  const q = read.kind === 'choose' ? { ...read, sentence: withoutTrailingChoices(read.sentence, read.options) } : read;
   const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
   const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
   const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer });

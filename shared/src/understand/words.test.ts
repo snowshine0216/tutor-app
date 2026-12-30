@@ -100,3 +100,8 @@ describe('keepKeyWords', () => {
     })).toEqual([{ word: 'father', meaning: '爸爸' }]);
   });
 });
+
+it('drops a key word that is only a number or a sign, and keeps a word with a number in it', { meta: { guards: ['R404.12'] } }, () => {
+  const keywords = [{ word: '14', meaning: '被减数' }, { word: '□', meaning: '要填的空' }, { word: '13只', meaning: '13 只' }, { word: '多几', meaning: '大多少' }];
+  expect(keepKeyWords({ sentence: '14 比 13只 多几？□', options: [], keywords, answer: '1' }).map((k) => k.word)).toEqual(['13只', '多几']);
+});

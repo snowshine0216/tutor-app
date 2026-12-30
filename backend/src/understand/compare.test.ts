@@ -42,3 +42,10 @@ it('labels the call read-understand and keeps the text private', { meta: { guard
     expect.anything(),
   );
 });
+
+it('tells the model that a near meaning counts, and what counts as saying what the question asks', { meta: { guards: ['R404.13'] } }, async () => {
+  const d = deps(['{"present":["who","happens","asks"],"missing":[]}']);
+  await compareSentence(d, { said: '13 减 5 得多少', parts, ref: 's1' });
+  expect(d.provider.calls[0].prompt).toContain('意思差不多就算说到');
+  expect(d.provider.calls[0].prompt).toContain('“得多少”');
+});

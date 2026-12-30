@@ -9,7 +9,7 @@ const look = (turn: UnderstandTurn) => /look at these words|看一看/.test(turn
 const remember = (turn: UnderstandTurn) => /mean\?|是什么意思/.test(turn.question);
 const sentence = (turn: UnderstandTurn) => /whole sentence|整句话/.test(turn.question);
 const hard = (turn: UnderstandTurn) => /Which part is hard|哪里看不懂/.test(turn.question);
-const missing = (turn: UnderstandTurn) => /missing|少了|最后问|Who is it|讲谁|What happens|怎么了/.test(turn.question);
+const missing = (turn: UnderstandTurn) => /missing|少了|最后问|Who is it|讲谁|What else|还说了什么/.test(turn.question);
 const own = (turn: UnderstandTurn) => /own words|自己的话/.test(turn.question);
 
 const wordOf = (item: UnderstandCaseDef, turn: UnderstandTurn) =>
@@ -21,8 +21,9 @@ const child = (text: string): UnderstandEvent => ({ type: 'child', text });
 
 const atRemember = (item: UnderstandCaseDef, turn: UnderstandTurn, phase: Phase): { event: UnderstandEvent; phase: Phase } => {
   const word = wordOf(item, turn);
+  const shown = turn.words?.find((k) => turn.question.includes(k.word));
   if (item.child === 'forgets_word' && !phase.forgot) return { event: child('不知道'), phase: { ...phase, forgot: true } };
-  return { event: child(word?.meaning ?? '好'), phase };
+  return { event: child(shown?.meaning ?? word?.meaning ?? '好'), phase };
 };
 
 const atSentence = (item: UnderstandCaseDef, phase: Phase): { event: UnderstandEvent; phase: Phase } => {
