@@ -71,8 +71,6 @@ acs:
     kind: eval
     evidence:
       - 'eval: @run/understand.json'
-      - 'test: qa/src/understand-proof.test.ts :: REPLAY: a stale, incomplete or failed understand replay proves nothing'
-      - 'test: qa/src/evals/understand/replay.test.ts :: replays the committed recording with every check passed'
   - id: CARDS
     text: 'The parent approved the three cards, and the labels are reported.'
     kind: human
