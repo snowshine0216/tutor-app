@@ -13,6 +13,7 @@ const runAt = async (page: Page, width: number, body: (url: string) => Promise<v
   try {
     await page.setViewportSize({ width, height: 900 });
     await injectMic(page);
+    if (seed === 'read-understand-voice') await page.request.put(world.url + '/api/settings', { data: { pushToTalk: false } });
     const errors = consoleErrors(page);
     expect((await (await page.request.get(world.url + '/api/settings')).json()).features).not.toHaveProperty('followup');
     await body(world.url);
