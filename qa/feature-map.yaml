@@ -2011,7 +2011,8 @@ journeys:
         - 3 english-open-390
         - 4 english-tap-390
         - 5 held-until-end-390
-    acIds: []
+    acIds:
+      - T151.CHAT
 notDriven:
   - routes:
       - /api/video/:taskId
