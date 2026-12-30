@@ -104,7 +104,7 @@ const replayComplete = (suite: Replay, expected: unknown, runs: unknown) => {
 const clean = z.array(z.unknown()).length(0);
 const script = z.object({
   mode: z.literal('scripted'), passed: z.literal(true),
-  failures: z.object({ reading: clean, talk: clean, math: clean, worksheet: clean, explanation: clean }).strict(),
+  failures: z.object({ reading: clean, grade: clean, math: clean, worksheet: clean }).strict(),
   // T107 C: visual retention is scored apart from model grading and explanation quality.
   figure: z.object({ figureGrading: clean, figureSameStem: clean, figureOldRecording: clean, figureReading: clean, figureTextMerged: clean }).strict(),
 });

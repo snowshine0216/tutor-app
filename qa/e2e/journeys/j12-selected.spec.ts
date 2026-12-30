@@ -1,7 +1,9 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { consoleErrors, MAC, step } from './steps';
 
 test.use(MAC);
+// 听过讲解的题 on the same page has a 生成练习单 button for each question that J11 left there.
+const makeSheet = (page: Page) => page.getByRole('region', { name: '生成练习单设置' }).getByRole('button', { name: '生成练习单', exact: true });
 
 test('J12 select a specific mistake by variant and generate six printable questions', async ({ page }, info) => {
   const errors = consoleErrors(page);
@@ -35,7 +37,7 @@ test('J12 select a specific mistake by variant and generate six printable questi
   });
   await step(page, info, 3, 'worksheet', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
-    await page.getByRole('button', { name: '生成练习单', exact: true }).click();
+    await makeSheet(page).click();
     expect((await making).postDataJSON()).toMatchObject({ count: 6, requirements: '数字在20以内', skill: '移多补少', mistakes: [{ question, student: '3', correct: '6' }] });
     await expect(page.getByRole('button', { name: '打印练习卷' })).toBeVisible();
     await expect(page.locator('.print-sheet .qcard')).toHaveCount(6);
@@ -66,7 +68,7 @@ test('J12 customize eleven selected mistakes on desktop', async ({ page }, info)
   });
   await step(page, info, 2, 'eleven-printed', async () => {
     const making = page.waitForRequest(r => r.url().endsWith('/api/practice'));
-    await page.getByRole('button', { name: '生成练习单', exact: true }).click();
+    await makeSheet(page).click();
     const data = (await making).postDataJSON();
     expect(data).toMatchObject({ count: 11, difficulty: 'basic', useMistakes: false });
     expect(data.mistakes).toHaveLength(11);

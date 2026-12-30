@@ -63,7 +63,7 @@ export const exampleProof = (sha: string) => {
   const identity = { model: 'example', effort: 'low' };
   const practice = { ...identity, id: 'sample', kind: 'practice' };
   const grade = { ...identity, case: 'first', repeat: 1 };
-  const failures = { reading: [], talk: [], math: [], worksheet: [], explanation: [] };
+  const failures = { reading: [], grade: [], math: [], worksheet: [] };
   return new Map(Object.entries({
     [replayInputs.grading]: [grade],
     [replayInputs.practice]: [practice],
