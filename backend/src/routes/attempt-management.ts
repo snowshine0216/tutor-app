@@ -61,24 +61,30 @@ const resolveEdit = (previous: ActiveRow, value: z.infer<typeof edit>): Resolved
   return { right: value.right, err: value.right ? '' : value.err, student: value.student, ...(nextKind ? { nextKind } : {}) };
 };
 
-const syncTopics = (db: ServerDeps['db'], attemptId: string, subject: string, topicIds: readonly number[]): string | null => {
+const resolveTopicSkill = (db: ServerDeps['db'], subject: string, topicIds: readonly number[]): string | null => {
   const unique = [...new Set(topicIds)];
+  if (!unique.length) return '未分类';
   const find = db.prepare('SELECT topic FROM knowledge_details WHERE id = ? AND subject = ?');
   const titles = unique.map((id) => (find.get(id, subject) as { topic: string } | undefined)?.topic);
   if (titles.some((t) => t === undefined)) return null;
+  return (titles[0] ?? '').slice(0, 80) || '未分类';
+};
+
+const syncTopics = (db: ServerDeps['db'], attemptId: string, topicIds: readonly number[]): boolean => {
+  const unique = [...new Set(topicIds)];
   db.prepare('DELETE FROM knowledge_links WHERE attemptId = ?').run(attemptId);
-  unique.forEach((topicId) => setLink(db, attemptId, topicId, true));
-  return unique.length ? (titles[0] ?? '').slice(0, 80) || '未分类' : '未分类';
+  return unique.every((topicId) => setLink(db, attemptId, topicId, true));
 };
 
 const saveEdit = (db: ServerDeps['db'], previous: ActiveRow, value: z.infer<typeof edit>, resolved: ResolvedEdit): boolean => {
   db.exec('BEGIN');
   try {
-    const skill = value.topics !== undefined ? syncTopics(db, previous.id, value.subject, value.topics) : value.skill;
+    const skill = value.topics !== undefined ? resolveTopicSkill(db, value.subject, value.topics) : value.skill;
     if (skill === null) { db.exec('ROLLBACK'); return false; }
     db.prepare('INSERT OR IGNORE INTO attempt_originals(id,question,subject) VALUES(?,?,?)').run(previous.id, previous.question, previous.subject);
     db.prepare(`UPDATE attempts SET subject=?,skill=?,question=?,student=?,correct=?,is_right=?,err=?,day=? WHERE id=?`)
       .run(value.subject, skill, value.question, resolved.student, value.correct, Number(resolved.right), resolved.err, value.day, previous.id);
+    if (value.topics !== undefined && !syncTopics(db, previous.id, value.topics)) { db.exec('ROLLBACK'); return false; }
     if (resolved.nextKind) db.prepare('UPDATE added_questions SET kind=? WHERE attempt_id=?').run(resolved.nextKind, previous.id);
     editReview(db, String(previous.id), resolved.err, Date.now());
     db.exec('COMMIT');

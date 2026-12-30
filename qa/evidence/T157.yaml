@@ -28,6 +28,8 @@ acs:
       - 'test: web/src/dashboard/t157-repairs3.test.tsx :: drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form'
       - 'test: web/src/dashboard/t157-photo-race.test.ts :: ignores late photo reads and errors from older form openings, older picks, and picks before remove'
       - 'test: web/src/dashboard/t157-reading-kept.test.ts :: stores readingPhotoSeq on kept forms so return stays locked, two picks end on last, and closing/replacing never locks next'
+      - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: PATCH after a lost save updates subject and links two, one or zero topics atomically'
+      - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: rolls back PATCH and POST with bad_topic when setLink returns false'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit

@@ -73,14 +73,15 @@ const existingRowOf = (db: Db, id: string): ExistingRow | undefined =>
     aq.kind, EXISTS(SELECT 1 FROM deleted_attempts d WHERE d.id = a.id) AS deleted
     FROM attempts a LEFT JOIN added_questions aq ON aq.attempt_id = a.id WHERE a.id = ?`).get(id) as ExistingRow | undefined;
 
-const insertAdded = (db: Db, item: Normalized, skill: string, ts: number): void => {
+const insertAdded = (db: Db, item: Normalized, skill: string, ts: number): boolean => {
   saveAttempts(db, [{
     id: item.id, ts, day: item.day, source: 'practice', subject: item.subject, skill,
     question: item.question, student: item.student, correct: item.correct, right: item.right, err: item.err, failCount: 1,
   }]);
   db.prepare('INSERT INTO added_questions(attempt_id, kind, created) VALUES (?,?,?)').run(item.id, item.kind, ts);
-  item.topicIds.forEach((topicId) => setLink(db, item.id, topicId, true));
+  if (!item.topicIds.every((topicId) => setLink(db, item.id, topicId, true))) return false;
   if (item.err === 'review') markReview(db, item.id, ts);
+  return true;
 };
 
 const resolveExisting = (db: Db, existing: ExistingRow, item: Normalized): CommitResult => {
@@ -96,11 +97,10 @@ const commitAdded = (db: Db, item: Normalized, now: Date): CommitResult => {
     const existing = existingRowOf(db, item.id);
     if (existing) return resolveExisting(db, existing, item);
     const skill = resolveTopics(db, item.subject, item.topicIds);
-    if (skill === null) {
+    if (skill === null || !insertAdded(db, item, skill, now.getTime())) {
       db.exec('ROLLBACK');
       return { ok: false, status: 400, code: 'bad_topic', message: '知识点不存在或不属于该科目。' };
     }
-    insertAdded(db, item, skill, now.getTime());
     db.exec('COMMIT');
     return { ok: true, body: { id: item.id, saved: 1, skill } };
   } catch (error) { db.exec('ROLLBACK'); throw error; }
