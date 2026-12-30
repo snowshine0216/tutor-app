@@ -55,6 +55,13 @@ acs:
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits'
       - 'test: backend/src/routes/added-questions-blank.test.ts :: checks empty brackets and full-width underscores after = or ＝ across POST and PATCH for all three kinds'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: refuses wrong 做对了 marks with calculator_conflict and stores nothing across POST and PATCH for compound blanks'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: checks every blank, bracket, ending and equals combination in calculatorConflict'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: leaves multi-blank, equation, unit and word-problem forms unjudged'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: refuses wrong marks and accepts right answers for numbering, bracket, dash, unit and comparison forms across POST and PATCH'
+      - 'test: backend/src/memory/calculator-table.test.ts :: checks every numbering, sum, equals, blank, bracket and end combination in calculatorConflict'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: leaves multi-blank, equation, unit and word-problem forms unjudged while checking decimals and parenthesised sums'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: answers strings of 4,000 marks within 200 ms'
   - id: KEEP
     text: 'An added question never hides a homework row and is never hidden by one.'
     kind: unit
