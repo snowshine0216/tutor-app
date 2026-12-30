@@ -34,6 +34,7 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [x] F157.38 (PAGE) `web/src/dashboard/add-question.ts` `uploadAddedPhoto`: adding a question with a picture whose PUT is stored with a lost answer, then removing or undoing the picture and saving closes as saved while the server keeps the picture. (Codex review of 168956f8) Fixed: kept add state now tracks `photoUploadUnknown` after any non-4xx picture upload failure; saving without a picture then sends `DELETE /api/attempts/:id/photo` (treating 404 as done and keeping the form open with `图片没保存，请重试。` on other failures), while no DELETE is sent when no upload answer was lost.
 - [x] F157.39 (CALC) `backend/src/memory/calculator.ts` `calculatorConflict`: `3+4=（ ）` or `３＋４＝＿＿` with answer `9`, correct `7` and 做对了 is accepted by POST and PATCH because only `? ？ _ □` at the end count as the empty place. (Codex review of 168956f8) Fixed: `TRAILING_BLANK` in `calculator.ts` now also strips trailing empty brackets (half/full width with any spaces including full-width space) and runs of `＿` after `=` or `＝`, leaving filled brackets, text, and sum brackets unchanged without modifying `shared/src/verify.ts`.
 - [x] F157.49 (CALC) `backend/src/memory/calculator.ts` `calculatorConflict`: `3+4=（___）`, `3+4=（？）` and `3+4= _ _` with answer `9`, correct `7` and 做对了 are accepted by POST and PATCH because `TRAILING_BLANK` only matched single blank styles. (Independent grade of 39489119) Fixed: `calculatorConflict` now removes all whitespace and strips one unified `BLANK_TAIL` pattern covering optional brackets, any run of `? ？ _ ＿ □ —`, and trailing punctuation after `=` or `＝`.
+- [x] F157.51 (CALC) `backend/src/memory/calculator.ts` now reads a math sum or comparison by its parts (question number, sum, `=`, one empty place, end mark, and answer units/punctuation) so numbered prompts, extra brackets/dashes, unit answers and punctuated comparisons are checked without breaking decimals or parenthesised sums. (Codex review of 2e405cfd)
 
 ### Can wait
 
@@ -58,7 +59,7 @@ The parent decided on 2026-12-29 that review findings are written here and fixed
 - [ ] F157.46 (Codex review of 3c24fd7a) Rare, needs a second device: the answer of a picture upload is lost, another device deletes the question, then 移除图片 and 保存: DELETE answers 404 and the form says 已添加 although the question is gone.
 - [ ] F157.47 (Codex review of 3c24fd7a) A sum answered with a Chinese numeral (child 七, correct 7) is refused as 做对了, now also for 3+4=（ ） as already for 3+4=. Number words belong to the number cases the parent put off.
 - [ ] F157.48 (Codex review of 3c24fd7a, test only) J21 step 7 starts from an error type that changing the kind clears, so the journey alone does not notice a skipped PATCH; the unit test R394.46 does. Start from an empty error type.
-- [ ] F157.50 A sum with a unit or words after the empty place, 3+4=（ ）个, is not checked by the calculator, as in 编辑 on main.
+- [ ] F157.50 The calculator checks a sum written as: question number, sum, `=`, one empty place, end mark. With other text around it (3+4=（ ）个, 计算 3+4=, a word problem) or an empty place inside the sum (（ ）+4=7) an answer is stored as marked by the parent, as in 编辑 on main.
 
 ## T158 photos in 生成练习单 (independent review of 2dc59733, 2026-12-29)
 
