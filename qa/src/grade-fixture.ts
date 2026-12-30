@@ -1,4 +1,5 @@
 import { replayInputs } from './proof-coverage';
+import { CHECK_NAMES } from './evals/teach/types';
 import { retrievalInputs } from './retrieval-proof';
 
 export const pngFixture = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX+cAAAAASUVORK5CYII=', 'base64');
@@ -21,6 +22,14 @@ const retrievalProof = (replay: object) => {
     })) },
   };
 };
+const teachProof = (replay: object) => {
+  const reader = Array.from({ length: 13 }, (_, i) => ({ reply: `reply ${i}`, right: true, counted: true }));
+  const checks = Object.fromEntries(CHECK_NAMES.map((name) => [name, { status: 'pass' }]));
+  return {
+    [replayInputs.teach]: { talks: [{ id: 'talk' }], reader },
+    '@run/teach.json': { ...replay, suite: 'teach', talks: [{ transcript: { id: 'talk', caseId: 'c', turns: [{ role: 'tutor' }] }, checks }], reader },
+  };
+};
 export const exampleProof = (sha: string) => {
   const replay = { sha, set: 'synthetic', mode: 'replay', spentCny: 0, dirty: false };
   const identity = { model: 'example', effort: 'low' };
@@ -38,7 +47,7 @@ export const exampleProof = (sha: string) => {
     '@run/checks.json': [{ id: 'C5', status: 'passed' }],
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
-    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay),
+    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay), ...teachProof(replay),
     '@run/reading.json': { ...replay, suite: 'reading', mode: 'scripted', passed: true, failures, figure: { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] } },
   }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))])).set('@run/screen.png', pngFixture);
 };

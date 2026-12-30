@@ -19,5 +19,5 @@ for (const suite of Object.keys(OFFLINE) as Suite[]) {
   const problems = evalGaps(suite, sha, result, expected);
   if (problems.length) throw new Error(problems.join('\n'));
   writeFileSync(join(dir, '..', suite + '.json'), data);
-  console.log(suite, result.mode, result.runs?.length ?? 'scripted assertions passed', '¥0');
+  console.log(suite, result.mode, (result.runs ?? result.talks)?.length ?? 'scripted assertions passed', '¥0');
 }
