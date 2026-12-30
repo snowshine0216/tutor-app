@@ -3,24 +3,40 @@ import { getVideo, pendingVideo, startVideo, videoAvailable, videoMessage, type 
 import { useFollowupOn } from '../tutor';
 import './video.css';
 
-type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability; enabledOverride?: boolean };
+type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability; enabledOverride?: boolean; paused?: boolean };
 
-const VideoStatus = ({ task }: { task: VideoTask }) => <p role="status">{videoMessage(task, useFollowupOn())}</p>;
+export const pauseVideoOnHide = (paused: boolean | undefined, el: HTMLVideoElement | null) => {
+  if (paused) el?.pause();
+};
 
-// B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
-export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride }: Props) => {
-  const [availability, setAvailability] = useState<VideoAvailability | null>(initialAvailability ?? null);
-  const [task, setTask] = useState<VideoTask | null>(started ?? null);
-  const [busy, setBusy] = useState(false);
+const usePauseVideo = (paused: boolean | undefined) => {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => { pauseVideoOnHide(paused, videoRef.current); }, [paused]);
+  return videoRef;
+};
+
+const useVideoAvailability = (initial?: VideoAvailability) => {
+  const [availability, setAvailability] = useState<VideoAvailability | null>(initial ?? null);
   const [error, setError] = useState('');
-  const [poll, setPoll] = useState(0);
-  const generation = useRef(0);
   useEffect(() => {
     let active = true;
     videoAvailable().then(value => { if (active) setAvailability(value); })
       .catch(() => { if (active) setError('视频服务暂时用不了，可以先继续学。'); });
     return () => { active = false; };
   }, []);
+  return { availability, error, setError };
+};
+
+const VideoStatus = ({ task }: { task: VideoTask }) => <p role="status">{videoMessage(task, useFollowupOn())}</p>;
+
+// B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
+export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride, paused }: Props) => {
+  const { availability, error, setError } = useVideoAvailability(initialAvailability);
+  const [task, setTask] = useState<VideoTask | null>(started ?? null);
+  const [busy, setBusy] = useState(false);
+  const [poll, setPoll] = useState(0);
+  const generation = useRef(0);
+  const videoRef = usePauseVideo(paused);
   useEffect(() => {
     generation.current += 1;
     setTask(started ?? null); setBusy(false); setError('');
@@ -54,7 +70,7 @@ export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride
         <p className="note">在服务器的 .env 中配置 {availability.missing}，再重新启动服务。视频使用北京的百炼业务空间。</p>
       </details>}
       {task && <VideoStatus task={task} />}
-      {task?.status === 'SUCCEEDED' && task.url && <video controls playsInline preload="metadata" src={task.url} aria-label="五秒教学小演示" />}
+      {task?.status === 'SUCCEEDED' && task.url && <video ref={videoRef} controls playsInline preload="metadata" src={task.url} aria-label="五秒教学小演示" />}
       {error && <p className="note" role="alert">{error}</p>}
       {error && task && pendingVideo(task) && <button className="btn sm" onClick={() => { setError(''); setPoll(n => n + 1); }}>稍后再查看</button>}
     </aside>

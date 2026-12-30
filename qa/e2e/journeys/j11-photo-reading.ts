@@ -84,8 +84,7 @@ const retry = async (page: Page, info: TestInfo) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.getByLabel('想看哪一题？').fill('第2题');
     await button('重新识别').click();
-    await button('学会了，看题目').click();
-    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?'); // the question she asked for comes first
+    await expect(page.locator('.question-card .original')).toHaveText('Which one is a pet?'); // the question she asked for opens directly
     await button('语音追问').click();
     await expect(page.getByText('我在听，你说吧。')).toBeVisible();
     await button('下一题').click(); // D70: while the chat is live the voice tutor reads the next question, not the page

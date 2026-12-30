@@ -15,8 +15,8 @@ describe('parseLesson (D66: every question on the photo)', () => {
     const l = parseLesson(reply({ questions: [q(1), q(2, { options: ['aunt', 'uncle'], answer: 'aunt' }), q(3)] }));
     expect(l.questions.map((x) => [x.n, x.answer])).toEqual([[1, 'grandfather'], [2, 'aunt'], [3, 'grandfather']]);
   });
-  it('keeps at most 15 questions', () => {
-    expect(parseLesson(reply({ questions: Array.from({ length: 17 }, (_, i) => q(i + 1)) })).questions).toHaveLength(15);
+  it('keeps at most 30 questions', () => {
+    expect(parseLesson(reply({ questions: Array.from({ length: 32 }, (_, i) => q(i + 1)) })).questions).toHaveLength(30);
   });
   it('numbers questions by position when the model leaves n out', () => {
     const { n: _a, ...one } = q(1); const { n: _b, ...two } = q(2);
@@ -108,7 +108,7 @@ describe('readPrompt (D66)', () => {
     expect(p).toMatch(/answer[^\n]*choose[^\n]*选项/);
     expect(p).toMatch(/accepted[^\n]*evidence/);
     expect(p).toContain('"label":"1"');
-    expect(p).toContain('最多15道');
+    expect(p).toContain('最多30道'); expect(p).not.toContain('最多15');
   });
   it('scans the full page top to bottom and omits keywords from the schema', { meta: { guards: ['R88.1'] } }, () => {
     const p = readPrompt('');

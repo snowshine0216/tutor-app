@@ -1,13 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type { Lesson, VisualOccurrence } from '@tutor/shared';
 import { PhotoPick } from '../components/PhotoPick';
-import { useKept } from '../keep';
-import { readPhoto } from '../api';
-import { shrinkPhoto, type Photo } from '../photo';
 import { ReadAlong } from '../reading/ReadAlong';
+import { useReadPage } from '../reading/useReadPage';
 import { useFigures } from '../figure/useFigures';
 import { useTutor } from '../tutor';
-import { photoErrorText, usePhotoProgress } from '../photo-feedback';
+import { usePhotoProgress } from '../photo-feedback';
+import type { Photo } from '../photo';
 import '../reading/learning.css';
 
 const skippedText = (skipped?: string[]) =>
@@ -22,30 +21,12 @@ const PhotoReadStatus = ({ progress, skipped }: { progress: string; skipped?: st
 const visualQuestions = (lesson: Lesson | null): VisualOccurrence[] =>
   (lesson?.questions ?? []).flatMap((q) => (q.figure && q.figure.kind !== 'text-only' ? [{ occ: q.n, n: q.n, part: '', figure: q.figure }] : []));
 
-// The photo request in flight: a newer request, a retry or leaving the page retires it.
-const useLatestRequest = (wait: (on: boolean) => void) => {
-  const requestId = useRef(0);
-  const controllerRef = useRef<AbortController | null>(null);
-  useEffect(() => () => {
-    requestId.current += 1;
-    controllerRef.current?.abort();
-    wait(false);
-  }, [wait]);
-  return () => {
-    const mine = ++requestId.current;
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-    return { signal: controller.signal, current: () => mine === requestId.current };
-  };
-};
-
 type DeskProps = {
-  photo: Photo | null; focus: string; busy: boolean; error: string;
-  setFocus: (focus: string) => void; read: (file?: File) => Promise<void>;
+  photo: Photo | null; focus: string; busy: boolean; error: string; hasWholePage: boolean;
+  setFocus: (focus: string) => void; read: (file?: File) => Promise<void>; onRestore: () => void;
 };
 
-const PhotoDesk = ({ photo, focus, busy, error, setFocus, read }: DeskProps) => (
+const PhotoDesk = ({ photo, focus, busy, error, hasWholePage, setFocus, read, onRestore }: DeskProps) => (
   <div className="photo-desk">
     <p>把题目和选项一起拍进来。我们一句一句看。</p>
     {photo && <img src={photo.dataUrl} alt="这次拍下的题目" />}
@@ -53,6 +34,7 @@ const PhotoDesk = ({ photo, focus, busy, error, setFocus, read }: DeskProps) => 
     <div className="row">
       <PhotoPick onFile={file => { if (file) void read(file); }} disabled={busy} camera={photo ? '换一张' : '拍题目'} library="从相册选" primary={!photo} />
       {photo && <button className="btn pri" disabled={busy} onClick={() => void read()}>重新识别</button>}
+      {hasWholePage && <button type="button" className="btn" onClick={onRestore}>回到整页题目</button>}
     </div>
     {error && <p role="alert" className="alert-banner alert-error">{error}</p>}
   </div>
@@ -60,40 +42,18 @@ const PhotoDesk = ({ photo, focus, busy, error, setFocus, read }: DeskProps) => 
 
 export const Read = () => {
   const tutor = useTutor();
-  const [photo, setPhoto] = useKept<Photo | null>('read.photo', null);
-  const [lesson, setLesson] = useKept<(Lesson & import('../api').FeatureResponse) | null>('read.lesson', null);
-  const figures = useFigures('read.figures', lesson?.id ?? '', photo, useMemo(() => visualQuestions(lesson), [lesson]), lesson);
-  const [busy, wait] = useState(false);
-  const progress = usePhotoProgress(busy ? '正在读题目和选项…' : '');
-  const [focus, setFocus] = useKept('read.focus', '');
-  const [error, fail] = useState('');
-  const startRequest = useLatestRequest(wait);
-
-  const read = async (file?: File) => {
-    const { signal, current } = startRequest();
-    // Retire any previous lesson's audio lock, fetch and playback immediately on replacement or retry.
-    tutor.stopSpeech();
-    wait(true); fail(''); setLesson(null);
-    try {
-      const source = file ? await shrinkPhoto(file) : photo;
-      if (!current() || !source) return;
-      setPhoto(source);
-      const next = await readPhoto(source, focus, signal);
-      if (current()) setLesson(next);
-    } catch (e) {
-      if (!current() || signal.aborted) return;
-      fail(photoErrorText(e));
-    } finally {
-      if (current()) wait(false);
-    }
-  };
+  const page = useReadPage(tutor.stopSpeech);
+  const figures = useFigures('read.figures', page.lesson?.id ?? '', page.photo, useMemo(() => visualQuestions(page.lesson), [page.lesson]), page.lesson);
+  const progress = usePhotoProgress(page.busy ? '正在读题目和选项…' : '');
   return <section className="card reading">
     <h2>拍照读题</h2>
-    <div className={photo ? 'reading-grid' : ''}>
-      <PhotoDesk photo={photo} focus={focus} busy={busy} error={error} setFocus={setFocus} read={read} />
-      {(progress || lesson) && <div>
-        <PhotoReadStatus progress={progress} skipped={lesson?.skipped} />
-        {lesson && <ReadAlong key={lesson.id} lesson={lesson} focus={focus} figures={figures} />}
+    <div className={page.photo ? 'reading-grid' : ''}>
+      <PhotoDesk photo={page.photo} focus={page.focus} busy={page.busy} error={page.error} hasWholePage={Boolean(page.wholePage)}
+        setFocus={page.setFocus} read={(f) => page.read(f)} onRestore={page.restore} />
+      {(progress || page.lesson) && <div>
+        <PhotoReadStatus progress={progress} skipped={page.lesson?.skipped} />
+        {page.lesson && <ReadAlong key={page.lesson.id} lesson={page.lesson} focus={page.focus} figures={figures}
+          seen={page.seen} onMarkSeen={page.markSeen} onRetake={(label, file) => void page.read(file, label)} />}
       </div>}
     </div>
   </section>;

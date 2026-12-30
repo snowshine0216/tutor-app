@@ -102,4 +102,5 @@ else if (process.argv[2] === 'retrieval') await import('./retrieval-run').then((
 else if (process.argv[2] === 'teach') await import('./teach/cli').then((m) => m.runTeach(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'explain') await import('./explain/cli').then((m) => m.runExplain(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'understand') await import('./understand/cli').then((m) => m.runUnderstand(process.argv.slice(3))).catch((e: Error) => stop(e.message));
+else if (process.argv[2] === 'long-page') await import('./long-page/cli').then((m) => m.runLongPage(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else await main().catch((e: Error) => stop(e.message));

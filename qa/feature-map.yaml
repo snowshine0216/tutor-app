@@ -1916,6 +1916,58 @@ journeys:
         - 8 slow-worksheet-replaced-by-newer-390
     acIds:
       - T158.PAGE
+  - id: J23
+    title: Question list in 拍照读题
+    result: lists every readable and `没读清楚` question in paper order under any 知识点 at 1280 and 390 px, trims shared
+      stems across neighbouring parts, tracks `看过` per lesson across tab switches, keeps `读题追问` mounted across
+      `回到题目列表`, supports `再拍这一题` with one-level `回到整页题目` restore, opens matching `想看哪一题` directly without
+      auto-reading, and omits the list for one readable question.
+    subFeatures:
+      - j23-list
+      - j23-open-and-return
+      - j23-retake
+      - j23-focus-and-single
+      - j23-long-page-24
+    routes:
+      - /read
+      - /practice
+      - /api/read
+      - /api/speak
+    guide: .claude/skills/verify-tutor/features/j23-question-list.md
+    spec: qa/e2e/journeys/j23-question-list.spec.ts
+    cases:
+      - J23 question list at 1280px
+      - J23 question list at 390px
+    steps:
+      - 1 list-1280
+      - 2 open-and-next-1280
+      - 3 back-seen-kept-1280
+      - 4 retake-and-restore-1280
+      - 5 focus-and-single-1280
+      - 6 long-page-24-1280
+      - 1 list-390
+      - 2 open-and-next-390
+      - 3 back-seen-kept-390
+      - 4 retake-and-restore-390
+      - 5 focus-and-single-390
+      - 6 long-page-24-390
+    caseSteps:
+      J23 question list at 1280px:
+        - 1 list-1280
+        - 2 open-and-next-1280
+        - 3 back-seen-kept-1280
+        - 4 retake-and-restore-1280
+        - 5 focus-and-single-1280
+        - 6 long-page-24-1280
+      J23 question list at 390px:
+        - 1 list-390
+        - 2 open-and-next-390
+        - 3 back-seen-kept-390
+        - 4 retake-and-restore-390
+        - 5 focus-and-single-390
+        - 6 long-page-24-390
+    acIds:
+      - T159.PICK
   - id: J28
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,

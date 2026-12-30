@@ -8,6 +8,8 @@ export type BrainProviderId = 'deepseek' | 'qwen';
 export type ImageInput = { mime: string; base64: string };
 export type CompleteRequest = {
   prompt: string; images?: readonly ImageInput[]; effort: Effort; maxTokens?: number;
+  /** Override the default answer-token allowance before adding the thinking budget. */
+  answerTokens?: number;
   /** Ends the request early; the provider may still bill it. */
   signal?: AbortSignal;
   /** The client's own retries for this request only. */

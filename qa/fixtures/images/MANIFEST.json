@@ -157,6 +157,18 @@
         "STHeiti Medium.ttc",
         "Kaiti.ttc"
       ]
+    },
+    {
+      "file": "read-24.png",
+      "size": [
+        1160,
+        740
+      ],
+      "sha256": "e90bde7349a0bb78e5d41066135f10843039a0c960e430d5e0f14a72eee720f0",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
     }
   ]
 }

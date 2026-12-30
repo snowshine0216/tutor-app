@@ -1,6 +1,6 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { VideoHelp } from './VideoHelp';
+import { VideoHelp, pauseVideoOnHide } from './VideoHelp';
 import { pendingVideo, videoMessage } from './video';
 
 it('makes video optional with an explicit five-second price estimate and no autoplay', () => {
@@ -21,4 +21,15 @@ it('B2 (R53): shows nothing until the parent turns 视频小演示 on, but alway
   expect(started).toContain('正在制作');
   expect(started).toContain('接着学'); // follow-up is off or unknown here (T145)
   expect(started).not.toContain('生成 5 秒小演示');
+});
+
+it('pauses a playing video when returning to the question list', { meta: { guards: ['R406.28'] } }, () => {
+  const pause = vi.fn();
+  const el = { pause } as unknown as HTMLVideoElement;
+  pauseVideoOnHide(false, el);
+  expect(pause).not.toHaveBeenCalled();
+  pauseVideoOnHide(true, el);
+  expect(pause).toHaveBeenCalledOnce();
+  pauseVideoOnHide(true, null);
+  expect(pause).toHaveBeenCalledOnce();
 });

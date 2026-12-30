@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
-import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext } from './steps';
+import { focusOrder, labelOf, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, wanted } from './steps';
 
 const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({ n, sentence: `Question ${n}?`, meaning: '问你从哪里来', prompt: '你会怎么回答？',
   keywords: [{ word: 'from', meaning: '来自' }], options: [], ...more });
@@ -32,6 +32,13 @@ describe('readSteps (拍照读题 order)', () => {
     expect(focusOrder(parts, '2（2）')[0]).toBe(2);
     expect(focusOrder(parts, '第 2 题')[0]).toBe(1);
     expect(focusOrder(parts, '第 3 题')[0]).toBe(3);
+  });
+  it('returns -1 when 想看哪一题 names a skipped part instead of opening its sibling, while bare number opens the first readable part', { meta: { guards: ['R406.27'] } }, () => {
+    const parts: Lesson = { ...lesson, questions: [q(1, { label: '1' }), q(2, { label: '2(1)' })], skipped: ['2(2)'] };
+    expect(wanted(parts, '2(2)')).toBe(-1);
+    expect(wanted(parts, '第 2（2）题')).toBe(-1);
+    expect(wanted(parts, '2')).toBe(1);
+    expect(wanted(parts, '第 2 题')).toBe(1);
   });
 });
 

@@ -8,9 +8,15 @@ const state = vi.hoisted(() => ({ values: new Map<number, unknown>(), index: 0, 
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useRef: () => state.submitting,
+  useContext: () => null,
+  useCallback: (fn: unknown) => fn,
   useState: (initial: unknown) => {
     const index = state.index++;
-    return [state.values.has(index) ? state.values.get(index) : initial, (next: unknown) => state.values.set(index, next)];
+    const current = state.values.has(index) ? state.values.get(index) : initial;
+    return [current, (next: unknown) => {
+      const prev = state.values.has(index) ? state.values.get(index) : initial;
+      state.values.set(index, typeof next === 'function' ? (next as (p: unknown) => unknown)(prev) : next);
+    }];
   },
 }));
 vi.mock('../tutor', () => ({ useTutor: () => ({ tutorName: '喵老师', stopSpeech: vi.fn() }) }));

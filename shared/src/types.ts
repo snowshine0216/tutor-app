@@ -9,6 +9,7 @@ export type Check =
 export type Cmp = '>' | '<' | '=';
 export const SUBJECTS = ['math', 'english', 'chinese'] as const; // chinese = 语文 (D31)
 export type Subject = (typeof SUBJECTS)[number];
+export const READ_PAGE_LIMIT = 30;
 export type ErrorType = 'careless' | 'concept' | 'reading' | 'spelling' | 'blank' | '';
 
 export type GradedItem = {

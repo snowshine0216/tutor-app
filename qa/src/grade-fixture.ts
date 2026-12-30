@@ -1,4 +1,5 @@
 import { explainInputs } from './explain-proof';
+import { LONG_PAGE_CHECKS, longPageInputs } from './long-page-proof';
 import { understandInputs } from './understand-proof';
 import { replayInputs } from './proof-coverage';
 import { CHECK_NAMES } from './evals/teach/types';
@@ -50,6 +51,13 @@ const understandProof = (replay: object) => {
     '@run/understand.json': { ...replay, suite: 'understand', photo: [{ id: 'p1', found: 4 }], cases: [{ item: { id: 'u1' }, checks }], problems: [] },
   };
 };
+const longPageProof = (replay: object) => {
+  const checks = Object.fromEntries(LONG_PAGE_CHECKS.map((name) => [name, { ok: true }]));
+  return {
+    [longPageInputs.cases]: { sheets: [{ id: 'math-24' }, { id: 'english-18' }] },
+    '@run/long-page.json': { ...replay, suite: 'long-page', pages: [{ id: 'math-24', checks }, { id: 'english-18', checks }], problems: [] },
+  };
+};
 export const exampleProof = (sha: string) => {
   const replay = { sha, set: 'synthetic', mode: 'replay', spentCny: 0, dirty: false };
   const identity = { model: 'example', effort: 'low' };
@@ -67,7 +75,7 @@ export const exampleProof = (sha: string) => {
     '@run/checks.json': [{ id: 'C5', status: 'passed' }],
     '@run/grading.json': { ...replay, suite: 'grading', runs: [{ ...grade, ok: true, items: [{}] }] },
     '@run/practice.json': { ...replay, suite: 'practice', runs: [{ ...practice, findings: [] }] },
-    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay), ...teachProof(replay), ...explainProof(replay), ...understandProof(replay),
+    '@run/worksheets.json': { ...replay, suite: 'worksheets', runs: [{ ...identity, id: 'test', findings: [] }] }, ...retrievalProof(replay), ...teachProof(replay), ...explainProof(replay), ...understandProof(replay), ...longPageProof(replay),
     '@run/reading.json': { ...replay, suite: 'reading', mode: 'scripted', passed: true, failures, figure: { figureGrading: [], figureSameStem: [], figureOldRecording: [], figureReading: [], figureTextMerged: [] } },
   }).map(([name, value]) => [name, Buffer.from(typeof value === 'string' ? value : JSON.stringify(value))])).set('@run/screen.png', pngFixture);
 };

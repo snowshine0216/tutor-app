@@ -68,27 +68,27 @@ it('retries an inventory mismatch once and returns the readable questions if it 
   expect(provider.calls).toHaveLength(2);
 });
 
-it('accepts a corrected inventory and reports excess paper labels after the first fifteen', { meta: { guards: ['R345.3'] } }, async () => {
-  const labels = Array.from({ length: 17 }, (_, i) => String(19 + i));
-  const provider = fakeProvider([raw([question('19')], { visibleLabels: labels }), raw(labels.slice(0, 15).map(l => question(l)), { visibleLabels: labels })]);
+it('accepts a corrected inventory and reports excess paper labels after the first thirty', { meta: { guards: ['R345.3'] } }, async () => {
+  const labels = Array.from({ length: 32 }, (_, i) => String(19 + i));
+  const provider = fakeProvider([raw([question('19')], { visibleLabels: labels }), raw(labels.slice(0, 30).map(l => question(l)), { visibleLabels: labels })]);
   const result = await read(provider);
-  expect(result.questions.map(q => q.label)).toEqual(labels.slice(0, 15));
-  expect(result.skipped).toEqual(labels.slice(15));
+  expect(result.questions.map(q => q.label)).toEqual(labels.slice(0, 30));
+  expect(result.skipped).toEqual(labels.slice(30));
   expect(provider.calls).toHaveLength(2);
 });
 
 it('names questions exceeding the cap even without a separate inventory', { meta: { guards: ['R345.4'] } }, () => {
-  const result = parseLesson(raw(Array.from({ length: 16 }, (_, i) => question(String(19 + i)))));
-  expect(result.questions).toHaveLength(15);
-  expect(result.skipped).toEqual(['34']);
+  const result = parseLesson(raw(Array.from({ length: 31 }, (_, i) => question(String(19 + i)))));
+  expect(result.questions).toHaveLength(30);
+  expect(result.skipped).toEqual(['49']);
 });
 
-it('keeps the first fifteen paper labels even when the retried extraction is reordered', { meta: { guards: ['R345.5'] } }, async () => {
-  const labels = Array.from({ length: 17 }, (_, i) => String(19 + i));
+it('keeps the first thirty paper labels even when the retried extraction is reordered', { meta: { guards: ['R345.5'] } }, async () => {
+  const labels = Array.from({ length: 32 }, (_, i) => String(19 + i));
   const response = raw(labels.toReversed().map(l => question(l)), { visibleLabels: labels });
   const result = await read(fakeProvider([response]));
-  expect(result.questions.map(q => q.label)).toEqual(labels.slice(0, 15));
-  expect(result.skipped).toEqual(labels.slice(15));
+  expect(result.questions.map(q => q.label)).toEqual(labels.slice(0, 30));
+  expect(result.skipped).toEqual(labels.slice(30));
 });
 
 it('uses the paper inventory for a wholly corrupt question at an otherwise aligned position', { meta: { guards: ['R345.6'] } }, () => {

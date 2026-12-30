@@ -23,7 +23,7 @@ export const buildBody = (cfg: CompatConfig, req: CompleteRequest) => ({
   model: cfg.model,
   messages: [{ role: 'user', content: content(req) }],
   response_format: { type: 'json_object' },
-  max_tokens: req.maxTokens ?? ANSWER_TOKENS + cfg.thinkingBudget(req.effort),
+  max_tokens: req.maxTokens ?? (req.answerTokens ?? ANSWER_TOKENS) + cfg.thinkingBudget(req.effort),
   ...cfg.effortBody(req.effort),
 });
 

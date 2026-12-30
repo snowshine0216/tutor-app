@@ -1,4 +1,4 @@
-import { isVisual } from '@tutor/shared';
+import { isVisual, READ_PAGE_LIMIT } from '@tutor/shared';
 import type { KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
 import { latestStaged, removeFiles, resolveBinding, type Resolved } from './store';
@@ -15,7 +15,7 @@ const followup = z.object({
   id: z.string(), question: z.string().trim().min(1).max(300),
   n: z.number().int().positive().optional(),
   auto: z.boolean().optional(),
-  order: z.array(z.number().int().positive()).max(15).optional(),
+  order: z.array(z.number().int().positive()).max(READ_PAGE_LIMIT).optional(),
 });
 const review = followup.pick({ id: true, n: true }).required();
 const binding = { figure: z.union([z.string().min(1).max(80), z.object({ missing: z.literal(true) }).strict()]).optional() };

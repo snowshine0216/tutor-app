@@ -162,6 +162,10 @@ READ_SHEETS = {
         ("There are 13 birds. 5 fly away.", ""),
         ("How many are left?", ""),
     ]},
+    # J23: 24-question page for real /api/read + /api/read/ask follow-up limit check (T159 part 2).
+    "read-24.png": {"size": (1160, 740), "title": "24 Questions", "row_gap": 140, "rows": [
+        ("1. 1 + 1 = ___   ...   24. 24 + 1 = ___", ""),
+    ]},
 }
 
 

@@ -130,6 +130,9 @@ T157: [ADD:unit, STATS:unit, CALC:unit, KEEP:unit, PAGE:ui, REPLAY:eval, H1:huma
 # T158 Snapshots in 生成练习单. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28. REPLAY added by the agent, the parent reviews it.
 T158: [NONE:unit, SEND:unit, LIMIT:unit, PAGE:ui, LIVE:human, REPLAY:eval, H1:human]
 
+# T159 Question list in 拍照读题. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28.
+T159: [ALL:unit, PICK:ui, MANY:eval, H1:human]
+
 # T172 A question read again must not hide the rest of its worksheet; drafted by the agent, the parent reviews it.
 T172: [SHEET:unit, RECHECK:unit, SAME:unit, WIDE:unit, H1:human]
 

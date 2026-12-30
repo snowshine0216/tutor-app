@@ -12,10 +12,9 @@ const norm = (label: string) => label.replace(/\s/g, '').replace(/（/g, '(').re
 export const labelOf = (q: LessonQuestion): string => q.label ?? String(q.n);
 const partOf = (label: string) => norm(label).match(/(\d+)\((\d+)\)/);
 
-const wanted = (l: Lesson, focus: string): number => {
+export const wanted = (l: Lesson, focus: string): number => {
   const part = partOf(focus);
-  const exact = part ? l.questions.findIndex((q) => norm(labelOf(q)) === `${part[1]}(${part[2]})`) : -1;
-  if (exact >= 0) return exact;
+  if (part) return l.questions.findIndex((q) => norm(labelOf(q)) === `${part[1]}(${part[2]})`);
   const n = focus.match(/\d+/)?.[0];
   return n ? l.questions.findIndex((q) => labelOf(q).match(/^\s*(\d+)/)?.[1] === n) : -1;
 };

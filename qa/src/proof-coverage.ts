@@ -4,6 +4,7 @@ import type { Journey } from './journeys';
 import { explainComplete, explainExpected } from './explain-proof';
 import { retrievalComplete, retrievalInputs } from './retrieval-proof';
 import { teachComplete, teachInput } from './teach-proof';
+import { longPageComplete, longPageInputs } from './long-page-proof';
 import { understandComplete, understandInputs } from './understand-proof';
 
 type Recipe = { id: string; cases: string[]; steps: string[]; caseSteps: Record<string, string[]> };
@@ -56,6 +57,7 @@ export const OFFLINE = {
   teach: ['--mode', 'replay'],
   explain: ['--mode', 'replay'],
   understand: ['--mode', 'replay'],
+  'long-page': ['--mode', 'replay'],
 };
 export type Suite = keyof typeof OFFLINE;
 
@@ -71,6 +73,7 @@ export const expectedOf = (suite: Suite, read: (path: string) => string | undefi
   if (suite === 'retrieval') return { cases: json(retrievalInputs.cases), replies: json(retrievalInputs.replies) };
   if (suite === 'explain') return explainExpected(read);
   if (suite === 'understand') return json(understandInputs.cases);
+  if (suite === 'long-page') return json(longPageInputs.cases);
   const input = (replayInputs as Partial<Record<Suite, string>>)[suite];
   return input ? json(input) : undefined;
 };
@@ -79,7 +82,7 @@ const record = z.object({
   id: text.optional(), case: text.optional(), repeat: z.number().int().optional(),
   kind: text.optional(), model: text, effort: text,
 });
-type Replay = Exclude<Suite, 'reading' | 'retrieval' | 'teach' | 'explain' | 'understand'>;
+type Replay = Exclude<Suite, 'reading' | 'retrieval' | 'teach' | 'explain' | 'understand' | 'long-page'>;
 // Scripted suites report pass or fail; there is nothing recorded to compare with.
 const scriptedPass = z.object({ mode: z.literal('scripted'), passed: z.literal(true) });
 
@@ -110,6 +113,7 @@ const shapeOf = (suite: Suite) => {
   if (suite === 'retrieval') return { ...scriptedPass.shape, results: z.unknown() };
   if (suite === 'explain') return { mode: z.literal('replay'), cases: z.unknown() };
   if (suite === 'understand') return { mode: z.literal('replay'), photo: z.unknown(), cases: z.unknown(), problems: z.unknown() };
+  if (suite === 'long-page') return { mode: z.literal('replay'), pages: z.unknown(), problems: z.unknown() };
   return { mode: z.literal('replay'), ...(suite === 'teach' ? { talks: z.unknown(), reader: z.unknown() } : { runs: z.unknown() }) };
 };
 export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: unknown) => {
@@ -122,6 +126,7 @@ export const evalGaps = (suite: Suite, sha: string, value: unknown, expected?: u
     if (suite === 'reading') return true;
     if (suite === 'teach') return teachComplete(expected, header.data);
     if (suite === 'understand') return understandComplete(expected, header.data);
+    if (suite === 'long-page') return longPageComplete(expected, header.data);
     const data = header.data as { runs?: unknown; results?: unknown; cases?: unknown };
     if (suite === 'explain') return explainComplete(expected, data.cases);
     return suite === 'retrieval' ? retrievalComplete(expected, data.results) : replayComplete(suite, expected, data.runs);

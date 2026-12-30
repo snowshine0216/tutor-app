@@ -15,7 +15,6 @@ const open = async (page: Page) => {
   await page.goto('/read');
   await page.getByLabel('想看哪一题？').fill('第2题');
   await pickPhoto(page, 'sheet-7.png');
-  await button(page, '学会了，看题目').click();
   await expect(question(page)).toHaveText(FIRST);
   await expect(button(page, '语音追问')).toBeEnabled();
 };

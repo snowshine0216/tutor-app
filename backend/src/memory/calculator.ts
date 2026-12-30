@@ -8,7 +8,7 @@ const NUMBERING = /^\s*(?:\d{1,2}[.．]\s+|\d{1,2}[、)）]\s*|[(（]\d{1,2}[)�
 // One empty place after the last "=": marks only, never letters, digits, signs, ellipsis or a second bracket.
 const EMPTY_PLACE = /[=＝](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*(?:[(（[［【](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*)?$/u;
 const END = /[\s。．.!！?？,，;；]+$/;
-const UNIT = /(?<=\d)\s*[(（]?\s*(?:(?![十百千万亿半点]|分\s*[)）]?$)\p{Script=Han}{1,3}|[ckdm]?m|k?g)\s*[)）]?$/iu;
+const UNIT = /(?<=\d)\s*[(（]?\s*(?:(?![十百千万亿点]|分\s*[)）]?$)(?:(?!半)\p{Script=Han}){1,3}|[ckdm]?m|k?g)\s*[)）]?$/iu;
 
 const narrowDigits = (src: string): string =>
   src.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));

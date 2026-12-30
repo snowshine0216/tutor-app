@@ -11,7 +11,12 @@ const image = (name: string) => fileURLToPath(new URL(`../../evals/grading/synth
 export const openQuestion = async (page: Page, name: string, focus = ''): Promise<string> => {
   await page.goto('/read');
   if (focus) await page.getByLabel('想看哪一题？').fill(focus);
+  const done = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/read');
   await page.locator('input[type=file]:not([capture])').setInputFiles(image(name));
+  await done;
+  const firstRow = page.getByRole('region', { name: '题目列表' }).locator('button.q-row').first();
+  await expect(page.locator('.read-along')).toBeVisible();
+  if (await firstRow.isVisible()) await firstRow.click();
   const card = page.locator('.question-card .original');
   await expect(card).toBeVisible();
   return (await card.textContent()) ?? '';
