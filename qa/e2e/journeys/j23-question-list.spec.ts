@@ -160,9 +160,13 @@ const setupPage = async (page: Page, width: number, state: { mode: string; reads
   return errors;
 };
 
+const ERR_READ_500 = [
+  'HTTP 500 /api/read',
+  expect.stringMatching(/^console: Failed to load resource:.*500/),
+];
+
 const finishErrors = (errors: string[]) => {
-  expect(errors.filter((e) => !e.includes('500'))).toEqual([]);
-  expect(errors.filter((e) => e.includes('HTTP 500 /api/read'))).toHaveLength(1);
+  expect(errors).toEqual(ERR_READ_500);
 };
 
 test('J23 question list at 1280px', async ({ page }, info) => {

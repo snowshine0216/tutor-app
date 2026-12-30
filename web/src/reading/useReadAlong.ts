@@ -97,17 +97,18 @@ export const useReadState = (lesson: Lesson, focus: string, figures: Figures | u
 };
 export type ReadState = ReturnType<typeof useReadState>;
 
-const useNextFromVoice = (lesson: Lesson, s: ReadState, navRef: MutableRefObject<Nav | undefined>) => useCallback((nextN: number) => {
+const useNextFromVoice = (lesson: Lesson, s: ReadState, navRef: MutableRefObject<Nav | undefined>, onVoiceNext?: MutableRefObject<((n: number) => void) | undefined>) => useCallback((nextN: number) => {
   const target = s.steps.findIndex((x) => x.kind === 'question' && lesson.questions[x.q]?.n === nextN);
   if (target < 0) return;
   navRef.current?.move(); // another move: a pending 下一题 intent is spent
   s.setIndex(target);
+  onVoiceNext?.current?.(nextN);
 }, [s.steps, lesson.questions]); // eslint-disable-line react-hooks/exhaustive-deps
 
-const useChatWithNav = (lesson: Lesson, s: ReadState) => {
+const useChatWithNav = (lesson: Lesson, s: ReadState, onVoiceNext?: MutableRefObject<((n: number) => void) | undefined>) => {
   const navRef = useRef<Nav | undefined>(undefined);
   const [voiceStarts, countVoiceStart] = useState(0);
-  const handleNextFromVoice = useNextFromVoice(lesson, s, navRef);
+  const handleNextFromVoice = useNextFromVoice(lesson, s, navRef, onVoiceNext);
   const voice = useVoiceChat({
     onPlaying: s.tutor.talk, onConnecting: s.tutor.think,
     reading: lesson.id, question: s.current.n, auto: s.autoMode, order: s.orderedNs,
@@ -157,16 +158,19 @@ const useQuestionCompletion = (current: LessonQuestion, autoMode: boolean, { aut
   }), gate);
 };
 
-export const useReadVoice = (lesson: Lesson, s: ReadState) => {
-  const { chat, nav, autoRef, chatRef, said } = useChatWithNav(lesson, s);
+export const useReadVoice = (lesson: Lesson, s: ReadState, onVoiceNext?: (n: number) => void) => {
+  const voiceNextRef = useRef(onVoiceNext);
+  voiceNextRef.current = onVoiceNext;
+  const { chat, nav, autoRef, chatRef, said } = useChatWithNav(lesson, s, voiceNextRef);
   const gate = useListenGate({
     settled: slotSettled(s.slot), auto: s.autoMode, lesson: lesson.id, said, question: s.current.n, phase: chat.phase,
   });
   const refs = { nav, autoRef, chatRef, gate };
   const { owner, stopChatBeforeRead } = useOwner(refs);
+  const cancelListen = useCallback(() => { gate.cancel(); chatRef.current.stop(); }, [gate, chatRef]);
   const onQuestionReadComplete = useQuestionCompletion(s.current, s.autoMode, refs);
   const move = (i: number) => { nav.move(); s.setIndex(i); };
-  return { chat, nav, owner, stopChatBeforeRead, onQuestionReadComplete, move };
+  return { chat, nav, owner, stopChatBeforeRead, cancelListen, onQuestionReadComplete, move };
 };
 export type ReadVoice = ReturnType<typeof useReadVoice>;
 

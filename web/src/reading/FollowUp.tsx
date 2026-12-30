@@ -19,9 +19,9 @@ const SaveWord = ({ text }: { text: string }) => {
 };
 
 // D70: the voice chat belongs to ReadAlong, so 下一题 can hand the next question to the voice tutor.
-export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait = '' }: {
-  id: string; n?: number; order?: readonly number[]; chat: ReadVoice['chat']; onNext?: (n: number) => void; auto?: boolean;
-  figure?: ReadingFigure; figureWait?: string; // figure.attach: this question's staged crop ref; a non-empty figureWait holds the save back
+export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait = '', getPlace }: {
+  id: string; n?: number; order?: readonly number[]; chat: ReadVoice['chat']; onNext?: (n: number, askedAt?: number) => void; auto?: boolean;
+  figure?: ReadingFigure; figureWait?: string; getPlace?: () => number;
 }) => {
   const tutor = useTutor();
   const [question, type] = useState('');
@@ -31,11 +31,11 @@ export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait 
   const submitting = useRef(false);
   const ask = async () => {
     if (submitting.current || !question.trim() || figureWait) return;
-    submitting.current = true;
+    const askedAt = getPlace?.(); submitting.current = true;
     wait(true); setTyped({ message: '', voiceStarts: chat.voiceStarts });
     try {
       const { reply, nextN } = await askReading(id, question, n, order, figure, auto);
-      if (nextN !== undefined) onNext?.(nextN);
+      if (nextN !== undefined) onNext?.(nextN, askedAt);
       if (reply) append(h => [...h.slice(-5), { question, reply }]);
       type('');
     } catch (e) {

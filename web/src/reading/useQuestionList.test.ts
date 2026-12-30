@@ -36,7 +36,7 @@ const makeMocks = (speech: { state: string; key?: string }) => {
   const steps = readSteps(lesson);
   const s = { steps, index: 0, step: steps[0], current: lesson.questions[0], tutor: { speech, stopSpeech: vi.fn() } };
   const move = vi.fn((idx: number) => { s.index = idx; s.step = steps[idx]; if (steps[idx].kind === 'question') s.current = lesson.questions[steps[idx].q]; });
-  const v = { chat: { activity: 'idle' }, stopChatBeforeRead: vi.fn(), nav: { move: vi.fn() }, move };
+  const v = { chat: { activity: 'idle', stop: vi.fn() }, stopChatBeforeRead: vi.fn(), cancelListen: vi.fn(), nav: { move: vi.fn() }, move };
   const nodes = { heading: { scrollIntoView: vi.fn(), focus: vi.fn() }, row0: { scrollIntoView: vi.fn(), focus: vi.fn() }, row1: { scrollIntoView: vi.fn(), focus: vi.fn() } };
   return { s, v, nodes, closeTalk: vi.fn(), onMarkSeen: vi.fn() };
 };
@@ -64,6 +64,20 @@ beforeEach(() => {
   hook.states = []; hook.stateIdx = 0; hook.refs = []; hook.refIdx = 0; hook.effects = [];
   hook.goCall = vi.fn(); hook.makeGo.mockReset().mockReturnValue(hook.goCall);
 });
+
+const checkStaleFollowNext = (leave: (ctrl: ReturnType<ReturnType<typeof setup>['render']>) => void) => {
+  hook.states = []; hook.refs = []; hook.goCall = vi.fn(); hook.makeGo.mockReset().mockReturnValue(hook.goCall);
+  const t = setup('');
+  t.render().openRow(0);
+  setStep(t, 1);
+  const open = t.render();
+  const askedAt = open.place();
+  leave(open);
+  hook.goCall.mockClear();
+  open.followNext(2, askedAt);
+  expect(hook.goCall).not.toHaveBeenCalled();
+  return t;
+};
 
 describe('useQuestionList', () => {
   it('starts in list with no scroll/focus and does not mark seen while on list or point', { meta: { guards: ['R406.12'] } }, () => {
@@ -108,5 +122,31 @@ describe('useQuestionList', () => {
     expect(t.onMarkSeen).toHaveBeenCalledWith(2);
     expect(t.heading.scrollIntoView).not.toHaveBeenCalled();
     expect(t.heading.focus).not.toHaveBeenCalled();
+  });
+
+  it('opens the question, hides the list, and marks seen when voice or typed 下一题 moves off a 知识点 with the list', { meta: { guards: ['R406.19'] } }, () => {
+    const voice = setup('');
+    const listCtrl = voice.render();
+    expect(listCtrl.showList).toBe(true);
+    listCtrl.openFromVoice(2);
+    setStep(voice, 2);
+    expect(voice.render().showList).toBe(false);
+    expect(voice.onMarkSeen).toHaveBeenLastCalledWith(2);
+
+    const typed = setup('');
+    const typedCtrl = typed.render();
+    const askedAt = typedCtrl.place();
+    typedCtrl.followNext(2, askedAt);
+    expect(hook.goCall).toHaveBeenCalledWith(2, 'next');
+    setStep(typed, 2);
+    expect(typed.render().showList).toBe(false);
+    expect(typed.onMarkSeen).toHaveBeenLastCalledWith(2);
+  });
+
+  it('refuses a late followNext after backToList, openRow, or moveTo, and cancels pending listen hand-overs on backToList', { meta: { guards: ['R406.20'] } }, () => {
+    const backed = checkStaleFollowNext((c) => c.backToList());
+    expect(backed.v.cancelListen).toHaveBeenCalledTimes(1);
+    checkStaleFollowNext((c) => c.openRow(1));
+    checkStaleFollowNext((c) => c.moveTo(2, 'next'));
   });
 });

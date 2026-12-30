@@ -12,7 +12,7 @@ import type { useFigures } from '../figure/useFigures';
 import { forwardLabel, QuestionCard, StepPanel, StudyLater, Toggles } from './ReadParts';
 import { UnderstandTalk } from './UnderstandTalk';
 import { useQuestionList, type QuestionListCtrl } from './useQuestionList';
-import { makeGo, nextTarget, useReadState, useReadVoice, type ReadState, type ReadVoice } from './useReadAlong';
+import { nextTarget, useReadState, useReadVoice, type ReadState, type ReadVoice } from './useReadAlong';
 import { pageBusy } from './read-busy';
 import { nextTalk, type TalkSlot } from './talk-slot';
 
@@ -38,35 +38,42 @@ const Step = ({ lesson, s, v, talk, openTalk, list }: ViewProps) => {
   </>;
 };
 
-const followNext = ({ lesson, s, v, closeTalk }: ViewProps) => (n: number) => {
-  const i = s.steps.findIndex(step => step.kind === 'question' && lesson.questions[step.q]?.n === n);
-  if (i >= 0) { closeTalk(); makeGo(lesson, s, v)(i, 'next'); }
+const FollowUpSlot = ({ lesson, s, v, list, hide }: ViewProps & { hide?: { display: 'none' } }) => {
+  if (!s.tutor.followup) return null;
+  return <div className="read-followup-slot" style={hide}>
+    <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat}
+      getPlace={list.place} onNext={list.followNext} auto={s.autoMode} figure={s.figureRef} figureWait={s.figureWait} />
+  </div>;
 };
 
-const Help = (props: ViewProps) => {
-  const { lesson, s, v } = props;
-  return <>
-    {s.tutor.followup && <FollowUp id={lesson.id} n={s.current.n} order={s.orderedNs} chat={v.chat} onNext={followNext(props)} auto={s.autoMode} figure={s.figureRef} figureWait={s.figureWait} />}
+const QuestionExtras = ({ lesson, s, v, hide }: ViewProps & { hide?: { display: 'none' } }) => (
+  <div className="read-question-extras" style={hide}>
     <StudyLater lesson={lesson} current={s.current} figureRef={s.figureRef} figureWait={s.figureWait} receipt={s.savedMistakes[s.current.n]} onMistake={s.handleMistakeSaved} />
     <VideoHelp key={`v${s.current.n}`} topic={v.chat.tools.video?.topic ?? s.current.sentence} started={v.chat.tools.video?.task} enabledOverride={s.videoEnabled} />
-  </>;
-};
+  </div>
+);
+
+const CurrentQuestion = ({ lesson, figures, s, v, list }: ViewProps) => <>
+  {list.hasList && <button type="button" className="btn back-to-list" onClick={list.backToList}>回到题目列表</button>}
+  <QuestionCard key={`q${s.current.n}`} q={s.current} at={lesson.questions.indexOf(s.current) + 1} of={lesson.questions.length} subject={lesson.subject} completion={() => v.onQuestionReadComplete(s.current)} headingRef={list.headingRef} />
+  <FigureSlot figures={figures} slot={s.slot} />
+</>;
 
 const ReadView = (props: ViewProps) => {
-  const { lesson, figures, s, v, list, seen, onRetake } = props;
-  const busy = pageBusy(s.tutor.speech, v.chat.activity);
+  const { lesson, s, v, list, seen, onRetake } = props;
   const showPoint = list.showList && s.step.kind === 'point';
+  const hideQ = list.showList ? { display: 'none' as const } : undefined;
   return <div className="read-along">
     <Toggles autoMode={s.tutor.followup ? s.autoMode : undefined} videoEnabled={s.videoEnabled} videoBusy={s.videoBusy} onAuto={s.toggleAuto} onVideo={(on) => void s.toggleVideo(on)} />
     {showPoint && <Step {...props} />}
-    {list.showList && <QuestionList lesson={lesson} seen={seen} busy={busy} onOpen={list.openRow} onRetake={onRetake} rowRef={list.setRowRef} />}
-    <div className="read-question-pane" style={list.showList ? { display: 'none' } : undefined}>
-      {list.hasList && <button type="button" className="btn back-to-list" onClick={list.backToList}>回到题目列表</button>}
-      <QuestionCard key={`q${s.current.n}`} q={s.current} at={lesson.questions.indexOf(s.current) + 1} of={lesson.questions.length} subject={lesson.subject}
-        completion={() => v.onQuestionReadComplete(s.current)} headingRef={list.headingRef} />
-      <FigureSlot figures={figures} slot={s.slot} />
-      {!showPoint && <Step {...props} />}
-      <Help {...props} />
+    {list.showList && <QuestionList lesson={lesson} seen={seen} busy={pageBusy(s.tutor.speech, v.chat.activity)} onOpen={list.openRow} onRetake={onRetake} rowRef={list.setRowRef} />}
+    <div className="read-question-pane">
+      <div className="read-question-main" style={hideQ}>
+        <CurrentQuestion {...props} />
+        {!showPoint && <Step {...props} />}
+      </div>
+      <FollowUpSlot {...props} hide={list.showList && !showPoint ? { display: 'none' as const } : undefined} />
+      <QuestionExtras {...props} hide={hideQ} />
     </div>
   </div>;
 };
@@ -96,10 +103,12 @@ type ReadAlongProps = {
 };
 
 const QuestionsView = ({ lesson, focus = '', figures, seen = [], onMarkSeen, onRetake }: ReadAlongProps) => {
+  const onVoiceNext = useRef<((n: number) => void) | undefined>(undefined);
   const s = useReadState(lesson, focus, figures);
-  const v = useReadVoice(lesson, s);
+  const v = useReadVoice(lesson, s, (n) => onVoiceNext.current?.(n));
   const slot = useTalkSlot(lesson, s, v);
   const list = useQuestionList({ lesson, focus, s, v, closeTalk: slot.closeTalk, onMarkSeen });
+  onVoiceNext.current = list.openFromVoice;
   return <ReadOwnerContext.Provider value={v.owner}>
     <ReadView lesson={lesson} figures={figures} s={s} v={v} talk={slot.talk} openTalk={slot.openTalk} closeTalk={slot.closeTalk} list={list} seen={seen} onRetake={onRetake} />
   </ReadOwnerContext.Provider>;

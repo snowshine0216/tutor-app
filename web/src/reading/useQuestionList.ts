@@ -17,6 +17,9 @@ export type QuestionListCtrl = {
   backToList: () => void;
   moveTo: (i: number, via?: Via) => void;
   goBack: () => void;
+  place: () => number;
+  followNext: (n: number, askedAt?: number) => void;
+  openFromVoice: (n: number) => void;
 };
 
 type Args = {
@@ -27,6 +30,7 @@ type Args = {
 type ListRefs = {
   lastKey: MutableRefObject<string | null>;
   lastPoint: MutableRefObject<number>;
+  place: MutableRefObject<number>;
   pending: MutableRefObject<PendingFocus>;
   heading: RefObject<HTMLHeadingElement | null>;
   rows: MutableRefObject<Map<string, HTMLButtonElement>>;
@@ -35,6 +39,7 @@ type ListRefs = {
 const useListRefs = (initialKey: string | null): ListRefs => ({
   lastKey: useRef<string | null>(initialKey),
   lastPoint: useRef(0),
+  place: useRef(0),
   pending: useRef<PendingFocus>(null),
   heading: useRef<HTMLHeadingElement | null>(null),
   rows: useRef(new Map<string, HTMLButtonElement>()),
@@ -55,6 +60,7 @@ const stopMedia = ({ s, v, closeTalk }: Args) => {
   closeTalk();
   s.tutor.stopSpeech();
   v.stopChatBeforeRead();
+  v.cancelListen();
   v.nav.move();
 };
 
@@ -66,6 +72,7 @@ const enterList = (refs: ListRefs, setMode: (m: 'list' | 'question') => void) =>
 const openStepAt = (args: Args, refs: ListRefs, showList: boolean, setMode: (m: 'list' | 'question') => void, i: number, via: Via | undefined, force: boolean) => {
   const { lesson, s, v, closeTalk } = args;
   if (pageBusy(s.tutor.speech, v.chat.activity)) return;
+  refs.place.current += 1;
   const target = s.steps[i];
   if (target?.kind === 'point') refs.lastPoint.current = i;
   if (target?.kind === 'question') {
@@ -78,6 +85,7 @@ const openStepAt = (args: Args, refs: ListRefs, showList: boolean, setMode: (m: 
 
 const stepBackFrom = (args: Args, refs: ListRefs, hasList: boolean, setMode: (m: 'list' | 'question') => void) => {
   const { s, v, closeTalk } = args;
+  refs.place.current += 1;
   const prev = s.index - 1;
   const target = s.steps[prev];
   if (hasList && s.step.kind === 'question' && target?.kind === 'point') {
@@ -88,18 +96,44 @@ const stepBackFrom = (args: Args, refs: ListRefs, hasList: boolean, setMode: (m:
   closeTalk(); v.move(prev);
 };
 
-const makeRowHandlers = (args: Args, refs: ListRefs, hasList: boolean, showList: boolean, setMode: (m: 'list' | 'question') => void) => ({
+type Latest = MutableRefObject<{ args: Args; showList: boolean }>;
+
+const findQuestionStep = ({ lesson, s }: Args, n: number) =>
+  s.steps.findIndex((x) => x.kind === 'question' && lesson.questions[x.q]?.n === n);
+
+const makeLateHandlers = (refs: ListRefs, latest: Latest, setMode: (m: 'list' | 'question') => void) => ({
+  followNext: (n: number, askedAt?: number) => {
+    if (askedAt !== undefined && askedAt !== refs.place.current) return;
+    const cur = latest.current;
+    const i = findQuestionStep(cur.args, n);
+    if (i >= 0) openStepAt(cur.args, refs, cur.showList, setMode, i, 'next', false);
+  },
+  openFromVoice: (n: number) => {
+    refs.place.current += 1;
+    const cur = latest.current;
+    const i = findQuestionStep(cur.args, n);
+    const step = i >= 0 ? cur.args.s.steps[i] : undefined;
+    if (step?.kind === 'question') refs.lastKey.current = `q:${step.q}`;
+    cur.args.closeTalk();
+    if (cur.showList && step?.kind === 'question') { refs.pending.current = { kind: 'heading' }; setMode('question'); }
+  },
+});
+
+const makeRowHandlers = (args: Args, refs: ListRefs, hasList: boolean, showList: boolean, setMode: (m: 'list' | 'question') => void, latest: Latest) => ({
   openRow: (qIndex: number) => {
     const i = args.s.steps.findIndex((x) => x.kind === 'question' && x.q === qIndex);
     if (i >= 0) openStepAt(args, refs, showList, setMode, i, 'forward', true);
   },
   backToList: () => {
+    refs.place.current += 1;
     stopMedia(args);
     if (args.s.steps[0]?.kind === 'point') args.v.move(refs.lastPoint.current);
     enterList(refs, setMode);
   },
   moveTo: (i: number, via?: Via) => openStepAt(args, refs, showList, setMode, i, via, false),
   goBack: () => stepBackFrom(args, refs, hasList, setMode),
+  place: () => refs.place.current,
+  ...makeLateHandlers(refs, latest, setMode),
 });
 
 const useListEffects = (args: Args, refs: ListRefs, showList: boolean) => {
@@ -120,11 +154,13 @@ export const useQuestionList = (args: Args): QuestionListCtrl => {
   const [mode, setMode] = useState<'list' | 'question'>(initial.startInList ? 'list' : 'question');
   const refs = useListRefs(initial.focusRowKey);
   const showList = initial.hasList && mode === 'list';
+  const latest = useRef({ args, showList });
+  latest.current = { args, showList };
   const setRowRef = (key: string, el: HTMLButtonElement | null) => {
     if (el) refs.rows.current.set(key, el);
     else refs.rows.current.delete(key);
   };
   useListEffects(args, refs, showList);
-  const handlers = makeRowHandlers(args, refs, initial.hasList, showList, setMode);
+  const handlers = makeRowHandlers(args, refs, initial.hasList, showList, setMode, latest);
   return { hasList: initial.hasList, showList, headingRef: refs.heading, setRowRef, ...handlers };
 };
