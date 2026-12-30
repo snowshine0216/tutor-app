@@ -2,7 +2,7 @@ import type { FigureArg, FigureFeature, ServerDeps } from '../figures/feature';
 import { findQuestion, type Conversation, type KeyedLesson, type KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
 import { writeTransaction } from '../store/write-transaction';
-import { listAttempts, localDay, markReview, saveAttempts, toAttempt, type Attempt } from './attempts';
+import { listAttempts, localDay, markReview, recordCheckTs, saveAttempts, toAttempt, type Attempt } from './attempts';
 import { decideReadingAttempt, storedErr, type ReadingDecision, type ReadingObservation } from './reading-decision';
 import { sameItem } from './question';
 import { linkAttempt, pruneFigures, type Resolved } from '../figures/store';
@@ -27,6 +27,7 @@ const persistDecision = (db: Db, decision: ReadingDecision, candidate: Attempt, 
     return a;
   }
   const refresh = action.kind === 'refresh' || action.touchDate === true;
+  if (refresh) recordCheckTs(db, a.id);
   db.prepare('UPDATE attempts SET student=?, is_right=?, err=?, ts=?, day=? WHERE id=?')
     .run(a.student, a.right ? 1 : 0, a.err, refresh ? now.getTime() : a.ts, refresh ? localDay(now) : a.day, a.id);
   if (action.kind === 'refresh') {

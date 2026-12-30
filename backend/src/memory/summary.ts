@@ -15,9 +15,24 @@ export { questionKey, sameQuestion } from './question';
 // then per homework question the latest answer wins. Practice attempts are all real tries and stay.
 const isHomework = (a: Attempt) => a.source === 'homework';
 
-const lastCheckOf = (list: readonly Attempt[]): Map<string, number> =>
-  new Map([...Map.groupBy(list.filter((a) => isHomework(a) && a.worksheetId), (a) => a.worksheetId as string)]
-    .map(([id, xs]) => [id, Math.max(...xs.map((x) => x.ts))]));
+// A refreshed row keeps its check time in checkTs; without one, failCount > 1 means its check time is unknown.
+const checkTimeOf = (a: Attempt): number | undefined =>
+  a.checkTs ?? ((a.failCount ?? 1) === 1 ? a.ts : undefined);
+
+const lastCheckOf = (list: readonly Attempt[]): Map<string, number> => {
+  const pairs = list.filter((a) => isHomework(a) && a.worksheetId).flatMap((a) => {
+    const time = checkTimeOf(a);
+    return time === undefined ? [] : [[a.worksheetId as string, time] as const];
+  });
+  return new Map([...Map.groupBy(pairs, ([id]) => id)]
+    .map(([id, xs]) => [id, Math.max(...xs.map(([, time]) => time))]));
+};
+
+const inLatestCheck = (last: ReadonlyMap<string, number>) => (a: Attempt): boolean => {
+  if (!isHomework(a) || !a.worksheetId) return true;
+  const check = last.get(a.worksheetId);
+  return check === undefined || a.ts >= check;
+};
 
 // Newest first: keep an attempt unless a newer kept one is the same question (same subject).
 const textOf = (a: Attempt) => a.originalQuestion ?? a.question;
@@ -43,7 +58,7 @@ const byLatestQuestion = (list: readonly Attempt[]): Attempt[] => {
 
 export const latestHomework = (list: readonly Attempt[]): Attempt[] => {
   const last = lastCheckOf(list);
-  return byLatestQuestion(list.filter((a) => !isHomework(a) || !a.worksheetId || a.ts === last.get(a.worksheetId))).filter(a => !a.deleted);
+  return byLatestQuestion(list.filter(inLatestCheck(last))).filter(a => !a.deleted);
 };
 
 

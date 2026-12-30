@@ -11,7 +11,7 @@ export type AttemptInput = {
 // figure: set only for visual questions. key = "source-or-scope|n|part|hash" (identity, see question.ts sameItem);
 // available = a crop can be served; missing = known visual question saved without one.
 type AttemptFigure ={ key: string; available: boolean; missing: boolean; at?: { scope: string; occ: number } }; // at: the occurrence a crop is staged for (T107 review #3)
-export type Attempt = AttemptInput & { id: string; ts: number; day: string; manual?: boolean; added?: AddedKind; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
+export type Attempt = AttemptInput & { id: string; ts: number; day: string; checkTs?: number; manual?: boolean; added?: AddedKind; failCount?: number; deleted?: boolean; originalQuestion?: string; originalSubject?: Subject; figure?: AttemptFigure };
 
 const pad = (n: number) => String(n).padStart(2, '0');
 export const localDay = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -39,6 +39,7 @@ const figureOf = (r: Raw): AttemptFigure | undefined => r.fig_scope == null ? un
 const fromRow = (r: Raw): Attempt => ({
   ...(figureOf(r) ? { figure: figureOf(r) } : {}),
   ...(r.added_kind == null ? {} : { added: String(r.added_kind) as AddedKind }),
+  ...(r.check_ts == null ? {} : { checkTs: Number(r.check_ts) }),
   manual: r.manual === 1,
   originalQuestion: r.original_question == null ? undefined : String(r.original_question),
   originalSubject: r.original_subject == null ? undefined : r.original_subject as Subject,
@@ -64,4 +65,12 @@ export const markReview = (db: Db, id: string, at: number) => {
 export const editReview = (db: Db, id: string, err: string, at: number) => {
   if (err === 'review') markReview(db, id, at);
   else db.prepare('DELETE FROM attempt_reviews WHERE attempt_id=?').run(id);
+};
+
+// Remember the row's original check time before moving its ts; pre-step-21 refreshed rows have already lost it.
+export const recordCheckTs = (db: Db, id: string): void => {
+  db.prepare(`INSERT OR IGNORE INTO attempt_checks (attempt_id, ts)
+    SELECT a.id, a.ts FROM attempts a
+    LEFT JOIN attempt_stats st ON st.id = a.id
+    WHERE a.id = ? AND COALESCE(st.fail_count, 1) = 1`).run(id);
 };

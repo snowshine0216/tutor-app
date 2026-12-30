@@ -13,13 +13,14 @@ export type PhotoChecks = ReadonlyMap<string, readonly Check[]>;
 
 // 检查 rows name their photo in worksheet_id, 拍照读题 rows in attempt_sources.
 const PHOTO_ROWS_SQL = `
-  SELECT a.id, a.ts, COALESCE(o.question, a.question) AS orig_question, p.file, p.origin
+  SELECT a.id, COALESCE(ac.ts, a.ts) AS ts, COALESCE(o.question, a.question) AS orig_question, p.file, p.origin
   FROM attempts a
+  LEFT JOIN attempt_checks ac ON ac.attempt_id = a.id
   LEFT JOIN attempt_originals o ON o.id = a.id
   LEFT JOIN attempt_photos p ON p.attempt_id = a.id
   WHERE (a.worksheet_id = ? OR a.id IN (SELECT attempt_id FROM attempt_sources WHERE photo = ?))
     AND NOT EXISTS (SELECT 1 FROM deleted_attempts d WHERE d.id = a.id)
-  ORDER BY a.ts DESC, a.id DESC`;
+  ORDER BY COALESCE(ac.ts, a.ts) DESC, a.id DESC`;
 
 const groupChecksDesc = (rows: readonly PhotoRow[]): Check[] =>
   [...Map.groupBy(rows, (r) => r.ts).entries()].sort((a, b) => b[0] - a[0]).map(([ts, xs]) => ({ ts, rows: xs }));
@@ -55,8 +56,9 @@ const fitting = (row: Candidate, check: readonly PhotoRow[]): PhotoRow | undefin
 
 // Rows of other saves that the page hides behind this one: same photo, same question. The app can use such a row again.
 export const hiddenTwins = (db: Db, id: string, visible: () => ReadonlySet<string>): { id: string; file: string }[] => {
-  const row = db.prepare(`SELECT a.id, a.ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question, s.photo
-    FROM attempts a LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_sources s ON s.attempt_id = a.id
+  const row = db.prepare(`SELECT a.id, COALESCE(ac.ts, a.ts) AS ts, a.worksheet_id, COALESCE(o.question, a.question) AS orig_question, s.photo
+    FROM attempts a LEFT JOIN attempt_checks ac ON ac.attempt_id = a.id
+    LEFT JOIN attempt_originals o ON o.id = a.id LEFT JOIN attempt_sources s ON s.attempt_id = a.id
     WHERE a.id = ?`).get(id) as (Candidate & { photo: string | null }) | undefined;
   if (!row) return [];
   const photos = [row.worksheet_id, row.photo].filter((p): p is string => Boolean(p));

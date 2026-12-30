@@ -40,3 +40,5 @@ Acceptance lines are in section G of the spec. Each task adds its entry to `task
 - [ ] T169 Mutation tests, nightly
 - [ ] T170 Evals
 - [ ] T171 Gaps and clean-up
+- [x] **T172 Refreshed worksheet rows keep the sheet visible**: step 21 adds `attempt_checks` to record a row's original check time before `persistDecision` moves `ts` (on `refresh` and `touchDate`); `lastCheckOf` uses `checkTs` (else `ts` when `failCount === 1`, else unknown), `latestHomework` keeps rows at or after the latest check time, and `photos/carry.ts` / `photos/link.ts` group siblings by `COALESCE(attempt_checks.ts, attempts.ts)` within the row's own check only.
+  - Accept: SHEET A question read again hides no other question of its sheet, remembering its original check in `attempt_checks` (unit); RECHECK Checking a sheet again still counts it once even when all rows of the newer check are refreshed (unit); SAME For data without a refresh every figure, list and carried photo choice is as before (unit); WIDE Full-width digits in a sum are checked by the calculator like ordinary ones (unit); H1 The parent agreed on 2026-12-30 to repair this in its own change (human)
