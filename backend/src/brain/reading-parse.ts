@@ -1,4 +1,4 @@
-import { buildEnglishFillSpec, optionIndex, plausible, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
+import { buildEnglishFillSpec, keepKeyWords, meaningParts, optionIndex, plausible, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
 import { extractJson, figureField, subjectField } from './parse';
@@ -27,6 +27,7 @@ const question = numbering.extend({
   sentence: line(400), meaning: line(400), prompt: line(100),
   kind: z.enum(KINDS).catch('other').default('other'),
   keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
+  parts: z.unknown().optional(),
   options: z.array(line(180)).max(30).default([]),
   answer: z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : ''), z.string().trim().max(180)).catch(''), // no key, never a failed read
   accepted: z.array(z.string().trim().min(1).max(120)).max(8).catch([]).default([]),
@@ -155,8 +156,10 @@ export const missing = (inventory: string[], kept: string[]) => {
 const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
 
 const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
-  const { accepted: _acc, evidence: _ev, figure, ...rest } = q;
-  return { ...rest, ...(figures && figure ? { figure } : {}), n, label, ...(q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q)) };
+  const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
+  const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
+  const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer });
+  return { ...rest, keywords, parts: meaningParts(parts, q.meaning), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>
