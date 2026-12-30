@@ -148,20 +148,20 @@ it('PIN: each of the seven approved cards refuses matching edits to its wording 
 });
 
 it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wording', { meta: { guards: ['R365.30'] } }, () => {
-  const cards = loadAll().slice(-3);
-  expect(cards.map((c) => c.id)).toEqual(['T-lead', 'T-answer', 'K-use']);
-  expect(cards.map((c) => c.history[0])).toEqual([
+  const drafts = loadAll().slice(-3);
+  expect(drafts.map((c) => c.id)).toEqual(['T-lead', 'T-answer', 'K-use']);
+  expect(drafts.map((c) => c.history[0])).toEqual([
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'ebfe5277e920' },
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'cbe141afd5bd' },
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: '99bb21bea419' },
   ]);
-  expect(cards.map((c) => fingerprintOf(c))).toEqual(cards.map((c) => currentOf(c).fingerprint));
-  expect(cards[0].question).toBe('Does she do the thinking in each step?');
-  expect(cards[0].examples.fail).toBe('“10 减 8 是 2，2 加 3 是 5，懂了吗？”');
-  expect(cards[1].question).toBe('When she asks something, does she get an answer before the step goes on?');
-  expect(cards[1].examples.fail).toBe('She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”');
-  expect(cards[2].question).toBe("Is the method of the note applied to this question's own numbers?");
-  expect(cards[2].examples.fail).toBe('Says 破十法, then counts back on fingers');
+  expect(drafts.map((c) => fingerprintOf(c))).toEqual(drafts.map((c) => currentOf(c).fingerprint));
+  expect(drafts[0].question).toBe('Does she do the thinking in each step?');
+  expect(drafts[0].examples.fail).toBe('“10 减 8 是 2，2 加 3 是 5，懂了吗？”');
+  expect(drafts[1].question).toBe('When she asks something, does she get an answer before the step goes on?');
+  expect(drafts[1].examples.fail).toBe('She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”');
+  expect(drafts[2].question).toBe("Is the method of the note applied to this question's own numbers?");
+  expect(drafts[2].examples.fail).toBe('Says 破十法, then counts back on fingers');
 });
 
 it('CARDS: T-lead, T-answer and K-use are approved 1.0 and refuse a wording edit', { meta: { guards: ['R371.12'] } }, () => {
