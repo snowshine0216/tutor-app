@@ -10,8 +10,8 @@ const contrast = (a: readonly [number, number, number], b: readonly [number, num
   return (hi + 0.05) / (lo + 0.05);
 };
 
-const mixGreen = (share: number): [number, number, number] =>
-  [0x0b, 0x8f, 0x6a].map(c => Math.round(c * share)) as [number, number, number];
+// The WeChat green with near-black text, the same in both modes (.talk-from-child .talk-bubble in styles.css).
+const BUBBLE = { green: [0x95, 0xec, 0x69], text: [0x11, 0x11, 0x11] } as const;
+const PAIR = { light: BUBBLE, dark: BUBBLE };
 
-export const bubbleContrast = (mode: 'light' | 'dark') =>
-  mode === 'light' ? contrast([255, 255, 255], mixGreen(0.78)) : contrast([0x1d, 0x1b, 0x2e], [0x45, 0xd3, 0xa4]);
+export const bubbleContrast = (mode: 'light' | 'dark') => contrast(PAIR[mode].green, PAIR[mode].text);

@@ -70,13 +70,13 @@ const receive = (state: State, run: Runtime, clock: Clock, bind: (session: strin
 });
 
 const sendEvent = <E extends TalkEvent>(state: State, run: Runtime, ports: TalkPorts<E>, send: ReturnType<typeof requestTalk>, interrupt: () => void) =>
-  (event: E) => {
+  (event: E, shown = false) => { // shown: her spoken words are in the list since the transcript came
     const { session } = state;
     const immediate = event.type === 'reveal_answer' || event.type === 'stop';
     if ((!session || state.busy) && !immediate) return;
     Object.assign(state.voice, { hearing: false, held: undefined });
     const said = saidByChild(event);
-    if (said) show(state, run, childSaid(state.messages, said));
+    if (said && !shown) show(state, run, childSaid(state.messages, said));
     if (immediate) { stopMic(state.voice); run.update({ micMessage: '' }); }
     if (!session && event.type === 'stop') {
       interrupt(); state.pending?.abort(); state.busy = false;
@@ -136,7 +136,7 @@ export const createTalkController = <E extends TalkEvent>(ports: TalkPorts<E>, r
   const flush = () => {
     if (state.busy || !state.session) return;
     const text = state.voice.queued.shift();
-    if (text) send({ type: 'child', text } as unknown as E);
+    if (text) send({ type: 'child', text } as unknown as E, true);
   };
   const bind = bindMic(state.voice, ports, micEvents(state, run, cutOff(state, interrupt), flush, resume(state, run, clock)));
   const shown = (messages: TalkBubble[]) => show(state, run, messages);

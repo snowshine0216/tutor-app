@@ -109,3 +109,19 @@ it('keeps her message when the request fails, and shows thinking while the tutor
   expect(t.view().messages?.some(m => m.who === 'child' && m.text === '不够')).toBe(true);
   t.talk.leave();
 });
+
+it('shows the same typed answer again, and each spoken line once, also when two wait', { meta: { guards: ['R404.40'] } }, async () => {
+  vi.useFakeTimers();
+  vi.mocked(sendCheckEvent).mockResolvedValue(next);
+  const t = await setup();
+  const hers = () => t.view().messages?.filter(m => m.who === 'child').map(m => m.text);
+  t.talk.send({ type: 'child', text: '好' });
+  await vi.advanceTimersByTimeAsync(0);
+  t.talk.send({ type: 'child', text: '好' });
+  t.emit({ type: 'transcript', text: '不够' });
+  t.emit({ type: 'transcript', text: '再加三' });
+  await vi.advanceTimersByTimeAsync(0);
+  await vi.advanceTimersByTimeAsync(0);
+  expect(hers()).toEqual(['好', '好', '不够', '再加三']);
+  t.talk.leave();
+});

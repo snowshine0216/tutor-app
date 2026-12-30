@@ -26,12 +26,8 @@ export const tutorSaid = (list: readonly TalkBubble[], text: string): TalkBubble
   return [...clean, { who: 'tutor', text }];
 };
 
-export const childSaid = (list: readonly TalkBubble[], text: string): TalkBubble[] => {
-  const clean = hearDrop(list);
-  const last = [...clean].reverse().find(item => item.who === 'child');
-  if (!text || last?.text === text) return clean;
-  return [...clean, { who: 'child', text }];
-};
+export const childSaid = (list: readonly TalkBubble[], text: string): TalkBubble[] =>
+  text ? hearText(list, text) : hearDrop(list);
 
 export const saidByChild = (event: { type: string; text?: string; part?: string }) => {
   if (event.type === 'child') return event.text ?? '';

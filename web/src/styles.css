@@ -231,14 +231,16 @@ div.items{display:grid;gap:10px}
 .check-talk .ex{margin:0}
 .check-talk input{flex:1;min-width:8rem;max-width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
 .check-talk button{min-height:44px}
-.talk-dots{margin:0}
+.talk-dots{margin:10px 0 0}
 .talk-chat-list{max-height:55vh;overflow:auto;display:grid;gap:8px;padding:4px 0}
 .talk-row{display:flex;align-items:flex-end;gap:8px}
 .talk-from-child{justify-content:flex-end}
 .talk-avatar{width:36px;height:36px;flex:none;overflow:hidden;border-radius:50%}
 .talk-avatar .cat{width:36px;max-width:36px;margin:0}
 .talk-bubble{margin:0;max-width:min(78%,36rem);padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink)}
-.talk-from-child .talk-bubble{background:light-dark(color-mix(in srgb,var(--green) 78%,#000),var(--green));color:light-dark(#fff,var(--bg));border-color:transparent}
+.talk-from-child .talk-bubble{background:#95ec69;color:#111;border-color:transparent}
+.talk-chat{color:var(--ink);font-weight:400}
+.talk-chat .btn:not(.pri),.talk-me{color:var(--ink)}
 .talk-me{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--paper);border:1px solid var(--line);font-weight:700;flex:none}
 .talk-actions,.talk-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .talk-bar input{min-height:44px}
