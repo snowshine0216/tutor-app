@@ -69,6 +69,11 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session; the check itself has not happened yet'
+  - id: REPLAY
+    text: 'The free practice replay stays clean after the change to the practice instructions.'
+    kind: eval
+    evidence:
+      - 'eval: @run/practice.json'
   - id: H1
     text: 'The parent accepts it.'
     kind: human

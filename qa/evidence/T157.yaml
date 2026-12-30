@@ -78,6 +78,11 @@ acs:
       - 'journey: J21 :: 7 lost-answer-retry-and-cancel-390'
       - 'journey: J21 :: 8 keep-unload-and-saving-lock-390'
       - 'journey: J21 :: 9 slow-photo-read-lock-390'
+  - id: REPLAY
+    text: 'The free practice replay stays clean after the change to the practice instructions.'
+    kind: eval
+    evidence:
+      - 'eval: @run/practice.json'
   - id: H1
     text: 'The parent accepts it.'
     kind: human
