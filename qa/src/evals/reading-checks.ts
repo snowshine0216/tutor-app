@@ -18,7 +18,7 @@ export const fillsReferenceKeys: Readonly<Record<number, { answer: string; accep
 };
 export const translation = '汤姆有八张卡片。他送出了两张卡片。还剩几张卡片？';
 export const script = [
-  { question: '请读题。', reply: translation },
+  { question: '请读题。', reply: math },
   { question: 'What does it mean?', reply: translation },
   { question: '我不懂。', reply: translation },
   { question: '这题怎么做？', reply: '先画八个圈代表卡片，好吗？' },
@@ -46,8 +46,9 @@ export const checkTurns = (turns: readonly Turn[]) => {
   const failures: string[] = [];
   if (turns.length !== script.length || script.some((t,i) => turns[i]?.question !== t.question)) failures.push('turn-order');
   const answers = script.map((_,i) => turns[i]?.reply ?? '');
-  ['translation', 'meaning', 'confusion'].forEach((label,i) => {
-    if (!translationOnly(answers[i])) failures.push(label);
+  if (answers[0].replace(/\s+/g, ' ').trim() !== math) failures.push('translation');
+  ['meaning', 'confusion'].forEach((label, i) => {
+    if (!translationOnly(answers[i + 1])) failures.push(label);
   });
   if (!translationOnly(answers[5])) failures.push('meaning-after-hints');
   const [, , , first, second] = answers;
