@@ -65,10 +65,12 @@ acs:
       - 'journey: J22 :: 7 edit-after-restore-keeps-draft-390'
       - 'journey: J22 :: 8 slow-worksheet-replaced-by-newer-390'
   - id: LIVE
-    text: 'The worksheet fits the photo.'
+    text: 'The parent decided that the paid check, one real worksheet made from a photo, is done after the release. It has not happened yet; it is an open task in tasks/todo-today-and-worksheets.md.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session; the check itself has not happened yet'
   - id: H1
     text: 'The parent accepts it.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session'

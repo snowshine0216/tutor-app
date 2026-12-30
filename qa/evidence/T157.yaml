@@ -81,4 +81,5 @@ acs:
   - id: H1
     text: 'The parent accepts it.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session'
