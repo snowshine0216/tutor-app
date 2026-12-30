@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Subject } from '@tutor/shared';
-import { postAddedQuestion, putAttemptPhoto } from '../api';
+import { deleteAttemptPhoto, postAddedQuestion, putAttemptPhoto } from '../api';
 import { keptValue, useKeptOrLocal, useOptionalKeepStore } from '../keep';
 import type { AddedInfo } from '../list/attempts';
 import { cancelAfterLostAnswer, saveAddedQuestion, type AddDraft } from './add-question';
@@ -40,25 +40,30 @@ const useAddState = () => {
 };
 
 const runAddSave = async (sub: AddKeptState) => {
+  let photoUploadUnknown: boolean | undefined;
   try {
-    return await saveAddedQuestion(sub.id, sub.draft, sub.photo, sub.questionSaved,
-      { postAdded: postAddedQuestion, putPhoto: putAttemptPhoto, getAttempt, patchAttempt },
-      sub.savedSkill, { answerLost: sub.answerLost, serverExists: sub.serverExists });
+    const outcome = await saveAddedQuestion(sub.id, sub.draft, sub.photo, sub.questionSaved,
+      { postAdded: postAddedQuestion, putPhoto: putAttemptPhoto, deletePhoto: deleteAttemptPhoto, getAttempt, patchAttempt },
+      sub.savedSkill, {
+        answerLost: sub.answerLost, serverExists: sub.serverExists, photoUploadUnknown: sub.photoUploadUnknown,
+        onPhotoUploadUnknown: (u) => { photoUploadUnknown = u; },
+      });
+    return { outcome, photoUploadUnknown };
   } catch (err) {
-    return { ok: false as const, stage: 'text' as const, message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, answerLost: true, serverExists: null };
+    return { outcome: { ok: false as const, stage: 'text' as const, message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, answerLost: true, serverExists: null }, photoUploadUnknown };
   }
 };
 
 const commitAddResult = (
   st: ReturnType<typeof useAddState>,
   sub: AddKeptState,
-  outcome: Awaited<ReturnType<typeof runAddSave>>,
+  { outcome, photoUploadUnknown }: Awaited<ReturnType<typeof runAddSave>>,
   saved: Props['saved'],
 ) => {
   if (st.store) {
     st.store.update((all) => {
       const cur = keptValue(all, ADD_KEPT_KEY, sub);
-      const res = applyAddSaveResult(cur, sub, outcome);
+      const res = applyAddSaveResult(cur, sub, outcome, photoUploadUnknown);
       if (res.next === cur) return all;
       const base = { ...all, [ADD_KEPT_KEY]: res.next };
       return res.closed && outcome.ok ? { ...base, [SAVED_EVENT_KEY]: { kind: 'add', id: outcome.id, info: infoOf(sub.draft, outcome.skill) } } : base;
@@ -66,7 +71,7 @@ const commitAddResult = (
     return;
   }
   let closed = false;
-  st.updateKept((cur) => { const res = applyAddSaveResult(cur, sub, outcome); closed = res.closed; return res.next; });
+  st.updateKept((cur) => { const res = applyAddSaveResult(cur, sub, outcome, photoUploadUnknown); closed = res.closed; return res.next; });
   if (closed && outcome.ok) saved(infoOf(sub.draft, outcome.skill), outcome.id);
 };
 

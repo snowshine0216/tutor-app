@@ -21,6 +21,7 @@ export type AddKeptState = {
   initialDay: string;
   draft: AddDraft;
   photo: PhotoDraft;
+  photoUploadUnknown: boolean;
   questionSaved: boolean;
   savedSkill: string;
   answerLost: boolean;
@@ -54,7 +55,7 @@ export const freshAddKept = (open = false): AddKeptState => {
   const draft = initialAddDraft();
   return {
     open, id: newQuestionId(), openId: newClientUuid(), photoSeq: 0, readingPhotoSeq: null, initialDay: draft.day, draft, photo: initialPhotoDraft,
-    questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
+    photoUploadUnknown: false, questionSaved: false, savedSkill: '未分类', answerLost: false, serverExists: null,
     saving: false, checking: false, topicNotice: '', error: '', photoError: '',
   };
 };
@@ -64,7 +65,7 @@ export const freshEditKept = (row: AttemptRow): EditKeptState => ({
 });
 
 export const isAddKeptDirty = (k: AddKeptState): boolean =>
-  k.open && ((!k.questionSaved && isAddDirty(k.draft, k.photo, k.initialDay)) || (k.questionSaved && k.photo.kind !== 'keep'));
+  k.open && ((!k.questionSaved && isAddDirty(k.draft, k.photo, k.initialDay)) || (k.questionSaved && (k.photo.kind !== 'keep' || k.photoUploadUnknown)));
 
 export const isEditKeptDirty = (k: EditKeptState | null): boolean =>
   Boolean(k && (k.textUnknown || isTextChanged(k.lastSaved, k.value) || k.draft.kind !== 'keep'));

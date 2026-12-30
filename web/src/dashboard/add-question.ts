@@ -39,11 +39,17 @@ type AddPayload = {
 export type AddDeps = {
   postAdded: (body: AddPayload) => Promise<{ id: string; saved: 1; skill: string }>;
   putPhoto: (id: string, image: string) => Promise<unknown>;
+  deletePhoto?: (id: string) => Promise<unknown>;
   getAttempt?: (id: string) => Promise<AttemptRow & { topics?: number[] }>;
   patchAttempt?: (id: string, body: Record<string, unknown>) => Promise<{ saved: 1 }>;
 };
 
-type AddSyncState = { answerLost?: boolean; serverExists?: boolean | null };
+type AddSyncState = {
+  answerLost?: boolean;
+  serverExists?: boolean | null;
+  photoUploadUnknown?: boolean;
+  onPhotoUploadUnknown?: (unknown: boolean) => void;
+};
 
 type AddOutcome =
   | { ok: true; id: string; skill: string; serverExists?: boolean }
@@ -62,26 +68,48 @@ const toPatchPayload = (draft: AddDraft, skill: string): Record<string, unknown>
   topics: draft.topics.map((t) => t.id),
 });
 
-const uploadAddedPhoto = async (id: string, photo: PhotoDraft, skill: string, deps: AddDeps, serverExists?: boolean): Promise<AddOutcome> => {
-  if (photo.kind !== 'replace') return { ok: true, id, skill, ...(serverExists ? { serverExists } : {}) };
+const deleteUnknownPhoto = async (
+  id: string, skill: string, deps: AddDeps, serverExists: boolean | undefined, onUnknown?: (unknown: boolean) => void,
+): Promise<AddOutcome> => {
+  try {
+    await deps.deletePhoto!(id);
+  } catch (err) {
+    if (!(err instanceof ApiError && err.status === 404)) {
+      onUnknown?.(true);
+      return { ok: false, stage: 'photo', message: PHOTO_SAVE_ERROR, questionSaved: true, skill, ...(serverExists ? { serverExists } : {}) };
+    }
+  }
+  onUnknown?.(false);
+  return { ok: true, id, skill, ...(serverExists ? { serverExists } : {}) };
+};
+
+const uploadAddedPhoto = async (
+  id: string, photo: PhotoDraft, skill: string, deps: AddDeps, serverExists?: boolean, sync: AddSyncState = {},
+): Promise<AddOutcome> => {
+  if (photo.kind !== 'replace') {
+    if (sync.photoUploadUnknown && deps.deletePhoto) return deleteUnknownPhoto(id, skill, deps, serverExists, sync.onPhotoUploadUnknown);
+    return { ok: true, id, skill, ...(serverExists ? { serverExists } : {}) };
+  }
   try {
     await deps.putPhoto(id, photo.photo.base64);
+    sync.onPhotoUploadUnknown?.(false);
     return { ok: true, id, skill, ...(serverExists ? { serverExists } : {}) };
-  } catch {
+  } catch (err) {
+    sync.onPhotoUploadUnknown?.(Boolean(sync.photoUploadUnknown || !isDefinitelyNotStored(err)));
     return { ok: false, stage: 'photo', message: PHOTO_SAVE_ERROR, questionSaved: true, skill, ...(serverExists ? { serverExists } : {}) };
   }
 };
 
-const patchExisting = async (id: string, draft: AddDraft, photo: PhotoDraft, skill: string, deps: AddDeps, answerLost = false): Promise<AddOutcome> => {
+const patchExisting = async (id: string, draft: AddDraft, photo: PhotoDraft, skill: string, deps: AddDeps, answerLost = false, sync: AddSyncState = {}): Promise<AddOutcome> => {
   try {
     await deps.patchAttempt!(id, toPatchPayload(draft, skill));
   } catch (err) {
     return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, serverExists: true, ...(answerLost ? { answerLost: true } : {}) };
   }
-  return uploadAddedPhoto(id, photo, draft.topics[0]?.topic.slice(0, 80) || skill, deps, true);
+  return uploadAddedPhoto(id, photo, draft.topics[0]?.topic.slice(0, 80) || skill, deps, true, sync);
 };
 
-const postFresh = async (id: string, draft: AddDraft, photo: PhotoDraft, deps: AddDeps, serverExists?: boolean): Promise<AddOutcome> => {
+const postFresh = async (id: string, draft: AddDraft, photo: PhotoDraft, deps: AddDeps, serverExists?: boolean, sync: AddSyncState = {}): Promise<AddOutcome> => {
   let skill = '未分类';
   try {
     skill = (await deps.postAdded(toPayload(id, draft))).skill;
@@ -92,16 +120,16 @@ const postFresh = async (id: string, draft: AddDraft, photo: PhotoDraft, deps: A
       answerLost: lost, serverExists: lost ? null : false,
     };
   }
-  return uploadAddedPhoto(id, photo, skill, deps, serverExists);
+  return uploadAddedPhoto(id, photo, skill, deps, serverExists, sync);
 };
 
-const resolveLostAndSave = async (id: string, draft: AddDraft, photo: PhotoDraft, savedSkill: string, deps: AddDeps): Promise<AddOutcome> => {
+const resolveLostAndSave = async (id: string, draft: AddDraft, photo: PhotoDraft, savedSkill: string, deps: AddDeps, sync: AddSyncState = {}): Promise<AddOutcome> => {
   try {
     const found = await deps.getAttempt!(id);
-    if (deps.patchAttempt) return patchExisting(id, draft, photo, found.skill || savedSkill, deps, true);
-    return uploadAddedPhoto(id, photo, found.skill || savedSkill, deps, true);
+    if (deps.patchAttempt) return patchExisting(id, draft, photo, found.skill || savedSkill, deps, true, sync);
+    return uploadAddedPhoto(id, photo, found.skill || savedSkill, deps, true, sync);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return postFresh(id, draft, photo, deps, true);
+    if (err instanceof ApiError && err.status === 404) return postFresh(id, draft, photo, deps, true, sync);
     return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。'), questionSaved: false, answerLost: true, serverExists: null };
   }
 };
@@ -115,10 +143,10 @@ export const saveAddedQuestion = async (
   savedSkill = '未分类',
   sync: AddSyncState = {},
 ): Promise<AddOutcome> => {
-  if (alreadySaved) return uploadAddedPhoto(id, photo, savedSkill, deps);
-  if (sync.serverExists === true && deps.patchAttempt) return patchExisting(id, draft, photo, savedSkill, deps, Boolean(sync.answerLost));
-  if (sync.answerLost && sync.serverExists === null && deps.getAttempt) return resolveLostAndSave(id, draft, photo, savedSkill, deps);
-  return postFresh(id, draft, photo, deps);
+  if (alreadySaved) return uploadAddedPhoto(id, photo, savedSkill, deps, undefined, sync);
+  if (sync.serverExists === true && deps.patchAttempt) return patchExisting(id, draft, photo, savedSkill, deps, Boolean(sync.answerLost), sync);
+  if (sync.answerLost && sync.serverExists === null && deps.getAttempt) return resolveLostAndSave(id, draft, photo, savedSkill, deps, sync);
+  return postFresh(id, draft, photo, deps, undefined, sync);
 };
 
 const sameSavedDraft = (found: AttemptRow, draft: AddDraft): boolean => {

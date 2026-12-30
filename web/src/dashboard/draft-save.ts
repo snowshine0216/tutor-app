@@ -16,7 +16,7 @@ const applyAddOk = (cur: AddKeptState, submitted: AddKeptState, skill: string): 
   return {
     next: {
       ...cur, saving: false, questionSaved: false, serverExists: true,
-      answerLost: false, savedSkill: skill, error: STALE_SAVE_MSG,
+      photoUploadUnknown: false, answerLost: false, savedSkill: skill, error: STALE_SAVE_MSG,
     },
     closed: false,
   };
@@ -26,6 +26,7 @@ export const applyAddSaveResult = (
   cur: AddKeptState,
   submitted: AddKeptState,
   outcome: AddOutcome,
+  photoUploadUnknown?: boolean,
 ): { next: AddKeptState; closed: boolean } => {
   if (!cur.open || cur.id !== submitted.id) return { next: cur, closed: false };
   if (outcome.ok) return applyAddOk(cur, submitted, outcome.skill);
@@ -35,6 +36,7 @@ export const applyAddSaveResult = (
       ...cur,
       saving: false,
       questionSaved: same ? outcome.questionSaved : false,
+      photoUploadUnknown: photoUploadUnknown !== undefined ? photoUploadUnknown : cur.photoUploadUnknown,
       savedSkill: outcome.skill ?? cur.savedSkill,
       answerLost: cur.answerLost || Boolean(outcome.answerLost),
       serverExists: outcome.serverExists !== undefined ? outcome.serverExists : cur.serverExists,
