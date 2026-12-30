@@ -50,6 +50,19 @@ const expectAccepted = async (w: World, seedId: string, label: string, payload: 
 };
 
 const F157_54_FORMS = ['（１）３＋４＝（ ）', '１、３＋４＝□', '3+4？', '3+4。'] as const;
+const FULLWIDTH_OPS = ['3+4＝＊', '3+4＝／'] as const;
+const ACCEPTED_UNITS = ['7（个）', '7(个)', '7分钟', '7cm', '7厘米'] as const;
+const NON_UNITS = ['7十', '7半', '7点', '7分'] as const;
+
+const checkUnitForm = async (w: World, seedId: string, question: string) => {
+  for (const unit of ACCEPTED_UNITS) {
+    await expectAccepted(w, seedId, `${question} ${unit} right`, { question, kind: 'right', student: unit, correct: '7' });
+    await expectRefused(w, seedId, `${question} ${unit} wrong`, { question, kind: 'wrong', student: unit, correct: '7' });
+  }
+  for (const nonUnit of NON_UNITS) {
+    await expectRefused(w, seedId, `${question} non-unit ${nonUnit}`, { question, kind: 'right', student: nonUnit, correct: '7' });
+  }
+};
 
 const checkWideForm = async (w: World, seedId: string, question: string) => {
   await expectRefused(w, seedId, `${question} wrong 9`, { question, kind: 'right', student: '9', correct: '7' });
@@ -73,6 +86,19 @@ describe('F157.54 full-width digits and trailing punctuation in calculator check
       for (const question of F157_54_FORMS) await checkWideForm(w, seedId, question);
       await expectRefused(w, seedId, 'non-unit ７十', { question: '３＋４＝（ ）', kind: 'right', student: '７十', correct: '7' });
       await expectAccepted(w, seedId, 'unjudged 3+4=7。', { question: '3+4=7。', kind: 'right', student: '９', correct: '９' });
+    } finally { await w.close(); }
+  });
+
+  it('WIDE: keeps full-width ＊ and ／ refused like main and accepts unit answers while leaving non-units refused across POST and PATCH', { meta: { guards: ['R398.17'] } }, async () => {
+    const w = await makeWorld();
+    try {
+      const seedId = randomUUID();
+      expect((await postJson(w, { id: seedId, question: '占位题', kind: 'wrong', student: '1', correct: '2', err: 'careless' })).statusCode).toBe(200);
+      for (const question of FULLWIDTH_OPS) {
+        await expectRefused(w, seedId, `${question} wrong 9`, { question, kind: 'right', student: '9', correct: '7' });
+        await expectAccepted(w, seedId, `${question} right 7`, { question, kind: 'right', student: '7', correct: '7' });
+      }
+      for (const question of ['3+4=', '３＋４＝（ ）']) await checkUnitForm(w, seedId, question);
     } finally { await w.close(); }
   });
 });

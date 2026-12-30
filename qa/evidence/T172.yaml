@@ -32,6 +32,7 @@ acs:
     kind: unit
     evidence:
       - 'test: backend/src/routes/added-questions-wide.test.ts :: WIDE: refuses wrong marks and accepts right answers and ７个 for F157.54 full-width forms across POST and PATCH'
+      - 'test: backend/src/routes/added-questions-wide.test.ts :: WIDE: keeps full-width ＊ and ／ refused like main and accepts unit answers while leaving non-units refused across POST and PATCH'
       - 'test: backend/src/memory/calculator-table.test.ts :: WIDE: checks every numbering, sum, equals, blank, bracket and end combination with full-width digits, signs and brackets'
   - id: H1
     text: 'The parent agreed on 2026-12-30 to repair this in its own change.'

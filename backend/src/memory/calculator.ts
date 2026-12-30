@@ -1,14 +1,17 @@
-import { evalExpr, normCmp, toAscii, truthOf, type Cmp, type Subject } from '@tutor/shared';
+import { evalExpr, normCmp, truthOf, type Cmp, type Subject } from '@tutor/shared';
 
 export type AddedKind = 'wrong' | 'right' | 'saved';
 type Checkable = { subject: Subject; question: string; student: string; correct: string; right: boolean };
 
 // Question number: "1. " (with whitespace so decimals stay intact), "1、", "(1)", "①".
-const NUMBERING = /^\s*(?:\d{1,2}\.\s+|\d{1,2}[、)]\s*|\(\d{1,2}\)\s*|[①-⑳]\s*)(?=[\d(])/;
+const NUMBERING = /^\s*(?:\d{1,2}[.．]\s+|\d{1,2}[、)）]\s*|[(（]\d{1,2}[)）]\s*|[①-⑳]\s*)(?=[\d０-９(（])/;
 // One empty place after the last "=": marks only, never letters, digits, signs, ellipsis or a second bracket.
-const EMPTY_PLACE = /=(?:(?![…+*×÷/<>=([［【])[^\p{L}\p{N}])*(?:[([［【](?:(?![…+*×÷/<>=([［【])[^\p{L}\p{N}])*)?$/u;
-const END = /[\s。.!！?？,，;；]+$/;
-const UNIT = /(?<=\d)\s*(?![十百千万亿半点分])\p{Script=Han}{1,2}$/u;
+const EMPTY_PLACE = /[=＝](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*(?:[(（[［【](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*)?$/u;
+const END = /[\s。．.!！?？,，;；]+$/;
+const UNIT = /(?<=\d)\s*[(（]?\s*(?:(?![十百千万亿半点]|分\s*[)）]?$)\p{Script=Han}{1,3}|[ckdm]?m|k?g)\s*[)）]?$/iu;
+
+const narrowDigits = (src: string): string =>
+  src.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
 
 const firstNumber = <T>(question: string, parse: (s: string) => T | null): T | null =>
   parse(question.replace(NUMBERING, '')) ?? parse(question);
@@ -37,14 +40,14 @@ const arithConflict = (truth: number, value: Checkable, kind?: AddedKind): boole
 
 export const calculatorConflict = (value: Checkable, kind?: AddedKind): boolean => {
   if (value.subject !== 'math') return false;
-  const ascii: Checkable = {
+  const narrowed: Checkable = {
     ...value,
-    question: toAscii(value.question),
-    student: toAscii(value.student),
-    correct: toAscii(value.correct),
+    question: narrowDigits(value.question),
+    student: narrowDigits(value.student),
+    correct: narrowDigits(value.correct),
   };
-  const comparison = cmpOf(ascii.question);
-  if (comparison) return compareConflict(comparison, ascii, kind);
-  const truth = sumOf(ascii.question);
-  return truth !== null && arithConflict(truth, ascii, kind);
+  const comparison = cmpOf(narrowed.question);
+  if (comparison) return compareConflict(comparison, narrowed, kind);
+  const truth = sumOf(narrowed.question);
+  return truth !== null && arithConflict(truth, narrowed, kind);
 };

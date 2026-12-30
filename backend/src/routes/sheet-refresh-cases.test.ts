@@ -60,6 +60,12 @@ it('SHEET: refreshed sheets stay accurate with edits, deletes, figures on/off, a
   await checkEditDeleteAndFigures(w);
 });
 
+const sameSummary = (knowledgeId?: number) => ({
+  total: 2, accuracy: 1, days14: 1, weakest: '加法',
+  bySkill: [{ knowledgeId, skill: '加法', subject: 'math', n: 2, ok: 2, p: 1 }],
+  historySkills: ['加法'], errors: [], recentMistakes: [], reviewFirst: [],
+});
+
 it('SAME: data without refreshes keeps every summary figure, history row and topic count identical', { meta: { guards: ['R398.5'] } }, async () => {
   vi.setSystemTime(setDay(2026, 12, 10));
   w = await openRefreshWorld();
@@ -71,7 +77,7 @@ it('SAME: data without refreshes keeps every summary figure, history row and top
   const topics = (await w.get(`/api/knowledge?id=${topicId}`)).json() as { entries: { stats: { total: number; wrong: number } }[] };
   expect(list.total).toBe(2);
   expect(list.rows.every((r) => r.day === '2026-12-11')).toBe(true);
-  expect(await summaryOf(w)).toMatchObject({ total: 2, accuracy: 1, days14: 1, weakest: '加法', errors: [], recentMistakes: [] });
+  expect(await summaryOf(w)).toEqual(sameSummary(topicId));
   expect(topics.entries[0].stats).toEqual({ total: 2, wrong: 0, recent: [] });
-  expect(w.learnerSummary()).toMatchObject({ total: 2, accuracy: 1, days14: 1 });
+  expect(w.learnerSummary()).toEqual(sameSummary());
 });
