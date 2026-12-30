@@ -104,19 +104,14 @@ const checkHelpRightVoiceAndHomeworkPrior = async () => {
   try {
     const addedId = await addEnglishMistake(w);
     const before = addedSnapshot(w.db, addedId);
-    const pageHelp = judgingPage(SHEET, 'lesson-help');
-    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, pageHelp, 1, { kind: 'help' })?.status).toBe('help');
-    const pageRight = judgingPage(SHEET, 'lesson-right');
-    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, pageRight, 1, { kind: 'answer', answer: ANSWER, right: true })).toBeNull();
-    const voice = fakeVoice();
-    const pageVoice = judgingPage(SHEET, 'lesson-voice');
+    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, judgingPage(SHEET, 'lesson-help'), 1, { kind: 'help' })?.status).toBe('help');
+    expect(recordTurn(w.db, { feature: OFF, dataDir: '' }, judgingPage(SHEET, 'lesson-right'), 1, { kind: 'answer', answer: ANSWER, right: true })).toBeNull();
+    const voice = fakeVoice(), pageVoice = judgingPage(SHEET, 'lesson-voice');
     await openJudgingRelay(w.db, voice, pageVoice);
     voice.emit().toolCalls?.([{ callId: 'c1', name: 'check_answer', args: { n: 1, answer: 'a. am' } }]);
     await expect.poll(() => homeworkRowsOf(w.db)[0]?.failCount).toBe(2);
     expect(addedSnapshot(w.db, addedId)).toEqual(before);
-    const hw = homeworkRowsOf(w.db);
-    expect(hw).toHaveLength(1);
-    expect(hw[0]).toMatchObject({ source: 'homework', student: 'a. am', failCount: 2, err: 'wrong' });
+    expect(homeworkRowsOf(w.db)).toMatchObject([{ source: 'homework', student: 'a. am', failCount: 2, err: 'wrong' }]);
   } finally { await w.close(); }
 };
 

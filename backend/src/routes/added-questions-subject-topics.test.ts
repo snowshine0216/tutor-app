@@ -42,10 +42,9 @@ const pagePatch = (over: Record<string, unknown>) => ({
   question: 'What is this?', student: 'dog', correct: 'cat', right: false, err: 'careless', topics: [] as number[], ...over,
 });
 
-const runSubjectChangeFlow = async (w: World) => {
+const seedMathAndPatchLost = async (w: World) => {
   const mathId = seedTopic(w.db, 'math', '加减法');
-  const en1 = seedTopic(w.db, 'english', 'Animals');
-  const en2 = seedTopic(w.db, 'english', 'Colors');
+  const [en1, en2] = [seedTopic(w.db, 'english', 'Animals'), seedTopic(w.db, 'english', 'Colors')];
   const id = randomUUID();
   const postRes = await w.app.inject({
     method: 'POST', url: '/api/attempts/added',
@@ -56,20 +55,10 @@ const runSubjectChangeFlow = async (w: World) => {
   const found = await w.app.inject(`/api/attempts/${id}`);
   expect(found.statusCode).toBe(200);
   expect(found.json()).toMatchObject({ id, subject: 'math', topics: [mathId] });
+  return { id, en1, en2 };
+};
 
-  const two = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ topics: [en1, en2] }) });
-  expect(two.statusCode).toBe(200);
-  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: 'Animals', question: 'What is this?', topics: [en1, en2] });
-  expect(linksOf(w.db, id)).toEqual([en1, en2]);
-
-  const one = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ skill: 'Colors', topics: [en2] }) });
-  expect(one.statusCode).toBe(200);
-  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: 'Colors', topics: [en2] });
-
-  const none = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ skill: 'Colors', topics: [] }) });
-  expect(none.statusCode).toBe(200);
-  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: '未分类', topics: [] });
-
+const checkBadTopicUnchanged = async (w: World, id: string, en1: number) => {
   const beforeBad = snapshotOf(w.db, id);
   const badUnknown = await w.app.inject({
     method: 'PATCH', url: `/api/attempts/${id}`,
@@ -78,7 +67,6 @@ const runSubjectChangeFlow = async (w: World) => {
   expect(badUnknown.statusCode).toBe(400);
   expect(badUnknown.json().code).toBe('bad_topic');
   expect(snapshotOf(w.db, id)).toEqual(beforeBad);
-
   const badCross = await w.app.inject({
     method: 'PATCH', url: `/api/attempts/${id}`,
     payload: pagePatch({ subject: 'math', skill: '坏', question: '也不该改', topics: [en1] }),
@@ -88,26 +76,22 @@ const runSubjectChangeFlow = async (w: World) => {
   expect(snapshotOf(w.db, id)).toEqual(beforeBad);
 };
 
-const runRefusedLinkRollback = async (w: World) => {
-  const mathId = seedTopic(w.db, 'math', '口算');
-  const en1 = seedTopic(w.db, 'english', 'Food');
-  const en2 = seedTopic(w.db, 'english', 'Fruit');
-  const id = randomUUID();
-  expect((await w.app.inject({
-    method: 'POST', url: '/api/attempts/added',
-    payload: { id, kind: 'wrong', subject: 'math', day: '2026-12-20', question: '2+2=', student: '5', correct: '4', err: 'careless', topics: [mathId] },
-  })).statusCode).toBe(200);
+const runSubjectChangeFlow = async (w: World) => {
+  const { id, en1, en2 } = await seedMathAndPatchLost(w);
+  const two = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ topics: [en1, en2] }) });
+  expect(two.statusCode).toBe(200);
+  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: 'Animals', question: 'What is this?', topics: [en1, en2] });
+  expect(linksOf(w.db, id)).toEqual([en1, en2]);
+  const one = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ skill: 'Colors', topics: [en2] }) });
+  expect(one.statusCode).toBe(200);
+  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: 'Colors', topics: [en2] });
+  const none = await w.app.inject({ method: 'PATCH', url: `/api/attempts/${id}`, payload: pagePatch({ skill: 'Colors', topics: [] }) });
+  expect(none.statusCode).toBe(200);
+  expect((await w.app.inject(`/api/attempts/${id}`)).json()).toMatchObject({ subject: 'english', skill: '未分类', topics: [] });
+  await checkBadTopicUnchanged(w, id, en1);
+};
 
-  w.db.exec(`CREATE TRIGGER ignore_en2 BEFORE INSERT ON knowledge_links WHEN NEW.knowledgeId = ${en2} BEGIN SELECT RAISE(IGNORE); END;`);
-  const before = snapshotOf(w.db, id);
-  const patchRes = await w.app.inject({
-    method: 'PATCH', url: `/api/attempts/${id}`,
-    payload: pagePatch({ kind: 'wrong', subject: 'english', skill: 'Food', question: 'apple?', student: 'pear', correct: 'apple', err: 'review', topics: [en1, en2] }),
-  });
-  expect(patchRes.statusCode).toBe(400);
-  expect(patchRes.json().code).toBe('bad_topic');
-  expect(snapshotOf(w.db, id)).toEqual(before);
-
+const checkRefusedPostRollback = async (w: World, en1: number, en2: number) => {
   const id2 = randomUUID();
   const postRes = await w.app.inject({
     method: 'POST', url: '/api/attempts/added',
@@ -119,6 +103,26 @@ const runRefusedLinkRollback = async (w: World) => {
   expect(w.db.prepare('SELECT COUNT(*) AS n FROM added_questions WHERE attempt_id=?').get(id2)).toEqual({ n: 0 });
   expect(w.db.prepare('SELECT COUNT(*) AS n FROM knowledge_links WHERE attemptId=?').get(id2)).toEqual({ n: 0 });
   expect(w.db.prepare('SELECT COUNT(*) AS n FROM attempt_reviews WHERE attempt_id=?').get(id2)).toEqual({ n: 0 });
+};
+
+const runRefusedLinkRollback = async (w: World) => {
+  const mathId = seedTopic(w.db, 'math', '口算');
+  const [en1, en2] = [seedTopic(w.db, 'english', 'Food'), seedTopic(w.db, 'english', 'Fruit')];
+  const id = randomUUID();
+  expect((await w.app.inject({
+    method: 'POST', url: '/api/attempts/added',
+    payload: { id, kind: 'wrong', subject: 'math', day: '2026-12-20', question: '2+2=', student: '5', correct: '4', err: 'careless', topics: [mathId] },
+  })).statusCode).toBe(200);
+  w.db.exec(`CREATE TRIGGER ignore_en2 BEFORE INSERT ON knowledge_links WHEN NEW.knowledgeId = ${en2} BEGIN SELECT RAISE(IGNORE); END;`);
+  const before = snapshotOf(w.db, id);
+  const patchRes = await w.app.inject({
+    method: 'PATCH', url: `/api/attempts/${id}`,
+    payload: pagePatch({ kind: 'wrong', subject: 'english', skill: 'Food', question: 'apple?', student: 'pear', correct: 'apple', err: 'review', topics: [en1, en2] }),
+  });
+  expect(patchRes.statusCode).toBe(400);
+  expect(patchRes.json().code).toBe('bad_topic');
+  expect(snapshotOf(w.db, id)).toEqual(before);
+  await checkRefusedPostRollback(w, en1, en2);
 };
 
 describe('T157 F157.35 subject change and refused topic link rollback', () => {
