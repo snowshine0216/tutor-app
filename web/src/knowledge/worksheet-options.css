@@ -8,6 +8,18 @@
 .worksheet-options fieldset label{display:flex;align-items:center;gap:8px;font-weight:400}
 .worksheet-options input[type=checkbox]{width:20px;height:20px;min-height:20px;accent-color:var(--blue);flex:none}
 .worksheet-options .row{margin-top:20px}.worksheet-intro{margin:18px 0;padding:18px;border:2px dashed var(--line);border-radius:14px;overflow-wrap:anywhere}
+.worksheet-options fieldset.worksheet-photos{display:grid;gap:12px;margin:18px 0;border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.wp-grid,.wp-uploads{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+.wp-item{display:flex;align-items:center;gap:8px;max-width:100%;padding:8px;border:1px solid var(--line);border-radius:10px;background:var(--paper);cursor:pointer;min-width:0}
+.wp-item.disabled{opacity:.55;cursor:not-allowed}
+.wp-item img,.wp-upload img{width:56px;height:56px;object-fit:cover;border-radius:6px;border:1px solid var(--line);flex:none}
+.wp-label{font-size:14px;line-height:1.35;overflow-wrap:anywhere;min-width:0}
+.wp-upload{display:flex;align-items:center;gap:8px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--paper);max-width:100%}
+.wp-actions{margin-top:0!important;gap:8px;flex-wrap:wrap}
+.wp-actions label.btn{position:relative;display:inline-flex;align-items:center;justify-content:center}
+.wp-actions label.btn:has(input:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+.wp-actions label.btn.disabled{opacity:.55;cursor:not-allowed}
+.worksheet-photos .note,.worksheet-photos .photo-error{margin:0}
 .saved-prompts{margin:12px 0;display:grid;gap:8px}
 .saved-prompts-label{font-weight:700;font-size:15px}
 .saved-prompt-chips{display:flex;flex-wrap:wrap;gap:8px}

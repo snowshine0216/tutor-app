@@ -80,7 +80,7 @@ Login, reminders, moving unfinished tasks by itself, a year view, pinch zoom, di
 | Task | Yes if |
 |---|---|
 | T157 | ADD the three kinds are saved with topics in one step (unit); STATS 只是收藏 changes no figure (unit); CALC a wrong maths mark is refused (unit); KEEP no homework row is hidden or shown because of it (unit); PAGE add, photo, link and filter work at 1280 and 390 px (ui) |
-| T158 | NONE without photos the model request is unchanged (unit); SEND ticked photos reach only the right group (unit); LIMIT more than 6, a foreign or a deleted photo is refused (unit); PAGE select and upload work (ui); LIVE the worksheet fits the photo (human) |
+| T158 | NONE without photos the model request is unchanged (unit); SEND ticked photos reach only the right group (unit); LIMIT more than 6, a foreign or a deleted photo is refused (unit); PAGE select and upload work (ui); LIVE the worksheet fits the photo (human; the parent decided on 2026-12-30 to check this after the release) |
 | T159 | ALL every question on the page is listed, unreadable ones too (unit); MANY a page of more than 15 is read whole (eval); PICK a tap explains that question and returns to the list (ui) |
 | T160 | HEAR price, address and quality are measured on agreed sample recordings (eval); FAIL each failure still gives her text or typing (unit); FIX rule V4 holds (unit); SECRET no text or recording in the call records or Phoenix (unit) |
 | T161 | REPEAT the right days for every rule (unit); SPLIT a change never touches earlier records (unit); RECORD done, time, difficulty and note survive a restart and a rollback (unit); ROUTE bad input changes nothing (unit); PHOTO deleting a question keeps a task's photo, and the reverse (unit) |

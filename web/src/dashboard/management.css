@@ -16,3 +16,14 @@
 .topic-picker input{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:8px;width:100%;min-height:44px}
 .topic-picker>div{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0}
 .topic-picker>div button{flex:none}
+.kind-field,.topic-field,.dirty-confirm{grid-column:1/-1;display:grid;gap:8px;min-width:0}
+.kind-buttons .btn{font-size:15px;min-width:88px;min-height:44px}
+.topic-tags{display:flex;flex-wrap:wrap;gap:8px}
+.topic-tag{padding:4px 6px 4px 12px;max-width:100%}
+.topic-tag .btn.sm{min-height:32px;padding:2px 8px;border:none;background:transparent;font-size:16px}
+.dirty-confirm{border:2px solid var(--red);border-radius:12px;padding:12px;background:var(--paper)}
+.add-q-btn{margin:4px 0 8px}
+.chip.added,.chip.saved{min-height:0;padding:2px 8px;font-size:13px;cursor:default;margin-left:6px;display:inline-flex}
+.chip.saved{border-color:var(--blue);color:var(--blue)}
+.mist-ans .saved-ans{color:var(--ink)}
+.added-hidden-notice{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:8px 0}

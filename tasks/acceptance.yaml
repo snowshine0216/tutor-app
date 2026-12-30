@@ -118,3 +118,9 @@ T164: [DIARY:unit, VOICE:ui, ASK:unit, PRIVATE:unit, H1:human]
 T165: [ZOOM:unit, OPEN:ui, NOW:unit, H1:human]
 # T149 The teaching talk, part 1. Criteria from docs/SPEC-teaching-talk.md; the parent approved the spec 2026-12-27. CARDS, HIDE, TALK and H2 belong to T155.
 T149: [FIND:unit, PLAN:unit, STEP:unit, EVAL:eval, CHECKS:unit, H1:human]
+
+# T157 Add a question by hand in 学习情况. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28. REPLAY added by the agent, the parent reviews it.
+T157: [ADD:unit, STATS:unit, CALC:unit, KEEP:unit, PAGE:ui, REPLAY:eval, H1:human]
+
+# T158 Snapshots in 生成练习单. Criteria from docs/SPEC-today-and-worksheets.md; the parent accepted it 2026-12-28. REPLAY added by the agent, the parent reviews it.
+T158: [NONE:unit, SEND:unit, LIMIT:unit, PAGE:ui, LIVE:human, REPLAY:eval, H1:human]

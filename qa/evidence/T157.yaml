@@ -1,0 +1,104 @@
+task: T157
+since: 13aadf9192efa2ae449994d1d05f0519c6ce0005
+acs:
+  - id: ADD
+    text: 'The three kinds are saved together with their topics or not at all, and a repeated save adds nothing twice.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: saves wrong, right and saved with topics in one transaction and supports re-migration after rollback'
+      - 'test: backend/src/routes/added-questions.test.ts :: refuses bad topic, unknown field, future day beyond tomorrow, and handles idempotent retry and 409'
+      - 'test: backend/src/routes/added-questions.test.ts :: PATCH accepts optional kind for own questions only, keeps saved without kind, and supports photos/delete'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: rolls back attempts and added_questions when topic linking fails mid-save'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: returns 409 when retrying the same id with different topics or after deletion'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: cleans up orphan photo files for deleted 只是收藏 rows'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: PATCH accepts a change of only kind for an own question'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: serves GET /api/attempts/:id for active rows and 404 for missing or deleted rows'
+      - 'test: web/src/dashboard/add-question.test.ts :: saves question and topics once, then photo; photo failure retries only photo'
+      - 'test: web/src/dashboard/add-question.test.ts :: keeps questionSaved false on failed or lost POST so retry reuses the same id'
+      - 'test: web/src/dashboard/t157-repairs.test.tsx :: turns network errors into 连不上，请再试一次。 in both add and edit forms'
+      - 'test: web/src/dashboard/t157-repairs.test.tsx :: checks the server after a lost add answer and patches if stored or posts if missing'
+      - 'test: web/src/dashboard/t157-repairs.test.tsx :: reports what is stored when cancelling after a lost answer'
+      - 'test: web/src/dashboard/t157-repairs.test.tsx :: prevents Enter from submitting in topic search, picks a single hit, and resets page on subject change'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: tracks unsaved kept drafts globally and prevents late save answers from closing or overwriting newer forms'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: treats 5xx and broken replies as unknown answers and keeps answerLost after a refused retry'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: resets topic picker page state to 1 on every subject change including back to an earlier subject'
+      - 'test: web/src/dashboard/t157-repairs2.test.tsx :: restores focus to the previously focused field when continuing edit, otherwise the first field'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: PATCH stores a changed topic list, clears it when empty, and refuses another subject topic without changing DB'
+      - 'test: web/src/dashboard/t157-repairs3.test.tsx :: renders DashboardDraftGuard and creates server-valid ids when crypto.randomUUID is missing'
+      - 'test: web/src/dashboard/t157-repairs3.test.tsx :: drops late cancel-check, photo-read and worksheet-upload results that belong to another or changed form'
+      - 'test: web/src/dashboard/t157-photo-race.test.ts :: ignores late photo reads and errors from older form openings, older picks, and picks before remove'
+      - 'test: web/src/dashboard/t157-reading-kept.test.ts :: stores readingPhotoSeq on kept forms so return stays locked, two picks end on last, and closing/replacing never locks next'
+      - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: PATCH after a lost save updates subject and links two, one or zero topics atomically'
+      - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: rolls back PATCH and POST with bad_topic when setLink returns false'
+      - 'test: web/src/dashboard/t157-lost-edit-patch.test.tsx :: marks textUnknown on lost PATCH, forces PATCH when text looks unchanged, and clears on success'
+      - 'test: web/src/dashboard/t157-lost-add-photo.test.tsx :: sends DELETE before closing when removing/undoing after a lost photo upload and skips DELETE otherwise'
+  - id: STATS
+    text: '只是收藏 changes no figure anywhere.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: filters source=added separately from practice and keeps saved out of wrong/right and all figures'
+      - 'test: backend/src/routes/added-questions.test.ts :: POST /api/practice accepts chosen saved questions without calling them wrong and never auto-picks them'
+      - 'test: backend/src/memory/saved-isolation.test.ts :: saved questions never change any figure and own questions never hide or show homework rows'
+      - 'test: backend/src/memory/saved-query-guard.test.ts :: only allowlisted modules may read attempts including saved questions'
+      - 'test: backend/src/memory/saved-query-guard.test.ts :: only allowlisted modules may run raw FROM/JOIN queries on attempts'
+      - 'test: backend/src/brain/practice-saved-prompt.test.ts :: keeps requests without saved questions byte-for-byte identical'
+      - 'test: backend/src/brain/practice-saved-prompt.test.ts :: never tells the model she got saved questions wrong or left them empty'
+      - 'test: web/src/dashboard/t157-repairs.test.tsx :: names saved questions and mixed selections accurately while keeping mistakes-only text unchanged'
+  - id: CALC
+    text: 'A maths answer or mark that disagrees with the calculator is refused.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions.test.ts :: enforces calculator rules: wrong/right refuse wrong marks; saved allows empty answer but refuses wrong filled answer'
+      - 'test: shared/src/verify-fullwidth.test.ts :: converts full-width digits, operators, brackets, comparison signs and spaces to ASCII'
+      - 'test: shared/src/verify-fullwidth.test.ts :: keeps ordinary input verdicts unchanged'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: refuses full-width maths mark that disagrees with calculator and accepts full-width right answer'
+      - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
+      - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: checks empty brackets and full-width underscores after = or ＝ across POST and PATCH for all three kinds'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: refuses wrong 做对了 marks with calculator_conflict and stores nothing across POST and PATCH for compound blanks'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: checks every blank, bracket, ending and equals combination in calculatorConflict'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: leaves multi-blank, equation, unit and word-problem forms unjudged'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: refuses wrong marks and accepts right answers for numbering, bracket, dash, unit and comparison forms across POST and PATCH'
+      - 'test: backend/src/memory/calculator-table.test.ts :: checks every numbering, sum, equals, blank, bracket and end combination in calculatorConflict'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: leaves multi-blank, equation, unit and word-problem forms unjudged while checking decimals and parenthesised sums'
+      - 'test: backend/src/routes/added-questions-parts.test.ts :: answers strings of 4,000 marks within 200 ms'
+  - id: KEEP
+    text: 'An added question never hides a homework row and is never hidden by one.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/memory/saved-isolation.test.ts :: saved questions never change any figure and own questions never hide or show homework rows'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: keeps every homework row when own questions sit on top of listAttemptsWithSaved limit'
+      - 'test: backend/src/routes/reading-added-isolation.test.ts :: review route ignores an added mistake (follow-ups on and off) and keeps it untouched'
+      - 'test: backend/src/routes/reading-added-isolation.test.ts :: wrong answer, reading twice, help, right answer and voice ignore an added mistake while matching homework rows'
+  - id: PAGE
+    text: 'Add, photo, topics and filter work at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J21 :: 1 add-wrong-photo-topics-1280'
+      - 'journey: J21 :: 2 add-saved-keeps-kpis-1280'
+      - 'journey: J21 :: 3 calc-refuses-and-dirty-cancel-1280'
+      - 'journey: J21 :: 4 photo-retry-only-photo-1280'
+      - 'journey: J21 :: 5 enter-topic-page-and-focus-1280'
+      - 'journey: J21 :: 6 keep-draft-and-confirm-switch-1280'
+      - 'journey: J21 :: 7 lost-answer-retry-and-cancel-1280'
+      - 'journey: J21 :: 8 keep-unload-and-saving-lock-1280'
+      - 'journey: J21 :: 9 slow-photo-read-lock-1280'
+      - 'journey: J21 :: 1 add-wrong-photo-topics-390'
+      - 'journey: J21 :: 2 add-saved-keeps-kpis-390'
+      - 'journey: J21 :: 3 calc-refuses-and-dirty-cancel-390'
+      - 'journey: J21 :: 4 photo-retry-only-photo-390'
+      - 'journey: J21 :: 5 enter-topic-page-and-focus-390'
+      - 'journey: J21 :: 6 keep-draft-and-confirm-switch-390'
+      - 'journey: J21 :: 7 lost-answer-retry-and-cancel-390'
+      - 'journey: J21 :: 8 keep-unload-and-saving-lock-390'
+      - 'journey: J21 :: 9 slow-photo-read-lock-390'
+  - id: REPLAY
+    text: 'The free practice replay stays clean after the change to the practice instructions.'
+    kind: eval
+    evidence:
+      - 'eval: @run/practice.json'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session'

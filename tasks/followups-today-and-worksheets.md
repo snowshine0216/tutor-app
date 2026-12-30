@@ -56,6 +56,7 @@ A task with a finding under "Must fix before merging" keeps its criterion NOT_ME
 - [ ] F162.43 (Codex review of 89cfe80d, test only) The seeded test of the parent form can submit an empty title through `添加任务` and then expects empty text, which the page itself refuses (seed 11199, step 4; the 300 default seeds pass). Never submit an empty title in the generator, as the browser does.
 - [ ] F162.44 (Codex review of 89cfe80d, rare, older than this change) Lose the answer of a save, `改好了`, `打开`, change the title, `取消`, change tabs: the earlier failed notice is still shown. `不要了` removes it for good.
 - [ ] F162.45 (Codex review of 89cfe80d) Test missing: nothing fails when `remapPhotoRecord` drops the photo state of a card whose new key is already in use.
+- [ ] F162.46 (Codex grade of 97451c11, test only) `checkInvariant` in `web/src/today/t165-notice-running.property.test.ts` compares titles: a second task whose text was lost is not noticed when a stored task has the same title. Compare the tasks themselves.
 
 ## T160 voice to text (independent reviews of 5e8e8148 and 2846c55b, 2026-12-29)
 

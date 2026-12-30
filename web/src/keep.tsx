@@ -43,6 +43,13 @@ export const useKeepStore = () => {
   return ctx;
 };
 
+export const useOptionalKeepStore = () => useContext(KeepCtx);
+
+export const useOptionalKept = <T,>(key: string, initial: T): T => {
+  const ctx = useContext(KeepCtx);
+  return ctx ? keptValue(ctx.all, key, initial) : initial;
+};
+
 export const useKept = <T,>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] => {
   const ctx = useContext(KeepCtx);
   if (!ctx) throw new Error('useKept outside KeepProvider');
@@ -50,4 +57,11 @@ export const useKept = <T,>(key: string, initial: T): [T, Dispatch<SetStateActio
   // `initial` is only used when the key is missing; a stable setter keeps effects quiet.
   const setter = useCallback((u: SetStateAction<T>) => set(key, u, initial), [key, set]); // eslint-disable-line react-hooks/exhaustive-deps
   return [keptValue(all, key, initial), setter];
+};
+
+export const useKeptOrLocal = <T,>(key: string, initial: T): [T, Dispatch<SetStateAction<T>>] => {
+  const ctx = useContext(KeepCtx);
+  const [local, setLocal] = useState<T>(initial);
+  const keptSet = useCallback((u: SetStateAction<T>) => ctx?.set(key, u, initial), [key, ctx]); // eslint-disable-line react-hooks/exhaustive-deps
+  return ctx ? [keptValue(ctx.all, key, initial), keptSet] : [local, setLocal];
 };

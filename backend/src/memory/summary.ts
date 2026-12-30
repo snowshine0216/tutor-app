@@ -77,7 +77,7 @@ const daysIn14 = (list: readonly Attempt[], today: Date) => {
 
 // De-duplicate first, then filter (D34): a sheet re-checked on a later day only counts on that later day.
 export const summarize = (all: readonly Attempt[], today: Date, filter: AttemptFilter = {}, topics: Topics = () => []) => {
-  const list = filterAttempts(latestHomework(all), filter);
+  const list = filterAttempts(latestHomework(all.filter((a) => a.added !== 'saved')), filter);
   const skills = bySkill(list, topics);
   const right = list.filter((a) => a.right).length;
   return {

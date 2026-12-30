@@ -5,6 +5,8 @@ import {
 import { callAndParse, FriendlyError, newId, type BrainDeps } from './call';
 import { practicePrompt, type PracticeSource } from './prompts';
 import { parsePractice } from './parse';
+import type { ImageInput } from './types';
+import { withPhotoPrompt } from './worksheet-photos';
 
 export type PracticeSet = { setId: string; subject: Subject; skill: string; items: PracticeItem[]; tip: Tip | null; model: string };
 
@@ -40,9 +42,12 @@ const worksheetIssues = (items: readonly PracticeItem[], src: PracticeSource): s
     practiceDiversity(items.slice(i * 6, i * 6 + 6), src.skill, src.subject, src.requirements)).flat(),
 ];
 
-export const makePractice = async (d: BrainDeps, src: PracticeSource): Promise<PracticeSet> => {
+const buildReq = (text: string, images?: readonly ImageInput[]) =>
+  (images?.length ? { prompt: text, images } : { prompt: text });
+
+export const makePractice = async (d: BrainDeps, src: PracticeSource, images?: readonly ImageInput[]): Promise<PracticeSet> => {
   const setId = newId();
-  const prompt = practicePrompt(src, d.profile);
+  const prompt = withPhotoPrompt(practicePrompt(src, d.profile), Boolean(images?.length));
   const meta = { purpose: 'practice', ref: setId };
   const parse = (raw: string) => {
     const parsed = parsePractice(raw, src.count ?? 6);
@@ -51,15 +56,10 @@ export const makePractice = async (d: BrainDeps, src: PracticeSource): Promise<P
       tip: sanitizeTip(parsed.tip, src.subject),
     };
   };
-  let result = await callAndParse(d, { prompt }, parse, meta);
+  let result = await callAndParse(d, buildReq(prompt, images), parse, meta);
   const issues = worksheetIssues(result.items, src);
   if (issues.length) {
-    result = await callAndParse(
-      d,
-      { prompt: `${prompt}\nThe previous set failed worksheet quality/requirements: ${issues.join('; ')}. Replace it with a new varied set that fixes EVERY issue above. Follow ALL parent requirements strictly.` },
-      parse,
-      meta,
-    );
+    result = await callAndParse(d, buildReq(`${prompt}\nThe previous set failed worksheet quality/requirements: ${issues.join('; ')}. Replace it with a new varied set that fixes EVERY issue above. Follow ALL parent requirements strictly.`, images), parse, meta);
   }
   const { items, tip } = result;
   const repeated = worksheetIssues(items, src);

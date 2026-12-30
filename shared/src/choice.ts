@@ -3,23 +3,32 @@
 // that names several choices is confirmed by a grown-up, never marked wrong. Pure.
 import type { GradedItem } from './types';
 import { samePinyin, syllablesOf } from './pinyin';
+import { toAscii } from './width';
 
 // A label needs its delimiter (A. / b) / 1、), except a circled number: "I live…" or "sū" has no label.
 const LABELLED = /^\s*(?:([①-⑳])|([A-Za-z]|\d{1,2})[.)．、:：])\s*(.*)/s;
-const flat = (s: string) => s.toLowerCase().replace(/[.!?。！？,，\s]/g, '');
+const BARE_LABEL = /^\s*([A-Za-z]|\d{1,2})[.)．、:：]\s*$/;
+const matchLabel = (s: string) => toAscii(s).match(LABELLED);
+const flat = (s: string) => toAscii(s).toLowerCase().replace(/[.!?。！？,，\s]/g, '');
 const same = (a: string, b: string) => (flat(a) !== '' && flat(a) === flat(b)) || samePinyin(a, b);
 
 const namesOf = (option: string): string[] => {
-  const m = option.match(LABELLED);
+  const m = matchLabel(option);
   return m ? [option, m[1] ?? m[2] ?? '', m[3] ?? ''] : [option];
 };
 
+const matchesOption = (text: string, option: string): boolean => {
+  const names = namesOf(option);
+  const bare = toAscii(text).match(BARE_LABEL)?.[1];
+  return names.some((x) => same(text, x)) || Boolean(bare && names.length > 1 && same(bare, names[1] ?? ''));
+};
+
 /** An option without its label: "1. 始于足下" → 始于足下. */
-export const optionText = (option: string): string => option.match(LABELLED)?.[3]?.trim() || option.trim();
+export const optionText = (option: string): string => matchLabel(option)?.[3]?.trim() || option.trim();
 
 /** The option a text names (whole option, its label or its text without the label), or -1. */
 export const optionIndex = (text: string, options: readonly string[]): number => {
-  const hits = options.flatMap((o, k) => (namesOf(o).some((x) => same(text, x)) ? [k] : []));
+  const hits = options.flatMap((o, k) => (matchesOption(text, o) ? [k] : []));
   return hits.length === 1 ? hits[0] ?? -1 : -1;
 };
 

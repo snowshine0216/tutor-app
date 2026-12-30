@@ -1,6 +1,6 @@
 import type { FigureFeature } from '../figures/feature';
 import type { Entry } from '@tutor/shared';
-import { listAttempts, type Attempt } from './attempts';
+import { listAttempts, listAttemptsWithSaved, type Attempt } from './attempts';
 import { latestHomework } from './summary';
 import { listKnowledge } from './knowledge';
 import type { Db } from '../store/db';
@@ -56,6 +56,13 @@ export const relatedAnswers = (db: Db, feature: FigureFeature, entries: Entry[])
 export const forTopic = (db: Db, feature: FigureFeature, id: number) => {
   const entry = listKnowledge(db).find(k => k.id === id);
   return entry ? relatedAnswers(db, feature, [entry])[0] : [];
+};
+
+export const forTopicWithSaved = (db: Db, feature: FigureFeature, id: number) => {
+  const entry = listKnowledge(db).find(k => k.id === id);
+  if (!entry) return [];
+  const match = matcher(db);
+  return latestHomework(listAttemptsWithSaved(db, feature)).filter(a => match(a, entry) === true);
 };
 
 export const linkedMistakes = (db: Db, feature: FigureFeature, entries: Entry[]) =>

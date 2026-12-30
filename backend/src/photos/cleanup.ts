@@ -1,15 +1,15 @@
 // Photo clean-up (P9) and shared reference check across question rows and task_photos.
 import { OFF, type FigureFeature } from '../figures/feature';
-import { listAttempts } from '../memory/attempts';
+import { listAttemptsWithSaved } from '../memory/attempts';
 import { latestHomework } from '../memory/summary';
 import type { Db } from '../store/db';
 import { validPhotoName } from './store';
 
 type PhotoRefMode = 'visible' | 'active';
 
-// Shared visibility rule for cleanup (P9) and automatic linking (P5): rows 答题记录 shows.
+// Shared visibility rule for cleanup (P9) and automatic linking (P5): rows 答题记录 shows, including 只是收藏.
 export const visibleIdsOf = (db: Db, feature: FigureFeature = OFF): Set<string> =>
-  new Set(latestHomework(listAttempts(db, feature, Number.MAX_SAFE_INTEGER)).map((a) => a.id));
+  new Set(latestHomework(listAttemptsWithSaved(db, feature, Number.MAX_SAFE_INTEGER)).map((a) => a.id));
 
 const usedByTask = (db: Db, file: string): boolean =>
   Boolean(db.prepare('SELECT 1 AS ok FROM task_photos WHERE file = ? LIMIT 1').get(file));

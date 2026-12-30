@@ -8,10 +8,10 @@ import { displayedAnswerAgrees } from './practice-question';
 import { verifyChoice } from './choice';
 import { GRADE_1 } from './grades/grade1'; import { numberAllowed, type NumberRule } from './grades/types';
 import { verifyMatch } from './match';
+import { toAscii } from './width';
 
-const cleanExpr = (src: string) =>
-  src.replace(/[×xX*]/g, '*').replace(/[÷/]/g, '/').replace(/[−－]/g, '-').replace(/＋/g, '+')
-    .replace(/（/g, '(').replace(/）/g, ')').replace(/\s+/g, '');
+export const cleanExpr = (src: string) =>
+  toAscii(src).replace(/[×xX]/g, '*').replace(/÷/g, '/').replace(/\s+/g, '');
 
 const parse = (s: string): number => {
   let i = 0; // parser cursor, local to this call
@@ -53,7 +53,7 @@ export const evalExpr = (src: unknown): number | null => {
 };
 
 export const toNum = (a: unknown): number | null => {
-  const s = String(a ?? '').trim();
+  const s = toAscii(String(a ?? '')).trim();
   const m = s.match(/-?\d+(\.\d+)?/);
   if (m) return Number(m[0]);
   const zh = s.match(/[零〇一二两三四五六七八九十百]+/);
@@ -61,15 +61,15 @@ export const toNum = (a: unknown): number | null => {
 };
 
 export const normCmp = (s: unknown): Cmp | null => {
-  const t = String(s ?? '');
-  if (/[>＞]|大于/.test(t)) return '>';
-  if (/[<＜]|小于/.test(t)) return '<';
-  if (/[=＝]|等于/.test(t)) return '=';
+  const t = toAscii(String(s ?? ''));
+  if (/>|大于/.test(t)) return '>';
+  if (/<|小于/.test(t)) return '<';
+  if (/=|等于/.test(t)) return '=';
   return null;
 };
 
 export const norm = (s: unknown) =>
-  String(s ?? '').trim().toLowerCase().replace(/[.!?。！？,，]/g, '').replace(/\s+/g, ' ');
+  toAscii(String(s ?? '')).trim().toLowerCase().replace(/[.!?。！？,，]/g, '').replace(/\s+/g, ' ');
 
 export const truthOf = (c: Check | undefined): number | Cmp | null => {
   if (!c) return null;
@@ -94,7 +94,7 @@ const isBlank = (s: unknown) => String(s ?? '').trim() === '';
 
 // "19-7=12" → true; "19-7=11" → false; not an equation → null.
 export const equationTrue = (s: unknown): boolean | null => {
-  const sides = String(s ?? '').replace(/＝/g, '=').split('=');
+  const sides = toAscii(String(s ?? '')).split('=');
   if (sides.length !== 2) return null;
   const l = evalExpr(sides[0]), r = evalExpr(sides[1]);
   return l === null || r === null ? null : Math.abs(l - r) < 1e-9;
@@ -121,7 +121,7 @@ export const verifyItem = (input: GradedItem): GradedItem => {
   const truth = truthOf(it.check);
   // The model's formula can't be computed, or fails the default pack's number rule (see SPEC §2 for T152): never keep its verdict — a grown-up looks.
   if (truth === null && computable(it.check)) return { ...it, suspect: true };
-  if (truth === null && DECIMAL.test(String(it.correct_answer ?? ''))) return { ...it, suspect: true };
+  if (truth === null && DECIMAL.test(toAscii(String(it.correct_answer ?? '')))) return { ...it, suspect: true };
   if (truth !== null && !plausible(truth)) return { ...it, suspect: true };
   if (isBlank(it.student_answer)) {
     return { ...it, is_correct: false, error_type: 'blank', correct_answer: truth !== null ? String(truth) : it.correct_answer };

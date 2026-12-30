@@ -13,6 +13,7 @@ import { Knowledge } from './pages/Knowledge';
 import { Read } from './pages/Read';
 import { Talk } from './pages/Talk';
 import { Today } from './pages/Today';
+import { DashboardDraftGuard } from './dashboard/DashboardDraftGuard';
 import { useTutor } from './tutor';
 
 const TalkEntry = () => {
@@ -58,7 +59,7 @@ export const App = () => {
   const inParent = useLocation().pathname.startsWith('/parent');
   return (
     <>
-      <Header />
+      <DashboardDraftGuard /><Header />
       <main>
         {inParent && <ParentNav />}
         <Routes>

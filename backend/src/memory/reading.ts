@@ -64,7 +64,7 @@ const lookup = (db: Db, feature: FigureFeature, lesson: KeyedLesson, q: KeyedQue
   // Retain compatibility with attempts recorded before durable aliases existed.
   const sessionId = alias?.attempt_id ?? sessionSeen?.get(q.n) ?? key;
   const rows = listAttempts(db, feature, Number.MAX_SAFE_INTEGER);
-  const prior = rows.find(a => !a.deleted && !a.right && a.subject === lesson.subject
+  const prior = rows.find(a => !a.deleted && !a.added && !a.right && a.subject === lesson.subject
     && sameItem({ text: a.originalQuestion ?? a.question, figure: a.figure }, { text: q.sentence, figure: itemFigure(figure, lesson.source) }));
   return { session: rows.find(a => a.id === sessionId), prior };
 };

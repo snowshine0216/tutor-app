@@ -1,0 +1,81 @@
+task: T158
+since: 13aadf9192efa2ae449994d1d05f0519c6ce0005
+acs:
+  - id: NONE
+    text: 'Without photos the request to the model is unchanged, byte for byte.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: keeps full provider.complete requests byte-for-byte equal to base commit'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: gives zero photos and no photo prompt rule to a group with no ticked photo and no upload'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: sends zero photos on whole-worksheet repair when no photos are attached'
+  - id: SEND
+    text: 'Ticked photos reach only the group of their own questions, uploaded ones reach every group.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: routes source photos only to their group, uploads to every group, dedupes, keeps ids out of prompt, and adds photo rules only with photos'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: carries the exact same photos on a group repair call'
+      - 'test: backend/src/brain/worksheet-photos.test.ts :: matches an independent oracle across seeded random counts, questions, shared photos, uploads and repairs'
+      - 'test: backend/src/routes/practice-photos.test.ts :: uses grading model with purpose practice for all groups when any photo is attached, and reports missing key'
+      - 'test: backend/src/routes/practice-photos.test.ts :: keeps uploaded photos only in trace, never in attempts or photos/, and survives keepImage failure'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: routes a shared page file to every chosen question group and allows it when first question is deleted'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: never exports a practice photo name to Phoenix even when export is enabled (P11)'
+      - 'test: backend/src/routes/added-questions-repairs.test.ts :: includes photo url in GET /api/attempts/:id and omits it after removal'
+  - id: LIMIT
+    text: 'More than 6 photos, a photo of a question that was not selected and a deleted photo are refused before any call.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/practice-photos.test.ts :: refuses photos on knowledge/single-topic requests and all invalid photo inputs before calling any model'
+      - 'test: backend/src/routes/practice-photos.test.ts :: gives /api/practice enough body size for 6 allowed uploads while other routes keep 15 MB'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: counts unique pages toward the limit of 6 and refuses a file that a question no longer has'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: accepts /api/practice bodies over 30 MB for large uploads while refusing over 36 MB'
+      - 'test: web/src/knowledge/t158-repairs.test.tsx :: reads all picked files, keeps good ones up to free places, and reports broken and over-6 counts'
+      - 'test: web/src/knowledge/t158-repairs.test.tsx :: refuses ticking past 6 total photos and unticks replaced photo URLs'
+      - 'test: backend/src/routes/practice-photos-repairs.test.ts :: accepts a real 32 MiB /api/practice body between 30 and 36 MiB while refusing over 36 MiB'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: clears worksheet draft only when a worksheet made from this exact draft completes'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: drops deleted questions and orphan ticks from draft while keeping shared pages, uploads and wishes'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: detects both data URLs and raw base64 image payloads in navigation state'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: keeps the worksheet draft when any field changed while generation was in flight'
+      - 'test: web/src/knowledge/t158-repairs2.test.ts :: explains when all chosen questions were deleted while keeping the form visible'
+      - 'test: web/src/knowledge/t158-review3.test.ts :: restores a saved draft only on initial mount and never flickers back on later refreshes'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet success or failure across remount and after a pre-send refusal'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: ignores late worksheet seed from before an applySeed pre-send refusal'
+      - 'test: web/src/practice/t158-practice-flow.test.tsx :: keeps a modified draft with the same draftId when the worksheet finishes through Practice'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: refreshes draft and selection from page 1 and single-row fetch while keeping wishes, uploads and unchanged ticks'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps draft untouched without false delete when the check fails and detects mixed subjects or edited-to-right'
+      - 'test: web/src/knowledge/t158-draft-fresh.test.ts :: keeps the kept draft when sent and kept differ only in question text, answer, skill, subject or kind'
+      - 'test: web/src/knowledge/t158-upload-reading.test.ts :: tracks active upload reads per draftId so returning stays locked and new drafts start unlocked'
+  - id: PAGE
+    text: 'Choosing and uploading work.'
+    kind: ui
+    evidence:
+      - 'journey: J22 :: 1 shared-tick-upload-two-1280'
+      - 'journey: J22 :: 2 refused-keeps-choices-1280'
+      - 'journey: J22 :: 3 without-photos-1280'
+      - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-1280'
+      - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-1280'
+      - 'journey: J22 :: 6 deleted-questions-keeps-draft-1280'
+      - 'journey: J22 :: 7 edit-after-restore-keeps-draft-1280'
+      - 'journey: J22 :: 8 slow-worksheet-replaced-by-newer-1280'
+      - 'journey: J22 :: 1 shared-tick-upload-two-390'
+      - 'journey: J22 :: 2 refused-keeps-choices-390'
+      - 'journey: J22 :: 3 without-photos-390'
+      - 'journey: J22 :: 4 shared-upload-msg-and-draft-keep-390'
+      - 'journey: J22 :: 5 draft-kept-after-skill-and-prunes-deleted-390'
+      - 'journey: J22 :: 6 deleted-questions-keeps-draft-390'
+      - 'journey: J22 :: 7 edit-after-restore-keeps-draft-390'
+      - 'journey: J22 :: 8 slow-worksheet-replaced-by-newer-390'
+  - id: LIVE
+    text: 'The parent decided that the paid check, one real worksheet made from a photo, is done after the release. It has not happened yet; it is an open task in tasks/todo-today-and-worksheets.md.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session; the check itself has not happened yet'
+  - id: REPLAY
+    text: 'The free practice replay stays clean after the change to the practice instructions.'
+    kind: eval
+    evidence:
+      - 'eval: @run/practice.json'
+  - id: H1
+    text: 'The parent accepts it.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 replied "i''m ok with T157 and T158, and I''m ok to do the paid check once it''s released" in session'
