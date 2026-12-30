@@ -4,8 +4,10 @@ import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { loadSettings } from '../settings/repo';
 import type { checkSessions } from '../teach/check-session';
-import { recordUsage } from '../usage/ledger';
+import { recordUsage, type UsageRow } from '../usage/ledger';
 import { recognition } from '../voice/recognition';
+import { makeTurnBuffer, type VoiceTurn } from '../voice/transcript';
+import type { VoiceProvider } from '../voice/types';
 import { voiceRow } from '../voice/usage';
 import { voiceOf } from './voice-session-provider';
 
@@ -29,21 +31,57 @@ const bindSocket = (socket: WebSocket, relay: ReturnType<typeof recognition>) =>
   socket.on('close', relay.close);
 };
 
+const emptyAsrRow = (provider: VoiceProvider, session: string, worksheetId: string, turns: VoiceTurn[]): UsageRow => ({
+  ts: Date.now(), kind: 'voice', provider: provider.id, model: provider.model,
+  purpose: 'teach-asr', ref: session, ok: true,
+  inputTokens: 0, cachedInputTokens: 0, outputTokens: 0,
+  inputAudioTokens: 0, cachedAudioTokens: 0, outputAudioTokens: 0,
+  cost: 0, currency: 'CNY',
+  meta: { turns, ...(worksheetId ? { worksheetId } : {}) },
+});
+
+const asrCallbacks = (deps: ServerDeps, provider: VoiceProvider, session: string, worksheetId: string) => {
+  const buf = makeTurnBuffer();
+  return {
+    onTranscript: (text: string) => buf.childFinal(text),
+    usage: (u: Parameters<typeof voiceRow>[0]) => {
+      const turns = buf.take();
+      recordUsage(deps.db, voiceRow(u, {
+        model: provider.model, purpose: 'teach-asr', ref: session, now: new Date(),
+        ...(worksheetId ? { worksheetId } : {}),
+        ...(turns.length ? { turns } : {}),
+      }));
+    },
+    onClose: () => {
+      const turns = buf.take();
+      if (turns.length) recordUsage(deps.db, emptyAsrRow(provider, session, worksheetId, turns));
+    },
+  };
+};
+
+const startRecognition = (
+  socket: WebSocket, reqLog: { info: (obj: object, msg: string) => void }, deps: ServerDeps,
+  provider: VoiceProvider, session: string, worksheetId: string,
+) => {
+  const { voice, speed } = loadSettings(deps.db, deps.gradePacks);
+  return recognition({
+    provider, settings: { voice, speed }, send: m => sendJson(socket, m), disconnect: () => socket.close(),
+    ...asrCallbacks(deps, provider, session, worksheetId),
+    log: (event, fields) => reqLog.info(fields ?? {}, event),
+  });
+};
+
 export const checkRecognitionRoute = (app: FastifyInstance, deps: ServerDeps, sessions: Sessions) => {
   app.get('/ws/check-talk', { websocket: true }, (socket, req) => {
     const parsed = ref.safeParse(req.query);
     if (!parsed.success) return end(socket, 'closed');
     const { checkId, item, session } = parsed.data;
     let finish = () => end(socket, 'closed');
-    if (!sessions.claimMic(checkId, item, session, () => finish())) return end(socket, 'closed');
+    const claimed = sessions.claimMic(checkId, item, session, () => finish());
+    if (!claimed) return end(socket, 'closed');
     const provider = voiceOf(deps);
     if ('missing' in provider) return end(socket, 'unavailable');
-    const { voice, speed } = loadSettings(deps.db, deps.gradePacks);
-    const relay = recognition({
-      provider, settings: { voice, speed }, send: m => sendJson(socket, m), disconnect: () => socket.close(),
-      usage: u => recordUsage(deps.db, voiceRow(u, { model: provider.model, purpose: 'teach-asr', ref: session, now: new Date() })),
-      log: (event, fields) => req.log.info(fields ?? {}, event),
-    });
+    const relay = startRecognition(socket, req.log, deps, provider, session, claimed.worksheetId);
     finish = () => { sendJson(socket, { type: 'closed' }); relay.close(); };
     bindSocket(socket, relay);
   });

@@ -13,6 +13,7 @@ type TalkSessionDeps = {
   brain: BrainDeps;
   lookup: LookAgainDeps;
   reader?: BrainDeps;
+  sessionRef?: string;
 };
 
 type LookupEntry = { trigger: 'miss_twice' | 'question'; query: string; note: TeachNote | null };
@@ -68,7 +69,10 @@ const speakInput = (state: TeachState, eff: SayEffect, signal?: AbortSignal): Pa
 };
 
 const applySay = async (acc: Acc, eff: SayEffect, deps: TalkSessionDeps, timeLeftMs: number, signal?: AbortSignal): Promise<Acc> => {
-  const res = await speakTurn(deps.brain, { ...speakInput(acc.state, eff, signal), timeLeftMs });
+  const res = await speakTurn(deps.brain, {
+    ...speakInput(acc.state, eff, signal), timeLeftMs,
+    ...(deps.sessionRef ? { sessionRef: deps.sessionRef } : {}),
+  });
   const line: TurnLine = { text: res.text, reason: eff.reason, source: eff.source, usedFallback: res.usedFallback, problems: res.problems, modelSpeech: res.modelSpeech, language: eff.language };
   return { ...acc, spoken: [...acc.spoken, res.text], lines: [...acc.lines, line], usedFallback: acc.usedFallback || res.usedFallback };
 };
@@ -114,7 +118,8 @@ const queueTurn = (holder: SessionState, event: EngineEvent, run: (state: TeachS
 const runTurn = (deps: TalkSessionDeps, cache: Map<string, TeachNote | null>, signal: AbortSignal) =>
   async (state: TeachState, event: EngineEvent) => {
     const question = event.type === 'child' ? unclearReplyQuestion(state, event.text) : null;
-    const said = question && event.type === 'child' ? await readAnswer(deps.reader ?? deps.brain, question, event.text, signal) : null;
+    const trace = deps.sessionRef ? { ref: deps.sessionRef, worksheetId: state.item.id } : undefined;
+    const said = question && event.type === 'child' ? await readAnswer(deps.reader ?? deps.brain, question, event.text, signal, trace) : null;
     if (signal.aborted) return emptyTurn(state);
     const out = stepTalk(state, event, said);
     return runEffects(out.state, out.effects, deps, cache, signal);

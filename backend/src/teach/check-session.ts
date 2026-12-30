@@ -13,7 +13,7 @@ export const EXPIRED = { kind: 'expired', message: '这次讲题结束啦。再�
 const NO_TALK = { kind: 'unavailable', message: '这题请和大人一起看看。' } as const;
 type Runner = ReturnType<typeof createTalkSession>;
 type Record = Awaited<Runner['opening']>;
-type Session = { id: string; item: number; closeMic?: () => void; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
+type Session = { id: string; item: number; worksheetId: string; closeMic?: () => void; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
 
 const publicTurn = (turn: Record, session: string): CheckTurn => {
   const { state } = turn;
@@ -33,10 +33,10 @@ const publicTurn = (turn: Record, session: string): CheckTurn => {
 };
 
 const sessionFor = (deps: ServerDeps, item: number, prepared: Extract<Prepared, { kind: 'ready' }>): Session => {
-  const { brain } = prepared;
-  const runner = createTalkSession(prepared.item, prepared.plan, { brain, lookup: { entries: () => listKnowledge(deps.db) } });
   const id = randomUUID();
-  return { id, item, touched: Date.now(), runner, latest: runner.opening.then(t => publicTurn(t, id)) };
+  const { brain } = prepared;
+  const runner = createTalkSession(prepared.item, prepared.plan, { brain, lookup: { entries: () => listKnowledge(deps.db) }, sessionRef: id });
+  return { id, item, worksheetId: prepared.item.id, touched: Date.now(), runner, latest: runner.opening.then(t => publicTurn(t, id)) };
 };
 
 const removeSession = (active: Map<string, Session>) => (id: string) => {
@@ -98,11 +98,11 @@ const sendToSession = (active: Active) =>
     return result;
   };
 
-const claimMic = (active: Active) => (checkId: string, item: number, id: string, close: () => void) => {
+const claimMic = (active: Active) => (checkId: string, item: number, id: string, close: () => void): { worksheetId: string } | null => {
   const session = active.get(checkId);
-  if (!session || session.id !== id || session.item !== item || session.closeMic) return false;
+  if (!session || session.id !== id || session.item !== item || session.closeMic) return null;
   session.closeMic = close;
-  return true;
+  return { worksheetId: session.worksheetId };
 };
 
 export const checkSessions = (deps: ServerDeps) => {
