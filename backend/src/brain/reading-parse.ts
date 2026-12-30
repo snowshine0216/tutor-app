@@ -159,7 +159,7 @@ const toQuestion = (q: ParsedQuestion, n: number, label: string, subject: Subjec
   const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
   const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
   const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer });
-  return { ...rest, keywords, parts: meaningParts(parts, q.meaning), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
+  return { ...rest, keywords, parts: meaningParts(parts, q.meaning, q.sentence, q.options), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>

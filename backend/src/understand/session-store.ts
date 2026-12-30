@@ -3,7 +3,7 @@ import type { UnderstandReply, UnderstandState } from '@tutor/shared';
 const IDLE_MS = 30 * 60_000;
 
 type Session = {
-  id: string; n: number; state: UnderstandState; latest: UnderstandReply;
+  id: string; n: number; gen: number; state: UnderstandState; latest: UnderstandReply;
   touched: number; timer?: ReturnType<typeof setTimeout>; closeMic?: () => void;
 };
 

@@ -4,6 +4,7 @@ import {
   type UnderstandEvent, type UnderstandItem, type UnderstandOutput, type UnderstandReply, type UnderstandState,
 } from '@tutor/shared';
 import { compareSentence } from './compare';
+import { explainWord } from './explain';
 import { understandStore, type UnderstandStore } from './session-store';
 import { publicUnderstandTurn } from './turn';
 import type { BrainDeps } from '../brain/call';
@@ -13,21 +14,35 @@ export const EXPIRED = { kind: 'expired', message: '这次读题结束啦。再�
 export const GONE = { kind: 'expired', message: '这张照片已经过期，请再拍一次。' } as const;
 
 type Page = { lesson: KeyedLesson };
-
+type Store = UnderstandStore;
 const itemOf = (lesson: KeyedLesson, q: KeyedQuestion): UnderstandItem => ({
   id: lesson.id, n: q.n, subject: lesson.subject, sentence: q.sentence, options: q.options,
   keywords: q.keywords, parts: q.parts ?? [{ id: 'all', text: q.meaning }], meaning: q.meaning, answer: q.answer,
 });
 
-const runEffects = async (brain: BrainDeps, session: string, out: UnderstandOutput): Promise<{ state: UnderstandState; turn: UnderstandReply }> => {
+const needsBrain = (out: UnderstandOutput) => out.effects.some((e) => e.kind === 'compare' || e.kind === 'explain');
+
+const applyCall = async (brain: BrainDeps, session: string, out: UnderstandOutput): Promise<UnderstandOutput> => {
   const compare = out.effects.find((e) => e.kind === 'compare');
-  if (!compare || compare.kind !== 'compare') return { state: out.state, turn: publicUnderstandTurn(out, session) };
-  const result = await compareSentence(brain, { said: compare.text, parts: out.state.item.parts, ref: session });
-  const next = stepUnderstand(out.state, { type: 'compared', result });
+  if (compare?.kind === 'compare') {
+    const result = await compareSentence(brain, { said: compare.text, parts: out.state.item.parts, ref: session });
+    return stepUnderstand(out.state, { type: 'compared', result });
+  }
+  const explain = out.effects.find((e) => e.kind === 'explain');
+  if (explain?.kind !== 'explain') return out;
+  const line = await explainWord(brain, { word: explain.word, item: out.state.item, ref: session });
+  return stepUnderstand(out.state, { type: 'explained', line });
+};
+
+const runEffects = async (brainOf: () => BrainDeps, session: string, out: UnderstandOutput) => {
+  const next = needsBrain(out) ? await applyCall(brainOf(), session, out) : out;
   return { state: next.state, turn: publicUnderstandTurn(next, session) };
 };
 
-type Store = UnderstandStore;
+const stillHere = (store: Store, key: string, id: string, gen: number) => {
+  const current = store.get(key);
+  return Boolean(current && current.id === id && current.gen === gen);
+};
 
 const openSession = (brainOf: () => BrainDeps, store: Store) =>
   async (page: Page | undefined, n: number): Promise<UnderstandReply> => {
@@ -38,9 +53,8 @@ const openSession = (brainOf: () => BrainDeps, store: Store) =>
     const current = store.get(key);
     if (current) { store.keep(key, current); return current.latest; }
     const id = randomUUID();
-    const opening = startUnderstand(itemOf(page.lesson, question));
-    const ran = await runEffects(brainOf(), id, opening);
-    store.keep(key, { id, n, state: ran.state, latest: ran.turn, touched: Date.now() });
+    const ran = await runEffects(brainOf, id, startUnderstand(itemOf(page.lesson, question)));
+    store.keep(key, { id, n, gen: 0, state: ran.state, latest: ran.turn, touched: Date.now() });
     return ran.turn;
   };
 
@@ -50,11 +64,13 @@ const sendToSession = (brainOf: () => BrainDeps, store: Store) =>
     const key = `${page.lesson.id}:${n}`;
     const current = store.get(key);
     if (!current || current.id !== id || current.n !== n) return EXPIRED;
-    store.keep(key, current);
-    const stepped = stepUnderstand(current.state, event);
-    const ran = await runEffects(brainOf(), current.id, stepped);
-    current.state = ran.state;
-    current.latest = ran.turn;
+    const gen = current.gen + 1;
+    store.keep(key, { ...current, gen });
+    const ran = await runEffects(brainOf, current.id, stepUnderstand(current.state, event));
+    if (!stillHere(store, key, current.id, gen)) return store.get(key)?.latest ?? EXPIRED;
+    const live = store.get(key)!;
+    live.state = ran.state;
+    live.latest = ran.turn;
     if (ran.turn.kind === 'turn' && ran.turn.ended) store.drop(key);
     return ran.turn;
   };

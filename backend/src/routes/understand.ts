@@ -25,7 +25,7 @@ const startRoute = (app: FastifyInstance, find: Find, sessions: Sessions) => {
     try {
       const body = ref.parse(req.body);
       const page = find(body.id);
-      return page ? sessions.start(page, body.n) : GONE;
+      return page ? await sessions.start(page, body.n) : GONE;
     } catch (e) { return unavailable(reply, e); }
   });
 };
@@ -37,7 +37,7 @@ const eventRoute = (app: FastifyInstance, find: Find, sessions: Sessions) => {
       const page = find(body.id);
       if (!page) return GONE;
       if (!body.session) return EXPIRED;
-      return sessions.send(page, body.n, body.session, body.event);
+      return await sessions.send(page, body.n, body.session, body.event);
     } catch (e) { return unavailable(reply, e); }
   });
 };

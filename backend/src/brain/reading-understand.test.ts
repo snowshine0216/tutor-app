@@ -60,6 +60,20 @@ describe('photo call key words and parts', () => {
       { id: 'asks', text: '还剩几只' },
     ]);
   });
+
+  it('keeps a part from only when it stands word for word in the question', { meta: { guards: ['R401.20'] } }, () => {
+    const reply = JSON.parse(rich) as { questions: Array<{ parts: Array<Record<string, string>> }> };
+    reply.questions[0].parts = [
+      { id: 'who', text: '有 13 只鸟', from: 'There are 13 birds.' },
+      { id: 'happens', text: '飞走了 5 只', from: 'the birds flew' },
+      { id: 'asks', text: '还剩几只', from: 'How many are left?' },
+    ];
+    expect(parseLesson(JSON.stringify(reply)).questions[0].parts).toEqual([
+      { id: 'who', text: '有 13 只鸟', from: 'There are 13 birds.' },
+      { id: 'happens', text: '飞走了 5 只' },
+      { id: 'asks', text: '还剩几只', from: 'How many are left?' },
+    ]);
+  });
 });
 
 describe('HOLD: the page does not get the meaning yet', () => {
