@@ -40,6 +40,7 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - From T155's review: the same check open in two tabs shares one talk, so an answer in one tab moves the other on.
 - From T155's review: `/api/check/confirm` sent twice for one check ignores the second set of corrected readings.
 - From T155's review: the same `/api/attempts` request sent twice saves the attempts twice. This was so before T155.
+- The nightly full check on GitHub fails in its mutation step on main (28 and 29 December 2026, before the talk engine was merged). The cause is not known yet.
 
 ## Known limits
 

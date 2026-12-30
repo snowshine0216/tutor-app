@@ -23,6 +23,7 @@ import { readRunArtifact } from './blast/proof-files';
 import { ciBase, verificationInput, verificationPlan } from './blast/plan';
 import { runSteps } from './blast/run-steps';
 import { treeStatus } from './tree-status';
+import { printThenExit } from './print-exit';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
@@ -88,6 +89,5 @@ writeNoFollow(join(dir, 'report.md'), renderMarkdown(report));
 // Last: binds this run's identity to the exact bytes of the artifacts above, for the report-only trust-loop bridge.
 writeReceipt(dir, { sha, dirty, startedAt });
 writeNoFollow(join(root, 'qa', 'runs', 'latest'), `${dir}\n`);
-process.stdout.write(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status !== 'pass' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`);
 // Hosted verification always hands off to its independently checked report (R275.10).
-process.exit(hosted ? 1 : exitCode(report));
+printThenExit(`\n${renderMarkdown({ ...report, steps: report.steps.map((s) => ({ ...s, output: s.status !== 'pass' ? s.output : '' })) })}\n${tests.length} tests recorded\nreport: ${dir}/report.md\n`, hosted ? 1 : exitCode(report));
