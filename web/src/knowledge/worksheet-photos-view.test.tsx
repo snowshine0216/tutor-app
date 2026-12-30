@@ -7,7 +7,7 @@ import { KeepProvider } from '../keep';
 import { WorksheetOptions } from './WorksheetOptions';
 import { WorksheetPhotosField } from './WorksheetPhotosField';
 
-const entry: Entry = { id: 1, subject: 'math', topic: '凑十法', note: '', pitfalls: '', learnedOn: '2026-12-01', state: 'review', updated: 1 };
+const entry: Entry = { id: 1, subject: 'math', topic: '凑十法', note: '', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'review', updated: 1 };
 const mistakeRow = (id: string, question: string, url?: string): AttemptRow => ({
   id, ts: 1, day: '2026-12-28', source: 'homework', subject: 'math', skill: '加法',
   question, student: '1', correct: '2', right: false, err: 'careless',

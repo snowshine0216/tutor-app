@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
+import { KNOWLEDGE_TERMS, LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
 import { ApiError, saveKnowledge } from '../api';
 import { stateLabels } from '../reading/knowledge';
 import { Filters, Pager, type Field } from '../list/ListControls';
@@ -14,11 +14,12 @@ import '../knowledge/notebook.css';
 const filters: Field[] = [
   { key: 'subject', label: '筛选科目', type: 'select', options: SUBJECTS.map(s => [s, SUBJECT_LABELS[s][0]]) },
   { key: 'state', label: '筛选掌握情况', type: 'select', options: LEARNING_STATES.map(s => [s, stateLabels[s]]) },
+  { key: 'term', label: '筛选年级学期', type: 'select', options: KNOWLEDGE_TERMS.map(t => [t, t]) },
   { key: 'learnedOn', label: '按学习日期筛选', type: 'date' },
 ];
 
 export const Knowledge = () => {
-  const list = useListQuery(['subject', 'state', 'q', 'learnedOn', 'id']);
+  const list = useListQuery(['subject', 'state', 'term', 'q', 'learnedOn', 'id']);
   const { page, failed, refresh } = useTopics(list.query);
   const [draft, set] = useState(() => blank());
   const [busy, wait] = useState(false);
