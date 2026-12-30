@@ -1,6 +1,6 @@
 # SPEC: remove the follow-up question and 聊一聊 (T177)
 
-**Status: draft, waits for the parent's review.** The parent asked for it on 2026-12-31: remove all code and tests of the follow-up question, the flag and the 聊一聊 tab, before the other open work. It replaces [SPEC-followup-switch](SPEC-followup-switch.md) (T145).
+**Status: approved by the parent on 2026-12-31**, as one PR and with the loss named in section 2. The parent asked for it on 2026-12-31: remove all code and tests of the follow-up question, the flag and the 聊一聊 tab, before the other open work. It replaces [SPEC-followup-switch](SPEC-followup-switch.md) (T145).
 
 ## 1. Why
 

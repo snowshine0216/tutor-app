@@ -1,6 +1,6 @@
 # T177 Remove the follow-up question and 聊一聊
 
-- [ ] The parent approves the spec and the plan
+- [x] The parent approves the spec and the plan (2026-12-31)
 - [ ] 1 List of guards (goes or stays), checked by Claude
 - [ ] 2 Tests of the end state, red first; entry in `tasks/acceptance.yaml`
 - [ ] 3 Pages
