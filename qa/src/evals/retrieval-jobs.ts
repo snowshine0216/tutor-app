@@ -52,7 +52,7 @@ const hashing = (p: BrainProvider, sent: string[]): BrainProvider => ({
 // synthetic note with a long title, a long body and 易错点, sent through the app's own path, does.
 const LONG: Entry = {
   id: 1, subject: 'math', topic: '长标题'.repeat(60), note: `第一行\n\n第二行 ${'字'.repeat(300)}`, pitfalls: '易错点',
-  state: 'learned', learnedOn: '', updated: 0,
+  state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0,
 };
 export const LONG_NOTE = 'long-note';
 export const longNotePrompt = async (): Promise<string> => {

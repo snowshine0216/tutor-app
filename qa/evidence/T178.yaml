@@ -1,0 +1,34 @@
+task: T178
+since: f31f6ac5b7f2abc703bc7c45e139f6441b993135
+acs:
+  - id: BACKFILL
+    text: 'Opening a pre-T178 database sets term = ''一年级 上半学期'' on all existing knowledge rows, preserves custom term values across rollback + re-migration, and keeps inserts via knowledge trigger defaulting to ''一年级 上半学期''.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/knowledge-term.test.ts :: BACKFILL: migrates pre-T173 DB rows to default term, defaults trigger inserts, and preserves custom term across rollback'
+  - id: SAVE
+    text: 'POST /api/knowledge saves a valid term (whole-grade or grade+semester), defaults omitted term on create to ''一年级 上半学期'', preserves existing term on edit/suggested: true when omitted, and rejects invalid term with 400 bad_request.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/knowledge-term.test.ts :: SAVE: saves valid whole-grade and semester terms, defaults omitted on create, preserves on edit/suggested, and rejects invalid values'
+  - id: FILTER
+    text: 'GET /api/knowledge?term=... filters exact semester tags, matches whole grade + both semesters when given a whole grade (e.g. 一年级), combines cleanly with subject/state/learnedOn/q/pagination, and rejects invalid term with 400 bad_request.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/learning.test.ts :: defines Grades 1-6 and 18 ordered unique canonical terms'
+      - 'test: shared/src/learning.test.ts :: defaults to 一年级 上半学期'
+      - 'test: shared/src/learning.test.ts :: matches whole grade plus both semesters for grades and exact tag for semesters'
+      - 'test: backend/src/routes/knowledge-term.test.ts :: FILTER: filters exact semester and whole grade with combined filters, pagination, and rejects invalid term query'
+      - 'test: backend/src/routes/knowledge-term.test.ts :: FILTER: matches every generated row across all 18 canonical terms and grade filters'
+  - id: PAGE
+    text: 'In 知识库 (desktop & phone widths), new entries default to 一年级 上半学期, parent can create and edit entries with 一年级 / 一年级 上半学期 / 一年级 下半学期, each row displays its tag, and 筛选年级学期 filters and clears cleanly across reload (J16 passes).'
+    kind: ui
+    evidence:
+      - 'journey: J16 :: 1 term-default-and-create'
+      - 'journey: J16 :: 2 term-edit-quick-learned-and-reload'
+      - 'journey: J16 :: 3 term-filter-clear-and-phone'
+  - id: H1
+    text: 'Parent approves SPEC-knowledge-term-tags.md and accepts the delivered 知识库 tag & filter UX.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 approved SPEC-knowledge-term-tags.md and capability map in session'

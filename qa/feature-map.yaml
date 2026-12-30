@@ -781,12 +781,14 @@ journeys:
     acIds: []
   - id: J16
     title: Knowledge worksheets
-    result: backfills long notes, corrects historical associations and generates a multi-topic worksheet. Checks
-      safe Key Points in preview and PDF after multi-selection.
+    result: backfills long notes, tags topics by grade and semester with `筛选年级学期` (exact semester or whole grade),
+      corrects historical associations and generates a multi-topic worksheet. Checks safe Key Points in
+      preview and PDF after multi-selection.
     subFeatures:
       - j16-lesson
       - j16-links
       - j16-selection
+      - j16-terms
       - j16-worksheet
     routes:
       - /parent/knowledge
@@ -802,6 +804,7 @@ journeys:
       - J16 backfill, link and combine topics across pages into a worksheet
       - J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended +
         choice questions
+      - J16 grade and semester tags default, persist, filter and fit phone width
     steps:
       - 1 long-lesson
       - 2 linked-mistake
@@ -810,6 +813,9 @@ journeys:
       - 5 worksheet-print
       - 1 english-worksheet-options
       - 2 english-worksheet-print
+      - 1 term-default-and-create
+      - 2 term-edit-quick-learned-and-reload
+      - 3 term-filter-clear-and-phone
     caseSteps:
       J16 backfill, link and combine topics across pages into a worksheet:
         - 1 long-lesson
@@ -820,8 +826,13 @@ journeys:
       J16 English custom-prompt worksheet has zero Chinese, no question subtitles, and diverse open-ended + choice questions:
         - 1 english-worksheet-options
         - 2 english-worksheet-print
+      J16 grade and semester tags default, persist, filter and fit phone width:
+        - 1 term-default-and-create
+        - 2 term-edit-quick-learned-and-reload
+        - 3 term-filter-clear-and-phone
     acIds:
       - T105.W1
+      - T178.PAGE
   - id: J19
     title: Finish the worksheet first
     result: reads a photo to the end with the question list, 下一题, 上一步, reading aloud, 帮我读懂 opening, 记为待复习题 saved,
