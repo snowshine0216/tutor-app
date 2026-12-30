@@ -1,5 +1,13 @@
 # HTML tabs acceptance
 
+- [x] **T173 Custom HTML tabs in Settings**
+  - Accept: STORE Valid uploads persist and invalid edits leave files intact (unit).
+  - Accept: PAGE Parents can add, open, replace and delete named tabs in J9 (ui).
+  - Accept: MAP The feature map matches the updated guide and journey (unit).
+  - Accept: H1 The parent approved the workflow and requested the map update (human).
+
+## Workflow checks
+
 - [x] Can a parent add two named files one at a time and open either after reload?
 - [x] Do invalid files and duplicate or reserved names leave saved data unchanged?
 - [x] Can inline scripts run without access to the parent document?
