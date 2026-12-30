@@ -2004,3 +2004,9 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
+  - routes:
+      - /api/read/understand/start
+      - /api/read/understand/event
+      - /ws/read-understand
+    reason: 帮我读懂 starts only from a tap, holds the meaning until step 5, and works with follow-up off. Slice 2
+      adds the page journey.

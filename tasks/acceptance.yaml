@@ -110,6 +110,8 @@ T147: [SAME:unit, PACK:unit, FLOW:unit, NOTE:unit, SAVE:unit, PAGE:ui, REPLAY:ev
 
 # T148 Written-explanation eval. Criteria from docs/SPEC-explain-eval.md; the parent approved the spec and both cards 2026-12-28.
 T148: [CASES:unit, PATH:unit, CHECK:unit, HINT:unit, SPEND:unit, REPLAY:eval, CARDS:human]
+# T151 拍照读题 helps her understand. Criteria from docs/SPEC-read-understand.md; the parent approved the spec 2026-12-27.
+T151: [OPEN:unit, WORDS:unit, FLOW:unit, HOLD:unit, CHAT:ui, EVAL:eval, CARDS:human, H1:human]
 # T162 今天 page: tasks. DO, EDIT and H1 from docs/SPEC-today-and-worksheets.md; SAVE drafted by the agent, the parent reviews it.
 T162: [DO:ui, EDIT:ui, SAVE:unit, H1:human]
 # T163 Finished worksheet photos and 检查这张. STORE and CHECK from docs/SPEC-today-and-worksheets.md; SAFE drafted by the agent, the parent reviews it.

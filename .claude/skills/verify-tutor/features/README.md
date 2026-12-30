@@ -89,3 +89,4 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; `DELETE /api/trace` is clicked in J9's Phoenix sync test.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
+- `/api/read/understand/start`, `/api/read/understand/event`, `/ws/read-understand`: 帮我读懂 starts only from a tap, holds the meaning until step 5, and works with follow-up off. Slice 2 adds the page journey.
