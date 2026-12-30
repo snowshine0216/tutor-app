@@ -42,4 +42,5 @@ acs:
   - id: H1
     text: 'Yes if the parent accepts it.'
     kind: human
-    evidence: []
+    evidence:
+      - 'parent: 2026-12-30 replied "with follow up off, i think 读题追问 and 自动模式 will be hidden right if yes, accept T159" in session; both are hidden with follow-up off (R368.6, J19)'
