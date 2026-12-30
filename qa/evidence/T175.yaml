@@ -1,0 +1,29 @@
+task: T175
+since: 59159518a0e17a59863b0f8bad99d8bd14ab3cbd
+acs:
+  - id: ASR
+    text: 'Final recognized speech in /ws/check-talk is stored once in usage.meta.turns on teach-asr rows (flushed on close if no trailing usage event arrives), exports as non-empty input.value + metadata.turns in Phoenix spans, never stores audio or partial/unheard text, and keeps replay refused.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/voice/recognition.test.ts :: invokes onTranscript once for valid final transcripts and onClose once on close'
+      - 'test: backend/src/voice/usage.test.ts :: includes worksheetId in meta when provided and omits it when empty'
+      - 'test: backend/src/routes/check-talk-tracing.test.ts :: ASR: buffers final transcripts once, flushes trailing turn on close, exports spans and refuses replay'
+  - id: SESSION
+    text: 'In a live Teaching Talk session (/api/check/talk/* + /ws/check-talk), every teach-asr, teach-read, and teach-speak span exported to Phoenix carries the exact same session.id equal to the talk session UUID and metadata.worksheetId equal to the sheet worksheetId, while standalone engine calls without sessionRef keep backward-compatible defaults.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/tracing/span.test.ts :: includes metadata.worksheetId only when meta.worksheetId is a non-empty string'
+      - 'test: backend/src/brain/call-meta.test.ts :: stores worksheetId on non-private success and failure calls'
+      - 'test: backend/src/routes/check-talk-tracing.test.ts :: SESSION: unifies session.id and metadata.worksheetId across teach-asr, teach-read and teach-speak while keeping standalone defaults'
+  - id: PRIVACY
+    text: 'Diary dictation (POST /api/dictation) continues exporting metadata-only spans with empty input.value/output.value and zero diary text leaks, and secret redaction still scrubs all configured keys from teach spans.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/brain/call-meta.test.ts :: never stores worksheetId or text on private calls'
+      - 'test: backend/src/routes/dictation-privacy.test.ts :: never leaks heard, corrected or provider-echoed text into usage, calls, trace, replay, Phoenix span or server log'
+      - 'test: backend/src/routes/check-talk-tracing.test.ts :: PRIVACY: keeps Diary dictation text-redacted in Phoenix and scrubs configured keys from teach spans'
+  - id: H1
+    text: 'Parent approves SPEC-teach-phoenix-trace.md and accepts the Phoenix trace grouping & transcript visibility.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 approved SPEC-teach-phoenix-trace.md and worksheetId metadata in session'
