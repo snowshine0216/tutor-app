@@ -110,7 +110,7 @@ const runAt = async (page: Page, width: number, { typed, spoken }: Talks) => {
   try { await spoken(voice.url); } finally { await voice.close(); }
 };
 
-test('J21 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt(page, 1280, {
+test('J28 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt(page, 1280, {
   typed: async (url) => {
     await step(page, info, 1, 'hidden-before-talk-1280', () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 2, 'preparing-and-read-aloud-1280', () => hearOpening(page));
@@ -126,7 +126,7 @@ test('J21 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt
   },
 }));
 
-test('J21 teaching talk with follow-up off at 390px', ({ page }, info) => runAt(page, 390, {
+test('J28 teaching talk with follow-up off at 390px', ({ page }, info) => runAt(page, 390, {
   typed: async (url) => {
     await step(page, info, 1, 'hidden-before-talk-390', () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 2, 'preparing-and-read-aloud-390', () => hearOpening(page));

@@ -1769,16 +1769,16 @@ journeys:
         - 8 pages-survive-reload-390
     acIds:
       - T146.PAGE
-  - id: J21
+  - id: J28
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
       hidden answers, and restarting after reload at 1280 and 390 px. The microphone opens on the tap,
       interrupts a maths line, and closes after the spoken recap.
     subFeatures:
-      - j21-hide
-      - j21-talk
-      - j21-voice
-      - j21-restart
+      - j28-hide
+      - j28-talk
+      - j28-voice
+      - j28-restart
     routes:
       - /check
       - /api/grade
@@ -1787,11 +1787,11 @@ journeys:
       - /api/check/talk/event
       - /api/speak
       - /ws/check-talk
-    guide: .claude/skills/verify-tutor/features/j21-check-talk.md
-    spec: qa/e2e/journeys/j21-check-talk.spec.ts
+    guide: .claude/skills/verify-tutor/features/j28-check-talk.md
+    spec: qa/e2e/journeys/j28-check-talk.spec.ts
     cases:
-      - J21 teaching talk with follow-up off at 1280px
-      - J21 teaching talk with follow-up off at 390px
+      - J28 teaching talk with follow-up off at 1280px
+      - J28 teaching talk with follow-up off at 390px
     steps:
       - 1 hidden-before-talk-1280
       - 2 preparing-and-read-aloud-1280
@@ -1810,7 +1810,7 @@ journeys:
       - 7 voice-interrupts-reading-390
       - 8 voice-finishes-and-disconnects-390
     caseSteps:
-      J21 teaching talk with follow-up off at 1280px:
+      J28 teaching talk with follow-up off at 1280px:
         - 1 hidden-before-talk-1280
         - 2 preparing-and-read-aloud-1280
         - 3 interrupt-and-finish-1280
@@ -1819,7 +1819,7 @@ journeys:
         - 6 reload-and-tap-reveal-1280
         - 7 voice-interrupts-reading-1280
         - 8 voice-finishes-and-disconnects-1280
-      J21 teaching talk with follow-up off at 390px:
+      J28 teaching talk with follow-up off at 390px:
         - 1 hidden-before-talk-390
         - 2 preparing-and-read-aloud-390
         - 3 interrupt-and-finish-390

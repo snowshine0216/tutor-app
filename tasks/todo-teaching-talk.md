@@ -15,7 +15,7 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - [ ] **T155 The teaching talk on 检查作业**
   - Accept: HIDE the answer display, answer field and character help wait for reveal, and the recap line follows the last step (ui), TALK the voice and typed talks work at 1280 and 390 px with follow-up off (ui), CARDS the parent approves and labels the three cards (human), H2 the parent and child try a talk by voice (human).
   - [x] Slice 1 implements typing, tap controls and read-aloud.
-  - [x] Slice 2 adds microphone input and interruption, with J21 covering both widths with follow-up off.
+  - [x] Slice 2 adds microphone input and interruption, with J28 covering both widths with follow-up off.
   - [x] Parent approved T-lead, T-answer and K-use on 2026-12-29, wording unchanged.
   - [x] Labels for the three cards. T-lead is now 1.1 and K-use 2.0, approved by the parent on 2026-12-29.
   - [x] The family voice trial, second try, 2026-12-29.
