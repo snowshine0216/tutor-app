@@ -9,7 +9,7 @@ acs:
       - 'test: backend/src/diary/diary-media-sign.test.ts :: completes PUT, HEAD, GET Range 206, CORS OPTIONS, and DELETE round-trip against fake R2'
       - 'test: backend/src/diary/diary-media-sign.test.ts :: rejects mismatched content-type, mismatched content-length, tampered signature, and expired URLs'
       - 'test: backend/src/diary/diary-media-sign.test.ts :: ignores real process.env in testConfig and redacts keySecret in tracing'
-      - 'test: backend/src/diary/diary-media-sign.test.ts :: never stores secrets or signed URLs in SQLite settings or usage tables'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: never stores secrets or signatures in SQLite or logs during an active round-trip'
   - id: QUOTA
     text: 'Server atomically enforces live configured photo/video daily caps (default 10/5, min 0, including pending slots), max 120 s video duration, max 4 MB photo / configured video MB cap, rejects invalid MIME/day/ids with 400, verifies R2 HEAD on commit, and sweeps expired pending and queued deleting R2 objects.'
     kind: unit
