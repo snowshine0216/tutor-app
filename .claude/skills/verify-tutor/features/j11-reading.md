@@ -13,7 +13,7 @@ Typed follow-up, 语音追问 and 自动模式 require `TUTOR_FOLLOWUP_ENABLED=1
 
 - `j11-full-passage` checks all of Q10 including its opening, spoken “blank” and options. Keep the printed underscores on screen.
 - `j11-worksheet-6q` reads all knowledge boxes and all 6 numbered questions of a printed worksheet (regression look-alike `s18-printed-practice-6q`).
-- `j11-progressive-math` starts with a Chinese translation. Meaning and confusion do not unlock hints. Each method request unlocks one new step.
+- `j11-progressive-math` starts with the printed English and 读题目和选项. The Chinese translation is not on the screen. Meaning and confusion do not unlock hints.
 - `j11-concise-explain` keeps explanations interactive and concise (at most 2 short sentences per turn, checking understanding before moving on).
 - `j11-first-answer` checks that different typed and spoken answers use the same acknowledgment and leave 学习情况 unchanged at 1280 and 390 px.
 - `j11-pending` shows reading progress and prevents duplicate requests on desktop and phone.
@@ -23,7 +23,7 @@ See the [reading eval guide](../reading-eval.md) for model and voice evidence be
 - `j11-photo` starts reading as soon as a photo is picked. 重新识别 reuses it; a question number in 想看哪一题 puts that question first. Unclear snapshots and server connection failures show evident warning banners.
 - `j11-questions` (D67) shows 第 k / N 题 with the question and every option open. A tap that opens a question reads it and all its options aloud (English in English); highlighted 读原文 / 读题目和选项 reads them again. 下一题 is on every step of a question that has a next one. Each sub-question (1)(2)(3) is its own question (D71): the card adds the paper's number ("第 2 / 2 题 · 纸上第 2(1) 题"), and 想看哪一题 accepts "2(2)".
 - `j11-points` (F4, R61) teaches the page's knowledge boxes (知识点总结, 解题方法提示) first, like a teacher: each box as printed, its explanation, highlighted 读原文 / 听讲解, then 学会了，看题目. Math skips these boxes until she asks for a method.
-- `j11-meaning` goes straight from the question to 整句的意思 (no inaccurate 关键词 section).
+- `j11-meaning` opens 帮我读懂 from the question. The whole meaning stays hidden until the talk is done.
 - `j11-follow-up` lets her type or speak an answer, ask “这个答案对吗”, or say or type 下一题. The tutor asks her to write her answer on paper, defers checking until the page is done, and keeps word, pronunciation, meaning and method help. The six steps run at 1280 and 390 px.
 - `j11-auto-mode` persists 自动模式 and starts listening after a question is read. When there is another question, an answer gets a next-question invitation and 好 advances once.
 - `j11-figure-race` (R196, T107 review #7; behind `FIGURES_ENABLED`, off by default, so this case runs on a private server with the flag explicitly on): with 自动模式 on and a diagram question whose crop is still uploading, the page reads the question but does not open the voice socket or mic; once the crop settles (staged, 先不放配图 or failed with 重试) it listens exactly once, still only for the question on screen. Journey: `J11 figure-race` (steps 1 no-mic-while-crop-uploads, 2 mic-once-after-crop-settles).
@@ -40,17 +40,17 @@ See the [reading eval guide](../reading-eval.md) for model and voice evidence be
 
 ## How to get to it (user POV)
 
-Open 拍照读题 → 从相册选. Learn each 知识点 with highlighted 读原文 and tap 学会了，看题目: question 1 is read with its options. Optionally enable 自动模式 or 开启视频讲解. Tap 看整句意思, type a question or use highlighted 语音追问 (which disables itself while active), and ask for the help you need. Tap 下一题 (or say yes in auto mode) for the next question. For review, open 家长 → 知识库, find the word and choose 已学会 or 生成练习单.
+Open 拍照读题 → 从相册选. Learn each 知识点 with highlighted 读原文 and tap 学会了，看题目: question 1 is read with its options. Optionally enable 自动模式 or 开启视频讲解. Tap 帮我读懂, type a question or use highlighted 语音追问 (which disables itself while active), and ask for the help you need. Tap 下一题 (or say yes in auto mode) for the next question. For review, open 家长 → 知识库, find the word and choose 已学会 or 生成练习单.
 
 ## Driving it with Playwright
 
 Run `npm run verify:e2e -- --grep 'J11 '` with the synthetic seed and injected mic. See `qa/e2e/journeys/j11-reading.spec.ts`.
 
 1. Pick `sheet-7.png` (two questions). Check 先学知识点, highlighted 读原文, tap 学会了，看题目, verify 第 1 / 2 题, open options, no 看关键词 button, and test toggling 开启视频讲解 on and back off.
-2. Tap 看整句意思, ask “each 是什么意思？”. Check the reply, that the question stays out of 错题库 until saved, save `each` as 生词, click `记为待复习题` and check `已手动加入学习情况` while verifying the question never appears in `/api/knowledge`.
+2. Tap 帮我读懂, ask “each 是什么意思？”. Check the reply, that the question stays out of 错题库 until saved, save `each` as 生词, click `记为待复习题` and check `已手动加入学习情况` while verifying the question never appears in `/api/knowledge`.
 3. Tap 下一题: 第 2 / 2 题 · 纸上第 2(1) 题, only question 2 on screen, type "cat 对吗？" and check the invitation to finish the page first.
 4. Enable 自动模式, check highlighted 语音追问, start voice on question 2 (verifying `&q=2&auto=1` and disabled 语音追问 button while active), then end voice and turn off 自动模式.
-5. At 390 × 844 enter 第2题 and retry without picking a new file. Start voice, tap 下一题, end voice, tap 看整句意思, and verify no horizontal scroll.
+5. At 390 × 844 enter 第2题 and retry without picking a new file. Start voice, tap 下一题, end voice, tap 帮我读懂, and verify no horizontal scroll.
 6. In 知识库 change `each` from 还不认识 to 已学会. Reload to confirm persistence.
 7. Generate practice for `each`. Check six printable questions and the phrase `Each child`.
 

@@ -13,9 +13,12 @@ export const englishMathJourney = async (page: Page) => {
     await page.setViewportSize({ width, height: 844 });
     await page.goto('/read');
     await pickPhoto(page, 'sheet-7.png');
-    await expect(page.getByText(meaning, { exact: true })).toBeVisible();
+    await expect(page.locator('.question-card .original')).toHaveText(question.sentence);
+    await expect(page.getByText(meaning, { exact: true })).toHaveCount(0);
     await expect(page.getByText(question.prompt)).toHaveCount(0);
-    await expect(page.getByRole('button', { name: '听中文题意' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '读题目和选项' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '帮我读懂' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '听中文题意' })).toHaveCount(0);
   }
   await page.route('**/api/read', (route) => route.abort());
   await page.getByRole('button', { name: '重新识别' }).click();

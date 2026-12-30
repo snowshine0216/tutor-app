@@ -561,7 +561,7 @@ journeys:
       - J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or
         voice, review a saved word
       - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
-      - J11 English math starts with translation only and photo connection failures are explicit
+      - J11 English math starts with the printed English and photo connection failures are explicit
       - J11 typed and spoken answers leave the dashboard unchanged on desktop and phone
       - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
         listening once
@@ -667,7 +667,7 @@ journeys:
         - 6 notebook
         - 7 word-practice
       J11 pending reading shows progress and blocks duplicate taps on desktop and phone: []
-      J11 English math starts with translation only and photo connection failures are explicit: []
+      J11 English math starts with the printed English and photo connection failures are explicit: []
       J11 typed and spoken answers leave the dashboard unchanged on desktop and phone:
         - 8 first-answer-1280
         - 8 first-answer-390
@@ -1708,9 +1708,8 @@ journeys:
       - T165.OPEN
   - id: J20
     title: Explain taps
-    result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
-      accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload
-      apart from 答题记录.
+    result: counts opening 帮我读懂 once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and
+      confirms deletion from 听过讲解的题, and keeps that list's page after a reload apart from 答题记录.
     subFeatures:
       - j20-count
       - j20-summary
@@ -1965,6 +1964,54 @@ journeys:
     acIds:
       - T155.HIDE
       - T155.TALK
+  - id: J30
+    title: 帮我读懂
+    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, finishes a maths talk
+      by voice and an English talk by typing and tapping, and keeps the whole meaning off the page until the
+      end. Follow-up stays off.
+    subFeatures:
+      - j30-open
+      - j30-voice
+      - j30-typed
+      - j30-hold
+    routes:
+      - /read
+      - /api/read
+      - /api/read/explained
+      - /api/read/understand/start
+      - /api/read/understand/event
+      - /api/speak
+      - /ws/read-understand
+    guide: .claude/skills/verify-tutor/features/j30-read-understand.md
+    spec: qa/e2e/journeys/j30-read-understand.spec.ts
+    cases:
+      - J30 read understand at 1280px
+      - J30 read understand at 390px
+    steps:
+      - 1 math-open-1280
+      - 2 math-voice-1280
+      - 3 english-open-1280
+      - 4 english-tap-1280
+      - 5 held-until-end-1280
+      - 1 math-open-390
+      - 2 math-voice-390
+      - 3 english-open-390
+      - 4 english-tap-390
+      - 5 held-until-end-390
+    caseSteps:
+      J30 read understand at 1280px:
+        - 1 math-open-1280
+        - 2 math-voice-1280
+        - 3 english-open-1280
+        - 4 english-tap-1280
+        - 5 held-until-end-1280
+      J30 read understand at 390px:
+        - 1 math-open-390
+        - 2 math-voice-390
+        - 3 english-open-390
+        - 4 english-tap-390
+        - 5 held-until-end-390
+    acIds: []
 notDriven:
   - routes:
       - /api/video/:taskId
@@ -2004,9 +2051,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/read/understand/start
-      - /api/read/understand/event
-      - /ws/read-understand
-    reason: 帮我读懂 starts only from a tap, holds the meaning until step 5, and works with follow-up off. Slice 2
-      adds the page journey.

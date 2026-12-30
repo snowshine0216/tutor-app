@@ -50,6 +50,30 @@
       "text": "从十里减。",
       "ms": 1226,
       "sha256": "13807b936d6e772fd5394df6e2623c127bff18b5c6a591fd601ec8bfc634a874"
+    },
+    {
+      "file": "understand-ok.wav",
+      "text": "好。",
+      "ms": 518,
+      "sha256": "385b62541e38e31ac2f5ae9d3214a2ce92a0609addd8ad172c85cca0c2a961c7"
+    },
+    {
+      "file": "understand-fly.wav",
+      "text": "飞走。",
+      "ms": 700,
+      "sha256": "b8c7b9558818819e8bbfe6d7d53d2fc9ca57ca075c882f8b58518235652be242"
+    },
+    {
+      "file": "understand-left.wav",
+      "text": "剩下。",
+      "ms": 756,
+      "sha256": "0e3279e01d63285b062bb1402d91a4fac2bdb59703bdc7468826ace0ffe6687b"
+    },
+    {
+      "file": "understand-birds.wav",
+      "text": "有十三只鸟，飞走了五只，问还剩几只。",
+      "ms": 4299,
+      "sha256": "a360378187914a4cf735de009a4c4a6759382bf9c01427b338171e2ee2c154f8"
     }
   ]
 }

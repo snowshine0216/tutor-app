@@ -26,6 +26,10 @@ LINES = {
     "teach-not-enough.wav": "不够。",
     "teach-five.wav": "五。",
     "teach-recap.wav": "从十里减。",
+    "understand-ok.wav": "好。",
+    "understand-fly.wav": "飞走。",
+    "understand-left.wav": "剩下。",
+    "understand-birds.wav": "有十三只鸟，飞走了五只，问还剩几只。",
 }
 
 
