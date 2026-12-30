@@ -1,4 +1,4 @@
-import { tapPieces } from '@tutor/shared';
+import { photoLeaks, tapPieces } from '@tutor/shared';
 import type { UnderstandOutput, UnderstandState, UnderstandTurn } from '@tutor/shared';
 
 const STEP_N: Record<UnderstandState['step'], number> = {
@@ -18,6 +18,7 @@ export const publicUnderstandTurn = (out: UnderstandOutput, session: string): Un
     ...(state.step === 'words' || state.step === 'remember' ? { words: state.item.keywords } : {}),
     ...(state.step === 'hard' ? { pieces: tapPieces(state.item) } : {}),
     ...(state.forgottenWords.length ? { forgotten: state.forgottenWords } : {}),
-    ...(state.step === 'done' ? { meaning: state.item.meaning, parts: state.item.parts } : {}),
+    ...(state.step === 'done' ? { parts: state.item.parts } : {}),
+    ...(state.step === 'done' && !photoLeaks(state.item.meaning, state.item) ? { meaning: state.item.meaning } : {}), // the engine did not say it either
   };
 };
