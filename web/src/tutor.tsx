@@ -6,6 +6,7 @@ import type { CatMood } from './components/Cat';
 import { t, type Lang } from './i18n';
 import { readAloud } from './voice/playback';
 import type { ReadAloud } from './voice/reader';
+import { settleCarry } from './voice/settle-carry';
 import type { Speech } from './components/ListenButton';
 
 type SayOpts = { speak?: boolean; lang?: Lang; key?: string; onComplete?: () => void; onSettled?: () => void }; // key: which listen button asked (D33)
@@ -47,6 +48,12 @@ const greeting = ({ lang, childName, tutorName }: Pick<Tutor, 'lang' | 'childNam
   return name + t(lang, 'hello', { t: tutorName });
 };
 
+const carry = settleCarry();
+const outcomeOf = ({ onComplete, onSettled }: SayOpts) => {
+  const settle = carry(onSettled);
+  return (outcome: 'completed' | 'cancelled' | 'error') => { if (outcome === 'completed') onComplete?.(); settle(outcome); };
+};
+
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud, grade: DEFAULT_GRADE });
   const [bubble, setBubble] = useState('');
@@ -77,7 +84,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
       text, lang, prefs.readAloud,
       () => setMood('talk'), () => setMood('idle'),
       (state) => { preparing.current = state === 'loading'; setSpeech({ key, state }); },
-      (outcome) => { if (outcome === 'completed') opts.onComplete?.(); if (outcome !== 'cancelled') opts.onSettled?.(); },
+      outcomeOf(opts),
       () => setBubble(t(prefs.lang, 'noSound')),
     );
   }, [prefs.lang, prefs.readAloud]);
