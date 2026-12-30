@@ -45,8 +45,10 @@ const offline = new Set([
   'node:crypto', 'node:fs', 'node:path', 'node:url', 'node:util', 'yaml', 'zod', '@tutor/shared',
   '../explain', '../labels', '../make-ten', '../paths', '../practice',
   '../teach/cases', '../teach/runner', '../teach/types',
+  '../understand/cases', '../understand/replay',
   './agree', './batch', './cards', './examples', './sheet', './status',
   './talk-examples', './talk-replay', './talk-sheets', './talk-sync', './talk-worker',
+  './understand-examples', './understand-replay', './understand-sheets', './understand-sync', './understand-worker',
   'node:worker_threads', 'node:os',
 ]);
 const unexpectedImports = (program: ReturnType<typeof programOf>, kind: string) =>

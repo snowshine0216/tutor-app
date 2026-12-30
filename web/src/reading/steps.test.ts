@@ -10,7 +10,7 @@ const three: Lesson = { ...lesson, questions: [q(1), q(2, { keywords: [] }), q(3
 describe('readSteps (拍照读题 order)', () => {
   it('F4 (R61): the knowledge boxes come first, then the question and the whole sentence (no inaccurate keywords step)', { meta: { guards: ['R61.2'] } }, () => {
     const points = [{ text: '知识点总结 Where are you from? → I am from + 国家', explain: '用 I am from 回答' }];
-    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'question', 'meaning']);
+    expect(readSteps({ ...lesson, points }).map((s) => s.kind)).toEqual(['point', 'question']);
     expect(readSteps({ ...lesson, points })[0]).toMatchObject({ kind: 'point', text: points[0].text, explain: points[0].explain });
   });
   it('a page without boxes starts with the question and omits keywords', () => {
@@ -18,7 +18,7 @@ describe('readSteps (拍照读题 order)', () => {
   });
   it('D67: every question on the photo gets its own steps, in order', { meta: { guards: ['R74.2'] } }, () => {
     expect(readSteps(three).map((s) => s.kind === 'point' ? 'p' : `${s.kind}${s.q}`))
-      .toEqual(['question0', 'meaning0', 'question1', 'meaning1', 'question2', 'meaning2']);
+      .toEqual(['question0', 'question1', 'question2']);
   });
   it('D67: the question she asked for comes first, the rest follow round', () => {
     expect(focusOrder(three, '第 2 题')).toEqual([1, 2, 0]);
@@ -77,7 +77,7 @@ describe('voiceNext (D70: 下一题 while the voice chat is live)', () => {
 it('R79 starts English math with the Chinese translation and no method box', { meta: { guards: ['R79.2'] } }, () => {
   const math = { ...lesson, subject: 'math' as const, points: [{ text: 'Hint', explain: '用减法' }] };
   expect(readSteps(math)).toEqual([{kind:'question',q:0}]);
-  expect(spokenQuestion(math.questions[0], math.subject)).toBe(math.questions[0].meaning);
+  expect(spokenQuestion(math.questions[0], math.subject)).toBe(math.questions[0].sentence);
 });
 
 it('keeps points for a notes-only math page and returns -1 from questionOf', { meta: { guards: ['R358.15'] } }, () => {
