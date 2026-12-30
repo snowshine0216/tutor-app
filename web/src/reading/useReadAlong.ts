@@ -169,7 +169,7 @@ export const useReadVoice = (lesson: Lesson, s: ReadState, onVoiceNext?: (n: num
   const { owner, stopChatBeforeRead } = useOwner(refs);
   const cancelListen = useCallback(() => { gate.cancel(); chatRef.current.stop(); }, [gate, chatRef]);
   const onQuestionReadComplete = useQuestionCompletion(s.current, s.autoMode, refs);
-  const move = (i: number) => { nav.move(); s.setIndex(i); };
+  const move = (i: number) => { nav.move(); if (chatRef.current.phase !== 'live') { gate.drop(); s.tutor.stopSpeech(); } s.setIndex(i); };
   return { chat, nav, owner, stopChatBeforeRead, cancelListen, onQuestionReadComplete, move };
 };
 export type ReadVoice = ReturnType<typeof useReadVoice>;

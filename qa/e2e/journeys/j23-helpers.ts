@@ -1,4 +1,6 @@
 import { expect, type Page } from '@playwright/test';
+import { injectMic } from './mic';
+import { mark, nonChatPlaybacksSince } from './next-listen';
 import { consoleErrors } from './steps';
 
 const LONG = 'Look carefully at the big colourful classroom picture and choose the best sentence for the blank space in the story.';
@@ -55,6 +57,7 @@ export const noOverflow = async (page: Page, width: number) => {
 
 export const setupPage = async (page: Page, width: number, state: { mode: string; reads: number }) => {
   const errors = consoleErrors(page);
+  await injectMic(page);
   await page.setViewportSize({ width, height: 844 });
   await page.route('**/api/read', (route) => {
     state.reads += 1;
@@ -73,6 +76,34 @@ const ERR_READ_500 = [
 
 export const finishErrors = (errors: string[]) => {
   expect(errors).toEqual(ERR_READ_500);
+};
+
+const holdSpeakFor = async (page: Page, needle: string) => {
+  let release: () => void = () => undefined;
+  let markSeen: () => void = () => undefined;
+  const hold = new Promise<void>((r) => { release = r; });
+  const seen = new Promise<void>((r) => { markSeen = r; });
+  await page.route('**/api/speak', async (route) => {
+    if (!String(route.request().postData() ?? '').includes(needle)) return route.continue();
+    markSeen();
+    await hold;
+    await route.continue().catch(() => undefined);
+  });
+  return { seen, release };
+};
+
+export const backStopsAudio = async (page: Page) => {
+  const held = await holdSpeakFor(page, 'Read the sign');
+  const from = await mark(page);
+  await list(page).getByRole('button', { name: /第 9 题/ }).click();
+  await held.seen;
+  await button(page, '上一步').click();
+  await expect(page.locator('.question-card .original')).toHaveText('Who is reading a book in the library?');
+  held.release();
+  await page.waitForTimeout(400);
+  expect(await nonChatPlaybacksSince(page, from)).toEqual([]);
+  await page.unroute('**/api/speak');
+  await button(page, '回到题目列表').click();
 };
 
 export const askFollowUp24 = async (page: Page) => {

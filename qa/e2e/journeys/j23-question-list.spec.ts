@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { askFollowUp24, button, finishErrors, list, noOverflow, setupPage } from './j23-helpers';
+import { askFollowUp24, backStopsAudio, button, finishErrors, list, noOverflow, setupPage } from './j23-helpers';
+import { MIC_LAUNCH } from './mic';
 import { pickPhoto, sheet, step } from './steps';
+
+test.use(MIC_LAUNCH);
 
 const verifyList = async (page: Page, width: number) => {
   await expect(page.getByText('先学知识点', { exact: false })).toBeVisible();
@@ -17,6 +20,7 @@ const verifyList = async (page: Page, width: number) => {
 };
 
 const openSevenAndNext = async (page: Page, width: number) => {
+  await backStopsAudio(page);
   await list(page).getByRole('button', { name: /第 7 题/ }).click();
   await expect(page.locator('.question-card .original')).toHaveText('Who is reading a book in the library?');
   await expect(page.locator('.question-card h3')).toBeFocused();
