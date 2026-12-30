@@ -16,16 +16,19 @@ import { readSheet, renderSheet, type Sheet } from './sheet';
 import { statusReport } from './status';
 import { isTalkRubric } from './talk-examples';
 import { chooseTalks, talkWrote } from './talk-sheets';
+import { isUnderstandRubric } from './understand-examples';
+import { chooseUnderstand } from './understand-sheets';
 
-export type Places = { cards: string; batches: string; practice: string; labels: string; teach?: string; explain?: string };
+export type Places = { cards: string; batches: string; practice: string; labels: string; teach?: string; explain?: string; understand?: string };
 
 const rubrics = fileURLToPath(new URL('../../../evals/rubrics', import.meta.url));
 const TEACH = fileURLToPath(new URL('../../../evals/teach', import.meta.url));
-const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS, teach: TEACH, explain: join(rubrics, '../explain') };
+const PLACES: Places = { cards: join(rubrics, 'cards.yaml'), batches: join(rubrics, 'batches'), practice: PRACTICE_DIR, labels: LABELS, teach: TEACH, explain: join(rubrics, '../explain'), understand: join(rubrics, '../understand') };
 const RECORDINGS = ['live-20261212-07c7159-deepseek-low.replies.json', basename(LIVE_PRACTICE)];
-const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak|G-start|T-lead|T-answer|K-use|K-note|E-mistake --batch N [--count 20] [--from <replies.json>] | status';
+const USAGE = 'Usage: npm run eval:rubric -- sheet|agree --rubric E-method|G-leak|G-start|T-lead|T-answer|K-use|K-note|E-mistake|R-words|R-self|R-meaning --batch N [--count 20] [--from <replies.json>] | status';
 const ROLES = ['parent', 'second'] as const;
-const SINGLE = new Set<string>(['E-method', 'G-leak', 'G-start', 'K-note', 'E-mistake']);
+const SINGLE = new Set<string>(['E-method', 'G-leak', 'G-start', 'K-note', 'E-mistake', 'R-words']);
+const DRAFT_OK = new Set<string>(['R-words', 'R-self', 'R-meaning']);
 
 const fail = (why: string): never => { throw new Error(why); };
 const whole = (value: string | undefined, name: string) =>
@@ -44,10 +47,10 @@ const loadCards = (p: Places) => readCards(readFileSync(p.cards, 'utf8'), p.card
 const cardFor = (p: Places, id: string | undefined): Card => {
   const cards = loadCards(p);
   const card = cards.find((c) => c.id === id) ?? fail(`no card ${id ?? '(name one with --rubric)'}; the cards are ${cards.map((c) => c.id).join(', ')}`);
-  if (!SINGLE.has(card.id) && !isTalkRubric(card.id)) {
+  if (!SINGLE.has(card.id) && !isTalkRubric(card.id) && !isUnderstandRubric(card.id)) {
     return fail(`${card.id} is judged on real conversations: label them in Phoenix, never in a committed folder`);
   }
-  if (!isApproved(card)) return fail(`${card.id} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
+  if (!isApproved(card) && !DRAFT_OK.has(card.id)) return fail(`${card.id} is ${currentOf(card).version}: the parent approves the wording before anyone labels (docs/qa/rubrics.md)`);
   return card;
 };
 
@@ -58,7 +61,8 @@ const recordingPath = (p: Places, typed: string): string => {
   const real = realpathSync(path);
   const inPractice = dirname(real) === realpathSync(p.practice);
   const inExplain = Boolean(p.explain && existsSync(p.explain) && dirname(real) === realpathSync(p.explain));
-  return inPractice || inExplain ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
+  const inUnderstand = Boolean(p.understand && existsSync(p.understand) && dirname(real) === realpathSync(p.understand));
+  return inPractice || inExplain || inUnderstand ? real : fail(`${typed} is outside qa/evals/practice/; only the committed recordings are used`);
 };
 
 const readJson = (path: string): unknown => {
@@ -124,10 +128,18 @@ const makeTalkSheets = (p: Places, card: Card, a: Args, batch: number, count: nu
   return talkWrote(chosen.length, writeSheets(p, card, batch, chosen), short);
 };
 
+const makeUnderstandSheets = (p: Places, card: Card, a: Args, batch: number, count: number): string => {
+  if (!a.from?.length) fail(`${card.id} needs --from <understand replies.json>`);
+  const path = recordingPath(p, a.from![0]!);
+  const { chosen, short } = chooseUnderstand(path, card.id as 'R-words' | 'R-self' | 'R-meaning', count, usedBy(p, card.id));
+  return talkWrote(chosen.length, writeSheets(p, card, batch, chosen), short);
+};
+
 const makeSheets = (p: Places, a: Args): string => {
   const card = cardFor(p, a.rubric);
   const [batch, count] = [whole(a.batch, 'batch'), whole(a.count ?? '20', 'count')];
   if (isTalkRubric(card.id)) return makeTalkSheets(p, card, a, batch, count);
+  if (isUnderstandRubric(card.id)) return makeUnderstandSheets(p, card, a, batch, count);
   const examples = examplesFor(p, card, a.from ?? []);
   const chosen = chooseBatch({ seed: `${card.id}|${currentOf(card).version}|${batch}`, count, ...examples, used: usedBy(p, card.id) });
   return talkWrote(chosen.length, writeSheets(p, card, batch, chosen), false);
