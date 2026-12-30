@@ -20,7 +20,10 @@ const depsOf = (provider: BrainProvider, effort: BrainDeps['effort']): BrainDeps
   ({ provider, effort, record: () => {}, now: () => new Date() });
 
 const note = (bucket: Bucket, req: { prompt: string; images?: readonly unknown[] }, call: RecordedCall) => {
-  if (req.images?.length) return bucket.photo.push(call);
+  if (req.images?.length) {
+    bucket.photo.push(call);
+    return;
+  }
   const digest = digestOf(req.prompt);
   bucket.talk.set(digest, [...(bucket.talk.get(digest) ?? []), call]);
 };
