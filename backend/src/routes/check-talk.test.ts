@@ -33,6 +33,19 @@ it('keeps the key out of the child JSON through the recap and saves the full key
   expect(await child('再说一遍')).toMatchObject({ kind: 'expired', message: expect.any(String) });
 });
 
+it('marks again when she corrects a reading after a lost reply, and reuses the marks for the same readings', { meta: { guards: ['R371.36'] } }, async () => {
+  const w = await world(['{}']);
+  const { checkId } = await w.open();
+  const confirm = (edits: object) => w.post('/api/check/confirm', { checkId, edits });
+  const lost = await confirm({});
+  expect(lost.attempts[0]).toMatchObject({ student: '6', right: false });
+  expect(await confirm({})).toEqual(lost);
+  const marked = await confirm({ 0: '5' });
+  expect(marked.attempts[0]).toMatchObject({ student: '5', right: true });
+  await w.post('/api/attempts', { checkId, attempts: marked.attempts });
+  expect((await w.app.inject('/api/attempts')).json().rows).toEqual([expect.objectContaining({ student: '5', right: true })]);
+});
+
 it('shares planning across duplicate starts and buys the written explanation only on fallback', { meta: { guards: ['R371.2'] } }, async () => {
   const w = await world(['{}', '{}', '{"items":[{"i":0,"explain_zh":"先从十里减，答案是 5。"}]}'], grade.replace('explain_zh', 'ignored'));
   const { checkId } = await w.open();

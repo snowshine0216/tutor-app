@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { applyEdits, mergeRegrade } from '@tutor/shared';
 import { regrade, type GradeResult } from '../brain/grade';
 import type { ServerDeps } from '../figures/feature';
-import { checkStore, preparedCheck } from '../teach/check-store';
+import { checkStore, preparedCheck, type Check } from '../teach/check-store';
 import { checkQueue, prepareCheckItem } from '../teach/check-prep';
 import { checkSessions, EXPIRED } from '../teach/check-session';
 import { publicCheck } from '../teach/check-view';
@@ -38,14 +38,23 @@ const prepare = (deps: ServerDeps, enqueue: Queue, sheet: GradeResult) => prepar
   enqueue(async () => put(await work()));
 });
 
+// The same readings share one marking. Changed readings are marked again: the first reply may never have reached her.
+const markOnce = (deps: ServerDeps, enqueue: Queue, check: Check, edits: Record<string, string>) => {
+  const readings = JSON.stringify(edits);
+  if (!check.marked || check.readings !== readings) {
+    check.readings = readings;
+    check.marked = recheck(deps, check.sheet, edits).then(sheet => prepare(deps, enqueue, sheet));
+  }
+  return check.marked;
+};
+
 const confirmRoute = (app: FastifyInstance, deps: ServerDeps, store: Store, enqueue: Queue) => {
   app.post('/api/check/confirm', async (req, reply) => {
     try {
       const { checkId, edits } = z.object({ checkId: id, edits: z.record(z.string().regex(/^\d+$/), z.string().max(200)) }).parse(req.body);
       const check = store.get(checkId);
       if (!check) return reply.code(404).send({ message: '这次批改已过期，请重新检查照片。' });
-      check.marked ??= recheck(deps, check.sheet, edits).then(sheet => prepare(deps, enqueue, sheet));
-      return await sendWithKeepAlive(reply, check.marked.then(({ sheet }) => publicCheck(sheet, checkId, true)));
+      return await sendWithKeepAlive(reply, markOnce(deps, enqueue, check, edits).then(({ sheet }) => publicCheck(sheet, checkId, true)));
     } catch (e) { return unavailable(reply, e); }
   });
 };

@@ -5,9 +5,10 @@ import { needsTalk, publicCheck } from './check-view';
 
 const CHECK_IDLE_MS = 24 * 60 * 60_000;
 
-type Check = {
+export type Check = {
   sheet: GradeResult;
   touched: number;
+  readings?: string;
   marked?: Promise<MarkedCheck>;
 };
 export type MarkedCheck = { sheet: GradeResult; prepared: Map<number, Prepared> };
