@@ -13,7 +13,7 @@ const plan: TeachPlan = {
       check: { kind: 'calc', expr: '13-8', expected: 5 }, hintCheck: { kind: 'calc', expr: '13-8', expected: 5 } },
   ],
 };
-const found: Entry = { id: 1, subject: 'math', topic: '比较数字', note: '比一比', state: 'review', pitfalls: '', learnedOn: '', updated: 1 };
+const found: Entry = { id: 1, subject: 'math', topic: '比较数字', note: '比一比', state: 'review', pitfalls: '', term: '一年级 上半学期', learnedOn: '', updated: 1 };
 const child = (text: string): EngineEvent => ({ type: 'child', text });
 const reply = (say: string) => JSON.stringify({ say });
 const setup = (spoke: string[] = [], target = item, lesson = plan, notes: Entry[] = []) => {

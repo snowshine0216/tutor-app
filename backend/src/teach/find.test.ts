@@ -3,8 +3,8 @@ import type { Entry } from '@tutor/shared';
 import { findNoteForItem } from './find';
 
 const notes: Entry[] = [
-  { id: 1, subject: 'math', topic: '破十法', state: 'learned', note: '十几减几不够减时先从10里减', pitfalls: '', learnedOn: '2026-12-01', updated: 1 },
-  { id: 2, subject: 'math', topic: '认识钟表', state: 'learned', note: '分针指向12是整时', pitfalls: '', learnedOn: '2026-12-02', updated: 2 },
+  { id: 1, subject: 'math', topic: '破十法', state: 'learned', note: '十几减几不够减时先从10里减', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', updated: 1 },
+  { id: 2, subject: 'math', topic: '认识钟表', state: 'learned', note: '分针指向12是整时', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-02', updated: 2 },
 ];
 
 const checkFallbacks = async () => {

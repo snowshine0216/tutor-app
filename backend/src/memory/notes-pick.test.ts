@@ -6,7 +6,7 @@ import { explainContext } from './note-prompt';
 import { chooseForItems } from './notes';
 
 const entry = (id: number, topic: string, subject: Entry['subject'] = 'math'): Entry =>
-  ({ id, subject, topic, note: `${topic}的备注`, pitfalls: '', state: 'learned', learnedOn: '', updated: 0 });
+  ({ id, subject, topic, note: `${topic}的备注`, pitfalls: '', state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0 });
 const entries = [entry(1, '凑十法'), entry(2, '破十法'), entry(3, '认识钟表'), entry(4, '量词', 'chinese')];
 const word = { question: '9 条鱼和 6 条鱼，一共几条？' };
 const sum = { question: '8 + 5 =' };
