@@ -1,0 +1,60 @@
+{
+  "sheets": [
+    {
+      "id": "math-24",
+      "subject": "math",
+      "title": "一年级数学综合练习（共24题）",
+      "cases": [
+        { "label": "1", "kind": "fill", "sentence": "7 + 6 = □", "options": [], "answer": "13", "check": { "kind": "arith", "expr": "7+6" } },
+        { "label": "2", "kind": "fill", "sentence": "15 - 8 = □", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "15-8" } },
+        { "label": "3", "kind": "fill", "sentence": "9 + 4 = □", "options": [], "answer": "13", "check": { "kind": "arith", "expr": "9+4" } },
+        { "label": "4", "kind": "fill", "sentence": "12 - 5 = □", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "12-5" } },
+        { "label": "5", "kind": "fill", "sentence": "8 + 8 = □", "options": [], "answer": "16", "check": { "kind": "arith", "expr": "8+8" } },
+        { "label": "6", "kind": "fill", "sentence": "14 - 9 = □", "options": [], "answer": "5", "check": { "kind": "arith", "expr": "14-9" } },
+        { "label": "7", "kind": "fill", "sentence": "6 + 9 = □", "options": [], "answer": "15", "check": { "kind": "arith", "expr": "6+9" } },
+        { "label": "8", "kind": "fill", "sentence": "17 - 8 = □", "options": [], "answer": "9", "check": { "kind": "arith", "expr": "17-8" } },
+        { "label": "9", "kind": "fill", "sentence": "11 - 4 = □", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "11-4" } },
+        { "label": "10", "kind": "fill", "sentence": "5 + 7 = □", "options": [], "answer": "12", "check": { "kind": "arith", "expr": "5+7" } },
+        { "label": "11", "kind": "fill", "sentence": "13 - 6 = □", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "13-6" } },
+        { "label": "12", "kind": "fill", "sentence": "8 + 5 = □", "options": [], "answer": "13", "check": { "kind": "arith", "expr": "8+5" } },
+        { "label": "13", "kind": "fill", "sentence": "9 ○ 6 + 4", "options": [], "answer": "<", "check": { "kind": "compare", "left": "9", "right": "6+4" } },
+        { "label": "14", "kind": "fill", "sentence": "13 - 5 ○ 8", "options": [], "answer": "=", "check": { "kind": "compare", "left": "13-5", "right": "8" } },
+        { "label": "15", "kind": "fill", "sentence": "7 + 6 ○ 12", "options": [], "answer": ">", "check": { "kind": "compare", "left": "7+6", "right": "12" } },
+        { "label": "16", "kind": "fill", "sentence": "16 - 9 ○ 6", "options": [], "answer": ">", "check": { "kind": "compare", "left": "16-9", "right": "6" } },
+        { "label": "17", "kind": "fill", "sentence": "5 + 8 ○ 14", "options": [], "answer": "<", "check": { "kind": "compare", "left": "5+8", "right": "14" } },
+        { "label": "18", "kind": "fill", "sentence": "11 - 2 ○ 9", "options": [], "answer": "=", "check": { "kind": "compare", "left": "11-2", "right": "9" } },
+        { "label": "19", "kind": "fill", "sentence": "树上有 14 只小鸟，飞走了 6 只，还剩几只？", "options": [], "answer": "8", "check": { "kind": "arith", "expr": "14-6" } },
+        { "label": "20", "kind": "fill", "sentence": "小华有 9 张贴纸，妈妈又给了她 5 张，现在一共有几张？", "options": [], "answer": "14", "check": { "kind": "arith", "expr": "9+5" } },
+        { "label": "21", "kind": "fill", "sentence": "盘子里有 12 个草莓，吃了 7 个，还剩几个？", "options": [], "answer": "5", "check": { "kind": "arith", "expr": "12-7" } },
+        { "label": "22(1)", "kind": "fill", "sentence": "小明有 15 块积木，小红有 8 块积木。(1)两人一共有多少块积木？", "options": [], "answer": "23", "check": { "kind": "arith", "expr": "15+8" } },
+        { "label": "22(2)", "kind": "fill", "sentence": "小明有 15 块积木，小红有 8 块积木。(2)小明比小红多几块积木？", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "15-8" } },
+        { "label": "22(3)", "kind": "fill", "sentence": "小明有 15 块积木，小红有 8 块积木。(3)小红再拿几块就和小明一样多？", "options": [], "answer": "7", "check": { "kind": "arith", "expr": "15-8" } }
+      ]
+    },
+    {
+      "id": "english-18",
+      "subject": "english",
+      "title": "Grade 1 English Practice (18 Questions)",
+      "cases": [
+        { "label": "1", "kind": "choose", "sentence": "Choose the right word: This is ___ apple.", "options": ["A. a", "B. an", "C. the"], "answer": "B. an", "check": { "kind": "none" } },
+        { "label": "2", "kind": "choose", "sentence": "Choose the right word: I ___ a student.", "options": ["A. am", "B. is", "C. are"], "answer": "A. am", "check": { "kind": "none" } },
+        { "label": "3", "kind": "choose", "sentence": "Choose the right word: The cat ___ on the bed.", "options": ["A. am", "B. is", "C. are"], "answer": "B. is", "check": { "kind": "none" } },
+        { "label": "4", "kind": "choose", "sentence": "Choose the right word: They ___ my friends.", "options": ["A. am", "B. is", "C. are"], "answer": "C. are", "check": { "kind": "none" } },
+        { "label": "5", "kind": "choose", "sentence": "Which one is a fruit?", "options": ["A. tiger", "B. banana", "C. ruler"], "answer": "B. banana", "check": { "kind": "none" } },
+        { "label": "6", "kind": "choose", "sentence": "Which one is an animal?", "options": ["A. rabbit", "B. pencil", "C. milk"], "answer": "A. rabbit", "check": { "kind": "none" } },
+        { "label": "7", "kind": "choose", "sentence": "What colour is the sky on a sunny day?", "options": ["A. blue", "B. red", "C. green"], "answer": "A. blue", "check": { "kind": "none" } },
+        { "label": "8", "kind": "choose", "sentence": "Look at the two ___.", "options": ["A. book", "B. books", "C. booking"], "answer": "B. books", "check": { "kind": "none" } },
+        { "label": "9", "kind": "choose", "sentence": "My mother's sister is my ___.", "options": ["A. uncle", "B. aunt", "C. brother"], "answer": "B. aunt", "check": { "kind": "none" } },
+        { "label": "10", "kind": "choose", "sentence": "It is hot today. Drink some ___.", "options": ["A. water", "B. snow", "C. chair"], "answer": "A. water", "check": { "kind": "none" } },
+        { "label": "11", "kind": "fill", "sentence": "Complete the word for a pet: d _ g", "options": [], "answer": "o", "check": { "kind": "none" } },
+        { "label": "12", "kind": "fill", "sentence": "Complete the word for a fruit: p e _ r", "options": [], "answer": "a", "check": { "kind": "none" } },
+        { "label": "13", "kind": "fill", "sentence": "A: Do you like milk? B: Yes, I ___.", "options": [], "answer": "do", "check": { "kind": "none" } },
+        { "label": "14", "kind": "fill", "sentence": "A: Can I have some juice? B: Sure, here you ___.", "options": [], "answer": "are", "check": { "kind": "none" } },
+        { "label": "15", "kind": "fill", "sentence": "Complete the word for a colour: r _ d", "options": [], "answer": "e", "check": { "kind": "none" } },
+        { "label": "16", "kind": "fill", "sentence": "Write the missing letter: b _ s", "options": [], "answer": "u", "check": { "kind": "none" } },
+        { "label": "17", "kind": "fill", "sentence": "Ben likes apples. What fruit does Ben like? ___", "options": [], "answer": "apples", "check": { "kind": "none" } },
+        { "label": "18", "kind": "fill", "sentence": "Fill in the blank: Good ___, teacher!", "options": [], "answer": "", "check": { "kind": "none" } }
+      ]
+    }
+  ]
+}

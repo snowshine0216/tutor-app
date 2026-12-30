@@ -28,7 +28,7 @@ Earlier the same day the parent agreed to answers 1 to 4, asked for an editable 
 - A tap opens that question as today. 回到题目列表 returns. 下一题 stays.
 - A question that could not be read is in the list as 没读清楚, with 再拍这一题.
 - If 想看哪一题 was filled in, that question opens first and the list is one tap away. A page with one question opens it directly.
-- Today a page is read up to 15 questions, and the prompt tells the model to stop there, so more are lost without a word. The limit becomes 30. This is a prompt change: it needs the free replay, a new synthetic page with more than 15 questions, and one live check with the parent's budget.
+- A page is read up to 30 questions (`READ_PAGE_LIMIT`), sharing one limit across the parser, the prompt text and the follow-up `order` schema. The prompt asks `visibleLabels` to list **all** question numbers on the page without a cap, so any question beyond 30 comes back as 没读清楚 instead of being lost without a word. Photo reading alone asks for 16384 answer tokens plus the thinking budget. This is a prompt change: it has the free `long-page` eval suite (a 24-question maths page and an 18-question English page) and waits for one live recording with the parent's budget.
 - No answers are judged (T150).
 
 ## D. 今天 tab (T160 to T165)

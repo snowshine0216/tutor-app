@@ -1913,6 +1913,7 @@ journeys:
       - j23-open-and-return
       - j23-retake
       - j23-focus-and-single
+      - j23-long-page-24
     routes:
       - /read
       - /practice
@@ -1929,11 +1930,13 @@ journeys:
       - 3 back-seen-kept-1280
       - 4 retake-and-restore-1280
       - 5 focus-and-single-1280
+      - 6 long-page-24-1280
       - 1 list-390
       - 2 open-and-next-390
       - 3 back-seen-kept-390
       - 4 retake-and-restore-390
       - 5 focus-and-single-390
+      - 6 long-page-24-390
     caseSteps:
       J23 question list at 1280px:
         - 1 list-1280
@@ -1941,12 +1944,14 @@ journeys:
         - 3 back-seen-kept-1280
         - 4 retake-and-restore-1280
         - 5 focus-and-single-1280
+        - 6 long-page-24-1280
       J23 question list at 390px:
         - 1 list-390
         - 2 open-and-next-390
         - 3 back-seen-kept-390
         - 4 retake-and-restore-390
         - 5 focus-and-single-390
+        - 6 long-page-24-390
     acIds:
       - T159.PICK
   - id: J28

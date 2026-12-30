@@ -37,7 +37,8 @@ acs:
   - id: MANY
     text: 'Yes if a page of more than 15 is read whole.'
     kind: eval
-    evidence: []
+    evidence:
+      - 'eval: @run/long-page.json'
   - id: H1
     text: 'Yes if the parent accepts it.'
     kind: human
