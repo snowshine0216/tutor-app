@@ -133,3 +133,6 @@ T172: [SHEET:unit, RECHECK:unit, SAME:unit, WIDE:unit, H1:human]
 
 # T155 The teaching talk, part 2. Acceptance from docs/SPEC-teaching-talk.md section 8.
 T155: [HIDE:ui, TALK:ui, CARDS:human, H2:human]
+
+# T173 Custom HTML tabs. Parent approved the Settings workflow and feature map update on 2026-12-30.
+T173: [STORE:unit, PAGE:ui, MAP:unit, H1:human]

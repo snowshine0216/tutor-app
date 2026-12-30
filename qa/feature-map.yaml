@@ -398,12 +398,14 @@ journeys:
       - T46.AC3
   - id: J9
     title: Parent lists
-    result: "covers 费用, 调用记录 and 学习情况: filters and paging in the URL, empty states, Phoenix export status
-      (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix 已清除`), 异地备份 status in 设置 (`未设置`, Singapore dates, 48 h / 8
-      day warnings, `读不到备份状态`), 14/90/35-day backup retention and server setup wording, and 1280 / 390 px."
+    result: "covers adding, opening, replacing and deleting named HTML tabs in 设置, plus 费用, 调用记录 and 学习情况: filters
+      and paging in the URL, empty states, Phoenix export status (`已全部发送`, `N 条待发送`, `Phoenix 待清除`, `Phoenix
+      已清除`), 异地备份 status in 设置 (`未设置`, Singapore dates, 48 h / 8 day warnings, `读不到备份状态`), 14/90/35-day backup
+      retention and server setup wording, and 1280 / 390 px."
     subFeatures:
       - j9-costs
       - j9-trace
+      - j9-html-tabs
       - j9-offsite
       - j9-dashboard
       - j9-empty
@@ -421,12 +423,16 @@ journeys:
       - /api/attempts
       - /api/trace/status
       - /api/offsite/status
+      - /html
+      - /api/html-tabs
+      - /api/html-tabs/:id
     guide: .claude/skills/verify-tutor/features/j9-parent-lists.md
     spec: qa/e2e/journeys/j9-parent-lists.spec.ts
     cases:
       - "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone"
       - J9 trace export status shows sent, waiting, pending clear and cleared across 1280 and 390
       - J9 offsite backup status shows unset, dates, warnings, errors and retention across 1280 and 390
+      - J9 named HTML tabs persist, isolate scripts, replace and remove files
     steps:
       - 1 costs
       - 2 costs-filtered
@@ -449,6 +455,9 @@ journeys:
       - 3 offsite-layout-390
       - 4 offsite-error
       - 5 offsite-retention-note
+      - 1 html-tabs
+      - 2 html-replace
+      - 3 html-remove
     caseSteps:
       "J9 parent lists: filters and pages in the URL, empty states, no sideways scroll on a phone":
         - 1 costs
@@ -474,10 +483,15 @@ journeys:
         - 3 offsite-layout-390
         - 4 offsite-error
         - 5 offsite-retention-note
+      J9 named HTML tabs persist, isolate scripts, replace and remove files:
+        - 1 html-tabs
+        - 2 html-replace
+        - 3 html-remove
     acIds:
       - T124.PAGE
       - T130.PAGE
       - T142.PAGE
+      - T173.PAGE
       - T46.AC4
   - id: J10
     title: 识别测试 word problems

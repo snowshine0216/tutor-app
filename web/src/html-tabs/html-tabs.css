@@ -1,0 +1,76 @@
+/* Custom HTML tabs: responsive controls on 390px phones and sandboxed viewer. */
+.html-tab-form {
+  display: grid;
+  gap: 10px;
+  max-width: 100%;
+}
+.html-tab-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+.html-tab-fields label {
+  flex: 1 1 200px;
+  max-width: 100%;
+  min-width: 0;
+}
+.html-tab-form input[type="file"] {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.html-tab-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.html-tab-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: grid;
+  gap: 8px;
+}
+.html-tab-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+}
+.html-tab-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.html-tab-file {
+  color: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.html-tab-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.html-viewer {
+  display: grid;
+  gap: 12px;
+}
+.html-viewer-frame {
+  width: 100%;
+  min-height: 65vh;
+  height: 75vh;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}

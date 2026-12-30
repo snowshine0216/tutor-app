@@ -1,6 +1,6 @@
-import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
+import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router';
 import { Cat } from './components/Cat';
-import { CHILD_TABS, childTabs, PARENT_TABS } from './nav';
+import { CHILD_TABS, childTabs, HTML_TAB_PAGE, PARENT_TABS } from './nav';
 import { Placeholder } from './pages/Placeholder';
 import { Lab } from './pages/Lab';
 import { Settings } from './pages/Settings';
@@ -13,6 +13,8 @@ import { Knowledge } from './pages/Knowledge';
 import { Read } from './pages/Read';
 import { Talk } from './pages/Talk';
 import { Today } from './pages/Today';
+import { HtmlTabPage } from './pages/HtmlTabPage';
+import { HtmlTabsProvider, useHtmlTabs } from './html-tabs/HtmlTabsContext';
 import { DashboardDraftGuard } from './dashboard/DashboardDraftGuard';
 import { useTutor } from './tutor';
 
@@ -28,6 +30,10 @@ const TabLink = ({ to, label }: { to: string; label: string }) => (
   <NavLink to={to} role="tab" className={({ isActive }) => (isActive ? 'tab on' : 'tab')}>{label}</NavLink>
 );
 
+const CustomTabLink = ({ id, label, active }: { id: string; label: string; active: boolean }) => (
+  <Link to={`${HTML_TAB_PAGE.path}?id=${encodeURIComponent(id)}`} role="tab" className={active ? 'tab on' : 'tab'} aria-selected={active}>{label}</Link>
+);
+
 const ParentNav = () => (
   <nav className="subnav" aria-label="家长">
     {PARENT_TABS.map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}
@@ -36,6 +42,9 @@ const ParentNav = () => (
 
 const Header = () => {
   const { bubble, mood, followup } = useTutor();
+  const { tabs } = useHtmlTabs();
+  const { pathname, search } = useLocation();
+  const activeId = pathname === HTML_TAB_PAGE.path ? new URLSearchParams(search).get('id') : null;
   return <header className="top">
     <div className="bar"><h1>喵老师作业辅导</h1></div>
     <div className="stage">
@@ -44,6 +53,7 @@ const Header = () => {
     </div>
     <nav className="tabs" role="tablist">
       {childTabs(followup).map((t) => <TabLink key={t.path} to={t.path} label={t.zh} />)}
+      {tabs.map((t) => <CustomTabLink key={t.id} id={t.id} label={t.name} active={activeId === t.id} />)}
       <TabLink to="/parent/dashboard" label="家长" />
     </nav>
   </header>;
@@ -57,8 +67,7 @@ const pageFor = (path: string, title: string) => {
 
 export const App = () => {
   const inParent = useLocation().pathname.startsWith('/parent');
-  return (
-    <>
+  return <HtmlTabsProvider>
       <DashboardDraftGuard /><Header />
       <main>
         {inParent && <ParentNav />}
@@ -69,8 +78,8 @@ export const App = () => {
           ))}
           <Route path="/parent" element={<Navigate to="/parent/dashboard" replace />} />
           <Route path="*" element={<Navigate to="/today" replace />} />
+          <Route path={HTML_TAB_PAGE.path} element={<HtmlTabPage />} />
         </Routes>
       </main>
-    </>
-  );
+    </HtmlTabsProvider>;
 };

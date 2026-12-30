@@ -2,6 +2,7 @@
 // filters and paging live in the URL (they survive a reload), changing a filter goes back to page 1, empty states
 // say so, and no page scrolls sideways on a 390 px phone.
 import { expect, test, type Page } from '@playwright/test';
+import { addTabs, replaceTab, removeTabs } from '../html-tabs';
 import * as traceExport from '../trace-export-steps';
 import { consoleErrors, MAC, step, viewportStep } from './steps';
 
@@ -164,4 +165,12 @@ test('J9 offsite backup status shows unset, dates, warnings, errors and retentio
     }
   });
   expect(errors.filter((e) => e !== 'HTTP 500 /api/offsite/status' && !/status of 500|Failed to load resource/i.test(e))).toEqual([]);
+});
+
+test('J9 named HTML tabs persist, isolate scripts, replace and remove files', async ({ page }, info) => {
+  const errors = consoleErrors(page);
+  await step(page, info, 1, 'html-tabs', () => addTabs(page));
+  await step(page, info, 2, 'html-replace', () => replaceTab(page));
+  await step(page, info, 3, 'html-remove', () => removeTabs(page));
+  expect(errors).toEqual([]);
 });
