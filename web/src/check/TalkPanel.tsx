@@ -3,6 +3,7 @@ import type { CheckTalkEvent, CheckTurn } from '@tutor/shared';
 import { useCheckTalk } from './useCheckTalk';
 import type { CheckMic } from './check-mic';
 import type { TalkView } from './check-controller';
+import { TalkChat } from '../talk-chat/TalkChat';
 
 const Dots = ({ turn }: { turn: CheckTurn }) => (
   <div className="lv lv-dots talk-dots" aria-label={`第 ${turn.step + 1} / ${turn.steps} 步`}>
@@ -25,7 +26,7 @@ const AnswerBox = ({ send, interrupt, busy }: { send: (event: CheckTalkEvent) =>
 };
 
 const TalkActions = ({ turn, busy, retry, send, start }: TalkView & { send: (event: CheckTalkEvent) => void; start: () => void }) => (
-  <div className="row">
+  <>
     {retry && <button className="btn sm pri" onClick={start}>再试一次</button>}
     {turn && !turn.ended && <>
       <button className="btn sm" disabled={busy} onClick={() => send({ type: 'repeat' })}>再说一遍</button>
@@ -34,24 +35,21 @@ const TalkActions = ({ turn, busy, retry, send, start }: TalkView & { send: (eve
     {turn?.ended && <button className="btn sm" onClick={start}>再讲一次</button>}
     {turn?.answer === undefined && <button className="btn sm" onClick={() => send({ type: 'reveal_answer', via: 'tap' })}>看答案</button>}
     {((turn && !turn.ended) || busy) && <button className="btn sm" onClick={() => send({ type: 'stop' })}>结束</button>}
-  </div>
+  </>
 );
 
 type Props = Parameters<typeof useCheckTalk>;
 
 export const TalkPanel = ({ target, callbacks, mic }: { target: Props[0]; callbacks: Props[1]; mic?: CheckMic }) => {
   const talk = useCheckTalk(target, callbacks, mic);
-  const { turn, busy, message, controller } = talk;
+  const { turn, busy, controller } = talk;
   const send = (event: CheckTalkEvent) => controller.current?.send(event);
-  return <section className="check-talk" aria-label="和喵老师讲题">
+  const question = turn?.question && !busy && !turn.lines.some(line => line.text.includes(turn.question)) ? turn.question : '';
+  return <>
     {turn && <Dots turn={turn} />}
-    <div className="ex" role="status">
-      {message || (busy ? '喵老师在想…' : turn?.lines.map(line => line.text).join(' ') || turn?.question)}
-    </div>
-    {talk.micMessage && <p className="note" aria-live="polite">{talk.micMessage}</p>}
-    {turn?.question && !busy && !turn.lines.some(line => line.text.includes(turn.question)) && <p className="q">{turn.question}</p>}
-    {turn?.knowledgePoint && <p className="note">知识点 · {turn.knowledgePoint}</p>}
-    {turn && !turn.ended && <AnswerBox busy={busy} send={send} interrupt={() => controller.current?.interrupt()} />}
-    <TalkActions {...talk} send={send} start={() => controller.current?.restart()} />
-  </section>;
+    <TalkChat label="和喵老师讲题" messages={talk.messages} mic={talk.micMessage} ended={Boolean(turn?.ended)} busy={busy}
+      knowledge={turn?.knowledgePoint} underNewest={question ? <p className="q">{question}</p> : null}
+      answer={turn && !turn.ended ? <AnswerBox busy={busy} send={send} interrupt={() => controller.current?.interrupt()} /> : null}
+      actions={<TalkActions {...talk} send={send} start={() => controller.current?.restart()} />} />
+  </>;
 };

@@ -74,7 +74,7 @@ it('hides follow-up controls before settings while preserving reading and save c
   const html = render(<ReadAlong lesson={lesson} />);
   expect(html).not.toMatch(/继续提问|>提问<|语音追问|自动模式/);
   expect(html).not.toContain('答错或没听懂的题会自动记入');
-  for (const label of ['读题目和选项', '看整句意思', '开启视频讲解', '记为待复习题', '记为生词']) {
+  for (const label of ['读题目和选项', '帮我读懂', '开启视频讲解', '记为待复习题', '记为生词']) {
     expect(html).toContain(label);
   }
 });

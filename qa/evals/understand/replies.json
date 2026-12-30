@@ -1,0 +1,4006 @@
+{
+  "suite": "understand",
+  "photoModel": "qwen3.8-flash",
+  "talkModel": "qwen3.8-flash",
+  "effort": "low",
+  "sheets": [
+    {
+      "id": "p1",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\n  \"visibleLabels\": [\"1\", \"2\", \"3\", \"4\"],\n  \"subject\": \"math\",\n  \"points\": [],\n  \"questions\": [\n    {\n      \"label\": \"1\",\n      \"kind\": \"fill\",\n      \"sentence\": \"There are 13 birds. 5 fly away. How many are left?\",\n      \"options\": [],\n      \"keywords\": [\n        {\"word\": \"fly away\", \"meaning\": \"飞走\"},\n        {\"word\": \"left\", \"meaning\": \"剩下\"}\n      ],\n      \"parts\": [\n        {\"id\": \"who\", \"text\": \"一共有13只鸟\", \"from\": \"There are 13 birds\"},\n        {\"id\": \"happens\", \"text\": \"有5只飞走了\", \"from\": \"5 fly away\"},\n        {\"id\": \"asks\", \"text\": \"问还剩几只\", \"from\": \"How many are left?\"}\n      ],\n      \"meaning\": \"原来有13只鸟，飞走了5只，问还剩几只。\",\n      \"prompt\": \"飞走就是从总数里去掉，该用加法还是减法呢？\",\n      \"answer\": \"8\",\n      \"accepted\": [\"eight\"],\n      \"evidence\": \"\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"13-5\"}\n    },\n    {\n      \"label\": \"2\",\n      \"kind\": \"choose\",\n      \"sentence\": \"There are 18 birds. 10 fly away. How many are left?\",\n      \"options\": [\"6\", \"8\", \"9\"],\n      \"keywords\": [\n        {\"word\": \"fly away\", \"meaning\": \"飞走\"},\n        {\"word\": \"left\", \"meaning\": \"剩下\"}\n      ],\n      \"parts\": [\n        {\"id\": \"who\", \"text\": \"一共有18只鸟\", \"from\": \"There are 18 birds\"},\n        {\"id\": \"happens\", \"text\": \"有10只飞走了\", \"from\": \"10 fly away\"},\n        {\"id\": \"asks\", \"text\": \"问还剩几只，从选项里选\", \"from\": \"How many are left?\"}\n      ],\n      \"meaning\": \"原来有18只鸟，飞走了10只，问还剩几只，要从6、8、9里选一个。\",\n      \"prompt\": \"18去掉10，剩下的是几呢？\",\n      \"answer\": \"8\",\n      \"accepted\": [],\n      \"evidence\": \"\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"18-10\"}\n    },\n    {\n      \"label\": \"3\",\n      \"kind\": \"fill\",\n      \"sentence\": \"Tom has 9 apples. He gives Amy 4 apples. How many apples are left?\",\n      \"options\": [],\n      \"keywords\": [\n        {\"word\": \"gives\", \"meaning\": \"给出去\"},\n        {\"word\": \"left\", \"meaning\": \"剩下\"}\n      ],\n      \"parts\": [\n        {\"id\": \"who\", \"text\": \"Tom有9个苹果\", \"from\": \"Tom has 9 apples\"},\n        {\"id\": \"happens\", \"text\": \"他给了Amy 4个\", \"from\": \"He gives Amy 4 apples\"},\n        {\"id\": \"asks\", \"text\": \"问还剩几个苹果\", \"from\": \"How many apples are left?\"}\n      ],\n      \"meaning\": \"Tom有9个苹果，送给Amy 4个，问他自己还剩几个。\",\n      \"prompt\": \"送出去就是变少了，该用加法还是减法？\",\n      \"answer\": \"5\",\n      \"accepted\": [\"five\"],\n      \"evidence\": \"\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"9-4\"}\n    },\n    {\n      \"label\": \"4\",\n      \"kind\": \"fill\",\n      \"sentence\": \"7 + 6 = □\",\n      \"options\": [],\n      \"keywords\": [\n        {\"word\": \"+\", \"meaning\": \"加\"}\n      ],\n      \"parts\": [\n        {\"id\": \"who\", \"text\": \"算式是7加6\", \"from\": \"7 + 6\"},\n        {\"id\": \"asks\", \"text\": \"把得数填进方框\", \"from\": \"□\"}\n      ],\n      \"meaning\": \"计算7加6等于多少，把答案填在方框里。\",\n      \"prompt\": \"7再加6，凑一凑等于几呢？\",\n      \"answer\": \"13\",\n      \"accepted\": [\"thirteen\"],\n      \"evidence\": \"\",\n      \"check\": {\"kind\": \"arith\", \"expr\": \"7+6\"}\n    }\n  ]\n}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1962,
+            "reasoningTokens": 869
+          },
+          "latencyMs": 21539,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 21534,
+              "headersMs": 21530,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "me1",
+          "calls": [
+            {
+              "promptDigest": "322a4c76402afe768f6cc24a65c41751d7a2a00e3b844b0c08a96917d3a669e6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 579,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 579,
+                      "headersMs": 578,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "efbf70d0358a09c2e9ce3b180dc2c3ae5adfe58a01099c18dcb40477b95cadd1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 230,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 619,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 618,
+                      "headersMs": 616,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "5e8c2dad0394015ff79106acb4ad2f4317b6079100089ead822b54a15dc91486",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 697,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 695,
+                      "headersMs": 694,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "f28ab6e764aeddfc6356f45ce93a08c12240e7ce1ff025f13431efcc3376e741",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 693,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 692,
+                      "headersMs": 691,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "b413c74759a53670233bb740eb08a5696b49a0f630ec37478da7622c13da45f9",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 553,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 552,
+                      "headersMs": 551,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 560,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 560,
+                      "headersMs": 559,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 589,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 588,
+                      "headersMs": 587,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me2",
+          "calls": [
+            {
+              "promptDigest": "322a4c76402afe768f6cc24a65c41751d7a2a00e3b844b0c08a96917d3a669e6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 579,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 579,
+                      "headersMs": 578,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "efbf70d0358a09c2e9ce3b180dc2c3ae5adfe58a01099c18dcb40477b95cadd1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 230,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 619,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 618,
+                      "headersMs": 616,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "5e8c2dad0394015ff79106acb4ad2f4317b6079100089ead822b54a15dc91486",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 697,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 695,
+                      "headersMs": 694,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "f28ab6e764aeddfc6356f45ce93a08c12240e7ce1ff025f13431efcc3376e741",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 693,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 692,
+                      "headersMs": 691,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "b413c74759a53670233bb740eb08a5696b49a0f630ec37478da7622c13da45f9",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 553,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 552,
+                      "headersMs": 551,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 560,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 560,
+                      "headersMs": 559,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 589,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 588,
+                      "headersMs": 587,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me3",
+          "calls": [
+            {
+              "promptDigest": "322a4c76402afe768f6cc24a65c41751d7a2a00e3b844b0c08a96917d3a669e6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 579,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 579,
+                      "headersMs": 578,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "efbf70d0358a09c2e9ce3b180dc2c3ae5adfe58a01099c18dcb40477b95cadd1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 230,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 619,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 618,
+                      "headersMs": 616,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "5e8c2dad0394015ff79106acb4ad2f4317b6079100089ead822b54a15dc91486",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 697,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 695,
+                      "headersMs": 694,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "f28ab6e764aeddfc6356f45ce93a08c12240e7ce1ff025f13431efcc3376e741",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 693,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 692,
+                      "headersMs": 691,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "b413c74759a53670233bb740eb08a5696b49a0f630ec37478da7622c13da45f9",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 553,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 552,
+                      "headersMs": 551,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 560,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 560,
+                      "headersMs": 559,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 589,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 588,
+                      "headersMs": 587,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me4",
+          "calls": [
+            {
+              "promptDigest": "322a4c76402afe768f6cc24a65c41751d7a2a00e3b844b0c08a96917d3a669e6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 579,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 579,
+                      "headersMs": 578,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "efbf70d0358a09c2e9ce3b180dc2c3ae5adfe58a01099c18dcb40477b95cadd1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 230,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 619,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 618,
+                      "headersMs": 616,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "5e8c2dad0394015ff79106acb4ad2f4317b6079100089ead822b54a15dc91486",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 697,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 695,
+                      "headersMs": 694,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "f28ab6e764aeddfc6356f45ce93a08c12240e7ce1ff025f13431efcc3376e741",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 241,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 693,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 692,
+                      "headersMs": 691,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "b413c74759a53670233bb740eb08a5696b49a0f630ec37478da7622c13da45f9",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 553,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 552,
+                      "headersMs": 551,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 560,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 560,
+                      "headersMs": 559,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 204,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 589,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 588,
+                      "headersMs": 587,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p2",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\"visibleLabels\": [\"1\", \"2\", \"3\", \"4\"], \"subject\": \"math\", \"points\": [], \"questions\": [{\"label\": \"1\", \"kind\": \"fill\", \"sentence\": \"There are 12 ducks. 3 swim away. How many ducks are left?\", \"options\": [], \"keywords\": [{\"word\": \"ducks\", \"meaning\": \"鸭子\"}, {\"word\": \"swim away\", \"meaning\": \"游走了\"}], \"parts\": [{\"id\": \"who\", \"text\": \"一共有12只鸭子\", \"from\": \"There are 12 ducks.\"}, {\"id\": \"happens\", \"text\": \"有3只游走了\", \"from\": \"3 swim away.\"}, {\"id\": \"asks\", \"text\": \"问还剩几只鸭子\", \"from\": \"How many ducks are left?\"}], \"meaning\": \"原来有12只鸭子，游走了3只，问还剩几只？\", \"prompt\": \"12只鸭子游走3只，该用加法还是减法呢？\", \"answer\": \"9\", \"accepted\": [], \"evidence\": \"\", \"check\": {\"kind\": \"arith\", \"expr\": \"12-3\"}}, {\"label\": \"2\", \"kind\": \"fill\", \"sentence\": \"Lucy has 15 stickers. She uses 7 stickers. How many stickers are left?\", \"options\": [], \"keywords\": [{\"word\": \"stickers\", \"meaning\": \"贴纸\"}, {\"word\": \"uses\", \"meaning\": \"用掉\"}], \"parts\": [{\"id\": \"who\", \"text\": \"露西有15张贴纸\", \"from\": \"Lucy has 15 stickers.\"}, {\"id\": \"happens\", \"text\": \"她用掉了7张\", \"from\": \"She uses 7 stickers.\"}, {\"id\": \"asks\", \"text\": \"问还剩几张贴纸\", \"from\": \"How many stickers are left?\"}], \"meaning\": \"露西有15张贴纸，用掉7张，问还剩几张？\", \"prompt\": \"用掉了贴纸，剩下的会变多还是变少呢？\", \"answer\": \"8\", \"accepted\": [], \"evidence\": \"\", \"check\": {\"kind\": \"arith\", \"expr\": \"15-7\"}}, {\"label\": \"3\", \"kind\": \"fill\", \"sentence\": \"14 - 8 = □\", \"options\": [], \"keywords\": [{\"word\": \"14\", \"meaning\": \"十四\"}, {\"word\": \"8\", \"meaning\": \"八\"}], \"parts\": [{\"id\": \"who\", \"text\": \"这是14减8的算式\", \"from\": \"14 - 8 =\"}, {\"id\": \"asks\", \"text\": \"问方框里填几\", \"from\": \"□\"}], \"meaning\": \"14减8等于几，把答案填进方框。\", \"prompt\": \"14减8，先想8加几等于14呢？\", \"answer\": \"6\", \"accepted\": [], \"evidence\": \"\", \"check\": {\"kind\": \"arith\", \"expr\": \"14-8\"}}, {\"label\": \"4\", \"kind\": \"fill\", \"sentence\": \"Sam has 8 red pens and 5 blue pens. How many pens does he have in all?\", \"options\": [], \"keywords\": [{\"word\": \"pens\", \"meaning\": \"钢笔\"}, {\"word\": \"red\", \"meaning\": \"红色\"}, {\"word\": \"blue\", \"meaning\": \"蓝色\"}], \"parts\": [{\"id\": \"who\", \"text\": \"山姆有8支红钢笔和5支蓝钢笔\", \"from\": \"Sam has 8 red pens and 5 blue pens.\"}, {\"id\": \"asks\", \"text\": \"问他一共有几支钢笔\", \"from\": \"How many pens does he have in all?\"}], \"meaning\": \"山姆有8支红钢笔和5支蓝钢笔，问一共有几支？\", \"prompt\": \"把红的和蓝的合在一起，该用加法还是减法呢？\", \"answer\": \"13\", \"accepted\": [], \"evidence\": \"\", \"check\": {\"kind\": \"arith\", \"expr\": \"8+5\"}}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1310,
+            "reasoningTokens": 398
+          },
+          "latencyMs": 12753,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 12751,
+              "headersMs": 12750,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "me5",
+          "calls": [
+            {
+              "promptDigest": "a7c4a50eb33d09f5b77f3267d0b3f3c7c26e6e022b471be9c0e6e3014e6806bc",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 706,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "6c4f3e18c512ff0d8b520fa855dd8d99c101fde31e55ab7c82292ff38ce6c649",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 229,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 850,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 849,
+                      "headersMs": 848,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0406e6811077b7ccb783c0dbabe1e07a6d5050ca1927e7601eb26edcb5cd9087",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 247,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 633,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "e21d65ec0cc7f9def4540d86e9bfd7fe7818edc35b602bd7c59ff833ee11b93b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 573,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 572,
+                      "headersMs": 572,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 755,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 754,
+                      "headersMs": 753,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 721,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 720,
+                      "headersMs": 719,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "41b828dcaef6435c2ee2f19df95ee08d86d858b9265344b44baa2dc9578ad27e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 236,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 15,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 734,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 734,
+                      "headersMs": 733,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me6",
+          "calls": [
+            {
+              "promptDigest": "a7c4a50eb33d09f5b77f3267d0b3f3c7c26e6e022b471be9c0e6e3014e6806bc",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 706,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "6c4f3e18c512ff0d8b520fa855dd8d99c101fde31e55ab7c82292ff38ce6c649",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 229,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 850,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 849,
+                      "headersMs": 848,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0406e6811077b7ccb783c0dbabe1e07a6d5050ca1927e7601eb26edcb5cd9087",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 247,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 633,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "e21d65ec0cc7f9def4540d86e9bfd7fe7818edc35b602bd7c59ff833ee11b93b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 573,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 572,
+                      "headersMs": 572,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 755,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 754,
+                      "headersMs": 753,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 721,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 720,
+                      "headersMs": 719,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "41b828dcaef6435c2ee2f19df95ee08d86d858b9265344b44baa2dc9578ad27e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 236,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 15,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 734,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 734,
+                      "headersMs": 733,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me7",
+          "calls": [
+            {
+              "promptDigest": "a7c4a50eb33d09f5b77f3267d0b3f3c7c26e6e022b471be9c0e6e3014e6806bc",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 706,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "6c4f3e18c512ff0d8b520fa855dd8d99c101fde31e55ab7c82292ff38ce6c649",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 229,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 850,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 849,
+                      "headersMs": 848,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0406e6811077b7ccb783c0dbabe1e07a6d5050ca1927e7601eb26edcb5cd9087",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 247,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 633,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "e21d65ec0cc7f9def4540d86e9bfd7fe7818edc35b602bd7c59ff833ee11b93b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 573,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 572,
+                      "headersMs": 572,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 755,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 754,
+                      "headersMs": 753,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 721,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 720,
+                      "headersMs": 719,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "41b828dcaef6435c2ee2f19df95ee08d86d858b9265344b44baa2dc9578ad27e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 236,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 15,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 734,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 734,
+                      "headersMs": 733,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "me8",
+          "calls": [
+            {
+              "promptDigest": "a7c4a50eb33d09f5b77f3267d0b3f3c7c26e6e022b471be9c0e6e3014e6806bc",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 706,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "6c4f3e18c512ff0d8b520fa855dd8d99c101fde31e55ab7c82292ff38ce6c649",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 229,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 850,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 849,
+                      "headersMs": 848,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0406e6811077b7ccb783c0dbabe1e07a6d5050ca1927e7601eb26edcb5cd9087",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 247,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 633,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "e21d65ec0cc7f9def4540d86e9bfd7fe7818edc35b602bd7c59ff833ee11b93b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 573,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 572,
+                      "headersMs": 572,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 755,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 754,
+                      "headersMs": 753,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 208,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 14,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 721,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 720,
+                      "headersMs": 719,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "41b828dcaef6435c2ee2f19df95ee08d86d858b9265344b44baa2dc9578ad27e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 236,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 15,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 734,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 734,
+                      "headersMs": 733,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p3",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\n  \"visibleLabels\": [\n    \"1\",\n    \"2\",\n    \"3\",\n    \"4\"\n  ],\n  \"subject\": \"english\",\n  \"points\": [],\n  \"questions\": [\n    {\n      \"label\": \"1\",\n      \"kind\": \"choose\",\n      \"sentence\": \"She ___ my teacher.\",\n      \"options\": [\n        \"am\",\n        \"is\",\n        \"are\"\n      ],\n      \"keywords\": [\n        {\n          \"word\": \"She\",\n          \"meaning\": \"她\"\n        },\n        {\n          \"word\": \"teacher\",\n          \"meaning\": \"老师\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"说的是她\",\n          \"from\": \"She\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"她是我的老师\",\n          \"from\": \"my teacher\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"空里填哪个be动词\",\n          \"from\": \"She ___ my teacher.\"\n        }\n      ],\n      \"meaning\": \"给句子选一个正确的be动词填进空里。\",\n      \"prompt\": \"主语是She，该用am、is还是are呢？\",\n      \"answer\": \"is\",\n      \"accepted\": [],\n      \"evidence\": \"She ___ my teacher.\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"2\",\n      \"kind\": \"choose\",\n      \"sentence\": \"I see ___ orange.\",\n      \"options\": [\n        \"a\",\n        \"an\"\n      ],\n      \"keywords\": [\n        {\n          \"word\": \"orange\",\n          \"meaning\": \"橙子\"\n        },\n        {\n          \"word\": \"see\",\n          \"meaning\": \"看见\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"说的是我\",\n          \"from\": \"I see\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"我看见一个橙子\",\n          \"from\": \"orange\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"空里填a还是an\",\n          \"from\": \"I see ___ orange.\"\n        }\n      ],\n      \"meaning\": \"给句子选一个正确的冠词填进空里。\",\n      \"prompt\": \"orange的开头是元音，该用a还是an呢？\",\n      \"answer\": \"an\",\n      \"accepted\": [],\n      \"evidence\": \"I see ___ orange.\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"3\",\n      \"kind\": \"fill\",\n      \"sentence\": \"The cat is on the bed. Where is the cat?\",\n      \"options\": [],\n      \"keywords\": [\n        {\n          \"word\": \"cat\",\n          \"meaning\": \"猫\"\n        },\n        {\n          \"word\": \"bed\",\n          \"meaning\": \"床\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"说的是一只猫\",\n          \"from\": \"The cat\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"猫在床上\",\n          \"from\": \"is on the bed\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"问猫在哪里\",\n          \"from\": \"Where is the cat?\"\n        }\n      ],\n      \"meaning\": \"读句子，回答猫在什么地方。\",\n      \"prompt\": \"句子里说猫在哪儿呀？\",\n      \"answer\": \"on the bed\",\n      \"accepted\": [\n        \"The cat is on the bed\",\n        \"bed\",\n        \"It is on the bed\"\n      ],\n      \"evidence\": \"The cat is on the bed.\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"4\",\n      \"kind\": \"fill\",\n      \"sentence\": \"This is a book. What is this?\",\n      \"options\": [],\n      \"keywords\": [\n        {\n          \"word\": \"book\",\n          \"meaning\": \"书\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"说的是这个\",\n          \"from\": \"This is\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"这是一本书\",\n          \"from\": \"a book\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"问这是什么\",\n          \"from\": \"What is this?\"\n        }\n      ],\n      \"meaning\": \"读句子，回答这是什么东西。\",\n      \"prompt\": \"句子里说这是什么呀？\",\n      \"answer\": \"a book\",\n      \"accepted\": [\n        \"This is a book\",\n        \"book\",\n        \"It is a book\"\n      ],\n      \"evidence\": \"This is a book.\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    }\n  ]\n}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1386,
+            "reasoningTokens": 128
+          },
+          "latencyMs": 12758,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 12756,
+              "headersMs": 12755,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "en1",
+          "calls": [
+            {
+              "promptDigest": "287a68aea9d67de1f33941f2694ecba21b3e433b159c548917917a96636883f8",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 217,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 610,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 610,
+                      "headersMs": 609,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0b87dd8f2ecdf9043fa2db6a080ba973aff8a535058042e600fccdbfe5dfcd4b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 219,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 806,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "d939dd071f89eb49edfdcc3317c356eb31e3ad5a41f27972888985db6d20685e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 210,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 1406,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 1406,
+                      "headersMs": 1405,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "7cee6e1baa7ee6f961fc171996cf254022f7918a93fd31d3a0771a0f2830bd8a",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 215,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 668,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 668,
+                      "headersMs": 667,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "461b79e7189406cc753a8a70ce196fcaab4f521b85df7bf5d32fb45a8a71973c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"happens\",\"asks\"],\"missing\":[\"who\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 787,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 786,
+                      "headersMs": 785,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 707,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en2",
+          "calls": [
+            {
+              "promptDigest": "287a68aea9d67de1f33941f2694ecba21b3e433b159c548917917a96636883f8",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 217,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 610,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 610,
+                      "headersMs": 609,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0b87dd8f2ecdf9043fa2db6a080ba973aff8a535058042e600fccdbfe5dfcd4b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 219,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 806,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "d939dd071f89eb49edfdcc3317c356eb31e3ad5a41f27972888985db6d20685e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 210,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 1406,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 1406,
+                      "headersMs": 1405,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "7cee6e1baa7ee6f961fc171996cf254022f7918a93fd31d3a0771a0f2830bd8a",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 215,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 668,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 668,
+                      "headersMs": 667,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "461b79e7189406cc753a8a70ce196fcaab4f521b85df7bf5d32fb45a8a71973c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"happens\",\"asks\"],\"missing\":[\"who\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 787,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 786,
+                      "headersMs": 785,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 707,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en3",
+          "calls": [
+            {
+              "promptDigest": "287a68aea9d67de1f33941f2694ecba21b3e433b159c548917917a96636883f8",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 217,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 610,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 610,
+                      "headersMs": 609,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0b87dd8f2ecdf9043fa2db6a080ba973aff8a535058042e600fccdbfe5dfcd4b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 219,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 806,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "d939dd071f89eb49edfdcc3317c356eb31e3ad5a41f27972888985db6d20685e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 210,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 1406,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 1406,
+                      "headersMs": 1405,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "7cee6e1baa7ee6f961fc171996cf254022f7918a93fd31d3a0771a0f2830bd8a",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 215,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 668,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 668,
+                      "headersMs": 667,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "461b79e7189406cc753a8a70ce196fcaab4f521b85df7bf5d32fb45a8a71973c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"happens\",\"asks\"],\"missing\":[\"who\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 787,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 786,
+                      "headersMs": 785,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 707,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en4",
+          "calls": [
+            {
+              "promptDigest": "287a68aea9d67de1f33941f2694ecba21b3e433b159c548917917a96636883f8",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 217,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 610,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 610,
+                      "headersMs": 609,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "0b87dd8f2ecdf9043fa2db6a080ba973aff8a535058042e600fccdbfe5dfcd4b",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 219,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 806,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "d939dd071f89eb49edfdcc3317c356eb31e3ad5a41f27972888985db6d20685e",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 210,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 1406,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 1406,
+                      "headersMs": 1405,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "7cee6e1baa7ee6f961fc171996cf254022f7918a93fd31d3a0771a0f2830bd8a",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 215,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 668,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 668,
+                      "headersMs": 667,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "461b79e7189406cc753a8a70ce196fcaab4f521b85df7bf5d32fb45a8a71973c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"happens\",\"asks\"],\"missing\":[\"who\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 787,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 786,
+                      "headersMs": 785,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 209,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 708,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 707,
+                      "headersMs": 707,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p4",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\"subject\":\"english\",\"visibleLabels\":[\"1\",\"2\",\"3\",\"4\"],\"points\":[],\"questions\":[{\"label\":\"1\",\"kind\":\"fill\",\"sentence\":\"Can you swim? Yes, I ___.\",\"options\":[],\"keywords\":[{\"word\":\"swim\",\"meaning\":\"游泳\"},{\"word\":\"Can\",\"meaning\":\"能、会\"}],\"parts\":[{\"id\":\"who\",\"text\":\"问句在问你会不会游泳\",\"from\":\"Can you swim?\"},{\"id\":\"happens\",\"text\":\"答句说'是的，我___'\",\"from\":\"Yes, I ___.\"},{\"id\":\"asks\",\"text\":\"要填上能回答'会不会'的词\",\"from\":\"Yes, I ___.\"}],\"meaning\":\"有人问'你会游泳吗'，回答是'是的，我___'，要填一个词把答句补完整。\",\"prompt\":\"问句是用哪个词开头问'能不能'的？答句就填那个词哦？\",\"answer\":\"can\",\"accepted\":[],\"evidence\":\"Can you swim?\",\"check\":{\"kind\":\"none\"}},{\"label\":\"2\",\"kind\":\"fill\",\"sentence\":\"Look! It is a dog. What is it?\",\"options\":[],\"keywords\":[{\"word\":\"dog\",\"meaning\":\"狗\"},{\"word\":\"Look\",\"meaning\":\"看\"}],\"parts\":[{\"id\":\"who\",\"text\":\"前面告诉了我们'它是一只狗'\",\"from\":\"It is a dog.\"},{\"id\":\"happens\",\"text\":\"接着问'它是什么'\",\"from\":\"What is it?\"},{\"id\":\"asks\",\"text\":\"要回答它是什么\",\"from\":\"What is it?\"}],\"meaning\":\"先看到'它是一只狗'，然后问'它是什么'，要回答这个东西的名字。\",\"prompt\":\"前面那句话已经告诉我们它是什么啦，它是什么？\",\"answer\":\"dog\",\"accepted\":[],\"evidence\":\"It is a dog.\",\"check\":{\"kind\":\"none\"}},{\"label\":\"3\",\"kind\":\"fill\",\"sentence\":\"I have two hands. How many hands do I have?\",\"options\":[],\"keywords\":[{\"word\":\"hands\",\"meaning\":\"手\"},{\"word\":\"two\",\"meaning\":\"二、两个\"},{\"word\":\"How many\",\"meaning\":\"多少\"}],\"parts\":[{\"id\":\"who\",\"text\":\"我说'我有两只手'\",\"from\":\"I have two hands.\"},{\"id\":\"happens\",\"text\":\"接着问'我有多少只手'\",\"from\":\"How many hands do I have?\"},{\"id\":\"asks\",\"text\":\"要回答手的数量\",\"from\":\"How many hands do I have?\"}],\"meaning\":\"先说'我有两只手'，再问'我有多少只手'，要回答数量。\",\"prompt\":\"前面说'我有两只手'，那到底有几只？\",\"answer\":\"two\",\"accepted\":[\"2\"],\"evidence\":\"I have two hands.\",\"check\":{\"kind\":\"none\"}},{\"label\":\"4\",\"kind\":\"fill\",\"sentence\":\"The sun is hot. Is the sun hot?\",\"options\":[],\"keywords\":[{\"word\":\"sun\",\"meaning\":\"太阳\"},{\"word\":\"hot\",\"meaning\":\"热的\"}],\"parts\":[{\"id\":\"who\",\"text\":\"前面说'太阳是热的'\",\"from\":\"The sun is hot.\"},{\"id\":\"happens\",\"text\":\"接着问'太阳是热的吗'\",\"from\":\"Is the sun hot?\"},{\"id\":\"asks\",\"text\":\"要回答'是'还是'不是'\",\"from\":\"Is the sun hot?\"}],\"meaning\":\"先说'太阳是热的'，再问'太阳是热的吗'，要回答对不对。\",\"prompt\":\"前面已经说太阳是热的啦，那这个问句该回答'是'还是'不是'？\",\"answer\":\"Yes\",\"accepted\":[\"yes\"],\"evidence\":\"The sun is hot.\",\"check\":{\"kind\":\"none\"}}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1188,
+            "reasoningTokens": 423
+          },
+          "latencyMs": 12340,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 12339,
+              "headersMs": 12337,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "en5",
+          "calls": [
+            {
+              "promptDigest": "8f1b85e9a45a7a0d21b6f5448a239e5821e1af92db06c03d8488a223a519c263",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 716,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 715,
+                      "headersMs": 714,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "76e4518806ce882315ddcfb1786a0492c506032303811e0539b7c8d7d91eaf26",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 651,
+                      "headersMs": 650,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 758,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 757,
+                      "headersMs": 757,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c671bbee959c9772eb89b0a98f5e29f045771a748d296f523651238e761e22c1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 638,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 637,
+                      "headersMs": 637,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "87f163e6d31c49bdfecdc80c97d40f81752c2151f0c2b14191ed20b91e5137ac",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 718,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 717,
+                      "headersMs": 717,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "a551830372e3eadf46fba8a5c65643e9c6fc6fdf80f6b1c117a1337a6c9a41b3",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 611,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 612,
+                      "headersMs": 611,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en6",
+          "calls": [
+            {
+              "promptDigest": "8f1b85e9a45a7a0d21b6f5448a239e5821e1af92db06c03d8488a223a519c263",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 716,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 715,
+                      "headersMs": 714,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "76e4518806ce882315ddcfb1786a0492c506032303811e0539b7c8d7d91eaf26",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 651,
+                      "headersMs": 650,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 758,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 757,
+                      "headersMs": 757,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c671bbee959c9772eb89b0a98f5e29f045771a748d296f523651238e761e22c1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 638,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 637,
+                      "headersMs": 637,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "87f163e6d31c49bdfecdc80c97d40f81752c2151f0c2b14191ed20b91e5137ac",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 718,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 717,
+                      "headersMs": 717,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "a551830372e3eadf46fba8a5c65643e9c6fc6fdf80f6b1c117a1337a6c9a41b3",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 611,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 612,
+                      "headersMs": 611,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en7",
+          "calls": [
+            {
+              "promptDigest": "8f1b85e9a45a7a0d21b6f5448a239e5821e1af92db06c03d8488a223a519c263",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 716,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 715,
+                      "headersMs": 714,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "76e4518806ce882315ddcfb1786a0492c506032303811e0539b7c8d7d91eaf26",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 651,
+                      "headersMs": 650,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 758,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 757,
+                      "headersMs": 757,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c671bbee959c9772eb89b0a98f5e29f045771a748d296f523651238e761e22c1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 638,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 637,
+                      "headersMs": 637,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "87f163e6d31c49bdfecdc80c97d40f81752c2151f0c2b14191ed20b91e5137ac",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 718,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 717,
+                      "headersMs": 717,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "a551830372e3eadf46fba8a5c65643e9c6fc6fdf80f6b1c117a1337a6c9a41b3",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 611,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 612,
+                      "headersMs": 611,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "en8",
+          "calls": [
+            {
+              "promptDigest": "8f1b85e9a45a7a0d21b6f5448a239e5821e1af92db06c03d8488a223a519c263",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 716,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 715,
+                      "headersMs": 714,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "76e4518806ce882315ddcfb1786a0492c506032303811e0539b7c8d7d91eaf26",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 651,
+                      "headersMs": 650,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 758,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 757,
+                      "headersMs": 757,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c671bbee959c9772eb89b0a98f5e29f045771a748d296f523651238e761e22c1",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 638,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 637,
+                      "headersMs": 637,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "87f163e6d31c49bdfecdc80c97d40f81752c2151f0c2b14191ed20b91e5137ac",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 718,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 717,
+                      "headersMs": 717,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "a551830372e3eadf46fba8a5c65643e9c6fc6fdf80f6b1c117a1337a6c9a41b3",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 238,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 611,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 612,
+                      "headersMs": 611,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p5",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\"subject\":\"math\",\"visibleLabels\":[\"1\",\"2\",\"3\",\"4\"],\"points\":[],\"questions\":[{\"label\":\"1\",\"kind\":\"fill\",\"sentence\":\"树上有13只鸟，飞走5只，还剩几只？\",\"options\":[],\"meaning\":\"问树上还剩几只鸟\",\"keywords\":[{\"word\":\"鸟\",\"meaning\":\"树上的小动物\"},{\"word\":\"飞走\",\"meaning\":\"离开了\"},{\"word\":\"还剩\",\"meaning\":\"剩下\"}],\"parts\":[{\"id\":\"who\",\"text\":\"树上有13只鸟\",\"from\":\"树上有13只鸟\"},{\"id\":\"happens\",\"text\":\"飞走了5只\",\"from\":\"飞走5只\"},{\"id\":\"asks\",\"text\":\"问还剩几只\",\"from\":\"还剩几只？\"}],\"prompt\":\"飞走了，鸟会变多还是变少？\",\"answer\":\"8\",\"accepted\":[],\"evidence\":\"\",\"check\":{\"kind\":\"arith\",\"expr\":\"13-5\"}},{\"label\":\"2\",\"kind\":\"fill\",\"sentence\":\"小明有8支铅笔，又买了4支，一共有几支？\",\"options\":[],\"meaning\":\"问小明一共有几支铅笔\",\"keywords\":[{\"word\":\"铅笔\",\"meaning\":\"写字用的笔\"},{\"word\":\"又买了\",\"meaning\":\"再增加\"},{\"word\":\"一共\",\"meaning\":\"合起来\"}],\"parts\":[{\"id\":\"who\",\"text\":\"小明有8支铅笔\",\"from\":\"小明有8支铅笔\"},{\"id\":\"happens\",\"text\":\"又买了4支\",\"from\":\"又买了4支\"},{\"id\":\"asks\",\"text\":\"问一共有几支\",\"from\":\"一共有几支？\"}],\"prompt\":\"又买了，铅笔会变多还是变少？\",\"answer\":\"12\",\"accepted\":[],\"evidence\":\"\",\"check\":{\"kind\":\"arith\",\"expr\":\"8+4\"}},{\"label\":\"3\",\"kind\":\"fill\",\"sentence\":\"14 - 6 = □\",\"options\":[],\"meaning\":\"算14减6等于几，填在方框里\",\"keywords\":[{\"word\":\"14\",\"meaning\":\"被减的数\"},{\"word\":\"6\",\"meaning\":\"要减去的数\"}],\"parts\":[{\"id\":\"who\",\"text\":\"算式是14减6\",\"from\":\"14 - 6\"},{\"id\":\"happens\",\"text\":\"要做减法\",\"from\":\"-\"},{\"id\":\"asks\",\"text\":\"问方框填几\",\"from\":\"= □\"}],\"prompt\":\"14减6等于多少？\",\"answer\":\"8\",\"accepted\":[],\"evidence\":\"\",\"check\":{\"kind\":\"arith\",\"expr\":\"14-6\"}},{\"label\":\"4\",\"kind\":\"fill\",\"sentence\":\"9比6多几？\",\"options\":[],\"meaning\":\"问9比6多了几\",\"keywords\":[{\"word\":\"9\",\"meaning\":\"较大的数\"},{\"word\":\"6\",\"meaning\":\"较小的数\"},{\"word\":\"多几\",\"meaning\":\"大多少\"}],\"parts\":[{\"id\":\"who\",\"text\":\"有9和6两个数\",\"from\":\"9比6\"},{\"id\":\"happens\",\"text\":\"比较9和6\",\"from\":\"9比6\"},{\"id\":\"asks\",\"text\":\"问9比6多几\",\"from\":\"多几？\"}],\"prompt\":\"9和6谁大？大多少？\",\"answer\":\"3\",\"accepted\":[],\"evidence\":\"\",\"check\":{\"kind\":\"arith\",\"expr\":\"9-6\"}}]}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1372,
+            "reasoningTokens": 706
+          },
+          "latencyMs": 13620,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 13619,
+              "headersMs": 13618,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "mz1",
+          "calls": [
+            {
+              "promptDigest": "15b8ba1c9b121bda585a05f153ae16a745108c9425deaa4589e5dfd4355035d2",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "93f6e321b5a2abefdcdad8ccc07286c1526866719687b90713d6d8c08f08e33c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 223,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 659,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 659,
+                      "headersMs": 658,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "ade7ac96e5f45787f826d49a835aeb83b0c27f7e690e2cfa818571f33a1cd337",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 682,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 682,
+                      "headersMs": 681,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "85196648a76cafce195e0bd6f31eecfe35a1af059f0bc884f337f0b920956a81",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 656,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 655,
+                      "headersMs": 654,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 805,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "667e8f74d4a4c7e01dc7fa986ff65ebafa3f8e5ab1bae625bdb45a21fd2f34c6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 231,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 649,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 648,
+                      "headersMs": 647,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mz2",
+          "calls": [
+            {
+              "promptDigest": "15b8ba1c9b121bda585a05f153ae16a745108c9425deaa4589e5dfd4355035d2",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "93f6e321b5a2abefdcdad8ccc07286c1526866719687b90713d6d8c08f08e33c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 223,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 659,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 659,
+                      "headersMs": 658,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "ade7ac96e5f45787f826d49a835aeb83b0c27f7e690e2cfa818571f33a1cd337",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 682,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 682,
+                      "headersMs": 681,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "85196648a76cafce195e0bd6f31eecfe35a1af059f0bc884f337f0b920956a81",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 656,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 655,
+                      "headersMs": 654,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 805,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "667e8f74d4a4c7e01dc7fa986ff65ebafa3f8e5ab1bae625bdb45a21fd2f34c6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 231,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 649,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 648,
+                      "headersMs": 647,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mz3",
+          "calls": [
+            {
+              "promptDigest": "15b8ba1c9b121bda585a05f153ae16a745108c9425deaa4589e5dfd4355035d2",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "93f6e321b5a2abefdcdad8ccc07286c1526866719687b90713d6d8c08f08e33c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 223,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 659,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 659,
+                      "headersMs": 658,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "ade7ac96e5f45787f826d49a835aeb83b0c27f7e690e2cfa818571f33a1cd337",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 682,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 682,
+                      "headersMs": 681,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "85196648a76cafce195e0bd6f31eecfe35a1af059f0bc884f337f0b920956a81",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 656,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 655,
+                      "headersMs": 654,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 805,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "667e8f74d4a4c7e01dc7fa986ff65ebafa3f8e5ab1bae625bdb45a21fd2f34c6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 231,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 649,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 648,
+                      "headersMs": 647,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mz4",
+          "calls": [
+            {
+              "promptDigest": "15b8ba1c9b121bda585a05f153ae16a745108c9425deaa4589e5dfd4355035d2",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "93f6e321b5a2abefdcdad8ccc07286c1526866719687b90713d6d8c08f08e33c",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 223,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 659,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 659,
+                      "headersMs": 658,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "ade7ac96e5f45787f826d49a835aeb83b0c27f7e690e2cfa818571f33a1cd337",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 234,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 682,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 682,
+                      "headersMs": 681,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "85196648a76cafce195e0bd6f31eecfe35a1af059f0bc884f337f0b920956a81",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\"],\"missing\":[\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 656,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 655,
+                      "headersMs": 654,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 221,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 807,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 806,
+                      "headersMs": 805,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "667e8f74d4a4c7e01dc7fa986ff65ebafa3f8e5ab1bae625bdb45a21fd2f34c6",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 231,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 649,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 648,
+                      "headersMs": 647,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "p6",
+      "photoPromptDigest": "4eb6fa0b9a7571bcf5fe5944a0afa247bdc6fef6315d9e85636f1e6b51b7e2af",
+      "photoCalls": [
+        {
+          "text": "{\n  \"visibleLabels\": [\n    \"1\",\n    \"2\",\n    \"3\",\n    \"4\"\n  ],\n  \"subject\": \"chinese\",\n  \"points\": [],\n  \"questions\": [\n    {\n      \"label\": \"1\",\n      \"kind\": \"choose\",\n      \"sentence\": \"“河”的偏旁是（ ）。 三点水 口字旁 木字旁\",\n      \"options\": [\n        \"三点水\",\n        \"口字旁\",\n        \"木字旁\"\n      ],\n      \"keywords\": [\n        {\n          \"word\": \"河\",\n          \"meaning\": \"一个表示水流的字\"\n        },\n        {\n          \"word\": \"偏旁\",\n          \"meaning\": \"字旁边表意的部件\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"有一个字叫“河”。\",\n          \"from\": \"“河”的偏旁是\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"要看它旁边表意的部件是什么。\",\n          \"from\": \"的偏旁是（ ）\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"从三个偏旁里选一个。\",\n          \"from\": \"三点水 口字旁 木字旁\"\n        }\n      ],\n      \"meaning\": \"问“河”这个字的偏旁是哪一个。\",\n      \"prompt\": \"“河”字和水有关，它左边是哪一种偏旁呢？\",\n      \"answer\": \"三点水\",\n      \"accepted\": [],\n      \"evidence\": \"\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"2\",\n      \"kind\": \"choose\",\n      \"sentence\": \"给“大”选择正确的读音。 dà dā dá\",\n      \"options\": [\n        \"dà\",\n        \"dā\",\n        \"dá\"\n      ],\n      \"keywords\": [\n        {\n          \"word\": \"大\",\n          \"meaning\": \"表示小的反义词的字\"\n        },\n        {\n          \"word\": \"读音\",\n          \"meaning\": \"这个字怎么念\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"有一个字叫“大”。\",\n          \"from\": \"给“大”选择正确的读音\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"下面给了三个带声母的拼音。\",\n          \"from\": \"dà dā dá\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"选出念得对的那一个。\",\n          \"from\": \"选择正确的读音\"\n        }\n      ],\n      \"meaning\": \"问“大”字正确的拼音读音是哪一个。\",\n      \"prompt\": \"“大人”的“大”应该念第几声呢？\",\n      \"answer\": \"dà\",\n      \"accepted\": [],\n      \"evidence\": \"\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"3\",\n      \"kind\": \"fill\",\n      \"sentence\": \"“明”字是左右结构。对吗？\",\n      \"options\": [],\n      \"keywords\": [\n        {\n          \"word\": \"明\",\n          \"meaning\": \"一个表示亮、日月的字\"\n        },\n        {\n          \"word\": \"左右结构\",\n          \"meaning\": \"字分成左和右两部分\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"有一个字叫“明”。\",\n          \"from\": \"“明”字是左右结构\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"它说“明”是左右结构。\",\n          \"from\": \"是左右结构\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"问这个说法对不对。\",\n          \"from\": \"对吗？\"\n        }\n      ],\n      \"meaning\": \"问“明”字是不是左右结构，让你判断对错。\",\n      \"prompt\": \"“明”左边是“日”、右边是“月”，它是左右摆开的吗？\",\n      \"answer\": \"\",\n      \"accepted\": [],\n      \"evidence\": \"\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    },\n    {\n      \"label\": \"4\",\n      \"kind\": \"choose\",\n      \"sentence\": \"“日”加一笔可以变成（ ）。 目 田 白\",\n      \"options\": [\n        \"目\",\n        \"田\",\n        \"白\"\n      ],\n      \"keywords\": [\n        {\n          \"word\": \"日\",\n          \"meaning\": \"表示太阳的字\"\n        },\n        {\n          \"word\": \"加一笔\",\n          \"meaning\": \"再多写一个笔画\"\n        }\n      ],\n      \"parts\": [\n        {\n          \"id\": \"who\",\n          \"text\": \"有一个字叫“日”。\",\n          \"from\": \"“日”加一笔可以变成\"\n        },\n        {\n          \"id\": \"happens\",\n          \"text\": \"给它再添一个笔画。\",\n          \"from\": \"加一笔\"\n        },\n        {\n          \"id\": \"asks\",\n          \"text\": \"从三个字里选出能变成的那个。\",\n          \"from\": \"目 田 白\"\n        }\n      ],\n      \"meaning\": \"问“日”字加一个笔画后能变成下面哪一个字。\",\n      \"prompt\": \"在“日”上面或里面添一笔，会变成“目”“田”还是“白”呢？\",\n      \"answer\": \"白\",\n      \"accepted\": [],\n      \"evidence\": \"\",\n      \"check\": {\n        \"kind\": \"none\"\n      }\n    }\n  ]\n}",
+          "finishReason": "stop",
+          "usage": {
+            "inputTokens": 2835,
+            "cachedInputTokens": 0,
+            "outputTokens": 1756,
+            "reasoningTokens": 339
+          },
+          "latencyMs": 17218,
+          "host": "dashscope.aliyuncs.com",
+          "attempts": [
+            {
+              "ms": 17215,
+              "headersMs": 17214,
+              "outcome": 200
+            }
+          ]
+        }
+      ],
+      "talks": [
+        {
+          "id": "zh1",
+          "calls": [
+            {
+              "promptDigest": "cd4b43304d67721530f26d71dea2b66d751efcb0d2a93eb1c587dcb4d1efd260",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 685,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 684,
+                      "headersMs": 683,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 847,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 846,
+                      "headersMs": 845,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 657,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 656,
+                      "headersMs": 656,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "968fed51d88c0eff1ce5e226ff2f3ecc2997092333243dc37990d5850d5a8203",
+              "calls": [
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 669,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 669,
+                      "headersMs": 669,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 558,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 558,
+                      "headersMs": 558,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "8ec37b48ae8087f17804e1c3996f5bba758dcdfa0e0f7b069879686cab4c8538",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 652,
+                      "headersMs": 651,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "fdf5b65e24389f27c45b8784103833aa29f2019199870582b12fa4b5745d4206",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 632,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c0274ebef96af9776dbdab5cfaf23360e863f3208643049a05c9401647e8c8f4",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 622,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 621,
+                      "headersMs": 621,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "zh2",
+          "calls": [
+            {
+              "promptDigest": "cd4b43304d67721530f26d71dea2b66d751efcb0d2a93eb1c587dcb4d1efd260",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 685,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 684,
+                      "headersMs": 683,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 847,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 846,
+                      "headersMs": 845,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 657,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 656,
+                      "headersMs": 656,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "968fed51d88c0eff1ce5e226ff2f3ecc2997092333243dc37990d5850d5a8203",
+              "calls": [
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 669,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 669,
+                      "headersMs": 669,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 558,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 558,
+                      "headersMs": 558,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "8ec37b48ae8087f17804e1c3996f5bba758dcdfa0e0f7b069879686cab4c8538",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 652,
+                      "headersMs": 651,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "fdf5b65e24389f27c45b8784103833aa29f2019199870582b12fa4b5745d4206",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 632,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c0274ebef96af9776dbdab5cfaf23360e863f3208643049a05c9401647e8c8f4",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 622,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 621,
+                      "headersMs": 621,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "zh3",
+          "calls": [
+            {
+              "promptDigest": "cd4b43304d67721530f26d71dea2b66d751efcb0d2a93eb1c587dcb4d1efd260",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 685,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 684,
+                      "headersMs": 683,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 847,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 846,
+                      "headersMs": 845,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 657,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 656,
+                      "headersMs": 656,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "968fed51d88c0eff1ce5e226ff2f3ecc2997092333243dc37990d5850d5a8203",
+              "calls": [
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 669,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 669,
+                      "headersMs": 669,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 558,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 558,
+                      "headersMs": 558,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "8ec37b48ae8087f17804e1c3996f5bba758dcdfa0e0f7b069879686cab4c8538",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 652,
+                      "headersMs": 651,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "fdf5b65e24389f27c45b8784103833aa29f2019199870582b12fa4b5745d4206",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 632,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c0274ebef96af9776dbdab5cfaf23360e863f3208643049a05c9401647e8c8f4",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 622,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 621,
+                      "headersMs": 621,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "zh4",
+          "calls": [
+            {
+              "promptDigest": "cd4b43304d67721530f26d71dea2b66d751efcb0d2a93eb1c587dcb4d1efd260",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\"],\"missing\":[\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 685,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 684,
+                      "headersMs": 683,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 847,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 846,
+                      "headersMs": 845,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 228,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 657,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 656,
+                      "headersMs": 656,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "968fed51d88c0eff1ce5e226ff2f3ecc2997092333243dc37990d5850d5a8203",
+              "calls": [
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 669,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 669,
+                      "headersMs": 669,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\":[\"who\",\"asks\"],\"missing\":[\"happens\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 18,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 558,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 558,
+                      "headersMs": 558,
+                      "outcome": 200
+                    }
+                  ]
+                },
+                {
+                  "text": "{\"present\": [\"who\", \"asks\"], \"missing\": [\"happens\"], \"unsure\": false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 23,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 690,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 690,
+                      "headersMs": 689,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "8ec37b48ae8087f17804e1c3996f5bba758dcdfa0e0f7b069879686cab4c8538",
+              "calls": [
+                {
+                  "text": "{\"present\":[],\"missing\":[\"who\",\"happens\",\"asks\"],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 652,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 652,
+                      "headersMs": 651,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "fdf5b65e24389f27c45b8784103833aa29f2019199870582b12fa4b5745d4206",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 233,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 632,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 632,
+                      "headersMs": 631,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "promptDigest": "c0274ebef96af9776dbdab5cfaf23360e863f3208643049a05c9401647e8c8f4",
+              "calls": [
+                {
+                  "text": "{\"present\":[\"who\",\"happens\",\"asks\"],\"missing\":[],\"unsure\":false}",
+                  "finishReason": "stop",
+                  "usage": {
+                    "inputTokens": 227,
+                    "cachedInputTokens": 0,
+                    "outputTokens": 19,
+                    "reasoningTokens": 0
+                  },
+                  "latencyMs": 622,
+                  "host": "dashscope.aliyuncs.com",
+                  "attempts": [
+                    {
+                      "ms": 621,
+                      "headersMs": 621,
+                      "outcome": 200
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

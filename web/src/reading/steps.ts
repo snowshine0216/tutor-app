@@ -1,5 +1,5 @@
 // The read-along order (pure): the page's knowledge boxes first, like a teacher (F4, D48); then for every question on the
-// photo (D67): the question with its options, then the whole sentence meaning. q is the question's index in the lesson.
+// photo (D67): the printed question with its options. q is the question's index in the lesson.
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 
 export type ReadStep =
@@ -29,10 +29,7 @@ export const focusOrder = (l: Lesson, focus: string): number[] => {
 
 export const readSteps = (l: Lesson, order: readonly number[] = l.questions.map((_, i) => i)): ReadStep[] => [
   ...(l.subject === 'math' && l.questions.length > 0 ? [] : l.points ?? []).map((p) => ({ kind: 'point' as const, ...p })),
-  ...order.flatMap((q): ReadStep[] => translated(l.questions[q], l.subject) ? [{ kind: 'question', q }] : [
-    { kind: 'question', q },
-    { kind: 'meaning', q },
-  ]),
+  ...order.map((q) => ({ kind: 'question' as const, q })),
 ];
 
 /** The step index of the next question after step `at`, or -1 when this is the last question. */
@@ -49,12 +46,12 @@ export const questionOf = (steps: readonly ReadStep[], at: number): number => {
 
 const ended = (s: string) => (/[.?!。？！]$/.test(s) ? s : s + (/[A-Za-z]/.test(s) ? '.' : '。'));
 
-/** What is read aloud when a question opens: the question, then every option in printed order. */
-export const translated = (q: LessonQuestion, subject?: Lesson['subject']) =>
-  subject === 'math' && /[a-z]{2,}/i.test(q.sentence);
+export const printedEnglish = (q: LessonQuestion, subject?: Lesson['subject']) =>
+  subject === 'english' || /[a-z]{2,}/i.test(q.sentence);
 
-export const spokenQuestion = (q: LessonQuestion, subject?: Lesson['subject']): string =>
-  translated(q, subject) ? q.meaning : [q.sentence, ...q.options.map(ended)].join(' ');
+/** What is read aloud when a question opens: the printed question, then every option in printed order. */
+export const spokenQuestion = (q: LessonQuestion, _subject?: Lesson['subject']): string =>
+  [q.sentence, ...q.options.map(ended)].join(' ');
 
 const spokenLabel = (label: string, english: boolean): string => {
   const part = partOf(label);

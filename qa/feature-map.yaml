@@ -561,7 +561,7 @@ journeys:
       - J11 read a photo without keywords, manually save mistakes, use auto/video toggles, ask by text or
         voice, review a saved word
       - J11 pending reading shows progress and blocks duplicate taps on desktop and phone
-      - J11 English math starts with translation only and photo connection failures are explicit
+      - J11 English math starts with the printed English and photo connection failures are explicit
       - J11 typed and spoken answers leave the dashboard unchanged on desktop and phone
       - J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts
         listening once
@@ -667,7 +667,7 @@ journeys:
         - 6 notebook
         - 7 word-practice
       J11 pending reading shows progress and blocks duplicate taps on desktop and phone: []
-      J11 English math starts with translation only and photo connection failures are explicit: []
+      J11 English math starts with the printed English and photo connection failures are explicit: []
       J11 typed and spoken answers leave the dashboard unchanged on desktop and phone:
         - 8 first-answer-1280
         - 8 first-answer-390
@@ -1708,9 +1708,8 @@ journeys:
       - T165.OPEN
   - id: J20
     title: Explain taps
-    result: counts opening and playing a question explanation once per photo reading at 1280 and 390 px, keeps the
-      accuracy, opens practice and confirms deletion from 听过讲解的题, and keeps that list's page after a reload
-      apart from 答题记录.
+    result: counts opening 帮我读懂 once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and
+      confirms deletion from 听过讲解的题, and keeps that list's page after a reload apart from 答题记录.
     subFeatures:
       - j20-count
       - j20-summary
@@ -1907,12 +1906,13 @@ journeys:
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
       hidden answers, and restarting after reload at 1280 and 390 px. The microphone opens on the tap,
-      interrupts a maths line, and closes after the spoken recap.
+      interrupts a maths line, and closes after the spoken recap. Her spoken words show in the chat.
     subFeatures:
       - j28-hide
       - j28-talk
       - j28-voice
       - j28-restart
+      - j28-chat
     routes:
       - /check
       - /api/grade
@@ -1935,6 +1935,7 @@ journeys:
       - 6 reload-and-tap-reveal-1280
       - 7 voice-interrupts-reading-1280
       - 8 voice-finishes-and-disconnects-1280
+      - 9 spoken-words-1280
       - 1 hidden-before-talk-390
       - 2 preparing-and-read-aloud-390
       - 3 interrupt-and-finish-390
@@ -1943,6 +1944,7 @@ journeys:
       - 6 reload-and-tap-reveal-390
       - 7 voice-interrupts-reading-390
       - 8 voice-finishes-and-disconnects-390
+      - 9 spoken-words-390
     caseSteps:
       J28 teaching talk with follow-up off at 1280px:
         - 1 hidden-before-talk-1280
@@ -1953,6 +1955,7 @@ journeys:
         - 6 reload-and-tap-reveal-1280
         - 7 voice-interrupts-reading-1280
         - 8 voice-finishes-and-disconnects-1280
+        - 9 spoken-words-1280
       J28 teaching talk with follow-up off at 390px:
         - 1 hidden-before-talk-390
         - 2 preparing-and-read-aloud-390
@@ -1962,9 +1965,65 @@ journeys:
         - 6 reload-and-tap-reveal-390
         - 7 voice-interrupts-reading-390
         - 8 voice-finishes-and-disconnects-390
+        - 9 spoken-words-390
     acIds:
       - T155.HIDE
       - T155.TALK
+  - id: J30
+    title: 帮我读懂
+    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, finishes a maths talk
+      by voice and an English talk by typing and tapping, and keeps the whole meaning off the page until the
+      end. Her spoken words show in the chat, and reading buttons do not spin while the tutor speaks.
+      Follow-up stays off.
+    subFeatures:
+      - j30-open
+      - j30-voice
+      - j30-typed
+      - j30-hold
+      - j30-chat
+    routes:
+      - /read
+      - /api/read
+      - /api/read/explained
+      - /api/read/understand/start
+      - /api/read/understand/event
+      - /api/speak
+      - /ws/read-understand
+    guide: .claude/skills/verify-tutor/features/j30-read-understand.md
+    spec: qa/e2e/journeys/j30-read-understand.spec.ts
+    cases:
+      - J30 read understand at 1280px
+      - J30 read understand at 390px
+    steps:
+      - 1 math-open-1280
+      - 2 math-voice-1280
+      - 6 chat-words-1280
+      - 3 english-open-1280
+      - 4 english-tap-1280
+      - 5 held-until-end-1280
+      - 1 math-open-390
+      - 2 math-voice-390
+      - 6 chat-words-390
+      - 3 english-open-390
+      - 4 english-tap-390
+      - 5 held-until-end-390
+    caseSteps:
+      J30 read understand at 1280px:
+        - 1 math-open-1280
+        - 2 math-voice-1280
+        - 6 chat-words-1280
+        - 3 english-open-1280
+        - 4 english-tap-1280
+        - 5 held-until-end-1280
+      J30 read understand at 390px:
+        - 1 math-open-390
+        - 2 math-voice-390
+        - 6 chat-words-390
+        - 3 english-open-390
+        - 4 english-tap-390
+        - 5 held-until-end-390
+    acIds:
+      - T151.CHAT
 notDriven:
   - routes:
       - /api/video/:taskId

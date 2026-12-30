@@ -156,12 +156,21 @@ TALK_SHEETS = {
     ]},
 }
 
+# J30: maths printed in English for 拍照读题. Size is unique so the fake brain can match it.
+READ_SHEETS = {
+    "read-math-en.png": {"size": (1100, 720), "title": "Word problem", "row_gap": 140, "rows": [
+        ("There are 13 birds. 5 fly away.", ""),
+        ("How many are left?", ""),
+    ]},
+}
+
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     rng = random.Random(SEED)
     entries = [draw_sheet(name, spec, rng) for name, spec in SHEETS.items()] + [draw_notes("notes-page.png")]
     entries += [draw_sheet(name, spec, rng) for name, spec in TALK_SHEETS.items()]
+    entries += [draw_sheet(name, spec, rng) for name, spec in READ_SHEETS.items()]
     manifest = {"generator": "qa/fixtures/make-images.py", "seed": SEED, "synthetic": True, "images": entries}
     with open(os.path.join(OUT, "MANIFEST.json"), "w") as f:
         json.dump(manifest, f, indent=2, ensure_ascii=False)

@@ -29,8 +29,9 @@ const photo = async (page: Page, info: TestInfo) => {
 const typedHelp = async (page: Page, info: TestInfo) => {
   const button = controls(page);
   await step(page, info, 2, 'sentence', async () => {
-    await button('看整句意思').click();
-    await expect(page.getByText('整句的意思')).toBeVisible();
+    await button('帮我读懂').click();
+    await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
+    await expect(page.getByText('把每个单词和它的意思用线连起来。')).toHaveCount(0);
     await page.getByLabel('继续提问').fill('each 是什么意思？');
     await button('提问').click();
     await expect(page.getByText(/each 是每一个/)).toBeVisible();
@@ -91,8 +92,8 @@ const retry = async (page: Page, info: TestInfo) => {
     await expect(page.getByText(/Question one\. Draw a line from each word/)).toBeVisible();
     await expect(page.locator('.bubble')).toContainText('Which one is a pet?');
     await button('结束语音').click();
-    await button('看整句意思').click();
-    await expect(page.getByText('把每个单词和它的意思用线连起来。')).toBeVisible();
+    await button('帮我读懂').click();
+    await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
   });
 };

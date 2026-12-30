@@ -148,7 +148,7 @@ it('PIN: each of the seven approved cards refuses matching edits to its wording 
 });
 
 it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wording', { meta: { guards: ['R365.30'] } }, () => {
-  const drafts = loadAll().slice(-5, -2);
+  const drafts = ['T-lead', 'T-answer', 'K-use'].map((id) => loadAll().find((c) => c.id === id)!);
   expect(drafts.map((c) => c.id)).toEqual(['T-lead', 'T-answer', 'K-use']);
   expect(drafts.map((c) => c.history[0])).toEqual([
     { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'ebfe5277e920' },
@@ -165,7 +165,7 @@ it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wordi
 });
 
 it('CARDS: T-lead, T-answer and K-use are approved 1.0 and refuse a wording edit', { meta: { guards: ['R371.12'] } }, () => {
-  const cards = loadAll().slice(-5, -2);
+  const cards = ['T-lead', 'T-answer', 'K-use'].map((id) => loadAll().find((c) => c.id === id)!);
   expect(cards.map((c) => c.history[1])).toEqual(cards.map((c) => (
     { version: '1.0', date: '2026-12-29', change: 'approved by the parent, wording unchanged', fingerprint: c.history[0].fingerprint })));
   expect(cards.map(isApproved)).toEqual([true, true, true]);

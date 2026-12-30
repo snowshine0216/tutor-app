@@ -114,7 +114,7 @@ describe('readPrompt (D66)', () => {
     const p = readPrompt('');
     expect(p).toContain('从上到下扫描整张照片');
     expect(p).toContain('不能只读前两道就停');
-    expect(p).not.toContain('"keywords"');
+    expect(p).toContain('"keywords"');
   });
 });
 

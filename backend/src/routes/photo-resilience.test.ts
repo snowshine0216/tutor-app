@@ -106,7 +106,10 @@ const denseRead = () => {
     { meaning: null, keywords: [{ word: null }], prompt: '直接算。' },
     { kind: 'choose', options: [12, 13, 14] },
     { kind: 'match', options: Array.from({ length: 31 }, (_, i) => `Option ${i}`) },
-    { kind: 'fill', meaning: '意思'.repeat(210), keywords: Array(6).fill({ word: 'a'.repeat(65), meaning: 'b'.repeat(110) }) },
+    { kind: 'fill', sentence: `${'a'.repeat(60)} one two three four`, meaning: '意思'.repeat(210), keywords: [
+      { word: 'a'.repeat(65), meaning: 'b'.repeat(110) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' },
+      { word: 'three', meaning: '三' }, { word: 'four', meaning: '四' }, { word: 'missing', meaning: '无' },
+    ] },
     { sentence: '' }, { sentence: '字'.repeat(401) }, { options: ['字'.repeat(181)] },
     { kind: 'match', options: [] }, { kind: 'many', prompt: null },
   ];
@@ -127,7 +130,9 @@ it('G1: reads a mixed fifteen-question worksheet with one model call', { meta: {
     expect(questions[0].prompt).toBe('一共有多少？');
     expect(questions[2].options).toEqual(['12', '13', '14']);
     expect(questions[3].options).toHaveLength(30);
-    expect(questions[4].keywords).toEqual(Array(5).fill({ word: 'a'.repeat(60), meaning: 'b'.repeat(100) }));
+    expect(questions[4].keywords).toEqual([
+      { word: 'a'.repeat(60), meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' },
+    ]);
     expect(points.map((box: { explain: string }) => box.explain.length)).toEqual(Array(8).fill(500));
     expect(provider.calls).toHaveLength(1);
   } finally { await app.close(); }

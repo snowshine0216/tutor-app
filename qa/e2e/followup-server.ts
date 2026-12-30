@@ -1,5 +1,6 @@
 // Private fake-mode instance for J19 and J20. Only the shared QA entry point opts into follow-up.
 import { checkVoice } from './fake-check-voice';
+import { understandVoice } from './fake-understand-voice';
 import { bootFakeServer, PLACEHOLDER_KEYS } from './server';
 import { saveAttempts, toAttempt } from '../../backend/src/memory/attempts';
 import { recordExplanation } from '../../backend/src/memory/explained';
@@ -13,7 +14,9 @@ const seedExplanationPages = (db: Db) => {
     correct: String(i + 2), right: false, err: 'wrong' }, now, `explain-seed-${i}`)));
 };
 
-const server = await bootFakeServer({ env: PLACEHOLDER_KEYS, voice: process.argv[2] === 'check-talk-voice' ? checkVoice : undefined });
+const voice = process.argv[2] === 'check-talk-voice' ? checkVoice
+  : process.argv[2] === 'read-understand-voice' ? understandVoice : undefined;
+const server = await bootFakeServer({ env: PLACEHOLDER_KEYS, voice });
 if (process.argv[2] === 'explanation-pages') seedExplanationPages(server.db);
 const stop = async () => {
   server.app.server.closeAllConnections();

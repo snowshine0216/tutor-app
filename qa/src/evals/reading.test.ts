@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { readingJobs, scripted } from './reading-jobs';
-import { checkConciseExplanation, checkFillSession, checkVoice, checkPassage, checkTurns, checkWorksheetRead, script, story, choices, translation, worksheetTruth } from './reading-checks';
+import { checkConciseExplanation, checkFillSession, checkVoice, checkPassage, checkTurns, checkWorksheetRead, math, script, story, choices, translation, worksheetTruth } from './reading-checks';
 
 it('requires the opening, middle, blank and ordered choices in both photo modes', () => {
   expect(checkPassage(story, choices)).toEqual([]);
@@ -17,6 +17,7 @@ it('rejects premature hints, solution leaks, repetitions, skipped turns and miss
     expect(bad(1, translation + suffix)).toContain('meaning');
   }
   expect(bad(0, '汤姆有几张卡片？')).toContain('translation');
+  expect(bad(0, translation)).toContain('translation');
   expect(bad(1, '汤姆有八张卡片，送出去两张，用八减二，还有几张？')).toContain('meaning');
   expect(bad(2, '')).toContain('confusion');
   expect(bad(3, '先画八个圈，再划掉两个，好吗？')).toContain('hint-1');
@@ -25,6 +26,12 @@ it('rejects premature hints, solution leaks, repetitions, skipped turns and miss
   expect(bad(4, '还剩六张，对吗？')).toContain('hint-2');
   expect(bad(5, script[4].reply)).toContain('meaning-after-hints');
   expect(checkTurns(script.slice(1))).toContain('turn-order');
+});
+
+it('opens English maths with the printed sentence, and a Chinese translation on that first line fails', { meta: { guards: ['R405.1'] } }, () => {
+  expect(script[0].reply).toBe(math);
+  expect(checkTurns(script)).toEqual([]);
+  expect(checkTurns(script.map((turn, i) => i === 0 ? { ...turn, reply: translation } : turn))).toContain('translation');
 });
 
 it('passes all photos through production paths, stages both hints, and checks the six-question worksheet and neutral acknowledgment', async () => {
@@ -84,7 +91,7 @@ it('B13: production reading replay detects a page truncated after Q2 and an earl
     } };
     const result = await readingJobs({ provider, now: () => new Date(), record: () => {}, effort: 'low' });
     if (fault === 'truncated') expect(result.failures.worksheet).toContain('missing-questions(2/6)');
-    else expect(result.failures.math).toContain('translation');
+    else expect(result.failures.math).toContain('meaning');
   }
 });
 

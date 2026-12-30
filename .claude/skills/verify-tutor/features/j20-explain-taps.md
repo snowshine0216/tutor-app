@@ -1,18 +1,18 @@
 # J20 Explain taps
 
-Opening 看整句意思 or playing 听讲解 in 拍照读题 counts the question once per photo reading. 学习情况 displays the count without changing accuracy and can start a worksheet or delete the explanation record. The page of 听过讲解的题 stays in the address after a reload, apart from the page of 答题记录.
+Opening 帮我读懂 in 拍照读题 counts the question once per photo reading. 学习情况 displays the count without changing accuracy and can start a worksheet or delete the explanation record. The page of 听过讲解的题 stays in the address after a reload, apart from the page of 答题记录.
 
 ## Sub-features
 
-- `j20-count` Opening the meaning and playing the explanation twice gives one count. A new reading of the same photo adds one.
+- `j20-count` Opening 帮我读懂 and tapping it again gives one count. A new reading of the same photo adds one.
 - `j20-summary` The accuracy and summary stay the same. 答题记录 can show the count for a matching question.
 - `j20-list` 听过讲解的题 uses the subject and date filters and its own pages. Each question can start a worksheet or be deleted after confirmation. After a reload, 听过讲解的题 and 答题记录 keep their own page numbers.
 
 ## How to get to it (user POV)
 
 1. In 拍照读题 choose a photo, then tap 学会了，看题目 if the photo has a knowledge point.
-2. Tap 看整句意思, then 听讲解 twice. Open 家长 → 学习情况 and find the question under 听过讲解的题.
-3. Read the same photo again and tap 看整句意思. In 学习情况 check the new count and the accuracy.
+2. Tap 帮我读懂 twice. Open 家长 → 学习情况 and find the question under 听过讲解的题.
+3. Read the same photo again and tap 帮我读懂. In 学习情况 check the new count and the accuracy.
 4. Tap 生成练习单 on the explained question. Return to 学习情况, tap 删除 and confirm.
 5. Open 学习情况 with more than 20 answer records and more than 20 explained questions, go to page 2 of each list, and reload.
 
@@ -25,4 +25,4 @@ Opening 看整句意思 or playing 听讲解 in 拍照读题 counts the question
 
 ## Gotchas
 
-Knowledge-point explanations and 听中文题意 for math printed in English do not count. Each fresh photo reading can contribute one count per question. Repeated taps within a reading preserve its first count. The fake providers make no external calls. 答题记录 uses `page` in the address; 听过讲解的题 uses `explainedPage`.
+Knowledge-point explanations do not count. Each fresh photo reading can contribute one count per question. Repeated taps within a reading preserve its first count. The fake providers make no external calls. 答题记录 uses `page` in the address; 听过讲解的题 uses `explainedPage`.

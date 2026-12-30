@@ -1,0 +1,31 @@
+{
+  "image": "read-math-en.png",
+  "reply": {
+    "subject": "math",
+    "title": "Word problem",
+    "points": [],
+    "questions": [
+      {
+        "n": 1,
+        "label": "1",
+        "kind": "fill",
+        "sentence": "There are 13 birds. 5 fly away. How many are left?",
+        "options": [],
+        "keywords": [
+          { "word": "fly away", "meaning": "飞走" },
+          { "word": "left", "meaning": "剩下" }
+        ],
+        "parts": [
+          { "id": "who", "text": "有 13 只鸟", "from": "There are 13 birds" },
+          { "id": "happens", "text": "飞走了 5 只", "from": "5 fly away" },
+          { "id": "asks", "text": "还剩几只", "from": "How many are left" }
+        ],
+        "meaning": "有 13 只鸟，飞走了 5 只，还剩几只？",
+        "prompt": "你能试试吗？",
+        "answer": "8",
+        "check": { "kind": "arith", "expr": "13-5" }
+      }
+    ],
+    "items": []
+  }
+}

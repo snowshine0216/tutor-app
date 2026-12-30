@@ -66,6 +66,9 @@ ALLOW_SPEND=1 npm run eval -- worksheets --mode live --budget 1.5   # costs mone
 npm run eval -- explain                         # free: replay the committed 20-question explanation recording (T148)
 npm run eval -- explain --mode estimate         # free: print expected cost of the live explain eval run
 ALLOW_SPEND=1 npm run eval -- explain --mode live --budget 2   # costs money: the parent runs it once
+npm run eval -- understand --mode estimate      # free: print expected cost of the live understand eval run (T151)
+ALLOW_SPEND=1 npm run eval -- understand --mode live --budget 2   # costs money: the parent runs it once
+npm run eval -- understand --from qa/runs/<run>/replies.json   # free: a live understand run, re-checked
 npm run eval:labels                           # the parent's yes/no sheet qa/evals/practice/labels.yaml (T53b, H2)
 ALLOW_SPEND=1 npm run eval:judge -- --mode live --budget 1   # the other family judges the sheet; agreement with the parent
 npm run eval:judge -- --from qa/runs/<judge run>/replies.json   # free: re-read a judge run

@@ -22,7 +22,7 @@ it('reads once, keeps printed choices and prior turns, without saving a help req
   const { post, provider, db, app } = await setup([JSON.stringify(lesson), '{"reply":"build 是搭建。你会搭什么？"}']);
   const result = await post('/api/read', { image: 'photo', focus: '第1题' });
   expect(result.statusCode).toBe(200);
-  const { subject, ...question } = lesson; // a flat one-question reply is question 1 (D66)
+  const { subject, meaning: _meaning, ...question } = lesson; // a flat one-question reply is question 1 (D66)
   expect(result.json()).toMatchObject({ subject, questions: [{ n: 1, ...question }] });
   expect(result.json().questions[0]).not.toHaveProperty('answer');
   const { id } = result.json();

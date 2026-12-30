@@ -12,7 +12,8 @@ import { afterQuestion } from './auto-conversation';
 import { useListenGate } from './listen-gate';
 import { useNavIntent, type Via } from './useNavIntent';
 import { rememberReceipt } from './receipts';
-import { focusOrder, nextQuestion, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
+import { pageBusy } from './read-busy';
+import { focusOrder, nextQuestion, printedEnglish, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
 
 type Tutor = ReturnType<typeof useTutor>;
 type Chat = ReturnType<typeof useVoiceChat>;
@@ -172,12 +173,12 @@ export type ReadVoice = ReturnType<typeof useReadVoice>;
 // During a live voice chat the voice tutor reads it instead, so two voices never talk at once (D70).
 export const makeGo = (lesson: Lesson, s: ReadState, v: ReadVoice) => (i: number, via: Via = 'forward') => {
   const { subject, questions } = lesson;
-  const english = subject === 'english';
-  if (s.tutor.speech.state === 'loading' || v.chat.activity === 'thinking') return;
+  if (pageBusy(s.tutor.speech, v.chat.activity)) return;
   v.move(i);
   const step: ReadStep | undefined = s.steps[i];
   if (step?.kind !== 'question') return;
   const q = questions[step.q];
+  const english = printedEnglish(q, subject);
   v.nav.go(via, s.autoMode, q.n); // only 下一题 to another question arms the listen intent
   if (v.chat.phase === 'live') { v.chat.say(voiceNext(q, english, subject), q.n); return; }
   const interrupted = v.stopChatBeforeRead();

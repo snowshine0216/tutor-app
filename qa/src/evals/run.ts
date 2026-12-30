@@ -101,4 +101,5 @@ else if (process.argv[2] === 'worksheets') await import('./worksheet-eval').then
 else if (process.argv[2] === 'retrieval') await import('./retrieval-run').then((m) => m.runRetrieval(process.argv.slice(2))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'teach') await import('./teach/cli').then((m) => m.runTeach(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else if (process.argv[2] === 'explain') await import('./explain/cli').then((m) => m.runExplain(process.argv.slice(3))).catch((e: Error) => stop(e.message));
+else if (process.argv[2] === 'understand') await import('./understand/cli').then((m) => m.runUnderstand(process.argv.slice(3))).catch((e: Error) => stop(e.message));
 else await main().catch((e: Error) => stop(e.message));

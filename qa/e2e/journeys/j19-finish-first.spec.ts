@@ -51,9 +51,10 @@ const lastQuestion = async (page: Page) => {
   await button(page, '下一题').click();
   await expect(page.getByText('第 2 / 2 题', { exact: false })).toBeVisible();
   await expect(button(page, '下一题')).toHaveCount(0);
-  await button(page, '看整句意思').click();
-  await expect(page.getByText('问哪一个是宠物。', { exact: true })).toBeVisible();
-  await speak(page, '听讲解', '问哪一个是宠物。');
+  await button(page, '帮我读懂').click();
+  await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
+  await expect(page.getByText('问哪一个是宠物。', { exact: true })).toHaveCount(0);
+  await button(page, '结束').click();
   await noFollowup(page);
 };
 
@@ -64,7 +65,7 @@ const noFollowupTraffic = (page: Page) => {
   return async () => {
     expect([...traffic]).toEqual([]);
     expect(await page.evaluate(() => localStorage.getItem('tutor.read.autoVoice'))).toBe('1');
-    expect(await page.evaluate('window.__qaMic.tracks.length')).toBe(0);
+    expect(await page.evaluate('window.__qaMic.tracks.filter(t => t.ended === null).length')).toBe(0);
   };
 };
 

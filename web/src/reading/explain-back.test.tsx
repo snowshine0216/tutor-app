@@ -8,7 +8,17 @@ const q2: LessonQuestion = { n: 2, sentence: 'Count the birds.', meaning: 'æ•°ä¸
 const lesson: Lesson = { id: 'photo', subject: 'english', questions: [q1, q2] };
 const steps = readSteps(lesson);
 const move = vi.fn();
-const state = { index: 2 };
+const state = { index: 1 };
+
+vi.mock('react', async (original) => {
+  const real = await original<typeof import('react')>();
+  return {
+    ...real,
+    useState: (initial: unknown) => [typeof initial === 'function' ? (initial as () => unknown)() : initial, vi.fn()],
+    useRef: (initial: unknown) => ({ current: initial }),
+    useEffect: () => undefined,
+  };
+});
 
 vi.mock('./useReadAlong', () => ({
   makeGo: () => vi.fn(),
@@ -54,14 +64,10 @@ const stepPanelAt = (index: number) => {
 
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); });
 
-it('reports opening a meaning step when first reached with Back from the next question', { meta: { guards: ['R363.24'] } }, () => {
+it('does not report an explanation when Back moves to the previous question', { meta: { guards: ['R363.24'] } }, () => {
   const fetch = vi.fn().mockResolvedValue(new Response('{}'));
   vi.stubGlobal('fetch', fetch);
-  (stepPanelAt(2).props.onBack as () => void)();
-  expect(move).toHaveBeenLastCalledWith(1);
   (stepPanelAt(1).props.onBack as () => void)();
   expect(move).toHaveBeenLastCalledWith(0);
-  expect(fetch.mock.calls.map(([url, init]) => [url, JSON.parse(String((init as RequestInit).body))])).toEqual([
-    ['/api/read/explained', { id: 'photo', n: 1 }],
-  ]);
+  expect(fetch).not.toHaveBeenCalled();
 });

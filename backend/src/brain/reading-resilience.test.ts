@@ -20,12 +20,16 @@ it('removes the trailing method hint and repairs a non-question prompt without a
 
 it('clamps knowledge boxes, meaning, keywords and option counts and drops invalid boxes and keywords', { meta: { guards: ['R344.2'] } }, () => {
   const points = [{ text: '知识'.repeat(800), explain: '解释'.repeat(300) }, { text: 3, explain: '' }];
-  const keywords = [{ word: null, meaning: 'bad' }, ...Array.from({ length: 8 }, () => ({ word: 'a'.repeat(70), meaning: 'b'.repeat(120) }))];
+  const long = 'a'.repeat(60);
+  const keywords = [{ word: null, meaning: 'bad' }, { word: `${long}${'a'.repeat(10)}`, meaning: 'b'.repeat(120) },
+    { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' }, { word: 'four', meaning: '四' }];
   const options = Array.from({ length: 33 }, (_, i) => String(i));
-  const result = parseLesson(raw([question('1', { keywords, options, meaning: '字'.repeat(420) }), question('2')], { points }));
+  const result = parseLesson(raw([question('1', { sentence: `${long} one two three four`, keywords, options, meaning: '字'.repeat(420) }), question('2')], { points }));
   expect(result.points?.map(p => [p.text.length, p.explain.length])).toEqual([[1500, 500]]);
   expect(result.questions[0].meaning).toHaveLength(400);
-  expect(result.questions[0].keywords).toEqual(Array(5).fill({ word: 'a'.repeat(60), meaning: 'b'.repeat(100) }));
+  expect(result.questions[0].keywords).toEqual([
+    { word: long, meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' },
+  ]);
   expect(result.questions[0].options).toEqual(options.slice(0, 30));
 });
 

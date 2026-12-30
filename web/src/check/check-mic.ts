@@ -1,7 +1,7 @@
 import { numberReply, spokenNumbers } from '@tutor/shared';
 import { openMic, setAudioSession, type Mic } from '../audio/mic';
 import { openVoiceTransport, type VoiceSocket } from '../talk/connection';
-import type { TalkTarget } from './check-controller';
+type MicTarget = { checkId: string; item: number } | { id: string; n: number };
 
 export type MicEvent =
   | { type: 'speechStarted' | 'speechEnded' | 'unheard' | 'closed' | 'unavailable' | 'ready' }
@@ -20,10 +20,13 @@ const voiceEvent = (raw: { type: string; text?: string }): MicEvent | undefined 
   return undefined;
 };
 
-const socketUrl = (target: TalkTarget, session: string) => {
-  const url = new URL('/ws/check-talk', location.href);
+const socketUrl = (target: MicTarget, session: string) => {
+  const check = 'checkId' in target;
+  const url = new URL(check ? '/ws/check-talk' : '/ws/read-understand', location.href);
   url.protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  url.search = new URLSearchParams({ checkId: target.checkId, item: String(target.item), session }).toString();
+  url.search = (check
+    ? new URLSearchParams({ checkId: target.checkId, item: String(target.item), session })
+    : new URLSearchParams({ id: target.id, n: String(target.n), session })).toString();
   return url.href;
 };
 
@@ -64,7 +67,7 @@ const bindSocket = (state: CaptureState, url: string, close: () => void, notify:
 };
 
 const connectCapture = (state: CaptureState, opened: Promise<Mic | undefined>, close: () => void) =>
-  (target: TalkTarget, session: string, notify: Notify) => {
+  (target: MicTarget, session: string, notify: Notify) => {
     const unavailable = () => { if (!state.closed) { close(); notify({ type: 'unavailable' }); } };
     void opened.then(mic => {
       if (state.closed) return;

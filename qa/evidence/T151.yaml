@@ -1,0 +1,85 @@
+task: T151
+since: 745043e19816a15f7667a7e2fff2cbb2e134a80d
+acs:
+  - id: OPEN
+    text: 'No translation is on the screen or read aloud when a question opens.'
+    kind: unit
+    evidence:
+      - 'test: web/src/reading/understand-page.test.tsx :: shows 读题目和选项 and 帮我读懂, and never the Chinese meaning on open'
+      - 'test: web/src/reading/open-understand.test.ts :: opens maths in English with the printed English and no translation'
+      - 'test: web/src/reading/open-understand.test.ts :: keeps one question step so 下一题 and 上一步 still move by question'
+  - id: WORDS
+    text: 'A key word that is not in the question, or is the answer, never reaches her.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/words.test.ts :: keeps a whole word that stands in the question, any case, with no gaps'
+      - 'test: shared/src/understand/words.test.ts :: drops a word that is not in the question or its options'
+      - 'test: shared/src/understand/words.test.ts :: drops a word that is the answer'
+      - 'test: shared/src/understand/words.test.ts :: drops a word whose Chinese gives the answer'
+      - 'test: backend/src/brain/reading-understand.test.ts :: asks the photo call for key words with Chinese and the meaning in parts'
+      - 'test: backend/src/brain/reading-understand.test.ts :: keeps checked key words and two to four meaning parts from a new reply'
+      - 'test: qa/src/evals/understand/checks.test.ts :: key words: passes words in the question, fails a word that is the answer or missing'
+  - id: FLOW
+    text: 'The six steps, the three rounds and the interruptions behave as written.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/engine.test.ts :: shows the key words first and asks nothing about the sentence yet'
+      - 'test: shared/src/understand/engine.test.ts :: starts at the sentence when there are no key words'
+      - 'test: shared/src/understand/engine.test.ts :: asks each word once more if she forgets, then goes on'
+      - 'test: shared/src/understand/engine.test.ts :: asks what the sentence is about after the words'
+      - 'test: shared/src/understand/engine.test.ts :: compares her sentence and asks only for the missing part'
+      - 'test: shared/src/understand/engine.test.ts :: shows the whole meaning only at step 5, then asks her to go and write'
+      - 'test: shared/src/understand/engine.test.ts :: asks where it is hard, explains only that part, and asks the sentence again'
+      - 'test: shared/src/understand/engine.test.ts :: asks where it is hard at most three times, then tells the meaning in short pieces'
+      - 'test: shared/src/understand/engine.test.ts :: keeps 怎么做 and 这个答案对吗 from changing the step'
+      - 'test: shared/src/understand/choice-talks.test.ts :: keeps the am/is/are talk, including the sentence question that holds is'
+      - 'test: shared/src/understand/choice-talks.test.ts :: keeps the a/an talk when orange holds an'
+      - 'test: shared/src/understand/choice-talks.test.ts :: keeps a maths choice talk whose answer digit also stands inside 18'
+      - 'test: shared/src/understand/choice-talks.test.ts :: keeps the 13 - 8 = □ talk through the printed calculation'
+      - 'test: shared/src/understand/choice-talks.test.ts :: keeps a 语文 choice talk through the printed choices'
+      - 'test: shared/src/understand/silence-limit.test.ts :: stops kindly after three silent prompts in a row and closes the talk'
+      - 'test: shared/src/understand/silence-limit.test.ts :: starts the silence count again after any reply'
+      - 'test: shared/src/understand/silence-limit.test.ts :: stops after 40 of her turns'
+      - 'test: shared/src/understand/tap-explain.test.ts :: asks the explain call when a tapped piece has no matching part and no key word'
+      - 'test: web/src/reading/understand-restart.test.ts :: opens a new microphone on 再试一次, as the teaching talk does'
+      - 'test: backend/src/routes/understand.test.ts :: starts only from a tap request, with the follow-up switch off, and holds the meaning'
+  - id: HOLD
+    text: 'The whole meaning is on no part of the page, in no spoken line and in no voice instruction before step 5.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/engine.test.ts :: shows the whole meaning only at step 5, then asks her to go and write'
+      - 'test: backend/src/routes/understand.test.ts :: sends the meaning only with the turn of step 5'
+      - 'test: backend/src/routes/understand-review.test.ts :: holds the meaning at step 5 while the tutor still asks, in tell, and after stop'
+      - 'test: backend/src/brain/reading-understand.test.ts :: publicLesson leaves out meaning and parts'
+      - 'test: qa/src/evals/understand/checks.test.ts :: held meaning: passes when the meaning is only at the end, fails when it is said early'
+  - id: CHAT
+    text: 'A maths-in-English page and an English page run from tap to the end, by voice and by tapping, at 1280 and 390 pixels, with the switch off.'
+    kind: ui
+    evidence:
+      - 'journey: J30 :: 1 math-open-1280'
+      - 'journey: J30 :: 2 math-voice-1280'
+      - 'journey: J30 :: 3 english-open-1280'
+      - 'journey: J30 :: 4 english-tap-1280'
+      - 'journey: J30 :: 5 held-until-end-1280'
+      - 'journey: J30 :: 6 chat-words-1280'
+      - 'journey: J30 :: 1 math-open-390'
+      - 'journey: J30 :: 2 math-voice-390'
+      - 'journey: J30 :: 3 english-open-390'
+      - 'journey: J30 :: 4 english-tap-390'
+      - 'journey: J30 :: 5 held-until-end-390'
+      - 'journey: J30 :: 6 chat-words-390'
+  - id: EVAL
+    text: 'The 24 chats pass every code check in the replay.'
+    kind: eval
+    evidence:
+      - 'eval: @run/understand.json'
+  - id: CARDS
+    text: 'The parent approved the three cards, and the labels are reported.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 "approve" approved R-words, R-self and R-meaning as they are (relayed by the coordinating agent). docs/qa/rubrics.md reports that they are not labelled yet'
+  - id: H1
+    text: 'The parent and she tried it once by voice.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 tried 帮我读懂 by voice, asked for four changes (section "Changes after the parent''s voice trial"), tried again and replied "voice trial ok" (relayed by the coordinating agent)'

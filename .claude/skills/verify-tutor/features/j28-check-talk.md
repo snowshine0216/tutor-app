@@ -8,6 +8,7 @@ After the marks, 喵老师 prepares the wrong or blank question for a short talk
 - `j28-talk` checks the opening recording and a typed interruption in maths, English keywords in a maths question, and an English talk that switches to Chinese on 我不懂.
 - `j28-voice` opens one recognition socket on the tap. The child interrupts the opening line, asks why, and finishes the maths talk by voice while duplicate transcripts and unsolicited model output stay out of the page. The fake provider also hears a sound and repeats each finished reply: the page is told that speech ended, and still says the next line.
 - `j28-restart` reloads the check, starts again and checks that 结束 keeps the answer hidden and 看答案 reveals it. 再讲一次 after the end hides the answer again.
+- `j28-chat` shows her spoken words in a right-hand bubble of the teaching chat.
 
 ## How to get to it (user POV)
 

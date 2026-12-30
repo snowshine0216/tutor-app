@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useTutor } from '../tutor';
 import { ListenButton, listenState } from '../components/ListenButton';
 import { pickCompletion } from './auto-conversation';
+import { tapListen } from './read-tap';
 
 // Single audio owner: `stop` returns true when an active/connecting voice chat was stopped before a manual Read.
 // `claim` consumes the 下一题 intent (reading.next.listen) and returns the completion that resumes listening.
@@ -28,7 +29,7 @@ export const ReadButton = ({ text, english = false, primary = false, entry = fal
       const interrupted = owner?.stop() ?? false;
       onStart?.(interrupted);
       const done = pickCompletion(interrupted, claimed, completion?.());
-      tutor.say(text, {
+      tapListen(tutor, text, {
         speak: true,
         lang: english ? 'en' : 'zh',
         key,

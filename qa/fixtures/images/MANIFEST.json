@@ -145,6 +145,18 @@
         "STHeiti Medium.ttc",
         "Kaiti.ttc"
       ]
+    },
+    {
+      "file": "read-math-en.png",
+      "size": [
+        1100,
+        720
+      ],
+      "sha256": "35726d058a39ed5be922afb91fb90dd2b2f924dc14f36b88f1b1df815def1a06",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
     }
   ]
 }

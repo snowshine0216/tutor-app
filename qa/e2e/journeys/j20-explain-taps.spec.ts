@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
+import { injectMic, MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
 
+test.use(MIC_LAUNCH);
 const QUESTION = 'Draw a line from each word to what it means.';
 const panel = (page: Page) => page.getByRole('region', { name: '听过讲解的题' });
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
@@ -15,15 +17,11 @@ const read = async (page: Page, url: string) => {
 
 const explain = async (page: Page, plays: number) => {
   const saved = page.waitForResponse(r => r.url().endsWith('/api/read/explained'));
-  await button(page, '看整句意思').click();
-  await expect(page.getByText('整句的意思', { exact: true })).toBeVisible();
+  await button(page, '帮我读懂').click();
+  await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
   expect((await saved).status()).toBe(200);
-  for (const _ of Array.from({ length: plays })) {
-    const audio = page.waitForResponse(r => r.url().endsWith('/api/speak') && r.request().postDataJSON().text.includes('把每个单词'));
-    await button(page, '听讲解').click();
-    expect((await audio).status()).toBe(200);
-    await expect(button(page, '听讲解')).toBeEnabled();
-  }
+  for (const _ of Array.from({ length: plays })) await button(page, '帮我读懂').click();
+  await expect(page.getByText('把每个单词和它的意思用线连起来。')).toHaveCount(0);
 };
 
 const showCount = async (page: Page, url: string, count: number) => {
@@ -89,6 +87,7 @@ const runAt = async (page: Page, width: number, run: (url: string, before: Kpis)
   const world = await startFollowupOff();
   try {
     await page.setViewportSize({ width, height: 844 });
+    await injectMic(page);
     const errors = consoleErrors(page);
     const before = await kpis(page, world.url);
     await run(world.url, before);

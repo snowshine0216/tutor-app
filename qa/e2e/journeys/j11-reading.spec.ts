@@ -47,7 +47,7 @@ test('J11 pending reading shows progress and blocks duplicate taps on desktop an
     await page.unroute('**/api/speak');
   }
 });
-test('J11 English math starts with translation only and photo connection failures are explicit', ({ page }) => englishMathJourney(page));
+test('J11 English math starts with the printed English and photo connection failures are explicit', ({ page }) => englishMathJourney(page));
 test('J11 typed and spoken answers leave the dashboard unchanged on desktop and phone', ({ page }, info) => firstMisses(page, info));
 test('J11 manual Read stops live voice chat without reopening, and refreshed single-question Read starts listening once', async ({ page }, info) => {
   const errors = consoleErrors(page);

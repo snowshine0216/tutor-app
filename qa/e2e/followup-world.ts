@@ -10,7 +10,7 @@ const stop = async (child: ChildProcess) => {
   try { await exited; } finally { clearTimeout(deadline); }
 };
 
-export const startFollowupOff = async (seed?: 'explanation-pages' | 'check-talk-voice') => {
+export const startFollowupOff = async (seed?: 'explanation-pages' | 'check-talk-voice' | 'read-understand-voice') => {
   const child = fork(fileURLToPath(new URL('./followup-server.ts', import.meta.url)), seed ? [seed] : [], { execArgv: ['--import', 'tsx'] });
   try {
     const [url] = await once(child, 'message', { signal: AbortSignal.timeout(15_000) });

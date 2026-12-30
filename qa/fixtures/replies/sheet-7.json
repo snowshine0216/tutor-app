@@ -28,6 +28,10 @@
             "meaning": "每一个"
           }
         ],
+        "parts": [
+          { "id": "who", "text": "每个单词", "from": "each word" },
+          { "id": "asks", "text": "和它的意思连起来", "from": "what it means" }
+        ],
         "meaning": "把每个单词和它的意思用线连起来。",
         "prompt": "你想从哪个词开始呢？",
         "answer": "",
@@ -49,6 +53,10 @@
             "word": "pet",
             "meaning": "宠物"
           }
+        ],
+        "parts": [
+          { "id": "asks", "text": "哪一个是宠物", "from": "Which one is a pet" },
+          { "id": "who", "text": "从猫和苹果里选", "from": "Which one" }
         ],
         "meaning": "问哪一个是宠物。",
         "prompt": "你觉得是哪一个？",
