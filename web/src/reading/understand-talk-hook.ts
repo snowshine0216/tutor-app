@@ -7,7 +7,7 @@ import { leaveUnderstandTalk, sendUnderstandEvent, startUnderstandTalk, type Und
 
 const PREPARING = '喵老师在看这道题…';
 
-export const understandTalkPorts = (target: UnderstandTarget, _mic?: CheckMic) => ({
+const understandTalkPorts = (target: UnderstandTarget, _mic?: CheckMic) => ({
   start: (signal: AbortSignal) => startUnderstandTalk(target, signal),
   send: (event: UnderstandTalkEvent, session: string | undefined, signal: AbortSignal) => sendUnderstandEvent(target, event, session, signal),
   leave: (session: string) => leaveUnderstandTalk(target, session),

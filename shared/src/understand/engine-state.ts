@@ -3,7 +3,7 @@ import { lineLanguage } from './language';
 import { spokenLine, WRITE_LINE } from './lines';
 import type { UnderstandEffect, UnderstandLanguage, UnderstandOutput, UnderstandState, UnderstandStep } from './types';
 
-export type LineCheck = 'fixed' | 'photo' | 'explain';
+type LineCheck = 'fixed' | 'photo' | 'explain';
 
 export const languageOf = (item: UnderstandState['item']): UnderstandLanguage =>
   item.subject === 'english' ? 'en' : 'zh';
