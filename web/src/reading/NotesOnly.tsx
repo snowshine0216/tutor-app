@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Lesson } from '@tutor/shared';
+import { QuestionList } from './QuestionList';
 import { PointStep } from './ReadParts';
 import { readSteps } from './steps';
 
@@ -7,7 +8,7 @@ const NOTES_ONLY_END = '这一页只有知识点，没有题目。拍下一页�
 
 const UNREAD_END = '还有题目没读清楚。先学知识点，再拍近一点拍一张吧！';
 
-export const NotesOnly = ({ lesson }: { lesson: Lesson }) => {
+export const NotesOnly = ({ lesson, onRetake }: { lesson: Lesson; onRetake?: (label: string, file: File) => void }) => {
   const [steps] = useState(() => readSteps(lesson).filter((s) => s.kind === 'point'));
   const [index, setIndex] = useState(0);
   const current = steps[index];
@@ -20,6 +21,7 @@ export const NotesOnly = ({ lesson }: { lesson: Lesson }) => {
         {index < steps.length - 1 && <button className="btn pri" onClick={() => setIndex(index + 1)}>下一个知识点</button>}
       </div>
     </div>
+    {Boolean(lesson.skipped?.length) && <QuestionList lesson={lesson} seen={[]} busy={false} onOpen={() => undefined} onRetake={onRetake} />}
     <p className="note notes-only-end">{lesson.skipped?.length ? UNREAD_END : NOTES_ONLY_END}</p>
   </div>;
 };

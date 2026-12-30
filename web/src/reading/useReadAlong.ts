@@ -14,6 +14,7 @@ import { useNavIntent, type Via } from './useNavIntent';
 import { rememberReceipt } from './receipts';
 import { pageBusy } from './read-busy';
 import { focusOrder, nextQuestion, printedEnglish, questionOf, readSteps, spokenQuestion, voiceNext, type ReadStep } from './steps';
+import { initialStepIndex } from './question-list';
 
 type Tutor = ReturnType<typeof useTutor>;
 type Chat = ReturnType<typeof useVoiceChat>;
@@ -31,7 +32,7 @@ const useReadSteps = (lesson: Lesson, focus: string) => {
   const [order] = useState(() => focusOrder(lesson, focus));
   const orderedNs = useMemo(() => order.map((idx) => questions[idx].n), [order, questions]);
   const [steps] = useState(() => readSteps(lesson, order));
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() => initialStepIndex(lesson, focus));
   const step = steps[index] ?? steps[steps.length - 1];
   const qIdx = questionOf(steps, index);
   return { orderedNs, steps, index, setIndex, step, current: qIdx >= 0 ? questions[qIdx] : undefined };
