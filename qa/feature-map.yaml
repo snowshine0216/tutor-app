@@ -1440,6 +1440,47 @@ journeys:
         - 3 mic-stops-on-month-1280
     acIds:
       - T165.OPEN
+  - id: J29
+    title: Diary photos and videos
+    result: attaches compressed photos and short videos to a diary day via presigned R2 URLs (backed by offline
+      fake R2), enforces parent-adjustable daily caps and video MB limits in 设置 (including 0 to disable new
+      uploads), refuses over-limit batches, previews photo zoom and Range 206 video playback, supports single
+      and multi-select bulk removal, and persists across reload at 1280 and 390 px.
+    subFeatures:
+      - j29-media-settings
+      - j29-media-upload
+      - j29-media-view
+      - j29-media-delete
+    routes:
+      - /today
+      - /parent/settings
+      - /api/settings
+      - /api/diary/:day/media
+      - /api/diary/:day/media/presign
+      - /api/diary/:day/media/:id/commit
+      - /api/diary/:day/media/:id
+      - /api/diary/:day/media/delete
+    guide: .claude/skills/verify-tutor/features/j29-diary-media.md
+    spec: qa/e2e/journeys/j29-diary-media.spec.ts
+    cases:
+      - J29 diary photos and videos upload, Range 206 playback, caps, batch refusal and bulk delete
+    steps:
+      - 1 set-photo-limit-2
+      - 2 refuse-batch-and-upload-media
+      - 3 cap-zero-disables-add
+      - 4 photo-zoom-and-video-range-206
+      - 5 single-and-bulk-delete
+      - 6 reload-and-mobile-390
+    caseSteps:
+      J29 diary photos and videos upload, Range 206 playback, caps, batch refusal and bulk delete:
+        - 1 set-photo-limit-2
+        - 2 refuse-batch-and-upload-media
+        - 3 cap-zero-disables-add
+        - 4 photo-zoom-and-video-range-206
+        - 5 single-and-bulk-delete
+        - 6 reload-and-mobile-390
+    acIds:
+      - T174.PAGE
   - id: J20
     title: Explain taps
     result: counts opening 帮我读懂 once per photo reading at 1280 and 390 px, keeps the accuracy, opens practice and
