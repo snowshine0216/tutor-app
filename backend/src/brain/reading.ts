@@ -26,7 +26,7 @@ const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
 
 export { readPrompt } from './reading-prompt';
 
-export const READ_ANSWER_TOKENS = 16384;
+const READ_ANSWER_TOKENS = 16384;
 
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();
