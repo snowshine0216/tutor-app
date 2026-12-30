@@ -61,11 +61,13 @@ acs:
       - 'journey: J30 :: english-open-1280'
       - 'journey: J30 :: english-tap-1280'
       - 'journey: J30 :: held-until-end-1280'
+      - 'journey: J30 :: chat-words-1280'
       - 'journey: J30 :: math-open-390'
       - 'journey: J30 :: math-voice-390'
       - 'journey: J30 :: english-open-390'
       - 'journey: J30 :: english-tap-390'
       - 'journey: J30 :: held-until-end-390'
+      - 'journey: J30 :: chat-words-390'
   - id: EVAL
     text: 'The 24 chats pass every code check in the replay.'
     kind: eval
@@ -76,3 +78,8 @@ acs:
     kind: human
     evidence:
       - 'parent: 2026-12-30 "approve" approved R-words, R-self and R-meaning as they are (relayed by the coordinating agent). docs/qa/rubrics.md reports that they are not labelled yet'
+  - id: H1
+    text: 'The parent and she tried it once by voice.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 tried 帮我读懂 by voice, asked for four changes (section "Changes after the parent''s voice trial"), tried again and replied "voice trial ok" (relayed by the coordinating agent)'
