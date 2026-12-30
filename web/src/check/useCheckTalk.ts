@@ -52,18 +52,19 @@ export const useTalkSession = <T extends MountedTalk>(create: (run: SessionRun) 
 };
 
 export const useCheckTalk = (target: TalkTarget, callbacks: TalkCallbacks, mic?: CheckMic) => {
-  const { say, stopSpeech } = useTutor();
+  const { say, stopSpeech, pushToTalk } = useTutor();
   const [view, setView] = useState(initialTalkView);
-  const latest = useRef({ ...callbacks, say, stopSpeech });
-  latest.current = { ...callbacks, say, stopSpeech };
+  const latest = useRef({ ...callbacks, say, stopSpeech, pushToTalk });
+  latest.current = { ...callbacks, say, stopSpeech, pushToTalk };
   const controller = useRef<ReturnType<typeof createCheckController> | null>(null);
   useEffect(() => {
     const talk = createCheckController(target, {
+      pushToTalk: latest.current.pushToTalk,
       update: patch => setView(v => ({ ...v, ...patch })),
       answer: answer => latest.current.answer(answer), written: reply => latest.current.written(reply),
       say: (text, opts) => latest.current.say(text, opts), stopSpeech: () => latest.current.stopSpeech(),
     });
     return mountTalk(controller, talk, mic);
   }, [target.checkId, target.item]); // eslint-disable-line react-hooks/exhaustive-deps
-  return { ...view, controller };
+  return { ...view, pushToTalk, controller };
 };

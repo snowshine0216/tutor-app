@@ -9,6 +9,7 @@ import { TalkPanel } from './TalkPanel';
 import { beginCheckMic, type CheckMic } from './check-mic';
 import { WrittenHelp } from './WrittenHelp';
 import type { CheckResult } from './check-api';
+import { useTutor } from '../tutor';
 
 const Question = ({ items, i }: { items: GradedItem[]; i: number }) => (
   <div className="q">{showQuestion(items, i) ? items[i].question : ''}{items[i].part && <span className="part-tag">{items[i].part}</span>}</div>
@@ -79,11 +80,12 @@ const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
 };
 
 export const ResultList = (p: ResultProps) => {
+  const { pushToTalk } = useTutor();
   const [selection, select] = useState<Selection>();
   return <div className="items">{p.items.map((_, i) => <ResultItem key={i} i={i} {...p} selection={selection}
     open={() => {
       selection?.mic?.close();
-      const mic = beginCheckMic();
+      const mic = pushToTalk ? undefined : beginCheckMic();
       select(old => ({ index: i, key: (old?.key ?? 0) + 1, mic }));
     }}
     fallback={written => { p.onAnswer(i, written.answer); select(old => old?.index === i ? { ...old, written } : old); }} />)}</div>;
