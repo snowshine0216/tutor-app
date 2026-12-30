@@ -540,6 +540,7 @@ journeys:
       - T141.PAGE
       - T143.JOURNEY
       - T150.PAGE
+      - T176.READ
       - T177.KEEP
   - id: J12
     title: Selected mistakes
@@ -877,6 +878,7 @@ journeys:
         - 5 settings-video-copy-390
     acIds:
       - T145.OFF
+      - T176.READ
       - T177.KEEP
   - id: J24
     title: Today
@@ -1691,9 +1693,11 @@ journeys:
       - T177.KEEP
   - id: J28
     title: Teaching talk on 检查作业
-    result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
-      hidden answers, and restarting after reload at 1280 and 390 px. The microphone opens on the tap,
-      interrupts a maths line, and closes after the spoken recap. Her spoken words show in the chat.
+    result: "covers preparation, reading aloud, typing and tapping in maths, maths written in English, and
+      English, hidden answers, and restarting after reload at 1280 and 390 px. Default-ON `按住说话` (`pushToTalk:
+      true`) sends through `/api/talk/transcribe` without opening `/ws/check-talk`, ignoring short taps and
+      slide-up cancels; turning it OFF in `设置` restores the always-on microphone that interrupts a maths line,
+      closes after the spoken recap, and shows her spoken words in the chat."
     subFeatures:
       - j28-hide
       - j28-talk
@@ -1701,18 +1705,22 @@ journeys:
       - j28-restart
       - j28-chat
     routes:
+      - /api/talk/transcribe
+      - /ws/check-talk
       - /check
+      - /parent/settings
+      - /api/settings
       - /api/grade
       - /api/check/confirm
       - /api/check/talk/start
       - /api/check/talk/event
       - /api/speak
-      - /ws/check-talk
     guide: .claude/skills/verify-tutor/features/j28-check-talk.md
     spec: qa/e2e/journeys/j28-check-talk.spec.ts
     cases:
       - J28 teaching talk at 1280px
       - J28 teaching talk at 390px
+      - J28 push-to-talk default ON and toggle OFF at 1280px and 390px
     steps:
       - 1 hidden-before-talk-1280
       - 2 preparing-and-read-aloud-1280
@@ -1732,6 +1740,10 @@ journeys:
       - 7 voice-interrupts-reading-390
       - 8 voice-finishes-and-disconnects-390
       - 9 spoken-words-390
+      - 10 ptt-default-on-1280
+      - 11 ptt-toggle-off-1280
+      - 10 ptt-default-on-390
+      - 11 ptt-toggle-off-390
     caseSteps:
       J28 teaching talk at 1280px:
         - 1 hidden-before-talk-1280
@@ -1753,9 +1765,15 @@ journeys:
         - 7 voice-interrupts-reading-390
         - 8 voice-finishes-and-disconnects-390
         - 9 spoken-words-390
+      J28 push-to-talk default ON and toggle OFF at 1280px and 390px:
+        - 10 ptt-default-on-1280
+        - 11 ptt-toggle-off-1280
+        - 10 ptt-default-on-390
+        - 11 ptt-toggle-off-390
     acIds:
       - T155.HIDE
       - T155.TALK
+      - T176.CHECK
       - T177.KEEP
   - id: J30
     title: 帮我读懂
