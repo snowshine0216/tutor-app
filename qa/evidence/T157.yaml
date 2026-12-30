@@ -58,6 +58,8 @@ acs:
     evidence:
       - 'test: backend/src/memory/saved-isolation.test.ts :: saved questions never change any figure and own questions never hide or show homework rows'
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: keeps every homework row when own questions sit on top of listAttemptsWithSaved limit'
+      - 'test: backend/src/routes/reading-added-isolation.test.ts :: review route ignores an added mistake (follow-ups on and off) and keeps it untouched'
+      - 'test: backend/src/routes/reading-added-isolation.test.ts :: wrong answer, reading twice, help, right answer and voice ignore an added mistake while matching homework rows'
   - id: PAGE
     text: 'Add, photo, topics and filter work at 1280 and 390 px.'
     kind: ui
