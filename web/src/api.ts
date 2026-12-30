@@ -53,7 +53,7 @@ export const getLabStats = () => call<{ stats: Stat[] }>('/api/lab/stats');
 export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
-  cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean;
+  cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean; pushToTalk: boolean;
   grade?: string; age?: number; textbook?: string; learnerNote?: string;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
