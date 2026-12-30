@@ -144,3 +144,6 @@ T173: [STORE:unit, PAGE:ui, MAP:unit, H1:human]
 
 # T177 Remove the follow-up question and 聊一聊. Criteria from docs/SPEC-remove-followup.md; the parent approved the spec 2026-12-31.
 T177: [GONE:unit, KEEP:ui, HISTORY:unit, SAME:eval, H1:human]
+
+# T178 Knowledge points grade and semester tags (renumbered from T173 after PR #70). Criteria from docs/SPEC-knowledge-term-tags.md; approved by the parent 2026-12-30.
+T178: [BACKFILL:unit, SAVE:unit, FILTER:unit, PAGE:ui, H1:human]
