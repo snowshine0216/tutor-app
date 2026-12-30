@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { currentTalkQuestion, immediateTalkAction, leaksFinalAnswer, type CheckTalkEvent, type CheckTalkReply, type CheckTurn } from '@tutor/shared';
+import { currentTalkQuestion, immediateTalkAction, isReadEcho, leaksFinalAnswer, type CheckTalkEvent, type CheckTalkReply, type CheckTurn } from '@tutor/shared';
 import { listKnowledge } from '../memory/knowledge';
 import type { ServerDeps } from '../figures/feature';
 import { createTalkSession } from './runner';
@@ -13,7 +13,7 @@ export const EXPIRED = { kind: 'expired', message: '这次讲题结束啦。再�
 const NO_TALK = { kind: 'unavailable', message: '这题请和大人一起看看。' } as const;
 type Runner = ReturnType<typeof createTalkSession>;
 type Record = Awaited<Runner['opening']>;
-type Session = { id: string; item: number; worksheetId: string; closeMic?: () => void; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
+type Session = { id: string; item: number; worksheetId: string; lastLine: string; closeMic?: () => void; touched: number; timer?: ReturnType<typeof setTimeout>; runner: Runner; latest: Promise<CheckTurn> };
 
 const publicTurn = (turn: Record, session: string): CheckTurn => {
   const { state } = turn;
@@ -32,11 +32,19 @@ const publicTurn = (turn: Record, session: string): CheckTurn => {
   };
 };
 
+const noteLine = (session: Session, turn: CheckTurn) => {
+  const line = turn.lines.at(-1)?.text;
+  if (line) session.lastLine = line;
+  return turn;
+};
+
 const sessionFor = (deps: ServerDeps, item: number, prepared: Extract<Prepared, { kind: 'ready' }>): Session => {
   const id = randomUUID();
   const { brain } = prepared;
   const runner = createTalkSession(prepared.item, prepared.plan, { brain, lookup: { entries: () => listKnowledge(deps.db) }, sessionRef: id });
-  return { id, item, worksheetId: prepared.item.id, touched: Date.now(), runner, latest: runner.opening.then(t => publicTurn(t, id)) };
+  const session: Session = { id, item, worksheetId: prepared.item.id, lastLine: '', touched: Date.now(), runner, latest: Promise.resolve(undefined as never) };
+  session.latest = runner.opening.then(t => noteLine(session, publicTurn(t, id)));
+  return session;
 };
 
 const removeSession = (active: Map<string, Session>) => (id: string) => {
@@ -91,18 +99,18 @@ const sendToSession = (active: Active) =>
       return current.runner.send(event).then(t => publicTurn(t, current.id));
     }
     active.keep(checkId, current);
-    const result = await current.runner.send(event).then(t => publicTurn(t, current.id));
+    const result = await current.runner.send(event).then(t => noteLine(current, publicTurn(t, current.id)));
     if (active.get(checkId) !== current) return EXPIRED;
     if (result.ended) active.remove(checkId);
     else current.latest = Promise.resolve(result);
     return result;
   };
 
-const claimMic = (active: Active) => (checkId: string, item: number, id: string, close: () => void): { worksheetId: string } | null => {
+const claimMic = (active: Active) => (checkId: string, item: number, id: string, close: () => void): { worksheetId: string; isEcho: (text: string) => boolean } | null => {
   const session = active.get(checkId);
   if (!session || session.id !== id || session.item !== item || session.closeMic) return null;
   session.closeMic = close;
-  return { worksheetId: session.worksheetId };
+  return { worksheetId: session.worksheetId, isEcho: (text: string) => isReadEcho(text, session.lastLine) };
 };
 
 export const checkSessions = (deps: ServerDeps) => {

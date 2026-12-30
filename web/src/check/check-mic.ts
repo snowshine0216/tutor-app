@@ -1,16 +1,13 @@
-import { numberReply, spokenNumbers } from '@tutor/shared';
+import { isReadEcho } from '@tutor/shared';
 import { openMic, setAudioSession, type Mic } from '../audio/mic';
 import { openVoiceTransport, type VoiceSocket } from '../talk/connection';
 type MicTarget = { checkId: string; item: number } | { id: string; n: number };
 
+export { isReadEcho };
+
 export type MicEvent =
   | { type: 'speechStarted' | 'speechEnded' | 'unheard' | 'closed' | 'unavailable' | 'ready' }
   | { type: 'transcript'; text: string };
-
-const normal = (text: string) => spokenNumbers(text.normalize('NFKC')).toLowerCase()
-  .replace(/[零〇一二两三四五六七八九十百]+/g, part => String(numberReply(part) ?? part))
-  .replace(/[\p{P}\p{Z}\s]/gu, '');
-export const isReadEcho = (text: string, line: string) => Boolean(line && normal(text) === normal(line));
 
 const voiceEvent = (raw: { type: string; text?: string }): MicEvent | undefined => {
   if (raw.type === 'transcript' && typeof raw.text === 'string') return { type: 'transcript', text: raw.text };

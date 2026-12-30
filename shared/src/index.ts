@@ -38,4 +38,4 @@ export { UNDERSTAND_SILENCE_MS } from './understand/types';
 export type { UnderstandTurn, UnderstandReply, UnderstandTalkEvent } from './understand-talk';
 
 export * from './check-edits';
-export type { CheckTalkEvent, CheckTalkReply, CheckTurn } from './check-talk';
+export { isReadEcho, type CheckTalkEvent, type CheckTalkReply, type CheckTurn } from './check-talk';

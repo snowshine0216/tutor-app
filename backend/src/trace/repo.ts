@@ -53,6 +53,12 @@ export const getTrace = (db: Db, id: number): Trace | null => {
   };
 };
 
-// Costs stay (the Costs page needs them); only the texts and photo names go.
+// Costs stay (the Costs page needs them, keeping only worksheetId when present); texts and photo names go.
 export const clearTraceText = (db: Db): number =>
-  Number(db.prepare('UPDATE usage SET meta = NULL WHERE meta IS NOT NULL').run().changes);
+  Number(db.prepare(
+    `UPDATE usage SET meta = CASE
+       WHEN json_valid(meta) AND json_type(meta, '$.worksheetId') = 'text'
+       THEN json_object('worksheetId', json_extract(meta, '$.worksheetId'))
+       ELSE NULL
+     END WHERE meta IS NOT NULL`,
+  ).run().changes);

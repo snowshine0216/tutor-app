@@ -8,6 +8,7 @@ acs:
       - 'test: backend/src/voice/recognition.test.ts :: invokes onTranscript once for valid final transcripts and onClose once on close'
       - 'test: backend/src/voice/usage.test.ts :: includes worksheetId in meta when provided and omits it when empty'
       - 'test: backend/src/routes/check-talk-tracing.test.ts :: ASR: buffers final transcripts once, flushes trailing turn on close, exports spans and refuses replay'
+      - 'test: backend/src/routes/check-talk-tracing-fixes.test.ts :: ASR (B1): excludes echoed tutor line (exact and spoken-number form) while keeping genuine child answer'
   - id: SESSION
     text: 'In a live Teaching Talk session (/api/check/talk/* + /ws/check-talk), every teach-asr, teach-read, and teach-speak span exported to Phoenix carries the exact same session.id equal to the talk session UUID and metadata.worksheetId equal to the sheet worksheetId, while standalone engine calls without sessionRef keep backward-compatible defaults.'
     kind: unit
@@ -15,6 +16,7 @@ acs:
       - 'test: backend/src/tracing/span.test.ts :: includes metadata.worksheetId only when meta.worksheetId is a non-empty string'
       - 'test: backend/src/brain/call-meta.test.ts :: stores worksheetId on non-private success and failure calls'
       - 'test: backend/src/routes/check-talk-tracing.test.ts :: SESSION: unifies session.id and metadata.worksheetId across teach-asr, teach-read and teach-speak while keeping standalone defaults'
+      - 'test: backend/src/routes/check-talk-tracing-fixes.test.ts :: SESSION (B2): counts in-session teach-speak cost under perWorksheet before and after clearTraceText'
   - id: PRIVACY
     text: 'Diary dictation (POST /api/dictation) continues exporting metadata-only spans with empty input.value/output.value and zero diary text leaks, and secret redaction still scrubs all configured keys from teach spans.'
     kind: unit

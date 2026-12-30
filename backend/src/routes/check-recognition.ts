@@ -40,10 +40,10 @@ const emptyAsrRow = (provider: VoiceProvider, session: string, worksheetId: stri
   meta: { turns, ...(worksheetId ? { worksheetId } : {}) },
 });
 
-const asrCallbacks = (deps: ServerDeps, provider: VoiceProvider, session: string, worksheetId: string) => {
+const asrCallbacks = (deps: ServerDeps, provider: VoiceProvider, session: string, worksheetId: string, isEcho: (text: string) => boolean) => {
   const buf = makeTurnBuffer();
   return {
-    onTranscript: (text: string) => buf.childFinal(text),
+    onTranscript: (text: string) => { if (!isEcho(text)) buf.childFinal(text); },
     usage: (u: Parameters<typeof voiceRow>[0]) => {
       const turns = buf.take();
       recordUsage(deps.db, voiceRow(u, {
@@ -61,12 +61,12 @@ const asrCallbacks = (deps: ServerDeps, provider: VoiceProvider, session: string
 
 const startRecognition = (
   socket: WebSocket, reqLog: { info: (obj: object, msg: string) => void }, deps: ServerDeps,
-  provider: VoiceProvider, session: string, worksheetId: string,
+  provider: VoiceProvider, session: string, claimed: { worksheetId: string; isEcho: (text: string) => boolean },
 ) => {
   const { voice, speed } = loadSettings(deps.db, deps.gradePacks);
   return recognition({
     provider, settings: { voice, speed }, send: m => sendJson(socket, m), disconnect: () => socket.close(),
-    ...asrCallbacks(deps, provider, session, worksheetId),
+    ...asrCallbacks(deps, provider, session, claimed.worksheetId, claimed.isEcho),
     log: (event, fields) => reqLog.info(fields ?? {}, event),
   });
 };
@@ -81,7 +81,7 @@ export const checkRecognitionRoute = (app: FastifyInstance, deps: ServerDeps, se
     if (!claimed) return end(socket, 'closed');
     const provider = voiceOf(deps);
     if ('missing' in provider) return end(socket, 'unavailable');
-    const relay = startRecognition(socket, req.log, deps, provider, session, claimed.worksheetId);
+    const relay = startRecognition(socket, req.log, deps, provider, session, claimed);
     finish = () => { sendJson(socket, { type: 'closed' }); relay.close(); };
     bindSocket(socket, relay);
   });
