@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { parseTracingConfig, type TracingConfig } from './tracing/settings';
+import { parseDiaryMediaConfig, type DiaryMediaConfig } from './diary/media-config';
 
 type Env = Record<string, string | undefined>;
 export type ProviderId = 'deepseek' | 'qwen' | 'doubao';
@@ -20,6 +21,7 @@ export type Config = {
   publicHost?: string;
   offsiteStatus?: string;
   tracing?: TracingConfig;
+  diaryMedia?: DiaryMediaConfig;
   keys: Readonly<Record<ProviderId, string | undefined>>;
 };
 
@@ -50,6 +52,7 @@ export const loadConfig = (env: Env): Config => ({
   publicHost: parsePublicHost(env.TUTOR_PUBLIC_HOST),
   offsiteStatus: clean(env.TUTOR_OFFSITE_STATUS),
   tracing: parseTracingConfig(env),
+  diaryMedia: parseDiaryMediaConfig(env),
   keys: {
     deepseek: clean(env[KEY_VARS.deepseek]),
     qwen: clean(env[KEY_VARS.qwen]),

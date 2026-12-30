@@ -37,6 +37,7 @@ const settingsView = (deps: ServerDeps) => {
     settings: loadSettings(deps.db, deps.gradePacks), voices: VOICES, efforts: EFFORTS,
     grades: gradeOptions(deps.gradePacks),
     features: { figures: deps.figures.enabled },
+    diaryMedia: { enabled: Boolean(deps.config.diaryMedia) },
     models: BRAIN_MODELS.map((m) => ({ ...m, ...status[m.id] })),
   };
 };

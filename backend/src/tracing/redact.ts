@@ -7,8 +7,8 @@ const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const notePrefix = (lang: 'en' | 'zh') => escapeRe(learnerNoteLine('X', lang).replace('"X"', ''));
 const NOTE_LINE_RE = new RegExp(`(${notePrefix('en')}|${notePrefix('zh')})"(?:\\\\.|[^"\\\\])*(?:"|\\\\?$)`, 'g');
 
-export const collectSecrets = (cfg: Pick<Config, 'keys' | 'tracing'>): string[] =>
-  [...new Set([...Object.values(cfg.keys), cfg.tracing?.apiKey])]
+export const collectSecrets = (cfg: Pick<Config, 'keys' | 'tracing' | 'diaryMedia'>): string[] =>
+  [...new Set([...Object.values(cfg.keys), cfg.tracing?.apiKey, cfg.diaryMedia?.keySecret])]
     .filter((v): v is string => typeof v === 'string' && v.length >= MIN_SECRET_LEN)
     .sort((a, b) => b.length - a.length);
 

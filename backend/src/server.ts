@@ -26,6 +26,8 @@ import { knowledgeRoutes } from './routes/knowledge';
 import { promptRoutes } from './routes/prompts';
 import { taskRoutes } from './routes/tasks';
 import { diaryRoutes } from './routes/diary';
+import { diaryMediaRoutes } from './routes/diary-media';
+import { startDiaryMediaSweep } from './diary/media-sweep';
 import { voiceRoutes } from './routes/voice';
 import { dictationRoutes } from './routes/dictation';
 import { talkTranscribeRoutes } from './routes/talk-transcribe';
@@ -68,6 +70,21 @@ const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof 
   tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 
+const attachDiaryMedia = (app: FastifyInstance, deps: AppDeps) => {
+  const mediaR2 = diaryMediaRoutes(app, deps);
+  return mediaR2 ? startDiaryMediaSweep(deps.db, mediaR2, { logWarn: (f, m) => app.log.warn(f, m) }) : () => undefined;
+};
+
+const attachFeatures = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }, opts: ServerOptions) => {
+  const stopTracing = attachTracing(app, deps, opts);
+  const stopMediaSweep = attachDiaryMedia(app, deps);
+  deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
+  const video = videoService(deps);
+  videoRoutes(app, deps, undefined, video);
+  readingRoutes(app, deps); voiceRoutes(app, deps);
+  return () => { stopMediaSweep(); stopTracing(); };
+};
+
 export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Promise<FastifyInstance> => {
   const deps = { ...input, figures: input.config.figuresEnabled ? ON : OFF };
   const app = Fastify({ logger: opts.logger ?? false, bodyLimit: 15 * 1024 * 1024 });
@@ -77,13 +94,9 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   await app.register(fastifyWebsocket, { options: { maxPayload: 1024 * 1024 } });
   app.get('/api/health', async () => ({ ok: true, providers: providerStatus(deps.config) }));
   registerRoutes(app, deps);
-  const stopTracing = attachTracing(app, deps, opts);
-  deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
-  const video = videoService(deps);
-  videoRoutes(app, deps, undefined, video);
-  readingRoutes(app, deps); voiceRoutes(app, deps);
+  const stopFeatures = attachFeatures(app, deps, opts);
   if (opts.serveWeb) await registerWeb(app, opts.webRoot);
   const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
-  app.addHook('onClose', async () => { stop(); stopTracing(); });
+  app.addHook('onClose', async () => { stop(); stopFeatures(); });
   return app;
 };
