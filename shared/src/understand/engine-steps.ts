@@ -1,13 +1,13 @@
 import {
   againLine, forgotLine, hardQuestion, lookWordsQuestion, missingQuestion, ownWordsQuestion,
-  pieceLine, praisePresent, rememberQuestion, sentenceQuestion, tellLines, wordsLine, WRITE_LINE, WORD_LATER,
+  pieceLine, praisePresent, rememberQuestion, sentenceQuestion, tellLines, wordsLine, WORD_LATER, PIECE_FALLBACK,
 } from './lines';
-import { currentWord, finish, speak } from './engine-state';
+import { currentWord, finishMeaning, speak } from './engine-state';
 import { remembered } from './remember';
 import { MAX_HARD_ROUNDS, MAX_SENTENCE_MISSES, type CompareResult, type UnderstandOutput, type UnderstandState } from './types';
 
 export const openWords = (state: UnderstandState): UnderstandOutput =>
-  speak(state, wordsLine(state.item.keywords), lookWordsQuestion(state.language), 'words');
+  speak(state, wordsLine(state.item.keywords), lookWordsQuestion(state.language), 'words', 'photo');
 
 export const openSentence = (state: UnderstandState): UnderstandOutput =>
   speak(state, sentenceQuestion(state.language), sentenceQuestion(state.language), 'sentence');
@@ -34,14 +34,14 @@ export const handleRemember = (state: UnderstandState, text: string): Understand
   if (remembered(text, word.meaning)) return nextWord(state);
   if (!state.forgotten) {
     const q = rememberQuestion(word.word, state.language);
-    return speak({ ...state, forgotten: true }, forgotLine(word, state.language), q, 'remember');
+    return speak({ ...state, forgotten: true }, forgotLine(word, state.language), q, 'remember', 'photo');
   }
   return nextWord({ ...state, forgottenWords: markForgotten(state) });
 };
 
 const tellMeaning = (state: UnderstandState): UnderstandOutput => {
   const q = ownWordsQuestion(state.language);
-  return speak({ ...state, told: true }, tellLines(state.item.parts), q, 'tell');
+  return speak({ ...state, told: true }, tellLines(state.item.parts), q, 'tell', 'photo');
 };
 
 export const askHard = (state: UnderstandState): UnderstandOutput => {
@@ -50,8 +50,7 @@ export const askHard = (state: UnderstandState): UnderstandOutput => {
   return speak({ ...state, hardRounds: state.hardRounds + 1 }, q, q, 'hard');
 };
 
-export const showMeaning = (state: UnderstandState): UnderstandOutput =>
-  finish({ ...state, present: state.item.parts.map((p) => p.id) }, `${state.item.meaning} ${WRITE_LINE[state.language]}`, 'done');
+export const showMeaning = (state: UnderstandState): UnderstandOutput => finishMeaning(state);
 
 export const afterCompare = (state: UnderstandState, result: CompareResult): UnderstandOutput => {
   if (result.kind === 'unsure') {
@@ -67,7 +66,7 @@ export const afterCompare = (state: UnderstandState, result: CompareResult): Und
   if (misses >= MAX_SENTENCE_MISSES) return tellMeaning({ ...ready, misses });
   const praise = praisePresent(result.present, ready.item.parts, ready.language);
   const q = missingQuestion(result.missing, ready.item.parts, ready.language);
-  return speak({ ...ready, misses, present: result.present }, praise || againLine(ready.language), q, 'check');
+  return speak({ ...ready, misses, present: result.present }, praise || againLine(ready.language), q, 'check', praise ? 'photo' : 'fixed');
 };
 
 export const askCompare = (state: UnderstandState, text: string): UnderstandOutput =>
@@ -78,13 +77,15 @@ export const askExplain = (state: UnderstandState, word: string): UnderstandOutp
 
 export const handleHard = (state: UnderstandState, part: string): UnderstandOutput => {
   const explained = pieceLine(part, state.item, state.language);
+  if (explained === PIECE_FALLBACK[state.language]) return askExplain(state, part);
   const q = sentenceQuestion(state.language);
-  return speak(state, explained, q, 'sentence');
+  return speak(state, explained, q, 'sentence', 'photo');
 };
 
 export const afterExplain = (state: UnderstandState, line: string | null): UnderstandOutput => {
-  const text = line?.trim() ? line : WORD_LATER[state.language];
-  return speak(state, text, state.lastQuestion);
+  const text = line?.trim();
+  if (!text) return speak(state, WORD_LATER[state.language], state.lastQuestion);
+  return speak(state, text, state.lastQuestion, state.step, 'explain');
 };
 
 const foldPiece = (text: string) => text.toLowerCase().replace(/[.?!,。！？]/g, '').replace(/\s+/g, ' ').trim();

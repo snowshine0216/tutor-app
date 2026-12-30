@@ -7,6 +7,8 @@ export const CHECK_LINE = { zh: '先把这页写完，再去检查作业一起�
 export const WRITE_LINE = { zh: '看懂啦！去写吧，整页写完再检查。', en: 'You understand it. Go and write, then check the whole page.' };
 export const STOP_LINE = { zh: '好，我们先停在这里。', en: 'Okay, we can stop here.' };
 export const WORD_LATER = { zh: '这个词我们一会儿一起看。', en: 'We will look at this word together in a moment.' };
+export const REST_LINE = { zh: '我们先休息一下，想看的时候再点「帮我读懂」。', en: 'Let us rest for now. Tap 帮我读懂 when you want to look again.' };
+export const PIECE_FALLBACK = { zh: '我们看这一小句。', en: 'Let us look at this small part.' };
 
 export const wordsLine = (words: readonly KeyWord[]) =>
   words.map(({ word, meaning }) => `${word} ${meaning}`).join('。') + '。';
@@ -64,7 +66,7 @@ export const pieceLine = (part: string, item: UnderstandItem, language: Understa
   const keys = keysIn(hit?.from ?? part, item).map((k) => wordAnswer(k, language)).join('');
   if (hit) return `${hit.text}。${keys}`;
   if (keys) return keys;
-  return language === 'en' ? 'Let us look at this small part.' : '我们看这一小句。';
+  return PIECE_FALLBACK[language];
 };
 
 export const silenceLine = (question: string, language: UnderstandLanguage) =>

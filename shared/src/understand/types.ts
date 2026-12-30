@@ -54,6 +54,8 @@ export type UnderstandState = {
   lastText: string;
   lastQuestion: string;
   told: boolean;
+  silences: number;
+  turns: number;
 };
 
 export type UnderstandOutput = { state: UnderstandState; effects: readonly UnderstandEffect[] };
@@ -61,3 +63,4 @@ export type UnderstandOutput = { state: UnderstandState; effects: readonly Under
 export const UNDERSTAND_SILENCE_MS = 8_000;
 export const MAX_HARD_ROUNDS = 3;
 export const MAX_SENTENCE_MISSES = 3;
+export const MAX_HER_TURNS = 40;

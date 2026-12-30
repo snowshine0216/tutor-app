@@ -26,7 +26,7 @@ export const interrupt = (state: UnderstandState, text: string): UnderstandOutpu
   if (how.test(text)) return speak(state, HOW_LINE[state.language], state.lastQuestion);
   if (checkAnswer.test(text)) return speak(state, CHECK_LINE[state.language], state.lastQuestion);
   const word = askedWord(text, state);
-  if (word) return speak(state, wordAnswer(word, state.language), state.lastQuestion);
+  if (word) return speak(state, wordAnswer(word, state.language), state.lastQuestion, state.step, 'photo');
   if (childControl(childText(text)) === 'stop') return null;
   return null;
 };
