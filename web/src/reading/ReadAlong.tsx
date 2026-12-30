@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Lesson } from '@tutor/shared';
-import { beginCheckMic, type CheckMic } from '../check/check-mic';
+import { beginCheckMic } from '../check/check-mic';
 import { ReadOwnerContext } from './ReadButton';
 import { FollowUp } from './FollowUp';
 import { reportExplanation } from './explain-taps';
@@ -11,9 +11,11 @@ import type { useFigures } from '../figure/useFigures';
 import { forwardLabel, QuestionCard, StepPanel, StudyLater, Toggles } from './ReadParts';
 import { UnderstandTalk } from './UnderstandTalk';
 import { makeGo, nextTarget, useReadState, useReadVoice, type ReadState, type ReadVoice } from './useReadAlong';
+import { pageBusy } from './read-busy';
+import { nextTalk, type TalkSlot } from './talk-slot';
 
 type Figures = ReturnType<typeof useFigures>;
-type Talk = { mic?: CheckMic; n: number };
+type Talk = TalkSlot;
 type ViewProps = { lesson: Lesson; figures?: Figures; s: ReadState; v: ReadVoice; talk?: Talk; openTalk: () => void; closeTalk: () => void };
 
 const FigureSlot = ({ figures, slot }: { figures?: Figures; slot: ReadState['slot'] }) =>
@@ -22,13 +24,13 @@ const FigureSlot = ({ figures, slot }: { figures?: Figures; slot: ReadState['slo
 const Step = ({ lesson, s, v, talk, openTalk, closeTalk }: ViewProps) => {
   const go = makeGo(lesson, s, v);
   const points = s.steps.filter((x) => x.kind === 'point').length;
-  const busy = s.tutor.speech.state === 'loading' || v.chat.activity === 'thinking';
+  const busy = pageBusy(s.tutor.speech, v.chat.activity);
   const move = (i: number, via?: 'forward' | 'next') => { closeTalk(); go(i, via); };
   return <>
     <StepPanel step={s.step} index={s.index} points={points} current={s.current} subject={lesson.subject} busy={busy}
       forward={forwardLabel(s.step, s.steps[s.index + 1])} next={nextTarget(s)} onBack={() => { closeTalk(); v.move(s.index - 1); }} onGo={move}
       onExplain={() => reportExplanation(lesson.id, s.current.n)} onUnderstand={openTalk} />
-    {talk && talk.n === s.current.n && <UnderstandTalk target={{ id: lesson.id, n: s.current.n }} subject={lesson.subject} mic={talk.mic} />}
+    {talk && talk.n === s.current.n && <UnderstandTalk key={talk.opened} target={{ id: lesson.id, n: s.current.n }} subject={lesson.subject} mic={talk.mic} />}
   </>;
 };
 
@@ -58,13 +60,15 @@ const ReadView = (props: ViewProps) => {
 const useTalkSlot = (lesson: Lesson, s: ReadState, v: ReadVoice) => {
   const [talk, setTalk] = useState<Talk>();
   const live = useRef<Talk | undefined>(undefined);
+  const opened = useRef(0);
   const closeTalk = () => { live.current?.mic?.close(); live.current = undefined; setTalk(undefined); };
   const openTalk = () => {
     closeTalk();
     s.tutor.stopSpeech();
     v.stopChatBeforeRead();
     reportExplanation(lesson.id, s.current.n);
-    const next = { n: s.current.n, mic: beginCheckMic() };
+    const next = nextTalk(s.current.n, opened.current, beginCheckMic());
+    opened.current = next.opened;
     live.current = next;
     setTalk(next);
   };

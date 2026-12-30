@@ -13,6 +13,10 @@ describe('listenState (D33)', () => {
     expect(listenState({ key: 'b', state: 'playing' }, 'a')).toBe('idle');
     expect(listenState({ key: '', state: 'idle' }, 'a')).toBe('idle');
   });
+  it('does not block listen buttons while the talk is preparing its own line', { meta: { guards: ['R404.30'] } }, () => {
+    expect(listenState({ key: '', state: 'loading' }, 'read:en:hi')).toBe('idle');
+    expect(listenState({ key: '', state: 'playing' }, 'written:0:zh')).toBe('idle');
+  });
 });
 
 describe('ListenButton', () => {
@@ -29,8 +33,11 @@ describe('ListenButton', () => {
     expect(html('playing')).toContain('disabled');
     expect(html('playing')).toContain('正在讲…');
     expect(html('blocked')).toContain('disabled');
-    expect(html('blocked')).toContain('spinner');
     expect(html('blocked')).toContain('请稍等');
+  });
+  it('lets a waiting listen button stay still, while the tapped one still spins', { meta: { guards: ['R404.31'] } }, () => {
+    expect(html('blocked')).not.toContain('spinner');
+    expect(html('loading')).toContain('spinner');
   });
   it('is a normal button when idle', () => {
     const h = html('idle');

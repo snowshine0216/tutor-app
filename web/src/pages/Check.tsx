@@ -159,7 +159,7 @@ export const Check = () => {
         <>
           <ResultHead items={res.items} lang={lang} />
           <ResultList items={res.items} checkId={res.checkId} subject={res.subject} lang={lang} onAnswer={answer} onPractice={practice}
-            speech={tutor.speech} onSay={(text, key) => tutor.say(text, { speak: true, lang: 'zh', key })} />
+            speech={tutor.speech} onSay={(text, key) => { tutor.stopSpeech(); tutor.say(text, { speak: true, lang: 'zh', key }); }} />
           <div className="row" style={{ marginTop: 16 }}><button className="btn" onClick={reset}>{t(lang, 'again')}</button></div>
         </>
       )}

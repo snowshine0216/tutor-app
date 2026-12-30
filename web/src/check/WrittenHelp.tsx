@@ -9,7 +9,7 @@ import { teachingSteps } from './steps';
 type Props = { it: GradedItem; subject: Subject; lang: Lang; index: number };
 
 const useWritten = ({ it, lang, subject, index }: Props) => {
-  const { say, speech } = useTutor();
+  const { say, speech, stopSpeech } = useTutor();
   const main = subject === 'english' ? 'en' : lang;
   const [shown, setShown] = useState({ lang: main, step: 0 });
   const started = useRef(false);
@@ -17,7 +17,7 @@ const useWritten = ({ it, lang, subject, index }: Props) => {
   const open = (l: Lang, n = 0) => {
     setShown({ lang: l, step: n });
     const line = teachingSteps(it, l)[n];
-    if (line) say(line, { speak: true, lang: l, key: key(l) });
+    if (line) { stopSpeech(); say(line, { speak: true, lang: l, key: key(l) }); }
   };
   useEffect(() => { if (!started.current) { started.current = true; open(main); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const listen = (l: Lang, label: string) => <ListenButton state={listenState(speech, key(l))}

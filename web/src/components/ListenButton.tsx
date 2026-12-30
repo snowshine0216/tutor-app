@@ -9,14 +9,14 @@ export type ListenState = 'idle' | 'loading' | 'playing' | 'blocked';
 export const listenState = (speech: Speech, key: string, pending = false): ListenState => {
   if (pending) return 'loading';
   if (speech.key === key && speech.state !== 'idle') return speech.state;
-  return speech.state === 'loading' ? 'blocked' : 'idle';
+  return speech.state === 'loading' && speech.key ? 'blocked' : 'idle';
 };
 
 type Props = { state: ListenState; label: string; loading: string; playing: string; onClick: () => void; primary?: boolean };
 
 export const ListenButton = ({ state, label, loading, playing, onClick, primary }: Props) => (
   <button className={primary ? 'btn sm pri' : 'btn sm'} disabled={state !== 'idle'} aria-busy={state === 'loading' || state === 'blocked'} onClick={onClick}>
-    {(state === 'loading' || state === 'blocked') && <span className="spinner" aria-hidden="true" />}
+    {state === 'loading' && <span className="spinner" aria-hidden="true" />}
     {state === 'blocked' ? '请稍等…' : state === 'loading' ? loading : state === 'playing' ? playing : label}
   </button>
 );
