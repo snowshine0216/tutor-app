@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startFollowupOff } from '../followup-world';
 import { keepUnloadAndSavingLock } from './j21-lock';
+import { lostEditAndAddPhoto } from './j21-lost-answers';
 import { slowPhotoReadLock } from './j21-reading';
 import { enterTopicPageAndFocus, keepDraftAndConfirmSwitch, lostAnswerAndDoubleTap, seedManyTopics } from './j21-repairs';
 import { consoleErrors, sheet, step } from './steps';
@@ -110,7 +111,14 @@ const ERR_400 = ['HTTP 400 /api/attempts/added', expect.stringMatching(/^console
 const ERR_PHOTO_500 = [expect.stringMatching(/^HTTP 500 \/api\/attempts\/[^/]+\/photo$/), expect.stringMatching(/^console: Failed to load resource:.*500/)];
 const ERR_LIST_NET = [expect.stringMatching(/^requestfailed: .*\/api\/attempts net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
 const FAILED_ADDED = [expect.stringMatching(/^requestfailed: .*\/api\/attempts\/added net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
-const ERR_LOST = [...FAILED_ADDED, ...FAILED_ADDED, 'HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/), expect.stringMatching(/^HTTP 400 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*400/)];
+const FAILED_PATCH = [expect.stringMatching(/^requestfailed: .*\/api\/attempts\/[^/]+ net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
+const FAILED_PUT_PHOTO = [expect.stringMatching(/^requestfailed: .*\/api\/attempts\/[^/]+ net::ERR_FAILED$/), 'console: Failed to load resource: net::ERR_FAILED'];
+const ERR_LOST = [
+  ...FAILED_ADDED, ...FAILED_ADDED,
+  'HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/),
+  expect.stringMatching(/^HTTP 400 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*400/),
+  ...FAILED_PATCH, ...FAILED_PATCH, ...FAILED_PUT_PHOTO, ...ERR_PHOTO_500,
+];
 const ERR_CANCEL_LOCK = ['HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/), expect.stringMatching(/^HTTP 404 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*404/)];
 
 const runJourney = async (page: Page, width: number, runSteps: (log: ReturnType<typeof makeErrorLog>) => Promise<void>) => {
@@ -133,7 +141,7 @@ test('J21 add question by hand at 1280px', ({ page }, info) => runJourney(page, 
   await seedManyTopics(page, new URL(page.url()).origin); await page.reload();
   await log.check(() => step(page, info, 5, 'enter-topic-page-and-focus-1280', () => enterTopicPageAndFocus(page, 1280)), []);
   await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-1280', () => keepDraftAndConfirmSwitch(page, 1280)), ERR_LIST_NET);
-  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-1280', () => lostAnswerAndDoubleTap(page, 1280)), ERR_LOST);
+  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-1280', async () => { await lostAnswerAndDoubleTap(page, 1280); await lostEditAndAddPhoto(page, 1280); }), ERR_LOST);
   await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-1280', () => keepUnloadAndSavingLock(page, 1280)), ERR_CANCEL_LOCK);
   await log.check(() => step(page, info, 9, 'slow-photo-read-lock-1280', () => slowPhotoReadLock(page, 1280)), []);
 }));
@@ -146,7 +154,7 @@ test('J21 add question by hand at 390px', ({ page }, info) => runJourney(page, 3
   await seedManyTopics(page, new URL(page.url()).origin); await page.reload();
   await log.check(() => step(page, info, 5, 'enter-topic-page-and-focus-390', () => enterTopicPageAndFocus(page, 390)), []);
   await log.check(() => step(page, info, 6, 'keep-draft-and-confirm-switch-390', () => keepDraftAndConfirmSwitch(page, 390)), ERR_LIST_NET);
-  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-390', () => lostAnswerAndDoubleTap(page, 390)), ERR_LOST);
+  await log.check(() => step(page, info, 7, 'lost-answer-retry-and-cancel-390', async () => { await lostAnswerAndDoubleTap(page, 390); await lostEditAndAddPhoto(page, 390); }), ERR_LOST);
   await log.check(() => step(page, info, 8, 'keep-unload-and-saving-lock-390', () => keepUnloadAndSavingLock(page, 390)), ERR_CANCEL_LOCK);
   await log.check(() => step(page, info, 9, 'slow-photo-read-lock-390', () => slowPhotoReadLock(page, 390)), []);
 }));

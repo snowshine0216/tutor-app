@@ -30,6 +30,8 @@ acs:
       - 'test: web/src/dashboard/t157-reading-kept.test.ts :: stores readingPhotoSeq on kept forms so return stays locked, two picks end on last, and closing/replacing never locks next'
       - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: PATCH after a lost save updates subject and links two, one or zero topics atomically'
       - 'test: backend/src/routes/added-questions-subject-topics.test.ts :: rolls back PATCH and POST with bad_topic when setLink returns false'
+      - 'test: web/src/dashboard/t157-lost-edit-patch.test.tsx :: marks textUnknown on lost PATCH, forces PATCH when text looks unchanged, and clears on success'
+      - 'test: web/src/dashboard/t157-lost-add-photo.test.tsx :: sends DELETE before closing when removing/undoing after a lost photo upload and skips DELETE otherwise'
   - id: STATS
     text: '只是收藏 changes no figure anywhere.'
     kind: unit
@@ -52,6 +54,7 @@ acs:
       - 'test: backend/src/routes/added-questions-repairs.test.ts :: refuses full-width maths mark that disagrees with calculator and accepts full-width right answer'
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: checks empty brackets and full-width underscores after = or ＝ across POST and PATCH for all three kinds'
   - id: KEEP
     text: 'An added question never hides a homework row and is never hidden by one.'
     kind: unit
