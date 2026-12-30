@@ -55,6 +55,9 @@ acs:
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict across ordinary and full-width question/answer pairs for all operators and helpers'
       - 'test: shared/src/verify-fullwidth.test.ts :: gives the same verdict for ordinary and full-width choice labels, brackets and pinyin tone digits'
       - 'test: backend/src/routes/added-questions-blank.test.ts :: checks empty brackets and full-width underscores after = or ＝ across POST and PATCH for all three kinds'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: refuses wrong 做对了 marks with calculator_conflict and stores nothing across POST and PATCH for compound blanks'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: checks every blank, bracket, ending and equals combination in calculatorConflict'
+      - 'test: backend/src/routes/added-questions-blank.test.ts :: leaves multi-blank, equation, unit and word-problem forms unjudged'
   - id: KEEP
     text: 'An added question never hides a homework row and is never hidden by one.'
     kind: unit

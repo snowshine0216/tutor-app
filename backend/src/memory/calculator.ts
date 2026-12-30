@@ -13,13 +13,13 @@ const arithConflict = (truth: number, value: Checkable, kind?: AddedKind): boole
   return evalExpr(value.correct) !== truth || value.right !== (evalExpr(value.student) === truth);
 };
 
-const TRAILING_BLANK = /\s*[=＝]\s*(?:[?？_＿□]*|[(（]\s*[)）])\s*$/;
+const BLANK_TAIL = /[=＝][(（[【]?[?？_＿□—]*[)）\]】]?[。．.?？]*$/;
 
 export const calculatorConflict = (value: Checkable, kind?: AddedKind): boolean => {
   if (value.subject !== 'math') return false;
   const sides = value.question.split(/[○◯〇]/);
   const comparison = sides.length === 2 && truthOf({ kind: 'compare', left: sides[0], right: sides[1] });
   if (comparison) return compareConflict(comparison, value, kind);
-  const truth = evalExpr(value.question.replace(TRAILING_BLANK, ''));
+  const truth = evalExpr(value.question.replace(/\s+/g, '').replace(BLANK_TAIL, ''));
   return truth !== null && arithConflict(truth, value, kind);
 };
