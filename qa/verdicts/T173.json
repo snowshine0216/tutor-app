@@ -1,0 +1,80 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T173",
+    "candidate": "f80e0a9ea0300a9af4313a6bb482b9e2c794e60d",
+    "builderId": "codex-helium-t173",
+    "runId": "20261230-121409-f80e0a9",
+    "policyDigest": "8c7649364b2f17ef69119ca80e9c8007faf51b1a7eff5091d3f360acb32f9f4c",
+    "criteria": [
+      "STORE",
+      "PAGE",
+      "MAP",
+      "H1"
+    ],
+    "evidenceDigest": "8cb942535da29db3db0ee65ac02614e67f1255256b5bc8f5353636e0e362ccc3",
+    "runStartedAt": "2026-12-30T12:14:09.410Z",
+    "reviewer": {
+      "id": "codex-independent-t173-reviewer",
+      "sessionId": "root-t173-review-f80e0a9",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-30T12:59:39.299Z",
+    "counterexample": "Executed Fastify inject against the candidate routes with in-memory SQLite, without network or file writes. After saving a valid tab, attempted replacements containing whitespace-only HTML, an invalid extension, a NUL byte, and content exceeding 2 MiB. Each returned 400 and preserved the original HTML and metadata. Duplicate and reserved names were rejected, exactly 2 MiB was accepted, and deleting then adding did not reuse the deleted ID. Inspected the J9 trace: inline scripts encountered blocked parent-document access, replacement preserved identity and the second file, canceled deletion preserved the tab, and confirmed deletion survived reload. Trace contained zero error events.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "STORE",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261230-121409-f80e0a9/tests.json :: backend/src/routes/settings.test.ts :: stores named HTML separately from navigation and preserves identity on replacement",
+          "qa/runs/20261230-121409-f80e0a9/tests.json :: backend/src/routes/settings.test.ts :: rejects malformed HTML tab uploads without changing the list",
+          "backend/src/html-tabs/store.ts",
+          "backend/src/html-tabs/validate.ts",
+          "backend/src/store/migrations.ts",
+          "Independent in-memory Fastify counterexample executed during this review"
+        ],
+        "finding": "Both registered tests passed. Reviewed server validation, parameterized SQLite persistence, metadata-only listing, stable replacement identity and AUTOINCREMENT allocation. Independent invalid replacements preserved existing records. No blocking finding."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261230-121409-f80e0a9/report.json :: J9 named HTML tabs persist, isolate scripts, replace and remove files",
+          "qa/runs/20261230-121409-f80e0a9/e2e/journeys/j9-parent-lists-J9-named-H-c6252-ts-replace-and-remove-files/trace.zip",
+          "qa/runs/20261230-121409-f80e0a9/e2e/journeys/j9-parent-lists-J9-named-H-c6252-ts-replace-and-remove-files/01-html-tabs.png",
+          "qa/runs/20261230-121409-f80e0a9/e2e/journeys/j9-parent-lists-J9-named-H-c6252-ts-replace-and-remove-files/02-html-replace.png",
+          "qa/runs/20261230-121409-f80e0a9/e2e/journeys/j9-parent-lists-J9-named-H-c6252-ts-replace-and-remove-files/03-html-remove.png",
+          "web/src/html-tabs/sandbox.ts",
+          "web/src/pages/HtmlTabPage.tsx",
+          "web/src/settings/HtmlTabsSection.tsx"
+        ],
+        "finding": "Inspected the passing journey, trace assertions and desktop/390 px screenshots. Two tabs were added individually, content survived reload, sandboxed inline scripts ran without parent access, replacement preserved the tab URL and other content, cancellation preserved the tab, and confirmed removal survived reload. Reviewed CSP placement, navigation and friendly failure states. No blocking finding."
+      },
+      {
+        "id": "MAP",
+        "status": "MET",
+        "evidence": [
+          "qa/runs/20261230-121409-f80e0a9/tests.json :: qa/src/feature-map.test.ts :: the generated feature YAML matches the guides and all Playwright journeys",
+          "qa/feature-map.yaml",
+          ".claude/skills/verify-tutor/features/README.md",
+          ".claude/skills/verify-tutor/features/j9-parent-lists.md",
+          "Independent read-only renderMap() equality check executed during this review"
+        ],
+        "finding": "The registered test passed, and independently generating the map in memory exactly matched the committed YAML. The guide, index and generated map include the custom HTML workflow, routes, three J9 steps and T173.PAGE."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "Original parent requirements and approval supplied in the review assignment",
+          "docs/SPEC-html-tabs.md",
+          "tasks/todo-html-tabs.md",
+          "qa/evidence/T173.yaml"
+        ],
+        "finding": "The supplied original conversation records approval of the proposed single-file sandboxed workflow and explicitly requests the spec, tasks and feature map update. Compared those requirements with the candidate and evidence. Independently recomputed the final grade context and confirmed its candidate, policy and evidence digests match the request; all seven native verification steps passed and all 7577 recorded tests passed."
+      }
+    ]
+  }
+}
