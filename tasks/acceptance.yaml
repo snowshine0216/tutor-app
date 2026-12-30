@@ -126,4 +126,4 @@ T157: [ADD:unit, STATS:unit, CALC:unit, KEEP:unit, PAGE:ui, REPLAY:eval, H1:huma
 T158: [NONE:unit, SEND:unit, LIMIT:unit, PAGE:ui, LIVE:human, REPLAY:eval, H1:human]
 
 # T172 A question read again must not hide the rest of its worksheet; drafted by the agent, the parent reviews it.
-T172: [SHEET:unit, RECHECK:unit, SAME:unit, H1:human]
+T172: [SHEET:unit, RECHECK:unit, SAME:unit, WIDE:unit, H1:human]

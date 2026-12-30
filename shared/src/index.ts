@@ -22,3 +22,4 @@ export * from './blank-words';
 export * from './figure';
 export * from './photo-timing';
 export * from './teach';
+export * from './width';

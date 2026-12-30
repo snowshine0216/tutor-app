@@ -1,20 +1,20 @@
-import { evalExpr, normCmp, truthOf, type Cmp, type Subject } from '@tutor/shared';
+import { evalExpr, normCmp, toAscii, truthOf, type Cmp, type Subject } from '@tutor/shared';
 
 export type AddedKind = 'wrong' | 'right' | 'saved';
 type Checkable = { subject: Subject; question: string; student: string; correct: string; right: boolean };
 
 // Question number: "1. " (with whitespace so decimals stay intact), "1、", "(1)", "①".
-const NUMBERING = /^\s*(?:\d{1,2}[.．]\s+|\d{1,2}[、)）]\s*|[(（]\d{1,2}[)）]\s*|[①-⑳]\s*)(?=[\d０-９(（])/;
+const NUMBERING = /^\s*(?:\d{1,2}\.\s+|\d{1,2}[、)]\s*|\(\d{1,2}\)\s*|[①-⑳]\s*)(?=[\d(])/;
 // One empty place after the last "=": marks only, never letters, digits, signs, ellipsis or a second bracket.
-const EMPTY_PLACE = /[=＝](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*(?:[(（[［【](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*)?$/u;
-const END = /[\s。．.!！?？,，;；]+$/;
+const EMPTY_PLACE = /=(?:(?![…+*×÷/<>=([［【])[^\p{L}\p{N}])*(?:[([［【](?:(?![…+*×÷/<>=([［【])[^\p{L}\p{N}])*)?$/u;
+const END = /[\s。.!！?？,，;；]+$/;
 const UNIT = /(?<=\d)\s*(?![十百千万亿半点分])\p{Script=Han}{1,2}$/u;
 
 const firstNumber = <T>(question: string, parse: (s: string) => T | null): T | null =>
   parse(question.replace(NUMBERING, '')) ?? parse(question);
 
 const sumOf = (question: string): number | null =>
-  firstNumber(question, (s) => evalExpr(s.replace(EMPTY_PLACE, '')));
+  firstNumber(question, (s) => evalExpr(s.replace(EMPTY_PLACE, '').replace(END, '')));
 
 const cmpOf = (question: string): Cmp | null =>
   firstNumber(question, (s) => {
@@ -37,8 +37,14 @@ const arithConflict = (truth: number, value: Checkable, kind?: AddedKind): boole
 
 export const calculatorConflict = (value: Checkable, kind?: AddedKind): boolean => {
   if (value.subject !== 'math') return false;
-  const comparison = cmpOf(value.question);
-  if (comparison) return compareConflict(comparison, value, kind);
-  const truth = sumOf(value.question);
-  return truth !== null && arithConflict(truth, value, kind);
+  const ascii: Checkable = {
+    ...value,
+    question: toAscii(value.question),
+    student: toAscii(value.student),
+    correct: toAscii(value.correct),
+  };
+  const comparison = cmpOf(ascii.question);
+  if (comparison) return compareConflict(comparison, ascii, kind);
+  const truth = sumOf(ascii.question);
+  return truth !== null && arithConflict(truth, ascii, kind);
 };

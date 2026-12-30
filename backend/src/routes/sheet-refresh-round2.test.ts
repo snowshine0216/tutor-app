@@ -30,12 +30,12 @@ const assertNoB = async (w: RefreshWorld, topicId: number) => {
   expect(w.learnerSummary().total).toBe(2);
 };
 
-it('RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back', { meta: { guards: ['R398.9'] } }, async () => {
+const runAllRefreshed = async (env: Record<string, string> = {}) => {
   vi.setSystemTime(setDay(2026, 12, 10));
   rw = await openRefreshWorld([
     readReply([{ sentence: Q1.question, answer: Q1.correct }]),
     readReply([{ sentence: Q3.question, answer: Q3.correct }]),
-  ]);
+  ], env);
   const topicId = await topicOf(rw);
   expect((await rw.post('/api/attempts', { attempts: [Q1, Q2, Q3] })).statusCode).toBe(200);
   vi.setSystemTime(setDay(2026, 12, 11));
@@ -45,6 +45,14 @@ it('RECHECK: re-checking A+B+C as A+C then marking A and C for review on separat
   vi.setSystemTime(setDay(2026, 12, 13));
   await reviewQuestion(rw, Q3.question, Q3.correct);
   await assertNoB(rw, topicId);
+};
+
+it('RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back', { meta: { guards: ['R398.9'] } }, async () => {
+  await runAllRefreshed();
+});
+
+it('RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back with figures on', { meta: { guards: ['R398.16'] } }, async () => {
+  await runAllRefreshed({ FIGURES_ENABLED: '1' });
 });
 
 const photoImg = b64(jpeg(16, 16));

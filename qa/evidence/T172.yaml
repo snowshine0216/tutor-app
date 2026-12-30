@@ -2,7 +2,7 @@ task: T172
 since: bf1af3ce5c33d9ad8e9dff6f6ec3b688f76226f6
 acs:
   - id: SHEET
-    text: 'A question read again hides no other question of its sheet.'
+    text: 'A question read again hides no other question of its sheet (voice test uses the historical judging fixture; migration test checks only the rows it names: c1-a, c1-b and c1-refreshed, not all data).'
     kind: unit
     evidence:
       - 'test: backend/src/routes/sheet-refresh.test.ts :: SHEET: reading one, two or all wrong questions again via /api/read/review hides no other sheet row'
@@ -13,11 +13,12 @@ acs:
       - 'test: backend/src/memory/attempt-checks.test.ts :: SHEET: attempt_checks records first check ts on refresh and touchDate, skips legacy rows, cascades and rolls back'
       - 'test: backend/src/store/attempt-checks-migration.test.ts :: SHEET: upgrading a step 20 database with refreshed rows keeps all data, reveals hidden siblings and is idempotent'
   - id: RECHECK
-    text: 'Checking a sheet again still counts it once.'
+    text: 'Checking a sheet again still counts it once (D64 case is a repeated save of the same three rows; all-refreshed case is tested with figures off and on).'
     kind: unit
     evidence:
       - 'test: backend/src/routes/sheet-refresh.test.ts :: RECHECK: check-refresh-check, check-check-refresh, D64 double save and refreshed earlier checks count each question once'
       - 'test: backend/src/routes/sheet-refresh-round2.test.ts :: RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back'
+      - 'test: backend/src/routes/sheet-refresh-round2.test.ts :: RECHECK: re-checking A+B+C as A+C then marking A and C for review on separate days never brings B back with figures on'
   - id: SAME
     text: 'For data without a refresh every figure and list is as before.'
     kind: unit
@@ -26,6 +27,12 @@ acs:
       - 'test: backend/src/memory/summary-refresh-model.test.ts :: SAME: seeded random sequences without refreshes match the previous exact-ts rule'
       - 'test: backend/src/routes/sheet-refresh-round2.test.ts :: SAME: English reading photo choice (upload and removal) carries to a later Math check missing the final ？'
       - 'test: backend/src/photos/carry-model.test.ts :: SAME: seeded comparison without refresh matches the independent carry oracle across 220 sequences'
+  - id: WIDE
+    text: 'Full-width digits in a sum are checked by the calculator like ordinary ones.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/added-questions-wide.test.ts :: WIDE: refuses wrong marks and accepts right answers and ７个 for F157.54 full-width forms across POST and PATCH'
+      - 'test: backend/src/memory/calculator-table.test.ts :: WIDE: checks every numbering, sum, equals, blank, bracket and end combination with full-width digits, signs and brackets'
   - id: H1
     text: 'The parent agreed on 2026-12-30 to repair this in its own change.'
     kind: human
