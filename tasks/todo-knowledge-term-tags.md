@@ -3,6 +3,9 @@
 Source spec: [SPEC-knowledge-term-tags.md](../docs/SPEC-knowledge-term-tags.md)
 Plan: [plan-knowledge-term-tags.md](plan-knowledge-term-tags.md)
 
+- [x] **T173 Knowledge points grade and semester tags**
+  - Accept: BACKFILL pre-T173 DB rows backfill to `'一年级 上半学期'`, trigger inserts default to `'一年级 上半学期'`, and custom terms survive rollback + re-migration (unit); SAVE `POST /api/knowledge` saves valid whole-grade/semester terms, defaults omitted on create, preserves on edit/`suggested: true` when omitted, and rejects invalid values with `400 bad_request` (unit); FILTER `GET /api/knowledge?term=...` filters exact semester tags, matches whole grade + both semesters for grades, combines with other filters and pagination, and rejects invalid values with `400 bad_request` (unit); PAGE 知识库 defaults new entries to `'一年级 上半学期'`, creates/edits tags, shows each row's tag, filters/clears cleanly across reload, and fits 390 px width in J16 (ui); H1 parent approved SPEC-knowledge-term-tags.md and capability map (human).
+
 ## Task 1: Shared term vocabulary and filter matcher
 - [x] Add `KNOWLEDGE_GRADES`, `KNOWLEDGE_TERMS`, `KnowledgeTerm`, `DEFAULT_KNOWLEDGE_TERM`, `matchingKnowledgeTerms`, and `term` on `Knowledge`/`Entry` in `shared/src/learning.ts` (exported from `shared/src/index.ts`).
   - Acceptance: 18 canonical terms (`一年级`..`六年级` × whole/上半学期/下半学期); default `'一年级 上半学期'`; `matchingKnowledgeTerms` returns 3 tags for whole grade and 1 tag for semester.
