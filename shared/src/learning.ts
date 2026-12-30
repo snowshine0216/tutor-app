@@ -15,6 +15,7 @@ export type Entry = Knowledge & { id: number; learnedOn: string; pitfalls: strin
 export type LessonQuestion = {
   n: number; label?: string; sentence: string; keywords: { word: string; meaning: string }[];
   meaning: string; prompt: string; options: string[];
+  parts?: { id: string; text: string }[]; // who / happens / asks; server copy, held from the page until step 5
   figure?: import('./figure').FigureInfo; // figure.extract (page only: the voice model never gets it)
 };
 export type StudyPoint = { text: string; explain: string };
