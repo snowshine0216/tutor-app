@@ -1,7 +1,7 @@
 // Pure state, view model and save sequence for the 配图 field inside AttemptEditor (T127).
 import type { AttemptRow } from '../api';
 import type { Photo } from '../photo';
-import { friendlyError } from './attempt-api';
+import { friendlyError, isDefinitelyNotStored } from './attempt-api';
 
 export const PHOTO_READ_ERROR = '这张图片打不开，请换一张';
 export const PHOTO_SAVE_ERROR = '图片没保存，请重试。';
@@ -58,9 +58,16 @@ type SaveDeps = {
 };
 
 type SaveOutcome = { ok: true } | { ok: false; stage: 'text' | 'photo'; message: string };
+export type TextPatchState = { textPatched: boolean; textUnknown: boolean };
 
 export const nextTextSaved = (prev: boolean, outcome: SaveOutcome): boolean =>
   prev || (!outcome.ok && outcome.stage === 'photo');
+
+export const nextTextUnknown = (prev: boolean, outcome: SaveOutcome, patch?: TextPatchState): boolean => {
+  if (patch?.textPatched) return false;
+  if (!outcome.ok && outcome.stage === 'text') return prev || Boolean(patch?.textUnknown);
+  return prev;
+};
 
 export const nextLastSaved = (prev: AttemptRow, submitted: AttemptRow, outcome: SaveOutcome): AttemptRow =>
   (outcome.ok || outcome.stage === 'photo' ? submitted : prev);
@@ -74,11 +81,15 @@ export const saveAttemptWithPhoto = async (
   draft: PhotoDraft,
   deps: SaveDeps,
   initial?: AttemptRow,
+  forcePatch = false,
+  onPatchState?: (state: TextPatchState) => void,
 ): Promise<SaveOutcome> => {
-  if (!initial || isTextChanged(initial, row)) {
+  if (forcePatch || !initial || isTextChanged(initial, row)) {
     try {
       await deps.patchAttempt(id, attemptPatchBody(row));
+      onPatchState?.({ textPatched: true, textUnknown: false });
     } catch (err) {
+      onPatchState?.({ textPatched: false, textUnknown: !isDefinitelyNotStored(err) });
       return { ok: false, stage: 'text', message: friendlyError(err, '保存失败，请重试。') };
     }
   }

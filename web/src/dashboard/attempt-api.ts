@@ -2,6 +2,9 @@ import { ApiError, call, type AttemptRow } from '../api';
 
 const NETWORK_ERROR_ZH = '连不上，请再试一次。';
 
+export const isDefinitelyNotStored = (err: unknown): boolean =>
+  err instanceof ApiError && err.status >= 400 && err.status < 500;
+
 export const friendlyError = (err: unknown, fallback = '保存失败，请重试。'): string => {
   if (err instanceof TypeError) return NETWORK_ERROR_ZH;
   if (err instanceof ApiError) return err.message || fallback;

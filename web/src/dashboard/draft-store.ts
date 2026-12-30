@@ -41,6 +41,7 @@ export type EditKeptState = {
   lastSaved: AttemptRow;
   draft: PhotoDraft;
   textSaved: boolean;
+  textUnknown: boolean;
   saving: boolean;
   error: string;
   photoError: string;
@@ -59,14 +60,14 @@ export const freshAddKept = (open = false): AddKeptState => {
 };
 
 export const freshEditKept = (row: AttemptRow): EditKeptState => ({
-  row, openId: newClientUuid(), photoSeq: 0, readingPhotoSeq: null, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, saving: false, error: '', photoError: '',
+  row, openId: newClientUuid(), photoSeq: 0, readingPhotoSeq: null, value: row, lastSaved: row, draft: initialPhotoDraft, textSaved: false, textUnknown: false, saving: false, error: '', photoError: '',
 });
 
 export const isAddKeptDirty = (k: AddKeptState): boolean =>
   k.open && ((!k.questionSaved && isAddDirty(k.draft, k.photo, k.initialDay)) || (k.questionSaved && k.photo.kind !== 'keep'));
 
 export const isEditKeptDirty = (k: EditKeptState | null): boolean =>
-  Boolean(k && (isTextChanged(k.lastSaved, k.value) || k.draft.kind !== 'keep'));
+  Boolean(k && (k.textUnknown || isTextChanged(k.lastSaved, k.value) || k.draft.kind !== 'keep'));
 
 export const hasUnsavedDashboardDraft = (store: Store): boolean => {
   const add = keptValue<AddKeptState | null>(store, ADD_KEPT_KEY, null);

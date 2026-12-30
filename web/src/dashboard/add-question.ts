@@ -1,7 +1,7 @@
 import type { Subject } from '@tutor/shared';
 import { ApiError, type AddedKind, type AttemptRow } from '../api';
 import { newClientUuid } from '../today/write-meta';
-import { friendlyError } from './attempt-api';
+import { friendlyError, isDefinitelyNotStored } from './attempt-api';
 import { PHOTO_SAVE_ERROR, type PhotoDraft } from './attempt-photo';
 
 export type SelectedTopic = { id: number; topic: string };
@@ -48,9 +48,6 @@ type AddSyncState = { answerLost?: boolean; serverExists?: boolean | null };
 type AddOutcome =
   | { ok: true; id: string; skill: string; serverExists?: boolean }
   | { ok: false; stage: 'text' | 'photo'; message: string; questionSaved: boolean; skill?: string; answerLost?: boolean; serverExists?: boolean | null };
-
-const isDefinitelyNotStored = (err: unknown): boolean =>
-  err instanceof ApiError && err.status >= 400 && err.status < 500;
 
 const toPayload = (id: string, draft: AddDraft): AddPayload => ({
   id, kind: draft.kind, subject: draft.subject, day: draft.day,

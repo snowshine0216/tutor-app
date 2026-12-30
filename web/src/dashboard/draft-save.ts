@@ -1,6 +1,6 @@
 // Pure late-answer reducers for kept AddQuestionForm and AttemptEditor drafts (F157.20b, F157.21b).
 import type { saveAddedQuestion } from './add-question';
-import { isTextChanged, nextLastSaved, nextTextSaved, type saveAttemptWithPhoto } from './attempt-photo';
+import { isTextChanged, nextLastSaved, nextTextSaved, nextTextUnknown, type saveAttemptWithPhoto, type TextPatchState } from './attempt-photo';
 import { freshAddKept, type AddKeptState, type EditKeptState } from './draft-store';
 
 type AddOutcome = Awaited<ReturnType<typeof saveAddedQuestion>>;
@@ -47,23 +47,25 @@ export const applyAddSaveResult = (
 const sameEditContent = (cur: EditKeptState, submitted: EditKeptState): boolean =>
   !isTextChanged(submitted.value, cur.value) && cur.draft === submitted.draft;
 
-const applyEditOk = (cur: EditKeptState, submitted: EditKeptState): { next: EditKeptState | null; closed: boolean } =>
+const applyEditOk = (cur: EditKeptState, submitted: EditKeptState, patch?: TextPatchState): { next: EditKeptState | null; closed: boolean } =>
   (sameEditContent(cur, submitted)
     ? { next: null, closed: true }
-    : { next: { ...cur, saving: false, lastSaved: submitted.value, textSaved: false, error: STALE_SAVE_MSG }, closed: false });
+    : { next: { ...cur, saving: false, lastSaved: submitted.value, textSaved: cur.textSaved || Boolean(patch?.textPatched), textUnknown: false, error: STALE_SAVE_MSG }, closed: false });
 
 export const applyEditSaveResult = (
   cur: EditKeptState | null,
   submitted: EditKeptState,
   outcome: EditOutcome,
+  patch?: TextPatchState,
 ): { next: EditKeptState | null; closed: boolean } => {
   if (!cur || cur.row.id !== submitted.row.id) return { next: cur, closed: false };
-  if (outcome.ok) return applyEditOk(cur, submitted);
+  if (outcome.ok) return applyEditOk(cur, submitted, patch);
   return {
     next: {
       ...cur, saving: false,
       lastSaved: nextLastSaved(cur.lastSaved, submitted.value, outcome),
       textSaved: nextTextSaved(cur.textSaved, outcome),
+      textUnknown: nextTextUnknown(cur.textUnknown, outcome, patch),
       error: outcome.message,
     },
     closed: false,
