@@ -14,6 +14,7 @@ import { noteLookup } from './note-lookup';
 import { loadProfile } from '../settings/profile';
 import { allowsFollowup } from '../followup';
 import { explainReadingRoute } from './explained';
+import { understandRoutes } from './understand';
 
 const photo = z.object({
   image: z.string().min(1), mime: z.enum(['image/jpeg', 'image/png']).default('image/jpeg'),
@@ -86,5 +87,6 @@ export const readingRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   app.post('/api/read/review', review(deps, conversations));
   app.post('/api/read/ask', ask(deps, conversations));
   explainReadingRoute(app, deps, id => conversations.get(id)?.lesson);
+  understandRoutes(app, deps, id => conversations.get(id));
   return (id: string) => conversations.get(id);
 };
