@@ -8,3 +8,10 @@ Spec: [SPEC-read-understand](../docs/SPEC-read-understand.md), approved by the p
 - [x] Slice 2: the page with voice
 - [x] Slice 3: the eval and the cards
 - [ ] Review, full verify, independent grade
+
+## Follow-ups (after the merge, none blocks)
+
+- [ ] In up to five of the 24 recorded chats, mostly 语文 and English, a middle part (“从三个偏旁里选一个”) counts as missing after a good answer, so the tutor asks up to three times before it moves on.
+- [ ] In an English question the praise and the pieces mix English and Chinese (“Yes, 说的是一只猫. What does it ask us at the end?”).
+- [ ] The character a 语文 question is about is sometimes a key word (“河 是什么意思？”).
+- [ ] Label sheets for R-words, R-self and R-meaning: `npm run eval:rubric -- sheet --rubric R-words --batch 1 --from qa/evals/understand/replies.json`.

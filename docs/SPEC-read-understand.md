@@ -41,7 +41,7 @@ The button is **帮我读懂**. It replaces 看整句意思 and 听讲解. The s
 
 ## 4. How
 
-- The photo call also returns the key words with their Chinese, and the meaning in two to four parts (who, what happens, what is asked). It no longer returns the answer.
+- The photo call also returns the key words with their Chinese, and the meaning in two to four parts (who, what happens, what is asked). The answer it returns stays on the server and is never sent to the page (changed with the parent on 2026-12-30: the code needs it to keep it out of every line).
 - **Code checks each key word:** it stands in the question, there are at most four, and none is the answer. A word that fails is dropped. No word left: the chat starts at step 3.
 - Her own sentence is compared with the parts by one small text call, about ¥0.001. The voice model is told only which part is missing, never the whole meaning before step 5.
 - It starts with her tap, works with the follow-up switch off, and works by typing and tapping without a microphone.
@@ -86,3 +86,4 @@ Recording needs a paid run: I ask first, with a cap of ¥2. The changed photo ca
 2. **Show what she said.** Speech start shows a green “…” bubble; her transcript replaces it before the reply. Typed answers, tapped pieces and 我不懂 are green bubbles too. A failed request keeps her message. 再试一次 and 再讲一次 start an empty list. Messages stay in page memory only.
 3. **Leftover buttons.** After 帮我读懂 ends, forgotten words appear in one card “这些词再记一记：”, each with the word, its meaning and 记为生词. The card goes away when a new talk starts or she moves to another question.
 4. **No spinning.** While the tutor prepares a talk line, 读题目和选项 and the options do not spin, and 帮我读懂 / 上一步 / 下一题 stay usable. A tap stops the tutor's line and reads what she tapped. When she tapped a reading button, only that button spins. The 听 buttons on 检查作业 behave the same way.
+5. **Fewer needless questions.** A number or a sign alone (14, □) is never a key word. A near meaning counts, and an asking word in her sentence (几, 多少, 哪个) counts as saying what the question asks. Choices that the photo call writes again after the sentence are shown once. After three silent prompts the talk stops kindly and closes the microphone.
