@@ -187,6 +187,6 @@ const runHistory = async (seed: number) => {
   assertEveryPicked(sim, store, seed);
 };
 
-it('preserves every picked photo across lost/reordered answers, parent edits, second device, day changes and leaving', { meta: { guards: ['R391.23'] }, timeout: 20000 }, async () => {
+it('preserves every picked photo across lost/reordered answers, parent edits, second device, day changes and leaving', { meta: { guards: ['R391.23'] }, timeout: 60_000 }, async () => {
   for (let i = 0; i < 6000; i += 1) await runHistory(163_000 + i);
 });

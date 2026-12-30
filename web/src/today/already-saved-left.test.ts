@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { day, deferred, task } from './fixtures.test-helper';
 import { buildRequest, formFor, type FormDraft } from './form';
 import { DAY_ALREADY_SAVED_MSG, DayAlreadySavedError, EDIT_ALREADY_SAVED_MSG, OnwardAlreadySavedError } from './parent-idempotency';
@@ -38,4 +38,15 @@ it('says it in the form, without a second notice, while the parent stays', async
 
 it('keeps the notice of a form that was opened from one', async () => {
   expect((await refuse(new DayAlreadySavedError(), stay, { fromNotice: true })).notices).toEqual([kept]);
+});
+
+it('refreshes the week after an already-saved refusal', { meta: { guards: ['R397.43'] } }, async () => {
+  for (const error of [new OnwardAlreadySavedError(), new OnwardAlreadySavedError(EDIT_ALREADY_SAVED_MSG)]) {
+    const store = makeStore(); store.show(day);
+    const refresh = vi.spyOn(store, 'refresh');
+    const { access } = makeAccess(store);
+    await submitParentSave(access, { key: 'k', day, request, deleting: false, draft: typed, task }, () => Promise.reject(error));
+    expect(refresh, error.message).toHaveBeenCalledTimes(1);
+    expect(refresh, error.message).toHaveBeenCalledWith();
+  }
 });

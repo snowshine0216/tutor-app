@@ -1,5 +1,5 @@
 import type { Patch, Task } from './api';
-import { shortDayLabel } from './days';
+import { mondayOf, shortDayLabel } from './days';
 import { formFor, type FormDraft } from './form';
 import { hasUnsavableMinutes, isUnsaved, minutesValue, type Entry } from './saving';
 import type { LastSubmittedForm } from './parent-idempotency';
@@ -31,10 +31,10 @@ export type GoneRecord = {
 };
 
 export type UnsavedItem =
-  | { kind: 'parent'; key: string; notice: ParentNotice; text: string }
+  | { kind: 'parent'; key: string; notice: ParentNotice; text: string; saving?: boolean }
   | { kind: 'gone-record'; key: string; record: GoneRecord; text: string; detail: string }
   | { kind: 'gone-note'; key: string; entry: Entry; text: string }
-  | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean }
+  | { kind: 'failed'; key: string; entry: Entry; text: string; canRetry?: boolean; gone?: boolean }
   | PhotoUnsavedItem
   | DiaryUnsavedItem;
 
@@ -70,27 +70,30 @@ export const upsertGoneRecord = (records: readonly GoneRecord[], record: GoneRec
   return records.map((item) => item.key === record.key ? { ...item, lost: merged } : item);
 };
 
-const upsertParentNotice = (notices: readonly ParentNotice[], notice: ParentNotice): readonly ParentNotice[] => {
-  const rest = notices.filter((item) => item.key !== notice.key);
-  return [...rest, notice];
-};
-
+const upsertParentNotice = (notices: readonly ParentNotice[], notice: ParentNotice): readonly ParentNotice[] =>
+  [...notices.filter((item) => item.key !== notice.key), notice];
 const removeByKey = <T extends { key: string }>(items: readonly T[], key: string): readonly T[] =>
   items.filter((item) => item.key !== key);
 
-const parentNoticeText = (notice: ParentNotice): string => {
+const parentNoticeText = (notice: ParentNotice, saving = false): string => {
+  if (saving) return `「${notice.title}」正在保存…`;
   if (notice.missing) return `「${notice.title}」没有保存好：这个任务这天已经没有了。`;
   return notice.deleting ? `「${notice.title}」没有删掉。` : `「${notice.title}」没有保存好。`;
 };
 
+export const hasSavingNotice = (
+  state: Pick<TodaySnapshot, 'parentNotices' | 'savingNoticeKeys'>, day: string, taskId: string,
+): boolean => state.parentNotices?.some((n) => n.day === day && n.task?.id === taskId && state.savingNoticeKeys?.has(n.key)) === true;
+
 const sortedDays = (days: readonly number[]) => [...days].sort((a, b) => a - b).join(',');
 
-export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean => {
-  const base = formFor(day, task);
-  return draft.title !== base.title || draft.detail !== base.detail || draft.subject !== base.subject
-    || draft.startDay !== base.startDay || draft.repeat !== base.repeat || draft.endDay !== base.endDay
-    || draft.scope !== base.scope || sortedDays(draft.weekdays) !== sortedDays(base.weekdays);
-};
+export const sameFormDraft = (a: FormDraft, b: FormDraft): boolean =>
+  a.title === b.title && a.detail === b.detail && a.subject === b.subject
+  && a.startDay === b.startDay && a.repeat === b.repeat && a.endDay === b.endDay
+  && a.scope === b.scope && sortedDays(a.weekdays) === sortedDays(b.weekdays);
+
+export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean =>
+  !sameFormDraft(draft, formFor(day, task));
 
 const goneItem = (record: GoneRecord): UnsavedItem => ({
   kind: 'gone-record',
@@ -100,20 +103,25 @@ const goneItem = (record: GoneRecord): UnsavedItem => ({
   detail: record.lost.join(' · '),
 });
 
-const entryItem = (entry: Entry, cardHidden: boolean, dayHidden: boolean): UnsavedItem[] => {
+const isEntryTaskGone = (state: TodaySnapshot, entry: Entry): boolean => {
+  if (entry.status === 'gone' || entry.status === 'gone-note') return true;
+  const week = state.weeks[mondayOf(entry.day)];
+  return week?.load === 'ready' && !week.data?.days.find((r) => r.day === entry.day)?.tasks.some((t) => t.id === entry.base.id);
+};
+
+const entryItem = (entry: Entry, cardHidden: boolean, gone: boolean): UnsavedItem[] => {
   const key = taskKey(entry.day, entry.base.id);
   const when = shortDayLabel(entry.day);
-  if (dayHidden && entry.status === 'gone-note') {
+  if (cardHidden && entry.status === 'gone-note') {
     return entry.pending.note ? [{ kind: 'gone-note', key, entry, text: `${when}「${entry.base.title}」：你写的备注还没有保存。` }] : [];
   }
-  if (dayHidden && entry.status === 'too_long') {
+  if (cardHidden && entry.status === 'too_long') {
     return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的备注放不下，请删短一点再保存。`, canRetry: false }];
   }
-  if (dayHidden && isUnsaved(entry)) {
-    return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
-  }
-  if (cardHidden && hasUnsavableMinutes(entry)) {
-    return [{ kind: 'failed', key, entry, text: `${when}「${entry.base.title}」的用时还没保存。`, canRetry: false }];
+  if (cardHidden && isUnsaved(entry)) return [{ kind: 'failed', key, entry, text: `${when}的「${entry.base.title}」还没保存。` }];
+  if ((cardHidden || gone) && hasUnsavableMinutes(entry)) {
+    const text = gone ? `${when}「${entry.base.title}」的用时还没保存：这个任务这天已经没有了。` : `${when}「${entry.base.title}」的用时还没保存。`;
+    return [{ kind: 'failed', key, entry, text, canRetry: false, ...(gone ? { gone: true } : {}) }];
   }
   return [];
 };
@@ -129,14 +137,16 @@ export const unsavedItems = (
   editing?: EditingTask,
   openParent?: ParentNotice,
 ): UnsavedItem[] => [
-  ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => ({
-    kind: 'parent', key: notice.key, notice, text: parentNoticeText(notice),
-  })),
+  ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => {
+    const saving = state.savingNoticeKeys?.has(notice.key) === true;
+    const shown = saving && state.savingNoticeTitles?.[notice.key] ? { ...notice, title: state.savingNoticeTitles[notice.key]! } : notice;
+    return { kind: 'parent', key: notice.key, notice: shown, text: parentNoticeText(shown, saving), ...(saving ? { saving: true } : {}) };
+  }),
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries).flatMap((entry) => {
-    const dayHidden = entry.day !== state.day || state.dayShown === false;
-    const cardHidden = dayHidden || (editing?.day === entry.day && editing.id === entry.base.id);
-    return entryItem(entry, cardHidden, dayHidden);
+    const gone = isEntryTaskGone(state, entry);
+    const cardHidden = entry.day !== state.day || state.dayShown === false || (editing?.day === entry.day && editing.id === entry.base.id);
+    return entryItem(entry, cardHidden, gone);
   }),
   ...photoUnsavedItems(state, editing),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
@@ -149,17 +159,40 @@ export const visibleUnsaved = (items: readonly UnsavedItem[], limit = 3) => ({
 
 type NoticeBox = { snapshot: () => TodaySnapshot; publish: (patch: Partial<TodaySnapshot>) => void };
 
-export const createNoticeActions = ({ snapshot, publish }: NoticeBox) => ({
-  addParentNotice: (notice: ParentNotice) =>
-    publish({ parentNotices: upsertParentNotice(snapshot().parentNotices ?? [], notice) }),
-  dismissParentNotice: (key: string) =>
-    publish({ parentNotices: removeByKey(snapshot().parentNotices ?? [], key) }),
-  dismissGoneRecord: (key: string) =>
-    publish({ goneRecords: removeByKey(snapshot().goneRecords ?? [], key) }),
-  dismissGoneNote: (key: string) => {
-    const entries = snapshot().entries;
-    const entry = entries[key];
-    if (!entry || entry.status !== 'gone-note') return;
-    publish({ entries: { ...entries, [key]: { ...entry, pending: {}, held: {}, committedNote: undefined, status: 'gone' } } });
-  },
+const withoutKey = (set: ReadonlySet<string> | undefined, key: string) =>
+  new Set([...(set ?? [])].filter((k) => k !== key));
+const withoutTitle = (titles: Readonly<Record<string, string>> | undefined, key: string) =>
+  titles && key in titles ? Object.fromEntries(Object.entries(titles).filter(([k]) => k !== key)) : titles;
+
+const lockNotice = ({ snapshot, publish }: NoticeBox, key: string, taskId?: string, title?: string) => {
+  const state = snapshot();
+  if (state.savingNoticeKeys?.has(key) || (taskId && state.lockedIds?.has(taskId))) return undefined;
+  publish({
+    savingNoticeKeys: new Set([...(state.savingNoticeKeys ?? []), key]),
+    ...(title ? { savingNoticeTitles: { ...state.savingNoticeTitles, [key]: title } } : {}),
+    ...(taskId ? { lockedIds: new Set([...(state.lockedIds ?? []), taskId]) } : {}),
+  });
+  return () => {
+    const next = snapshot();
+    publish({
+      savingNoticeKeys: withoutKey(next.savingNoticeKeys, key),
+      savingNoticeTitles: withoutTitle(next.savingNoticeTitles, key),
+      ...(taskId ? { lockedIds: withoutKey(next.lockedIds, taskId) } : {}),
+    });
+  };
+};
+
+const clearEntryState = ({ snapshot, publish }: NoticeBox, key: string, match: (e: Entry) => boolean, next: (e: Entry) => Entry) => {
+  const entries = snapshot().entries;
+  const entry = entries[key];
+  if (entry && match(entry)) publish({ entries: { ...entries, [key]: next(entry) } });
+};
+
+export const createNoticeActions = (box: NoticeBox) => ({
+  addParentNotice: (notice: ParentNotice) => box.publish({ parentNotices: upsertParentNotice(box.snapshot().parentNotices ?? [], notice) }),
+  dismissParentNotice: (key: string) => box.publish({ parentNotices: removeByKey(box.snapshot().parentNotices ?? [], key) }),
+  lockParentNotice: (key: string, taskId?: string, title?: string) => lockNotice(box, key, taskId, title),
+  dismissGoneRecord: (key: string) => box.publish({ goneRecords: removeByKey(box.snapshot().goneRecords ?? [], key) }),
+  dismissGoneNote: (key: string) => clearEntryState(box, key, (e) => e.status === 'gone-note', (e) => ({ ...e, pending: {}, held: {}, committedNote: undefined, status: 'gone' })),
+  dismissInvalidMinutes: (key: string) => clearEntryState(box, key, hasUnsavableMinutes, (e) => ({ ...e, rawMinutes: undefined, held: { ...e.held, minutes: undefined } })),
 });

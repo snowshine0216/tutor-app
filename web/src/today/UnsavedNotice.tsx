@@ -8,6 +8,7 @@ type UnsavedHandlers = {
   dismissParent: (key: string) => void;
   dismissGone: (key: string) => void;
   dismissGoneNote: (key: string) => void;
+  dismissMinutes?: (key: string) => void;
   retryEntry: (entry: Entry) => void;
   viewEntry: (entry: Entry) => void;
   retryPhoto: (day: string, id: string) => void;
@@ -22,9 +23,9 @@ type UnsavedHandlers = {
 const ParentRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'parent' }>; handlers: UnsavedHandlers }) => <>
   <p className="today-unsaved-text">{item.text}</p>
   <div className="today-unsaved-actions">
-    <button type="button" className="today-button" disabled={handlers.openDisabled && item.notice.key !== handlers.openEditorKey}
+    <button type="button" className="today-button" disabled={item.saving || (handlers.openDisabled && item.notice.key !== handlers.openEditorKey)}
       onClick={() => handlers.openParent(item.notice)}>打开</button>
-    <button type="button" className="today-button" onClick={() => handlers.dismissParent(item.key)}>
+    <button type="button" className="today-button" disabled={item.saving} onClick={() => handlers.dismissParent(item.key)}>
       {item.notice.missing ? '知道了' : '不要了'}
     </button>
   </div>
@@ -44,7 +45,9 @@ const EntryRow = ({ item, handlers }: { item: Extract<UnsavedItem, { kind: 'gone
       disabled={handlers.lockedIds?.has(item.entry.base.id)} onClick={() => handlers.retryEntry(item.entry)}>再试一次</button>}
     {item.kind === 'gone-note' && <button type="button" className="today-button"
       onClick={() => handlers.dismissGoneNote(item.key)}>知道了</button>}
-    <button type="button" className="today-button" onClick={() => handlers.viewEntry(item.entry)}>去看看</button>
+    {item.kind === 'failed' && item.gone
+      ? <button type="button" className="today-button" onClick={() => handlers.dismissMinutes?.(item.key)}>不要了</button>
+      : <button type="button" className="today-button" onClick={() => handlers.viewEntry(item.entry)}>去看看</button>}
   </div>
 </>;
 

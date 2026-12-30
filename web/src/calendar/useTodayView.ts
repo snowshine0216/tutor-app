@@ -39,7 +39,7 @@ export const useTodayView = (view: View, diary: DiaryView, parent: ParentTasks) 
     onSelectDay: (date: string) => { changeDay(date); setZoom('day'); },
     onZoom: (next: CalendarZoom) => {
       if (next !== zoom) view.store.cancelCheck();
-      if (zoom === 'day' && next !== 'day') { view.store.closeEditors(); diary.store.flush(day); }
+      if (zoom === 'day' && next !== 'day') { view.store.closeEditors(); diary.store.flush(day, true); }
       setZoom(next);
     },
     onShift: (delta: -1 | 1) => changeDay(shiftByZoom(day, zoom, delta)),

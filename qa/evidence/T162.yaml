@@ -1,5 +1,5 @@
 task: T162
-since: 90b0b3bf6b9a4658e1e3d9b1527de8f3f40870ea
+since: 11f35631476a7185e722eb953cd84cf52cfb9ce0
 acs:
   - id: DO
     text: 'Done, time, difficulty and note survive a reload.'
@@ -15,6 +15,7 @@ acs:
     evidence:
       - 'test: web/src/today/t162-forms.test.tsx :: keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped'
       - 'test: web/src/today/already-saved-left.test.ts :: keeps the typed form as a notice when an already-stored answer arrives after the parent left it'
+      - 'test: web/src/today/already-saved-left.test.ts :: refreshes the week after an already-saved refusal'
       - 'test: web/src/today/saving.test.ts :: keeps a newer value when an older answer arrives'
       - 'test: web/src/today/saving.test.ts :: rejects stale week answers across both save boundaries and ignores inactive requests'
       - 'test: web/src/today/saving.property.test.ts :: converges with the last edits after 500 seeded histories of saves, failures and week reads'
@@ -110,6 +111,29 @@ acs:
       - 'test: qa/e2e/task-saved-already.test.ts :: never says stored when the server refused both versions because no day is left'
       - 'test: qa/e2e/task-revert-property.test.ts :: matches screen fields, avoids duplicates, and preserves earlier records across 2000 seeded histories'
       - 'test: web/src/today/t162-forms.test.tsx :: closes an unchanged form without a prior try and resends reverted fields after an unconfirmed try'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 and 修改 after a tab change when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 修改 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 修改 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" and blocks 打开 after a tab change when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps "b" instead of letting "c" overwrite it when a reopened 添加任务 save fails'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the notice instead of letting "c" overwrite it when a reopened 添加任务 save succeeds'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: keeps the open form as a notice when 打开 opens another notice after reverting a lost-answer edit'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: removes the running notice key after success, failure and already-stored refusals and never double-counts the open editor'
+      - 'test: web/src/today/t165-notice-running.test.tsx :: shows 正在保存… with disabled notice and 修改 buttons while a notice save is running'
+      - 'test: web/src/today/t165-notice-running.property.test.ts :: never drops the last typed or lost-answer text across 300 seeded histories'
+      # also journey: J24 :: 1 running-notice-across-tab-1280
+      # also journey: J24 :: 1 running-notice-across-tab-390
+      - 'test: web/src/today/t162-followup.test.tsx :: carries 601 minutes to the new task id on 只改这一天 and clears when fixed or emptied'
+      - 'test: web/src/today/t162-followup.test.tsx :: says the task is gone with 不要了 (no 去看看) when 601 is typed and another device deletes it'
+      - 'test: web/src/today/t162-followup.test.tsx :: names a failed save and a too_long note while covered by ParentForm without doubling when visible'
+      - 'test: web/src/today/t162-followup.test.tsx :: updates the task title in unsavable minutes notices immediately and after reload on split, kept-title split, onward and one-off renames'
+      - 'test: web/src/today/t165-followup.test.tsx :: names B while saving a reopened notice A edited to B, then B on failure and nothing on success'
+      # also journey: J24 :: 1 minutes-follow-split-1280
+      # also journey: J24 :: 1 minutes-follow-split-390
+      # also journey: J24 :: 2 minutes-gone-dismiss-1280
+      # also journey: J24 :: 2 minutes-gone-dismiss-390
+      # also journey: J24 :: 3 failed-note-covered-by-form-1280
+      # also journey: J24 :: 3 failed-note-covered-by-form-390
       # also journey: J24 :: 1 two-devices-note-merge-1280
       # also journey: J24 :: 1 two-devices-note-merge-390
   - id: EDIT

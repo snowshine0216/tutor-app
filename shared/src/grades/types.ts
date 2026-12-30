@@ -11,6 +11,7 @@ export type GradePack = {
   readonly skills: GradeSkills;
   readonly practiceSkillExamples: readonly string[];
   readonly explainMethods: string;
+  readonly teachingMathMethods: readonly { readonly name: string; readonly guidance: string }[];
   readonly mathAnswerRule: string;
   readonly numberRule: NumberRule;
 };

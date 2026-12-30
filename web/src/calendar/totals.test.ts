@@ -66,6 +66,17 @@ describe('calendar totals and loading status', () => {
     expect(rangeLoadStatus(days, emptyToday({ weeks: { '2026-12-21': ready, '2026-12-28': ready } }), emptyDiary({ weeks: { '2026-12-21': ready, '2026-12-28': ready } })).status).toBe('ready');
   });
 
+  it('reports failed when a diary week failed to load while all task weeks are ready', { meta: { guards: ['R397.42'] } }, () => {
+    const ready = { load: 'ready' as const };
+    expect(rangeLoadStatus(
+      ['2026-12-28'],
+      emptyToday({ weeks: { '2026-12-28': ready } }),
+      emptyDiary({ weeks: { '2026-12-28': { load: 'failed' } } }),
+    )).toEqual({
+      status: 'failed', failedTaskWeeks: [], failedDiaryWeeks: ['2026-12-28'],
+    });
+  });
+
   it('advances today midnight crossing cleanly without losing records', () => {
     const todayState = emptyToday({ weeks: { '2026-12-28': { load: 'ready', data: { days: [
       { day: '2026-12-28', tasks: [{ ...task, id: 'a', done: true, minutes: 20 }] },

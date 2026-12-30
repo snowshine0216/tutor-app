@@ -1,4 +1,4 @@
-import { joinAppendedText, MAX_DIARY_LENGTH, DIARY_SOFT_LIMIT, NOTE_LIMIT } from '../diary/logic';
+import { diaryMaxLength, joinAppendedText, MAX_DIARY_LENGTH, NOTE_LIMIT } from '../diary/logic';
 import type { useDiary } from '../diary/useDiary';
 import { mondayOf } from '../today/days';
 import type { useToday } from '../today/useToday';
@@ -82,7 +82,7 @@ export const insertIntoNote = (
 
 export const insertIntoDiary = (diary: DiaryStore, day: string, text: string): InsertResult => {
   const current = diary.snapshot().entries[day]?.text ?? '';
-  const limit = current.length > DIARY_SOFT_LIMIT ? MAX_DIARY_LENGTH : DIARY_SOFT_LIMIT;
+  const limit = diaryMaxLength(current) ?? MAX_DIARY_LENGTH;
   const joined = joinAppendedText(current, text, limit);
   if (!joined.ok) return 'too_long';
   const res = diary.append(day, text);

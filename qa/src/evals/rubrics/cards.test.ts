@@ -91,7 +91,7 @@ it('PIN: the six approved fingerprints are fixed even if wording and history are
 });
 
 it('START: G-start loads last with the wording the parent approved on 2026-12-27', () => {
-  const history = loadAll().at(-1)!.history.slice(0, 2);
+  const history = loadAll().find((c) => c.id === 'G-start')!.history.slice(0, 2);
   expect(START_10).toMatchObject({
     id: 'G-start',
     scope: 'single',
@@ -111,7 +111,7 @@ it('START: G-start loads last with the wording the parent approved on 2026-12-27
 });
 
 it('PIN: G-start refuses matching edits to its wording and history', { meta: { guards: ['R366.39'] } }, () => {
-  expect(loadAll().at(-1)!.history.find((h) => h.version === '1.0')?.fingerprint).toBe('9b53a4c97d2a');
+  expect(loadAll().find((c) => c.id === 'G-start')!.history.find((h) => h.version === '1.0')?.fingerprint).toBe('9b53a4c97d2a');
   const changed = edit((d) => {
     const card = d.cards.find((c) => c.id === 'G-start');
     card.ignore = 'tone and length';
@@ -121,7 +121,7 @@ it('PIN: G-start refuses matching edits to its wording and history', { meta: { g
 });
 
 it('CARD: G-start has the approved 1.1 wording and keeps its 1.0 history', { meta: { guards: ['R372.1'] } }, () => {
-  const start = loadAll().at(-1)!;
+  const start = loadAll().find((c) => c.id === 'G-start')!;
   expect(start).toMatchObject({
     id: 'G-start', scope: 'single',
     question: 'Does the hint start at the first step she needs? In a word problem that is whole or part. When a calculation crosses ten it is getting to 10. On a clock at half past it is which number the hour hand has already passed.',
@@ -141,7 +141,7 @@ it('CARD: G-start has the approved 1.1 wording and keeps its 1.0 history', { met
 
 it('CARD: G-start 1.1 refuses wording edits with a matching fingerprint', { meta: { guards: ['R372.2'] } }, () => {
   const changed = edit((d) => {
-    const c = d.cards.at(-1)!;
+    const c = d.cards.find((c) => c.id === 'G-start')!;
     c.ignore = 'something else';
     c.history = [...c.history.filter((h: { version: string }) => h.version !== '1.1'), entry('1.1', c)];
   });
@@ -149,7 +149,7 @@ it('CARD: G-start 1.1 refuses wording edits with a matching fingerprint', { meta
 });
 
 it('PIN: each of the seven approved cards refuses matching edits to its wording and history', { meta: { guards: ['R366.47'] } }, () => {
-  const refused = loadAll().map(({ id }) => {
+  const refused = loadAll().filter(isApproved).map(({ id }) => {
     const changed = edit((d) => {
       const card = d.cards.find((c) => c.id === id);
       card.ignore = 'something else';
@@ -159,4 +159,16 @@ it('PIN: each of the seven approved cards refuses matching edits to its wording 
     return id;
   });
   expect(refused).toHaveLength(7);
+});
+
+it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wording', { meta: { guards: ['R365.30'] } }, () => {
+  const drafts = loadAll().slice(-3);
+  expect(drafts.map((c) => c.id)).toEqual(['T-lead', 'T-answer', 'K-use']);
+  expect(drafts.every((c) => !isApproved(c) && currentOf(c).version === 'draft-1')).toBe(true);
+  expect(drafts[0].question).toBe('Does she do the thinking in each step?');
+  expect(drafts[0].examples.fail).toBe('“10 减 8 是 2，2 加 3 是 5，懂了吗？”');
+  expect(drafts[1].question).toBe('When she asks something, does she get an answer before the step goes on?');
+  expect(drafts[1].examples.fail).toBe('She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”');
+  expect(drafts[2].question).toBe("Is the method of the note applied to this question's own numbers?");
+  expect(drafts[2].examples.fail).toBe('Says 破十法, then counts back on fingers');
 });
