@@ -64,7 +64,8 @@ export const hiddenTwins = (db: Db, id: string, visible: () => ReadonlySet<strin
   const twins = checks.filter((c) => c.ts !== row.ts).map((c) => fitting(row, c.rows)).filter((r) => r !== undefined);
   if (!twins.length) return [];
   const shown = visible();
-  const siblings = visibleSiblings(row, checks.filter((c) => c.ts === row.ts).flatMap((c) => c.rows), shown);
+  // A refreshed row has a newer ts than its check, so any visible row of the photo may be its sibling.
+  const siblings = visibleSiblings(row, checks.flatMap((c) => c.rows), shown);
   return twins.filter((r) => !shown.has(r.id) && !siblingClaims(row, siblings, r)).map((r) => ({ id: r.id, file: r.file ?? '' }));
 };
 
@@ -78,7 +79,8 @@ const matchInCheck = (dataDir: string, row: Candidate, check: readonly PhotoRow[
 // B/D: walk the other saves newest to oldest; the first one that has the question decides. A hidden row shown again is
 // older than the save with the parent's newest choice, so later saves count too.
 export const carryOver = (dataDir: string, row: Candidate, checks: readonly Check[], visible: ReadonlySet<string>): Carried | null => {
-  const siblings = visibleSiblings(row, checks.find((c) => c.ts === row.ts)?.rows ?? [], visible);
+  // A refreshed row has a newer ts than its check, so any visible row of the photo may be its sibling.
+  const siblings = visibleSiblings(row, checks.flatMap((c) => c.rows), visible);
   const decided = checks.filter((c) => c.ts !== row.ts)
     .reduce<Match>((found, c) => (found.hit ? found : matchInCheck(dataDir, row, c.rows, siblings)), { hit: false });
   return decided.hit ? decided.carried : null;

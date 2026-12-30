@@ -1,0 +1,28 @@
+task: T172
+since: 13aadf9192efa2ae449994d1d05f0519c6ce0005
+acs:
+  - id: SHEET
+    text: 'A question read again hides no other question of its sheet.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/sheet-refresh.test.ts :: SHEET: reading one, two or all wrong questions again via /api/read/review hides no other sheet row'
+      - 'test: backend/src/routes/sheet-refresh.test.ts :: SHEET: reading again handles one-question sheets, wrong/blank/right/help/review by tap and voice, and follow-ups on/off'
+      - 'test: backend/src/routes/sheet-refresh-cases.test.ts :: SHEET: refreshed sheets stay accurate with edits, deletes, figures on/off, added questions, filters, pages, topics and voice summary'
+      - 'test: backend/src/photos/carry-refresh.test.ts :: SHEET: editing a refreshed row photo never deletes a hidden twin claimed by a visible sibling of the same check'
+      - 'test: backend/src/memory/summary-refresh-model.test.ts :: SHEET: seeded random sequences of checks, re-checks, refreshes, edits and deletes match the rule model'
+  - id: RECHECK
+    text: 'Checking a sheet again still counts it once.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/sheet-refresh.test.ts :: RECHECK: check-refresh-check, check-check-refresh, D64 double save and refreshed earlier checks count each question once'
+  - id: SAME
+    text: 'For data without a refresh every figure and list is as before.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/sheet-refresh-cases.test.ts :: SAME: data without refreshes keeps every summary figure, history row and topic count identical'
+      - 'test: backend/src/memory/summary-refresh-model.test.ts :: SAME: seeded random sequences without refreshes match the previous exact-ts rule'
+  - id: H1
+    text: 'The parent agreed on 2026-12-30 to repair this in its own change.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 replied "A" in session (repair the hidden worksheet records in their own small PR right after T157 and T158)'

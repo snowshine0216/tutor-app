@@ -40,3 +40,5 @@ Acceptance lines are in section G of the spec. Each task adds its entry to `task
 - [ ] T169 Mutation tests, nightly
 - [ ] T170 Evals
 - [ ] T171 Gaps and clean-up
+- [x] **T172 Refreshed worksheet rows keep the sheet visible**: ignore refreshed rows (`failCount > 1`) in `lastCheckOf`, keep rows at or after the latest check time, and consider all visible photo rows as siblings in `carry.ts`.
+  - Accept: SHEET A question read again hides no other question of its sheet (unit); RECHECK Checking a sheet again still counts it once (unit); SAME For data without a refresh every figure and list is as before (unit); H1 The parent agreed on 2026-12-30 to repair this in its own change (human)
