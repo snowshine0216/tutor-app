@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { GRADE_1, gradePack, type GradePack } from '@tutor/shared';
 
-const state: { idx: number; bubble: string; onNoSound?: () => void; prefsUpdates: unknown[] } = { idx: 0, bubble: '', prefsUpdates: [] };
+const state: { idx: number; bubble: string; onNoSound?: () => void; end?: (outcome: string) => void; prefsUpdates: unknown[] } = { idx: 0, bubble: '', prefsUpdates: [] };
 vi.mock('react', async (orig) => {
   const actual = await orig<typeof import('react')>();
   const slots = [
@@ -20,7 +20,8 @@ vi.mock('react', async (orig) => {
   };
 });
 vi.mock('./voice/playback', () => ({
-  readAloud: (...args: unknown[]) => { state.onNoSound = args[7] as (() => void) | undefined; },
+  readAloud: (...args: unknown[]) => { state.onNoSound = args[7] as (() => void) | undefined; 
+    state.end = (outcome) => { (args[5] as ((s: string) => void) | undefined)?.('idle'); (args[6] as ((o: string) => void) | undefined)?.(outcome); }; },
 }));
 vi.mock('./api', () => ({ getSettings: async () => ({ settings: {} }) }));
 
@@ -32,6 +33,18 @@ describe('TutorProvider no-sound bubble language', () => {
     el.props.value.say('Hello there', { speak: true, lang: 'en' });
     state.onNoSound?.();
     expect(state.bubble).toBe('没有声音，请再点一次。');
+  });
+
+  it('starts the wait for her answer after a reading that cut the tutor off', { meta: { guards: ['R404.44'] } }, async () => {
+    state.idx = 0;
+    const { TutorProvider } = await import('./tutor');
+    const el = TutorProvider({ children: null }) as { props: { value: { say: (t: string, o?: { speak?: boolean; onSettled?: () => void }) => void } } };
+    const settled = vi.fn();
+    el.props.value.say('这些词你看一看，好吗？', { speak: true, onSettled: settled });
+    state.end?.('cancelled');
+    el.props.value.say('读题目', { speak: true });
+    state.end?.('completed');
+    expect(settled).toHaveBeenCalledOnce();
   });
 
   it('applySettings merges only provided keys and keeps unrelated prefs', { meta: { guards: ['R364.28'] } }, async () => {
