@@ -4,6 +4,7 @@ import { getSettings, putSettings, type Settings as S, type SettingsResponse } f
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
 import { OffsiteSection } from '../settings/OffsiteSection';
+import { HtmlTabsSection } from '../settings/HtmlTabsSection';
 import { BrainSlot } from '../settings/BrainSlot';
 import { ProfileFields } from '../settings/ProfileFields';
 import { blurSends, confirmSave, failSave, startField, startSave, type FieldSave } from '../settings/field-save';
@@ -107,6 +108,7 @@ const VideoDemoSection = ({ checked, followup, onToggle }: { checked: boolean; f
   </>
 );
 
+const ExtraSections = () => <><HtmlTabsSection /><OffsiteSection /></>;
 export const Settings = () => {
   const [data, setData] = useState<SettingsResponse | null>(null);
   const [speed, setSpeed] = useState(0);
@@ -188,7 +190,7 @@ export const Settings = () => {
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 
       <FeesSection s={s} saveNum={saveNum} />
-      <OffsiteSection />
+      <ExtraSections />
     </section>
   );
 };

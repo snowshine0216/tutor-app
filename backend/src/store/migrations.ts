@@ -182,4 +182,11 @@ export const MIGRATIONS: readonly string[] = [
   `CREATE TABLE IF NOT EXISTS attempt_checks (
      attempt_id TEXT PRIMARY KEY REFERENCES attempts(id) ON DELETE CASCADE,
      ts INTEGER NOT NULL);`,
+  // 22: custom HTML tabs (AUTOINCREMENT prevents ID reuse; HTML fetched separately from metadata).
+  `CREATE TABLE IF NOT EXISTS html_tabs (
+     id INTEGER PRIMARY KEY AUTOINCREMENT,
+     name TEXT NOT NULL UNIQUE,
+     filename TEXT NOT NULL,
+     html TEXT NOT NULL
+   );`,
 ];
