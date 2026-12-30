@@ -1,0 +1,26 @@
+task: T173
+since: 745043e19816a15f7667a7e2fff2cbb2e134a80d
+acs:
+  - id: STORE
+    text: 'Do valid HTML files persist with stable names and IDs while invalid submissions leave the saved files intact?'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/settings.test.ts :: stores named HTML separately from navigation and preserves identity on replacement'
+      - 'test: backend/src/routes/settings.test.ts :: rejects malformed HTML tab uploads without changing the list'
+  - id: PAGE
+    text: 'Can a parent add two tabs, open isolated content after reload, replace one file and cancel or confirm deletion?'
+    kind: ui
+    evidence:
+      - 'journey: J9 :: 1 html-tabs'
+      - 'journey: J9 :: 2 html-replace'
+      - 'journey: J9 :: 3 html-remove'
+  - id: MAP
+    text: 'Does the generated feature map match the updated journey and guide?'
+    kind: unit
+    evidence:
+      - 'test: qa/src/feature-map.test.ts :: the generated feature YAML matches the guides and all Playwright journeys'
+  - id: H1
+    text: 'Did the parent approve the proposed custom tab workflow and request the feature map update?'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 approved the proposed Settings upload, replacement and deletion workflow and requested the spec, tasks and feature map update in this session'

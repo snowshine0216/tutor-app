@@ -29,6 +29,7 @@ import { diaryRoutes } from './routes/diary';
 import { voiceRoutes } from './routes/voice';
 import { dictationRoutes } from './routes/dictation';
 import { photoRoutes } from './routes/photos';
+import { htmlTabRoutes } from './routes/html-tabs';
 import { tryLinkPhotos } from './photos/link';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
@@ -57,7 +58,7 @@ const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof 
   gradeRoutes(app, deps, checks);
   memoryRoutes(app, deps, checks);
   practiceRoutes(app, deps, checks);
-  [explainRoutes, labRoutes, settingsRoutes, usageRoutes, knowledgeRoutes, promptRoutes, taskRoutes, diaryRoutes, photoRoutes, dictationRoutes].forEach((register) => register(app, deps));
+  [explainRoutes, labRoutes, settingsRoutes, usageRoutes, knowledgeRoutes, promptRoutes, taskRoutes, diaryRoutes, photoRoutes, dictationRoutes, htmlTabRoutes].forEach((register) => register(app, deps));
   tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 

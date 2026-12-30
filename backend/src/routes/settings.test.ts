@@ -66,3 +66,33 @@ describe('POST /api/settings/ping', () => {
     expect(res.json()).toMatchObject({ missing: 'DASHSCOPE_API_KEY' });
   });
 });
+
+const tabs = '/api/html-tabs';
+const file = { filename: 'cards.HTML', html: '<p>一</p>' };
+it('stores named HTML separately from navigation and preserves identity on replacement', async () => {
+  const app = await setup().app;
+  const add = await app.inject({ method: 'POST', url: tabs, payload: { ...file, name: '  字卡 ' } });
+  expect(add.statusCode).toBe(200);
+  const [{ id }] = add.json();
+  const url = tabs + '/' + id;
+  expect(add.json()).toEqual([{ id, name: '字卡', filename: file.filename }]);
+  expect((await app.inject({ method: 'POST', url: tabs, payload: { ...file, name: '字卡' } })).statusCode).toBe(409);
+  expect((await app.inject({ method: 'PUT', url, payload: { ...file, html: ' ' } })).statusCode).toBe(400);
+  expect((await app.inject(url)).json()).toEqual({ html: file.html });
+  expect((await app.inject({ method: 'PUT', url, payload: { ...file, html: '二' } })).json()).toEqual(add.json());
+  expect((await app.inject(url)).json()).toEqual({ html: '二' });
+  expect((await app.inject({ method: 'DELETE', url })).json()).toEqual([]);
+  expect((await app.inject({ method: 'PUT', url, payload: file })).statusCode).toBe(404);
+  expect((await app.inject(url)).statusCode).toBe(404);
+});
+
+it('rejects malformed HTML tab uploads without changing the list', async () => {
+  const app = await setup().app;
+  const invalid = [{ name: ' ' }, { name: 'x'.repeat(21) }, { filename: 'a.html.exe' }, { html: '字'.repeat(700000) },
+    { html: 'a\0b' }, { html: [] }, { html: null }, { filename: 4 }, { name: '今天' }];
+  for (const patch of invalid) {
+    const payload = { ...file, name: '字卡', ...patch };
+    expect((await app.inject({ method: 'POST', url: tabs, payload })).statusCode).toBe(400);
+  }
+  expect((await app.inject(tabs)).json()).toEqual([]);
+});
