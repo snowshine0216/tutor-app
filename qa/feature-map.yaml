@@ -1769,6 +1769,140 @@ journeys:
         - 8 pages-survive-reload-390
     acIds:
       - T146.PAGE
+  - id: J21
+    title: Add a question by hand
+    result: adds a 错题 with topics and a photo from an empty 学习情况 at 1280 and 390 px, verifies 只是收藏 leaves all four
+      figures unchanged and uses its own chips, refuses bad maths marks, confirms dirty close in the page,
+      keeps unsaved drafts across tab switches and failed loads, recovers after a lost answer via `GET
+      /api/attempts/:id`, restores keyboard focus, and retries only the photo after an upload failure.
+    subFeatures:
+      - j21-add-wrong
+      - j21-saved-stats
+      - j21-calc-dirty
+      - j21-photo-retry
+      - j21-topic-focus
+      - j21-keep-draft
+      - j21-lost-answer
+    routes:
+      - /parent/dashboard
+      - /parent/knowledge
+      - /api/attempts/added
+      - /api/attempts
+      - /api/attempts/:id
+      - /api/attempts/:id/photo
+      - /api/summary
+      - /api/knowledge
+    guide: .claude/skills/verify-tutor/features/j21-add-question.md
+    spec: qa/e2e/journeys/j21-add-question.spec.ts
+    cases:
+      - J21 add question by hand at 1280px
+      - J21 add question by hand at 390px
+    steps:
+      - 1 add-wrong-photo-topics-1280
+      - 2 add-saved-keeps-kpis-1280
+      - 3 calc-refuses-and-dirty-cancel-1280
+      - 4 photo-retry-only-photo-1280
+      - 5 enter-topic-page-and-focus-1280
+      - 6 keep-draft-and-confirm-switch-1280
+      - 7 lost-answer-retry-and-cancel-1280
+      - 8 keep-unload-and-saving-lock-1280
+      - 9 slow-photo-read-lock-1280
+      - 1 add-wrong-photo-topics-390
+      - 2 add-saved-keeps-kpis-390
+      - 3 calc-refuses-and-dirty-cancel-390
+      - 4 photo-retry-only-photo-390
+      - 5 enter-topic-page-and-focus-390
+      - 6 keep-draft-and-confirm-switch-390
+      - 7 lost-answer-retry-and-cancel-390
+      - 8 keep-unload-and-saving-lock-390
+      - 9 slow-photo-read-lock-390
+    caseSteps:
+      J21 add question by hand at 1280px:
+        - 1 add-wrong-photo-topics-1280
+        - 2 add-saved-keeps-kpis-1280
+        - 3 calc-refuses-and-dirty-cancel-1280
+        - 4 photo-retry-only-photo-1280
+        - 5 enter-topic-page-and-focus-1280
+        - 6 keep-draft-and-confirm-switch-1280
+        - 7 lost-answer-retry-and-cancel-1280
+        - 8 keep-unload-and-saving-lock-1280
+        - 9 slow-photo-read-lock-1280
+      J21 add question by hand at 390px:
+        - 1 add-wrong-photo-topics-390
+        - 2 add-saved-keeps-kpis-390
+        - 3 calc-refuses-and-dirty-cancel-390
+        - 4 photo-retry-only-photo-390
+        - 5 enter-topic-page-and-focus-390
+        - 6 keep-draft-and-confirm-switch-390
+        - 7 lost-answer-retry-and-cancel-390
+        - 8 keep-unload-and-saving-lock-390
+        - 9 slow-photo-read-lock-390
+    acIds:
+      - T157.PAGE
+  - id: J22
+    title: Reference photos in 生成练习单
+    result: shows shared saved photos unticked alongside `拍照` and multi-file `从相册选` for chosen questions at 1280
+      and 390 px, sends ticked `{ file }` pages and uploads to the vision model without putting base64 in
+      history, keeps a shared page allowed while any chosen question holds it, reports broken uploads, keeps
+      drafts across adding questions and tab switches, preserves choices after a refused photo, and keeps
+      photo-free worksheets on the practice model.
+    subFeatures:
+      - j22-shared-upload
+      - j22-refused-keeps
+      - j22-without-photos
+      - j22-shared-survives-and-draft
+      - j22-deleted-prunes-draft
+    routes:
+      - /parent/dashboard
+      - /parent/knowledge
+      - /practice
+      - /api/practice
+      - /api/settings
+      - /api/usage/calls
+      - /api/trace/:id
+    guide: .claude/skills/verify-tutor/features/j22-worksheet-photos.md
+    spec: qa/e2e/journeys/j22-worksheet-photos.spec.ts
+    cases:
+      - J22 worksheet photos at 1280px
+      - J22 worksheet photos at 390px
+    steps:
+      - 1 shared-tick-upload-two-1280
+      - 2 refused-keeps-choices-1280
+      - 3 without-photos-1280
+      - 4 shared-upload-msg-and-draft-keep-1280
+      - 5 draft-kept-after-skill-and-prunes-deleted-1280
+      - 6 deleted-questions-keeps-draft-1280
+      - 7 edit-after-restore-keeps-draft-1280
+      - 8 slow-worksheet-replaced-by-newer-1280
+      - 1 shared-tick-upload-two-390
+      - 2 refused-keeps-choices-390
+      - 3 without-photos-390
+      - 4 shared-upload-msg-and-draft-keep-390
+      - 5 draft-kept-after-skill-and-prunes-deleted-390
+      - 6 deleted-questions-keeps-draft-390
+      - 7 edit-after-restore-keeps-draft-390
+      - 8 slow-worksheet-replaced-by-newer-390
+    caseSteps:
+      J22 worksheet photos at 1280px:
+        - 1 shared-tick-upload-two-1280
+        - 2 refused-keeps-choices-1280
+        - 3 without-photos-1280
+        - 4 shared-upload-msg-and-draft-keep-1280
+        - 5 draft-kept-after-skill-and-prunes-deleted-1280
+        - 6 deleted-questions-keeps-draft-1280
+        - 7 edit-after-restore-keeps-draft-1280
+        - 8 slow-worksheet-replaced-by-newer-1280
+      J22 worksheet photos at 390px:
+        - 1 shared-tick-upload-two-390
+        - 2 refused-keeps-choices-390
+        - 3 without-photos-390
+        - 4 shared-upload-msg-and-draft-keep-390
+        - 5 draft-kept-after-skill-and-prunes-deleted-390
+        - 6 deleted-questions-keeps-draft-390
+        - 7 edit-after-restore-keeps-draft-390
+        - 8 slow-worksheet-replaced-by-newer-390
+    acIds:
+      - T158.PAGE
   - id: J28
     title: Teaching talk on 检查作业
     result: covers preparation, reading aloud, typing and tapping in maths, maths written in English, and English,
