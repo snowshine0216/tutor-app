@@ -68,7 +68,7 @@ it('retries an inventory mismatch once and returns the readable questions if it 
   expect(provider.calls).toHaveLength(2);
 });
 
-it('accepts a corrected inventory and reports excess paper labels after the first fifteen', { meta: { guards: ['R345.3'] } }, async () => {
+it('accepts a corrected inventory and reports excess paper labels after the first thirty', { meta: { guards: ['R345.3'] } }, async () => {
   const labels = Array.from({ length: 32 }, (_, i) => String(19 + i));
   const provider = fakeProvider([raw([question('19')], { visibleLabels: labels }), raw(labels.slice(0, 30).map(l => question(l)), { visibleLabels: labels })]);
   const result = await read(provider);
@@ -83,7 +83,7 @@ it('names questions exceeding the cap even without a separate inventory', { meta
   expect(result.skipped).toEqual(['49']);
 });
 
-it('keeps the first fifteen paper labels even when the retried extraction is reordered', { meta: { guards: ['R345.5'] } }, async () => {
+it('keeps the first thirty paper labels even when the retried extraction is reordered', { meta: { guards: ['R345.5'] } }, async () => {
   const labels = Array.from({ length: 32 }, (_, i) => String(19 + i));
   const response = raw(labels.toReversed().map(l => question(l)), { visibleLabels: labels });
   const result = await read(fakeProvider([response]));
