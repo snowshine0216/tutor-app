@@ -81,8 +81,11 @@ const useMediaSelection = (items: DiaryMediaItem[]) => {
   const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
   const reset = () => { setConfirmIds(null); setSelected(new Set()); setSelecting(false); };
   const toggleMode = () => { setSelecting((s) => !s); setSelected(new Set()); setConfirmIds(null); };
-  const toggleItem = (id: string) => setSelected((prev) => nextSelected(prev, id));
-  const toggleAll = () => setSelected((prev) => (prev.size === items.length ? new Set() : new Set(items.map((i) => i.id))));
+  const toggleItem = (id: string) => { setSelected((prev) => nextSelected(prev, id)); setConfirmIds(null); };
+  const toggleAll = () => {
+    setSelected((prev) => (prev.size === items.length ? new Set() : new Set(items.map((i) => i.id))));
+    setConfirmIds(null);
+  };
   return { selecting, selected, confirmIds, setConfirmIds, reset, toggleMode, toggleItem, toggleAll };
 };
 
@@ -113,6 +116,16 @@ export const DiaryMedia = ({ day }: { day: string }) => {
   const media = useDiaryMedia(day, enabled);
   const sel = useMediaSelection(media.items);
   const [viewer, setViewer] = useState<DiaryMediaItem | null>(null);
-  if (!enabled || !media.limits) return null;
+  if (!enabled || (!media.limits && !media.error)) return null;
+  if (media.error && !media.limits) {
+    return (
+      <div className="diary-media">
+        <p className="diary-error-banner" role="alert">
+          <span>{media.error}</span>
+          <button type="button" className="today-button" onClick={media.retry}>再试一次</button>
+        </p>
+      </div>
+    );
+  }
   return <DiaryMediaInner media={media} sel={sel} viewer={viewer} setViewer={setViewer} />;
 };

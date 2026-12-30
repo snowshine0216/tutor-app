@@ -60,10 +60,12 @@ const deriveSigningKey = (secret: string, dateShort: string): Buffer => {
   return hmac(kService, 'aws4_request');
 };
 
+const asciiCmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
 export const canonicalQuery = (params: ReadonlyArray<readonly [string, string]>): string =>
   params
     .map(([k, v]) => [rfc3986(k), rfc3986(v)] as const)
-    .sort((a, b) => (a[0] === b[0] ? a[1].localeCompare(b[1]) : a[0].localeCompare(b[0])))
+    .sort((a, b) => (a[0] === b[0] ? asciiCmp(a[1], b[1]) : asciiCmp(a[0], b[0])))
     .map(([k, v]) => `${k}=${v}`)
     .join('&');
 

@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { parseDiaryMediaConfig, type DiaryMediaConfig } from './media-config';
-import { presignR2Url, signR2Headers } from './r2-sign';
+import { canonicalQuery, presignR2Url, signR2Headers } from './r2-sign';
 import { createR2Client } from './r2-client';
 import { startFakeR2, type FakeR2 } from './fake-r2';
 import { collectSecrets, redactValue } from '../tracing/redact';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
+import { buildServer } from '../server';
+import { settingsBrainFor } from '../settings/brain';
+import { Writable } from 'node:stream';
 
 const SECRET = 'fake-r2-unit';
 const KEY_ID = 'test-key-id-0001';
@@ -74,7 +77,7 @@ const checkPutPresign = (cfg: DiaryMediaConfig, now: Date) => {
   expect([parsed.origin, parsed.pathname, parsed.searchParams.get('X-Amz-Algorithm')]).toEqual([cfg.endpoint, `/${BUCKET}/diary/2026-12-30/item-1.jpg`, 'AWS4-HMAC-SHA256']);
   expect(parsed.searchParams.get('X-Amz-Credential')).toBe(`${KEY_ID}/20261230/auto/s3/aws4_request`);
   expect(parsed.searchParams.get('X-Amz-SignedHeaders')).toBe('content-length;content-type;host');
-  expect(parsed.searchParams.get('X-Amz-Signature')).toMatch(/^[a-f0-9]{64}$/);
+  expect(parsed.searchParams.get('X-Amz-Signature')).toBe('d0f4346877caac0f89fca1615c3bf096c357df1365372c8b7753a5fd6eeeb2bf');
   expect(put.url).not.toContain(SECRET);
 };
 
@@ -105,6 +108,27 @@ const checkRejectedPuts = async (server: FakeR2) => {
   expect((await fetch(expired.url, { method: 'PUT', headers: { 'content-type': 'image/jpeg' }, body })).status).toBe(403);
 };
 
+const runActiveRoundTrip = async (app: Awaited<ReturnType<typeof buildServer>>, day: string) => {
+  const body = Buffer.from('active-secret-check');
+  const pre = (await app.inject({ method: 'POST', url: `/api/diary/${day}/media/presign`, payload: { kind: 'photo', mime: 'image/jpeg', bytes: body.length } })).json() as { id: string; uploadUrl: string; uploadHeaders: Record<string, string> };
+  expect((await fetch(pre.uploadUrl, { method: 'PUT', headers: pre.uploadHeaders, body })).status).toBe(200);
+  expect((await app.inject({ method: 'POST', url: `/api/diary/${day}/media/${pre.id}/commit` })).statusCode).toBe(200);
+  const list = (await app.inject({ method: 'GET', url: `/api/diary/${day}/media` })).json() as { items: Array<{ id: string; url: string }> };
+  expect(await (await fetch(list.items[0].url)).text()).toBe('active-secret-check');
+  expect((await app.inject({ method: 'DELETE', url: `/api/diary/${day}/media/${pre.id}` })).statusCode).toBe(200);
+};
+
+const assertNoLeaks = (db: ReturnType<typeof openDb>, logs: string[]) => {
+  for (const name of ['settings', 'usage', 'diary_media']) {
+    const rows = JSON.stringify(db.prepare(`SELECT * FROM ${name}`).all());
+    expect(rows).not.toContain(SECRET);
+    expect(rows).not.toContain('X-Amz-Signature');
+  }
+  const allLogs = logs.join('');
+  expect(allLogs).not.toContain(SECRET);
+  expect(allLogs).not.toContain('X-Amz-Signature');
+};
+
 describe('SigV4 signer and fake R2', () => {
   it('produces deterministic AWS SigV4 presigned URLs and signed headers matching independent calculation', () => {
     const cfg: DiaryMediaConfig = { endpoint: 'https://acc123.r2.cloudflarestorage.com', bucket: BUCKET, keyId: KEY_ID, keySecret: SECRET };
@@ -127,13 +151,25 @@ describe('SigV4 signer and fake R2', () => {
     await checkRejectedPuts(r2);
   });
 
-  it('never stores secrets or signed URLs in SQLite settings or usage tables', () => {
+  it('sorts canonical query parameters in ASCII codepoint order, not locale order', () => {
+    expect(canonicalQuery([['a', '1'], ['B', '2'], ['Z', '3'], ['b', '4'], ['a', 'B'], ['a', 'a']]))
+      .toBe('B=2&Z=3&a=1&a=B&a=a&b=4');
+  });
+
+  it('never stores secrets or signatures in SQLite or logs during an active round-trip', async () => {
+    r2 = await startFakeR2({ keyId: KEY_ID, keySecret: SECRET, bucket: BUCKET });
+    const logs: string[] = [];
+    const stream = new Writable({ write(chunk, _enc, cb) { logs.push(chunk.toString()); cb(); } });
     const db = openDb(':memory:');
-    const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all() as Array<{ name: string }>;
-    for (const { name } of tables) {
-      const rows = JSON.stringify(db.prepare(`SELECT * FROM ${name}`).all());
-      expect(rows).not.toContain(SECRET);
+    const pickBrain = () => ({ missing: 'DASHSCOPE_API_KEY' });
+    const config = testConfig({ DIARY_MEDIA_ENDPOINT: r2.config.endpoint, DIARY_MEDIA_BUCKET: BUCKET, DIARY_MEDIA_KEY_ID: KEY_ID, DIARY_MEDIA_KEY_SECRET: SECRET });
+    const app = await buildServer({ config, db, pickBrain, brainFor: settingsBrainFor(db, pickBrain) }, { logger: { stream } });
+    try {
+      await runActiveRoundTrip(app, '2026-12-30');
+      assertNoLeaks(db, logs);
+    } finally {
+      await app.close();
+      db.close();
     }
-    db.close();
   });
 });

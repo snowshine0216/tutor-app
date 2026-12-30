@@ -25,22 +25,49 @@ const runPool = async <T,>(list: readonly T[], limit: number, fn: (item: T) => P
   await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
 };
 
+const checkAborted = (signal: AbortSignal) => {
+  if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError');
+};
+
+const dropServerSlot = (day: string, active: ActiveUpload) => {
+  if (!active.serverId) return;
+  const sid = active.serverId;
+  active.serverId = undefined;
+  void deleteMediaOne(day, sid).catch(() => undefined);
+};
+
+const putPreparedBlobs = async (
+  pre: Awaited<ReturnType<typeof presignMedia>>,
+  prepared: Awaited<ReturnType<typeof preparePhoto>>,
+  signal: AbortSignal,
+  onProgress: (pct: number) => void,
+) => {
+  checkAborted(signal);
+  await uploadToPresignedUrl(pre.uploadUrl, pre.uploadHeaders, prepared.blob, { signal, onProgress });
+  if (prepared.thumbBlob && pre.thumbUploadUrl && pre.thumbUploadHeaders) {
+    checkAborted(signal);
+    await uploadToPresignedUrl(pre.thumbUploadUrl, pre.thumbUploadHeaders, prepared.thumbBlob, { signal });
+  }
+  checkAborted(signal);
+};
+
 const uploadPrepared = async (
   targetDay: string, kind: DiaryMediaKind, file: File, limits: DiaryMediaLimits,
   active: ActiveUpload, onProgress: (pct: number) => void,
 ): Promise<DiaryMediaItem> => {
+  const { signal } = active.controller;
+  checkAborted(signal);
   const prepared = kind === 'photo' ? await preparePhoto(file) : await prepareVideo(file, limits);
-  const pre = await presignMedia(targetDay, {
+  checkAborted(signal);
+  const body = {
     kind, mime: prepared.mime, bytes: prepared.blob.size,
     ...(prepared.durationSec !== undefined ? { durationSec: prepared.durationSec } : {}),
     ...(prepared.thumbBlob ? { thumbBytes: prepared.thumbBlob.size } : {}),
-  });
+  };
+  const pre = await presignMedia(targetDay, body, signal);
   active.serverId = pre.id;
-  await uploadToPresignedUrl(pre.uploadUrl, pre.uploadHeaders, prepared.blob, { signal: active.controller.signal, onProgress });
-  if (prepared.thumbBlob && pre.thumbUploadUrl && pre.thumbUploadHeaders) {
-    await uploadToPresignedUrl(pre.thumbUploadUrl, pre.thumbUploadHeaders, prepared.thumbBlob, { signal: active.controller.signal });
-  }
-  return (await commitMedia(targetDay, pre.id)).item;
+  await putPreparedBlobs(pre, prepared, signal, onProgress);
+  return (await commitMedia(targetDay, pre.id, signal)).item;
 };
 
 const deleteChunks = async (day: string, ids: readonly string[]): Promise<Set<string>> => {
@@ -56,6 +83,7 @@ type DayState = { limits: DiaryMediaLimits | null; items: DiaryMediaItem[]; erro
 
 const useDayMediaLoader = (day: string, enabled: boolean) => {
   const [state, setState] = useState<DayState>({ limits: null, items: [], error: null });
+  const [retryKey, setRetryKey] = useState(0);
   useEffect(() => {
     if (!enabled) { setState({ limits: null, items: [], error: null }); return; }
     const ac = new AbortController();
@@ -63,8 +91,9 @@ const useDayMediaLoader = (day: string, enabled: boolean) => {
       .then((res) => { if (!ac.signal.aborted) setState({ limits: res.limits, items: res.items, error: null }); })
       .catch(() => { if (!ac.signal.aborted) setState({ limits: null, items: [], error: '照片和视频没有加载出来' }); });
     return () => ac.abort();
-  }, [day, enabled]);
-  return [state, setState] as const;
+  }, [day, enabled, retryKey]);
+  const retry = useCallback(() => setRetryKey((n) => n + 1), []);
+  return [state, setState, retry] as const;
 };
 
 const newJob = (file: File, i: number) => ({ file, id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}` });
@@ -80,13 +109,13 @@ type RunCtx = {
 
 const executeUploadJob = async (ctx: RunCtx, job: { file: File; id: string }) => {
   const active = ctx.activeMap.get(job.id);
-  if (!active) return;
+  if (!active || active.controller.signal.aborted) return;
   const onProgress = (progress: number) => ctx.setUploads((p) => p.map((u) => (u.id === job.id ? { ...u, progress } : u)));
   try {
     const item = await uploadPrepared(ctx.day, ctx.kind, job.file, ctx.limits, active, onProgress);
-    if (ctx.dayRef.current === ctx.day) ctx.setState((s) => ({ ...s, items: [...s.items, item] }));
+    if (ctx.dayRef.current === ctx.day && !active.controller.signal.aborted) ctx.setState((s) => ({ ...s, items: [...s.items, item] }));
   } catch (err) {
-    if (active.serverId) void deleteMediaOne(ctx.day, active.serverId).catch(() => undefined);
+    dropServerSlot(ctx.day, active);
     if (!(err instanceof DOMException && err.name === 'AbortError')) ctx.setState((s) => ({ ...s, error: mediaErrorMessage(err) }));
   } finally {
     ctx.activeMap.delete(job.id);
@@ -112,11 +141,16 @@ const startAddFiles = async (
   await runPool(jobs, CONCURRENCY, (job) => executeUploadJob(ctx, job));
 };
 
-const abortActive = (activeMap: Map<string, ActiveUpload>, localId: string) => {
+const abortActive = (
+  activeMap: Map<string, ActiveUpload>, localId: string,
+  setUploads: React.Dispatch<React.SetStateAction<UploadTask[]>>,
+) => {
   const active = activeMap.get(localId);
+  activeMap.delete(localId);
+  setUploads((p) => p.filter((u) => u.id !== localId));
   if (!active) return;
   active.controller.abort();
-  if (active.serverId) void deleteMediaOne(active.day, active.serverId).catch(() => undefined);
+  dropServerSlot(active.day, active);
 };
 
 const runRemove = async (
@@ -140,13 +174,13 @@ const useMediaActions = (day: string, state: DayState, setState: React.Dispatch<
   const addFiles = useCallback((kind: DiaryMediaKind, files: File[]) =>
     startAddFiles(day, kind, files, state, uploads, activeRef.current, dayRef, setUploads, setState),
   [day, state, uploads, setState]);
-  const cancelUpload = useCallback((id: string) => abortActive(activeRef.current, id), []);
+  const cancelUpload = useCallback((id: string) => abortActive(activeRef.current, id, setUploads), []);
   const removeIds = useCallback((ids: readonly string[]) => runRemove(day, ids, setBusy, setState), [day, setState]);
   return { uploads, busy, addFiles, cancelUpload, removeIds };
 };
 
 export const useDiaryMedia = (day: string, enabled: boolean) => {
-  const [state, setState] = useDayMediaLoader(day, enabled);
+  const [state, setState, retry] = useDayMediaLoader(day, enabled);
   const actions = useMediaActions(day, state, setState);
-  return { ...state, ...actions };
+  return { ...state, ...actions, retry };
 };

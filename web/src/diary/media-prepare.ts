@@ -70,7 +70,7 @@ export const preparePhoto = async (file: File): Promise<PreparedMedia> => {
   return { kind: 'photo', mime: 'image/jpeg', blob, thumbBlob };
 };
 
-const waitVideoEvent = (video: HTMLVideoElement, event: 'loadedmetadata' | 'seeked', errMsg: string): Promise<void> =>
+const waitVideoEvent = (video: HTMLVideoElement, event: 'loadedmetadata' | 'loadeddata' | 'seeked', errMsg: string): Promise<void> =>
   new Promise((resolve, reject) => {
     const timer = window.setTimeout(() => { cleanup(); reject(new Error(errMsg)); }, METADATA_TIMEOUT_MS);
     const ok = () => { cleanup(); resolve(); };
@@ -80,13 +80,22 @@ const waitVideoEvent = (video: HTMLVideoElement, event: 'loadedmetadata' | 'seek
     video.addEventListener('error', bad, { once: true });
   });
 
+const waitDecodedFrame = async (video: HTMLVideoElement): Promise<void> => {
+  if (video.readyState < 2) await waitVideoEvent(video, 'loadeddata', 'poster timeout');
+  const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(0.1, video.duration / 4) : 0;
+  if (target > 0 && Math.abs(video.currentTime - target) > 0.001) {
+    video.currentTime = target;
+    await waitVideoEvent(video, 'seeked', 'poster timeout');
+  }
+};
+
 const tryExtractPoster = async (video: HTMLVideoElement): Promise<Blob | null> => {
   try {
     if (video.videoWidth <= 0 || video.videoHeight <= 0) return null;
-    if (video.readyState < 2) {
-      video.currentTime = Math.min(0.1, video.duration / 4 || 0);
-      await waitVideoEvent(video, 'seeked', 'poster timeout');
-    }
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    await waitDecodedFrame(video);
     return await encodeBoundedJpeg(video, video.videoWidth, video.videoHeight, VIDEO_POSTER_PX, DIARY_MAX_THUMB_BYTES, [0.75, 0.55, 0.4]);
   } catch {
     return null;
@@ -106,7 +115,7 @@ export const prepareVideo = async (file: File, limits: DiaryMediaLimits): Promis
   if (!isAllowedDiaryMime('video', file.type)) throw new Error('只支持 MP4、MOV 或 WebM 视频');
   if (file.size > limits.maxVideoBytes) throw new Error(`视频超过 ${Math.round(limits.maxVideoBytes / DIARY_MEDIA_MB)} MB 上限`);
   const url = URL.createObjectURL(file);
-  const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'metadata', src: url });
+  const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true, preload: 'auto', src: url });
   try {
     return await readVideoPrepared(video, file, limits);
   } finally {

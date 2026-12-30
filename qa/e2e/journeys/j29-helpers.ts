@@ -39,6 +39,26 @@ export const attachFiles = async (page: Page, acceptPrefix: 'image/' | 'video/',
   await input.setInputFiles(files);
 };
 
+export const verifyVideoPosterNotBlack = async (page: Page) => {
+  const poster = mediaPanel(page).getByRole('button', { name: /日记视频/ }).locator('img');
+  await expect(poster).toBeVisible();
+  const src = await poster.getAttribute('src');
+  expect(src).toBeTruthy();
+  const maxChannel = await page.evaluate(`(async () => {
+    const blob = await (await fetch(${JSON.stringify(src)})).blob();
+    const bitmap = await createImageBitmap(blob);
+    const canvas = document.createElement('canvas');
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(bitmap, 0, 0);
+    const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    let peak = 0;
+    for (let i = 0; i < data.length; i += 4) peak = Math.max(peak, data[i], data[i + 1], data[i + 2]);
+    return peak;
+  })()`);
+  expect(maxChannel).toBeGreaterThan(20);
+};
+
 export const verifyUploadAndCounter = async (page: Page, counter: string, videoPath: string) => {
   await attachFiles(page, 'image/', [PHOTO_1, PHOTO_2, PHOTO_3]);
   await expect(mediaPanel(page).getByRole('alert')).toContainText('这天最多放 2 张照片，还能再加 2 张');
@@ -47,6 +67,7 @@ export const verifyUploadAndCounter = async (page: Page, counter: string, videoP
   await attachFiles(page, 'video/', [videoPath]);
   await expect(mediaPanel(page)).toContainText(counter);
   expect(await mediaPanel(page).locator('video').count()).toBe(0);
+  await verifyVideoPosterNotBlack(page);
 };
 
 export const verifyZeroCapDisablesAdd = async (page: Page) => {

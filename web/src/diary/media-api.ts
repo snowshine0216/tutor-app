@@ -18,10 +18,10 @@ export const fetchDayMedia = (day: string, signal?: AbortSignal) =>
 
 export const presignMedia = (day: string, body: {
   kind: DiaryMediaKind; mime: string; bytes: number; durationSec?: number; thumbBytes?: number;
-}) => post<PresignResponse>(`/api/diary/${encodeURIComponent(day)}/media/presign`, body);
+}, signal?: AbortSignal) => post<PresignResponse>(`/api/diary/${encodeURIComponent(day)}/media/presign`, body, signal);
 
-export const commitMedia = (day: string, id: string) =>
-  post<{ item: DiaryMediaItem }>(`/api/diary/${encodeURIComponent(day)}/media/${encodeURIComponent(id)}/commit`, {});
+export const commitMedia = (day: string, id: string, signal?: AbortSignal) =>
+  post<{ item: DiaryMediaItem }>(`/api/diary/${encodeURIComponent(day)}/media/${encodeURIComponent(id)}/commit`, {}, signal);
 
 export const deleteMediaOne = (day: string, id: string) =>
   call<{ deleted: string[] }>(`/api/diary/${encodeURIComponent(day)}/media/${encodeURIComponent(id)}`, { method: 'DELETE' });
@@ -29,13 +29,27 @@ export const deleteMediaOne = (day: string, id: string) =>
 export const deleteMediaBatch = (day: string, ids: readonly string[]) =>
   post<{ deleted: string[] }>(`/api/diary/${encodeURIComponent(day)}/media/delete`, { ids });
 
+const bindXhrHandlers = (
+  xhr: XMLHttpRequest, cleanup: () => void,
+  resolve: () => void, reject: (err: Error) => void,
+) => {
+  xhr.onload = () => {
+    cleanup();
+    if (xhr.status >= 200 && xhr.status < 300) resolve();
+    else reject(new Error(`上传失败（${xhr.status}）`));
+  };
+  xhr.onerror = () => { cleanup(); reject(new Error('上传网络失败，请检查连接或稍后再试')); };
+  xhr.onabort = () => { cleanup(); reject(new DOMException('Upload cancelled', 'AbortError')); };
+};
+
 export const uploadToPresignedUrl = (
   url: string,
   headers: Readonly<Record<string, string>>,
   blob: Blob,
   opts: { onProgress?: (pct: number) => void; signal?: AbortSignal } = {},
-): Promise<void> =>
-  new Promise((resolve, reject) => {
+): Promise<void> => {
+  if (opts.signal?.aborted) return Promise.reject(new DOMException('Upload cancelled', 'AbortError'));
+  return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     const onAbort = () => xhr.abort();
     opts.signal?.addEventListener('abort', onAbort, { once: true });
@@ -44,16 +58,10 @@ export const uploadToPresignedUrl = (
     xhr.upload.onprogress = (ev) => {
       if (ev.lengthComputable) opts.onProgress?.(Math.min(100, Math.round((ev.loaded / ev.total) * 100)));
     };
-    const cleanup = () => opts.signal?.removeEventListener('abort', onAbort);
-    xhr.onload = () => {
-      cleanup();
-      if (xhr.status >= 200 && xhr.status < 300) resolve();
-      else reject(new Error(`上传失败（${xhr.status}）`));
-    };
-    xhr.onerror = () => { cleanup(); reject(new Error('上传网络失败，请检查连接或稍后再试')); };
-    xhr.onabort = () => { cleanup(); reject(new DOMException('Upload cancelled', 'AbortError')); };
+    bindXhrHandlers(xhr, () => opts.signal?.removeEventListener('abort', onAbort), resolve, reject);
     xhr.send(blob);
   });
+};
 
 export const mediaErrorMessage = (err: unknown): string => {
   if (err instanceof ApiError) {
