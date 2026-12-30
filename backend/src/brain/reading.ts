@@ -26,10 +26,12 @@ const quick = (d: BrainDeps): BrainDeps => ({ ...d, effort: 'off' });
 
 export { readPrompt } from './reading-prompt';
 
+export const READ_ANSWER_TOKENS = 16384;
+
 export const readLesson = async (d: BrainDeps, image: ImageInput, focus: string): Promise<KeyedLesson> => {
   const id = newId();
   // Use configured effort (e.g. low) for full-page reading so dense multi-question worksheets do not drop later questions.
-  const request = { prompt: readPrompt(focus, d.figures, d.profile), images: [image] };
+  const request = { prompt: readPrompt(focus, d.figures, d.profile), images: [image], answerTokens: READ_ANSWER_TOKENS };
   const result = await callPhoto(d, request, { purpose: 'read', ref: id }, lessonParser(Boolean(d.figures)));
   return { ...result, id, ...(d.figures ? { source: createHash('sha256').update(Buffer.from(image.base64, 'base64')).digest('hex') } : {}) };
 };

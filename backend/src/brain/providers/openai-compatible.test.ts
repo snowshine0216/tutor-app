@@ -27,6 +27,38 @@ describe('buildBody', () => {
   it('raises max_tokens when thinking so the answer is not cut off', () => {
     expect(buildBody(QWEN, { prompt: 'json', effort: 'high' }).max_tokens).toBe(16384 + 8192);
   });
+  it('uses answerTokens plus the thinking budget only when a request asks for it', { meta: { guards: ['R407.2'] } }, () => {
+    expect(buildBody(QWEN, { prompt: 'read', effort: 'low', answerTokens: 16384 }).max_tokens).toBe(16384 + 1024);
+    expect(buildBody(DEEPSEEK, { prompt: 'read', effort: 'low', answerTokens: 16384 }).max_tokens).toBe(16384 + 8192);
+    expect(buildBody(QWEN, { prompt: 'read', effort: 'off', answerTokens: 16384 }).max_tokens).toBe(16384);
+    expect(buildBody(QWEN, { prompt: 'read', effort: 'low', answerTokens: 16384, maxTokens: 500 }).max_tokens).toBe(500);
+
+    // Byte-for-byte unchanged for grade, follow-up, and practice requests (no answerTokens set).
+    const grade = JSON.stringify(buildBody(QWEN, { prompt: 'grade', images: req.images, effort: 'low' }));
+    const followup = JSON.stringify(buildBody(QWEN, { prompt: 'followup', effort: 'off' }));
+    const practice = JSON.stringify(buildBody(DEEPSEEK, { prompt: 'practice', effort: 'low' }));
+    expect(grade).toBe(JSON.stringify({
+      model: 'qwen3.8-flash',
+      messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,AAA' } }, { type: 'text', text: 'grade' }] }],
+      response_format: { type: 'json_object' },
+      max_tokens: 8192 + 1024,
+      enable_thinking: true, thinking_budget: 1024,
+    }));
+    expect(followup).toBe(JSON.stringify({
+      model: 'qwen3.8-flash',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'followup' }] }],
+      response_format: { type: 'json_object' },
+      max_tokens: 8192,
+      enable_thinking: false,
+    }));
+    expect(practice).toBe(JSON.stringify({
+      model: 'deepseek-flash',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'practice' }] }],
+      response_format: { type: 'json_object' },
+      max_tokens: 8192 + 8192,
+      thinking: { type: 'enabled' }, reasoning_effort: 'low',
+    }));
+  });
 });
 
 describe('extractUsage', () => {

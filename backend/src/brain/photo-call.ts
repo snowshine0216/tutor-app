@@ -9,7 +9,7 @@ type Reason = 'invalid_reply' | 'unreadable' | 'inventory_mismatch' | 'token_lim
   'reading_fields' | 'reading_questions_skipped' | 'grade_items_skipped' | 'no_items';
 export type PhotoDiagnostic = { reason: Reason; outputBytes: number; finishReason: string };
 export type ReportPhotoReply = (reason: Reason) => void;
-type PhotoRequest = Pick<CompleteRequest, 'prompt' | 'images'>;
+type PhotoRequest = Pick<CompleteRequest, 'prompt' | 'images' | 'answerTokens'>;
 type Parsed<T> = { value: T; retry?: 'inventory_mismatch' } | { error: FriendlyError };
 type Parser<T> = (value: unknown, report: ReportPhotoReply, cutOff: boolean) => Parsed<T>;
 type Attempt<T> = { value: T; retry: boolean } | { retry: boolean; error: FriendlyError };

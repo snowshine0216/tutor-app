@@ -1,4 +1,4 @@
-import { buildEnglishFillSpec, keepKeyWords, meaningParts, optionIndex, plausible, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
+import { buildEnglishFillSpec, keepKeyWords, meaningParts, optionIndex, plausible, READ_PAGE_LIMIT, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
 import { extractJson, figureField, subjectField } from './parse';
@@ -7,7 +7,7 @@ import type { ReportPhotoReply } from './photo-call';
 import { withoutTrailingChoices } from './trailing-choices';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-const PAGE_LIMIT = 15;
+const PAGE_LIMIT = READ_PAGE_LIMIT;
 
 // D66: arith / compare let the calculator set a maths answer; anything else is checked as text.
 const check = z.union([

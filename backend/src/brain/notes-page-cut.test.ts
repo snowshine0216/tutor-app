@@ -68,11 +68,11 @@ describe('a retry that finds other questions', () => {
   });
 
   it('reads 19. and 19 as one question number in one call, even on a crowded page', { meta: { guards: ['R358.31'] } }, async () => {
-    const labels = Array.from({ length: 16 }, (_, i) => String(i + 19));
+    const labels = Array.from({ length: 31 }, (_, i) => String(i + 19));
     const provider = fakeProvider([page(labels, labels.map(label => `${label}.`))]);
     const lesson = await readLesson(deps(provider), image, '');
-    expect(lesson.questions.map(q => q.label)).toEqual(labels.slice(0, 15));
-    expect(lesson.skipped).toEqual(['34']);
+    expect(lesson.questions.map(q => q.label)).toEqual(labels.slice(0, 30));
+    expect(lesson.skipped).toEqual(['49']);
     expect(provider.calls).toHaveLength(1);
   });
 
