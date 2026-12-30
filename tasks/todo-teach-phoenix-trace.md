@@ -3,7 +3,8 @@
 Source spec: [SPEC-teach-phoenix-trace.md](../docs/SPEC-teach-phoenix-trace.md)
 Plan: [plan-teach-phoenix-trace.md](plan-teach-phoenix-trace.md)
 
-- Accept: ASR teach-asr rows buffer final transcripts into meta.turns, flush on close, export non-empty input.value + metadata.turns and keep replay refused (unit), SESSION live Teaching Talk spans (teach-asr, teach-read, teach-speak) share session.id = session UUID and carry metadata.worksheetId while standalone calls keep defaults (unit), PRIVACY Diary dictation remains text-redacted and secrets stay scrubbed from teach spans (unit), H1 parent approval (human).
+- [x] **T175 Teaching Talk Traces in Phoenix**
+  - Accept: ASR teach-asr rows buffer final transcripts into meta.turns, flush on close, export non-empty input.value + metadata.turns and keep replay refused (unit), SESSION live Teaching Talk spans (teach-asr, teach-read, teach-speak) share session.id = session UUID and carry metadata.worksheetId while standalone calls keep defaults (unit), PRIVACY Diary dictation remains text-redacted and secrets stay scrubbed from teach spans (unit), H1 parent approval (human).
 
 ## Task 1: Optional `worksheetId` metadata plumbing
 - [x] Add optional `worksheetId?: string` to `CallMeta` in `backend/src/brain/call.ts` (included in `meta` only when `!d.privateText`), `voiceRow` in `backend/src/voice/usage.ts`, and `UsageMeta`/`buildMetadata` in `backend/src/tracing/span.ts`.
