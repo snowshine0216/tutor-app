@@ -6,6 +6,7 @@ import { canEditTask, editTaskButtonId } from './parent-review';
 import { ParentForm } from './ParentForm';
 import type { TodaySnapshot } from './store';
 import { TaskCard } from './TaskCard';
+import { hasSavingNotice } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 import type { usePhotoCheck } from './usePhotoCheck';
 import type { useToday } from './useToday';
@@ -29,7 +30,7 @@ const photoControls = (state: TodaySnapshot, store: View['store'], check: Return
 
 const editControl = (state: TodaySnapshot, task: Task, parent: ParentTasks, dictation: Dictation) => ({
   id: editTaskButtonId(state.day, task.id),
-  disabled: parent.busy || !canEditTask(state.weeks[mondayOf(state.day)]?.load),
+  disabled: parent.busy || !canEditTask(state.weeks[mondayOf(state.day)]?.load) || Boolean(state.lockedIds?.has(task.id)) || hasSavingNotice(state, state.day, task.id),
   open: () => { stopIfRecordingTask(dictation, state.day, task.id); parent.open(state.day, task); },
 });
 

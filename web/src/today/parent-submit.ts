@@ -23,9 +23,10 @@ type ParentSaveStore = {
   lockTask: (id: string) => (() => void) | undefined;
   waitForTask: (id: string) => Promise<boolean>;
   refresh: (affected?: { id: string; day: string; scope: 'day' | 'onward' }) => void;
-  notifyRenamed?: (r: { oldId: string; newId: string; day: string; scope: 'day' | 'onward' }) => void;
+  notifyRenamed?: (r: { oldId: string; newId: string; day: string; scope: 'day' | 'onward'; title?: string }) => void;
   addParentNotice: (notice: ParentNotice) => void;
   dismissParentNotice: (key: string) => void;
+  lockParentNotice?: (key: string, taskId?: string, title?: string) => (() => void) | undefined;
 };
 type StillHere = { here: boolean; same: boolean };
 export type ParentSaveAccess = {
@@ -41,10 +42,24 @@ export type ParentSaveAccess = {
   store: ParentSaveStore;
 };
 
+const SUBMITTED_FIELDS = ['title', 'detail', 'subject', 'startDay', 'repeat', 'weekdays', 'endDay', 'scope'] as const;
+const submittedValue = (draft: FormDraft, key: (typeof SUBMITTED_FIELDS)[number]): unknown => {
+  if (key === 'title') return draft.title.trim();
+  if (key === 'endDay') return draft.repeat === 'none' ? null : draft.endDay || null;
+  if (key === 'weekdays') return draft.repeat === 'weekly' ? [...draft.weekdays].sort((a, b) => a - b) : [];
+  return draft[key];
+};
+export const differsFromSubmitted = (draft: FormDraft, last?: LastSubmittedForm): boolean => {
+  if (!last) return false;
+  const payload = last.request.payload as Record<string, unknown>;
+  return SUBMITTED_FIELDS.some((k) => payload[k] !== undefined && JSON.stringify(submittedValue(draft, k)) !== JSON.stringify(payload[k]));
+};
+const titleOf = (job: ParentSaveJob) => job.draft.title.trim() || job.task?.title || '';
+
 const noticeFor = (job: ParentSaveJob, flags: { missing?: boolean; blocked?: boolean }): ParentNotice => ({
   key: job.key,
   day: job.day,
-  title: job.draft.title.trim() || job.task?.title || '',
+  title: titleOf(job),
   deleting: job.deleting,
   missing: Boolean(flags.missing),
   blocked: Boolean(flags.blocked),
@@ -109,9 +124,11 @@ const stayOf = (access: ParentSaveAccess, revision: number, day: string): StillH
 
 const applySavedEffects = (access: ParentSaveAccess, job: ParentSaveJob, editedId?: string) => {
   refreshAfterForm(access.store, job.request, job.task?.id);
-  if (editedId && job.task && editedId !== job.task.id && 'day' in job.request.payload) {
+  if (!editedId || !job.task || !('day' in job.request.payload)) return;
+  const title = titleOf(job);
+  if (editedId !== job.task.id || title !== job.task.title) {
     access.store.notifyRenamed?.({
-      oldId: job.task.id, newId: editedId, day: job.request.payload.day, scope: job.request.payload.scope,
+      oldId: job.task.id, newId: editedId, day: job.request.payload.day, scope: job.request.payload.scope, title,
     });
   }
 };
@@ -136,8 +153,10 @@ const runSave = async (access: ParentSaveAccess, job: ParentSaveJob, send: typeo
 export const submitParentSave = async (access: ParentSaveAccess, job: ParentSaveJob, send = sendForm) => {
   if (access.running.current) return;
   const id = job.task?.id;
-  const release = id ? access.store.lockTask(id) : undefined;
-  if (id && !release) return;
+  const release = access.store.lockParentNotice
+    ? access.store.lockParentNotice(job.key, id, titleOf(job))
+    : id ? access.store.lockTask(id) : undefined;
+  if ((access.store.lockParentNotice || id) && !release) return;
   try { await runSave(access, job, send); }
   finally { release?.(); }
 };

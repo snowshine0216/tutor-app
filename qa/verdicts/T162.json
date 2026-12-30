@@ -1,82 +1,74 @@
 {
   "statement": {
     "task": "T162",
-    "candidate": "d73f07536d5aae1142dde7f5baa673701d157e74",
+    "candidate": "97451c1149aad472b774c938d0b67286c40d2034",
     "builderId": "agent-builder",
-    "runId": "20261229-123425-d73f075",
-    "policyDigest": "fedcc41294014b633d5160dc6f03173f0a767d455d18e80bc1aaf96392b4cb10",
+    "runId": "20261229-234854-97451c1",
+    "policyDigest": "046e270da21561dc58426288023c9413ede58734d3f81a37af65b1d77e9c8797",
     "criteria": [
       "DO",
       "EDIT",
       "SAVE",
       "H1"
     ],
-    "evidenceDigest": "4504c5819b8894d7dcf85afdb6f5dee3e2e5e107aa548baebff3bd706a7f6f7f",
-    "runStartedAt": "2026-12-29T12:34:25.186Z",
+    "evidenceDigest": "80e8773e4aaeba1f2fde6be4bf4a3a73897ebf116a1e66e0c8c72980cd5612d0",
+    "runStartedAt": "2026-12-29T23:48:54.007Z",
     "schema": 1,
     "reviewer": {
-      "id": "gemini-neon-reviewer-t162",
-      "sessionId": "d8f0bd0d-2bf7-445e-a52d-ca24ccb4a7c0",
+      "id": "codex-astra-reviewer-t162",
+      "sessionId": "01a2c457-4505-7240-9e50-131585a66426",
       "freshContext": true,
       "readOnly": true
     },
-    "issuedAt": "2026-12-29T13:12:31.000Z",
-    "counterexample": "Tried three adversarial probes in real Chrome and a 58 s two-device seeded random test (BASE_SEED=20261229, 766 histories, 21,448 actions, 853 lost answers, 1,108 HTTP 500s, 1,010 parent edits, 289 parent deletes against real task routes, SQLite, and two createTodayStore instances): (1) The 58 s random test produced 0 violations across server state, page views, earlier-day immutability, and unsaved notices. (2) In Chrome, typing invalid minutes (601) on a repeating task and then splitting the task via parent edit (只改这一天) succeeded because waitForTask in web/src/today/wait-task.ts does not check hasUnsavableMinutes, clearing 601 from the renamed card and leaving a stuck phantom notice on other days until reload (rare non-blocking follow-up on invalid input; no valid data lost). (3) In Chrome, opening 修改 on a task whose PUT returned HTTP 500 hid 没保存。 behind ParentForm without a banner notice because web/src/today/unsaved.ts checks dayHidden instead of cardHidden for failed/too_long/gone-note (rare non-blocking follow-up; 取消 restores the failed card and 保存 retries or blocks, no data lost).",
+    "issuedAt": "2026-12-30T00:29:13.459Z",
+    "counterexample": "Seed 97451, 128 cases in a detached clone. I collided old and new photo keys in both orders and split invalid minutes by day or onward. Both photo entries survived, earlier minutes stayed put and affected minutes followed the new ID.",
     "unresolvedRisks": [],
     "results": [
       {
         "id": "DO",
         "status": "MET",
         "evidence": [
+          "qa/evidence/T162.yaml#DO",
           "@run/report.json",
-          "@run/report.md",
-          "@run/e2e/e2e.json",
-          "qa/evidence/T162.yaml",
-          "qa/e2e/journeys/j24-today.spec.ts"
+          "@run/tests.json :: backend/src/routes/tasks-fixes.test.ts :: accepts another write to an emptied off-schedule record but refuses skipped and unrecorded days",
+          "@run/e2e/e2e.json :: J24 :: 2 record-task-820",
+          "@run/e2e/e2e.json :: J24 :: 4 undo-and-reload"
         ],
-        "finding": "Verified in the full run on d73f0753 (report.ok=true, dirty=false, all 7 verify steps passed): all 22 J24 Playwright tests passed in @run/e2e/e2e.json including 2 record-task-820, 3 record-after-reload-390, and 4 undo-and-reload. Independently verified in Chrome at 1280, 820, and 390 px in a temporary clone that marking done, 20-minute preset, difficulty, and note survive reload with zero console errors and zero horizontal overflow."
-      },
-      {
-        "id": "EDIT",
-        "status": "MET",
-        "evidence": [
-          "@run/report.json",
-          "@run/e2e/e2e.json",
-          "@run/tests.json",
-          "qa/evidence/T162.yaml",
-          "qa/e2e/journeys/j24-today.spec.ts",
-          "web/src/today/form.ts",
-          "qa/e2e/today-form.test.ts"
-        ],
-        "finding": "All 21 active EDIT J24 journey steps and all cited backend/web/qa tests in qa/evidence/T162.yaml passed in @run/e2e/e2e.json and @run/tests.json. Independent Chrome runs at 1280, 820, and 390 px and the 58 s seeded random test (1,010 parent edits with simulated lost answers and 289 parent deletes) preserved earlier days' records without mutation. Injecting the F162.1 fault in web/src/today/form.ts (one-off delete scope 'onward') failed both web/src/today/form.test.ts and qa/e2e/today-form.test.ts."
+        "finding": "J24 recorded all four fields at 820 px, verified them after reload at 390 px, then undid completion and reloaded. F162.16 tracks unfinished input on a disappearing task."
       },
       {
         "id": "SAVE",
         "status": "MET",
         "evidence": [
+          "qa/evidence/T162.yaml#SAVE",
           "@run/report.json",
-          "@run/tests.json",
-          "@run/checks.json",
-          "@run/corrections.json",
-          "@run/e2e/e2e.json",
-          "qa/evidence/T162.yaml",
-          "backend/src/tasks/versions.ts",
-          "backend/src/store/migrations.ts",
-          "web/src/today/wait-task.ts",
-          "web/src/today/unsaved.ts",
-          "web/src/tutor.tsx",
-          "tasks/acceptance.yaml",
-          "qa/feature-map.yaml"
+          "@run/tests.json :: web/src/today/t162-forms.test.tsx :: keeps a half-typed parent form as a notice when another form opens or 改好了 is tapped",
+          "@run/tests.json :: web/src/today/t165-followup.test.tsx :: names B while saving a reopened notice A edited to B, then B on failure and nothing on success",
+          "@run/e2e/e2e.json :: J24 :: 1 note-failed",
+          "@run/e2e/e2e.json :: J24 :: 1 two-devices-note-merge-390"
         ],
-        "finding": "All 76 active and 15 commented tests plus all 24 active and 23 commented J24 journey steps cited in qa/evidence/T162.yaml passed in @run/tests.json and @run/e2e/e2e.json (7,083 total tests, 0 failed; all 10 static checks C1-C10 and 347 correction rows passed; 0 guards removed vs 90b0b3bf). Commit d73f0753 changed only timeouts in backend/src/tracing/client.test.ts (moving timeoutMs: 30 onto the hanging-socket client) and qa/src/review-codex-cli.test.ts (120 s file timeout), keeping all assertions intact. T147 merge verification confirmed v17 and v18 SQLite databases upgrade cleanly to v19 with old data preserved and nothing lost or doubled in web/src/tutor.tsx, tasks/acceptance.yaml, or qa/feature-map.yaml. Independent 58 s two-device seeded random test found 0 violations, Chrome confirmed two-device note merging, and fault injections in backend/src/tasks/versions.ts (isStale) and web/src/today/wait-task.ts (waitForTask) were caught. Openly noting parent-deferred 2026-12-29 issues touching SAVE: F162.33, F162.36, and F165.31 (plus reload loss of unsavable text accepted on 2026-12-29), and two rare non-blocking follow-ups reproduced in Chrome: invalid minutes (601) vanishing on a repeating-task split with a stuck other-day notice (web/src/today/wait-task.ts, web/src/today/unsaved.ts), and a failed/too_long task save hidden without a notice while ParentForm covers its card (web/src/today/unsaved.ts)."
+        "finding": "Reordered saves, retries, hidden failed notes, split minutes and locked notices passed. The photo timeout increased with assertions intact. Deferred F162.8, F162.16 and F162.28 cover stalled requests, composition and duplicated text. F162.27, F162.33 and F162.34 cover repeated failures including false onward confirmation. F162.44 leaves a stale notice. F162.29, F162.32, F162.43 and F162.45 are test gaps. New test gap in t165-notice-running.property.test.ts checkInvariant: I supplied expected add-2 with no draft, flight or editor and only add-1 stored. Identical titles passed, different titles failed. Match server entries by identity. No app loss demonstrated."
+      },
+      {
+        "id": "EDIT",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T162.yaml#EDIT",
+          "@run/report.json",
+          "@run/tests.json :: web/src/today/form.test.ts :: requires a weekday in a bounded weekdays add or schedule change",
+          "@run/tests.json :: qa/e2e/task-scope.test.ts :: propagates day->onward, refuses onward->day with OnwardAlreadySavedError, and keeps same scope",
+          "@run/e2e/e2e.json :: J24 :: 2 switch-form-keeps-text-1280",
+          "@run/e2e/e2e.json :: J24 :: 1 revert-field-after-lost-edit-390"
+        ],
+        "finding": "J24 passed creation, one-day and onward edits, deletion, reload and lost-reply retry. Scope and idempotency controls passed. Deferred F162.27 and F162.34 cover repeated refusals. F162.33 can wrongly claim onward success after two dropped connections. F162.32 concerns retry coverage."
       },
       {
         "id": "H1",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T162.yaml"
+          "qa/evidence/T162.yaml#H1"
         ],
-        "finding": "Graded solely on whether the parent's sign-off is recorded in qa/evidence/T162.yaml: the 2026-12-29 parent sign-off entry is present under acs[id=H1]."
+        "finding": "The evidence file records parent sign-off dated 2026-12-29. I checked only that record."
       }
     ]
   }

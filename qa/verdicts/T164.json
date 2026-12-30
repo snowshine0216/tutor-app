@@ -1,10 +1,10 @@
 {
   "statement": {
     "task": "T164",
-    "candidate": "d73f07536d5aae1142dde7f5baa673701d157e74",
+    "candidate": "97451c1149aad472b774c938d0b67286c40d2034",
     "builderId": "agent-builder",
-    "runId": "20261229-123425-d73f075",
-    "policyDigest": "fedcc41294014b633d5160dc6f03173f0a767d455d18e80bc1aaf96392b4cb10",
+    "runId": "20261229-234854-97451c1",
+    "policyDigest": "046e270da21561dc58426288023c9413ede58734d3f81a37af65b1d77e9c8797",
     "criteria": [
       "DIARY",
       "VOICE",
@@ -12,93 +12,76 @@
       "PRIVATE",
       "H1"
     ],
-    "evidenceDigest": "15ec063bdf30a134983dd49f957051facced55f28686816142fb824cba875aac",
-    "runStartedAt": "2026-12-29T12:34:25.186Z",
+    "evidenceDigest": "b07fc7fdd2282130752c54462fdeecfe6350b873a842abd6d6c5f3e09617d964",
+    "runStartedAt": "2026-12-29T23:48:54.007Z",
     "schema": 1,
     "reviewer": {
-      "id": "gemini-neon-reviewer-t164",
-      "sessionId": "e3a57987-ed9b-44ba-8dfe-956f940f4784",
+      "id": "codex-astra-reviewer-t164",
+      "sessionId": "01a2c457-4505-7240-9e50-131585a66426",
       "freshContext": true,
       "readOnly": true
     },
-    "issuedAt": "2026-12-29T13:13:15.000Z",
-    "counterexample": "Tried (1) a 57.5 s two-device seeded random run against real SQLite, Fastify routes, createDiaryStore and createTodayStore with dropped requests, lost answers, out-of-order replies, IME composition, voice appends and view/midnight changes (all diary markers preserved and no false saved status); (2) three fault injections in a throwaway clone: keeping row writer on merge in backend/src/diary/store.ts, logging diary text in backend/src/routes/diary.ts, and disabling the 120 s auto-stop timer in web/src/dictation/store.ts (all three killed by their target tests); (3) targeted edge probes: insertIntoDiary on a 5,100-char merged diary returned too_long because web/src/diary/store.ts appendDiary hardcodes DIARY_SOFT_LIMIT (5,000) while insert.ts checks MAX_DIARY_LENGTH (20,000) (voice panel stays open, nothing lost), and calling diary.store.flush(day) on zoom without compositionend leaves hold='composition-flush' instead of 'draft' so diaryUnsavedItems omits a notice in week/month (Chrome normally commits on button click). Both edge cases are rare and non-blocking.",
+    "issuedAt": "2026-12-30T00:29:13.463Z",
+    "counterexample": "Seed 97451, 128 cases in a detached clone. I inserted two spoken characters plus a newline near 5000 and 20000 with a fake diary API. Exact fits sent the joined text. Overflow sent nothing and kept the original diary.",
     "unresolvedRisks": [],
     "results": [
       {
         "id": "DIARY",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T164.yaml",
+          "qa/evidence/T164.yaml#DIARY",
           "@run/report.json",
-          "@run/tests.json",
-          "@run/checks.json",
-          "@run/corrections.json",
-          "@run/e2e/e2e.json",
-          "backend/src/diary/store.ts",
-          "backend/src/routes/diary.ts",
-          "backend/src/store/migrations.ts",
-          "web/src/diary/store.ts",
-          "web/src/diary/store-flight.ts",
-          "web/src/diary/logic.ts",
-          "qa/e2e/diary-sync.test.ts",
-          "qa/e2e/journeys/j26-diary.spec.ts"
+          "@run/tests.json :: backend/src/routes/diary.test.ts :: creates, updates and lists only existing diary days within 62 days",
+          "@run/tests.json :: web/src/diary/store.property.test.ts :: converges to the reverted text after lost save answers across 80 seeded histories",
+          "@run/e2e/e2e.json :: J26 :: 1 type-diary-1280",
+          "@run/e2e/e2e.json :: J26 :: 1 diary-undo-after-lost-save-1280"
         ],
-        "finding": "All 49 cited DIARY tests in qa/evidence/T164.yaml and all 14 J26 browser journeys passed in @run/tests.json and @run/e2e/e2e.json for clean commit d73f0753 (7,083 unit tests and 129 e2e tests passing, 0 failures). Commit d73f0753 only adjusts timeouts in two unrelated tests (backend/src/tracing/client.test.ts and qa/src/review-codex-cli.test.ts) without weakening assertions. Independent verification in a throwaway clone confirmed SQLite migration from schema_version 17 and 18 to 19 preserves existing data and adds diary, two-device merges keep both texts, typing during in-flight saves persists across reload in real Chrome at 1280/820/390 px, and a 57.5 s seeded random run lost zero diary markers. Reload loss for unsaved text or uninserted voice text was accepted by the parent on 2026-12-29. Non-blocking rare follow-up: web/src/calendar/useTodayView.ts onZoom calls diary.store.flush(day) with park=false, so if a browser hides the day without firing compositionend, an open syllable stays unparked and is omitted from week/month unsaved notices."
+        "finding": "Reload, concurrent edits, overlap, lost replies and merge recovery passed. Deferred F164.13 has no save timeout. F164.16 and F164.34 concern duplicate and contained text. F164.35 and F164.36 cover unsaved reload loss and stale display during pending writes. F164.38 lists merge and status coverage gaps."
       },
       {
         "id": "VOICE",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T164.yaml",
+          "qa/evidence/T164.yaml#VOICE",
           "@run/report.json",
-          "@run/report.md",
-          "@run/e2e/e2e.json",
-          "@run/tests.json",
-          "web/src/dictation/VoiceBox.tsx",
-          "web/src/dictation/VoiceBanner.tsx",
-          "web/src/dictation/useDictation.tsx",
-          "web/src/dictation/insert.ts",
-          "qa/e2e/journeys/j26-diary.spec.ts"
+          "@run/tests.json :: web/src/dictation/wav.test.ts :: encodes valid 16 kHz mono 16-bit PCM WAV bytes with matching length",
+          "@run/tests.json :: web/src/dictation/repairs3.test.tsx :: keeps the target day from the clicked slot and never hardcodes a fixed date",
+          "@run/e2e/e2e.json :: J26 :: 1 voice-diary-result-1280",
+          "@run/e2e/e2e.json :: J26 :: 1 voice-focus-stays-in-diary-1280"
         ],
-        "finding": "All 6 cited J26 VOICE steps (1 voice-diary-result-1280, 2 voice-diary-insert-390, 1 voice-note-insert-1280, 1 voice-switch-guard-1280, 2 voice-switch-guard-390, 1 voice-focus-stays-in-diary-1280) ran, passed, and produced screenshots in @run/e2e/e2e.json and @run/e2e/journeys/. Independent Chrome testing in a clone confirmed speaking into the editable box, yellow correction mark highlight, toggling 用原来听到的/用改好的, 重说, auto-stop on view switch with 去放好 banner, editing, and inserting into diary and task notes. Non-blocking rare follow-up: when a merged diary is already above 5,000 chars, web/src/dictation/insert.ts permits up to 20,000 chars while web/src/diary/store.ts appendDiary hardcodes DIARY_SOFT_LIMIT (5,000), returning too_long while keeping the voice box open with nothing lost."
+        "finding": "J26 passed editing and explicit insertion into both destinations. Boundary tests kept refused speech editable. F164.37 can leave a copyable result targeting the old task ID. The accepted V4 exceptions include F160.8, F160.9, F160.11 and F160.12. Correction quality remains deferred under F160.16."
       },
       {
         "id": "ASK",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T164.yaml",
+          "qa/evidence/T164.yaml#ASK",
           "@run/report.json",
-          "@run/tests.json",
-          "@run/e2e/e2e.json",
-          "web/src/dictation/store.ts",
-          "web/src/dictation/store-runtime.ts",
-          "web/src/dictation/VoiceBox.tsx",
-          "web/src/dictation/useDictation.tsx"
+          "@run/tests.json :: web/src/dictation/store.test.ts :: never records or sends before a tap, prevents double recording, stops reading aloud, and releases mic",
+          "@run/tests.json :: web/src/dictation/repairs4.test.tsx :: renders the edited text box through the real page component after timeout reject (1d)",
+          "@run/e2e/e2e.json :: J26 :: 1 voice-failed-then-type-390",
+          "@run/e2e/e2e.json :: J26 :: 1 voice-card-removed-390"
         ],
-        "finding": "All 20 cited ASK unit tests in web/src/dictation/ passed in @run/tests.json, and related J26 journeys (voice failure fallback to typing, double-tap 放进日记 at 1280 and 820 px, card removal stopping mic at 390 px) passed in @run/e2e/e2e.json. Code inspection and fault injection confirmed nothing records or sends before a tap, recording auto-stops at 120 s (disabling maxTimer in web/src/dictation/store.ts was caught by web/src/dictation/store.test.ts), double-tap insert sends once without starting a new recording, and mic tracks stop on hide, pagehide, day change, zoom, or unmount."
+        "finding": "Tap gating, double taps, automatic stop at 120 seconds, delayed permission, timeout and typing after failure passed. F160.14 concerns server acceptance of 121 seconds. F160.13 and F160.15 concern malformed audio and test coverage."
       },
       {
         "id": "PRIVATE",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T164.yaml",
+          "qa/evidence/T164.yaml#PRIVATE",
           "@run/report.json",
-          "@run/tests.json",
-          "backend/src/routes/diary.ts",
-          "backend/src/routes/diary.test.ts",
-          "backend/src/routes/dictation.ts",
-          "backend/src/routes/dictation-privacy.test.ts"
+          "@run/tests.json :: backend/src/routes/diary.test.ts :: keeps marked diary text out of logs, usage, traces, spans and error answers",
+          "@run/tests.json :: backend/src/routes/dictation-privacy.test.ts :: dictation privacy (V6) never leaks heard, corrected or provider-echoed text into usage, calls, trace, replay, Phoenix span or server log"
         ],
-        "finding": "The cited privacy test in backend/src/routes/diary.test.ts (keeps marked diary text out of logs, usage, traces, spans and error answers) and dictation privacy tests in backend/src/routes/dictation*.test.ts passed in @run/tests.json and in independent clone runs. Injecting req.log.info with parsed diary text in backend/src/routes/diary.ts was immediately caught by backend/src/routes/diary.test.ts. Independent Chrome verification confirmed diary text did not appear in /api/usage/calls. Only 409 too_long returns stored diary text to the page for the conflict message, matching the spec."
+        "finding": "The diary marker test passed. I also checked the passing dictation privacy test for audio and text across usage, call records, traces, spans and logs. F160.15 leaves a separate grade_cache coverage gap."
       },
       {
         "id": "H1",
         "status": "MET",
         "evidence": [
-          "qa/evidence/T164.yaml"
+          "qa/evidence/T164.yaml#H1"
         ],
-        "finding": "Graded only on whether the parent's sign-off is recorded in qa/evidence/T164.yaml: a dated 2026-12-29 parent acceptance entry quoting the sign-off after trying the 今天 tab with synthetic data and real speech is present under H1."
+        "finding": "The evidence file records parent sign-off dated 2026-12-29. I checked only that record."
       }
     ]
   }
