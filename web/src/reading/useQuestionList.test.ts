@@ -4,7 +4,7 @@ import { readSteps } from './steps';
 
 const hook = vi.hoisted(() => ({
   states: [] as unknown[], stateIdx: 0, refs: [] as { current: unknown }[], refIdx: 0,
-  effects: [] as { fn: () => void; deps: unknown[] }[], makeGo: vi.fn(), goCall: vi.fn(),
+  effects: [] as { fn: () => unknown; deps: unknown[] }[], cleanups: [] as (() => void)[], makeGo: vi.fn(), goCall: vi.fn(),
 }));
 
 vi.mock('react', async (orig) => {
@@ -49,7 +49,10 @@ const setup = (focus = '', speech: { state: string; key?: string } = { state: 'i
     ctrl.headingRef.current = m.nodes.heading as unknown as HTMLHeadingElement;
     ctrl.setRowRef('q:0', m.nodes.row0 as unknown as HTMLButtonElement);
     ctrl.setRowRef('q:1', m.nodes.row1 as unknown as HTMLButtonElement);
-    hook.effects.forEach((e) => e.fn());
+    hook.effects.forEach((e) => {
+      const cleanup = e.fn();
+      if (typeof cleanup === 'function') hook.cleanups.push(cleanup as () => void);
+    });
     return ctrl;
   };
   return { ...m, ...m.nodes, render };
@@ -61,7 +64,7 @@ const setStep = (t: ReturnType<typeof setup>, idx: number) => {
 };
 
 beforeEach(() => {
-  hook.states = []; hook.stateIdx = 0; hook.refs = []; hook.refIdx = 0; hook.effects = [];
+  hook.states = []; hook.stateIdx = 0; hook.refs = []; hook.refIdx = 0; hook.effects = []; hook.cleanups = [];
   hook.goCall = vi.fn(); hook.makeGo.mockReset().mockReturnValue(hook.goCall);
 });
 
@@ -148,5 +151,20 @@ describe('useQuestionList', () => {
     expect(backed.v.cancelListen).toHaveBeenCalledTimes(1);
     checkStaleFollowNext((c) => c.openRow(1));
     checkStaleFollowNext((c) => c.moveTo(2, 'next'));
+  });
+
+  it('counts leaving 拍照读题 (unmount, tab change, new photo) as a move so a late followNext neither moves nor speaks', { meta: { guards: ['R406.24'] } }, () => {
+    const t = setup('');
+    t.render().openRow(0);
+    setStep(t, 1);
+    hook.cleanups = [];
+    const open = t.render();
+    const askedAt = open.place();
+    hook.cleanups.forEach((fn) => fn());
+    hook.goCall.mockClear();
+    open.followNext(2, askedAt);
+    expect(hook.goCall).not.toHaveBeenCalled();
+    expect(t.v.move).not.toHaveBeenCalled();
+    expect(t.s.tutor.stopSpeech).not.toHaveBeenCalled();
   });
 });

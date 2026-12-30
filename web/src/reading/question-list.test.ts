@@ -13,7 +13,8 @@ import {
   wholePageBackup,
   type SavedWholePage,
 } from './question-list';
-import { emptyBindings } from '../figure/binding';
+import { emptyBindings, handOver, reduceBindings, slotKey, type Bindings, type Slot } from '../figure/binding';
+import type { VisualOccurrence } from '@tutor/shared';
 
 const q = (n: number, more: Partial<LessonQuestion> = {}): LessonQuestion => ({
   n, sentence: `Question ${n}?`, meaning: `隐藏中文 ${n}`, prompt: '想想看', keywords: [], options: [], ...more,
@@ -30,6 +31,36 @@ const backupFixture = () => {
   const origFigures = { scope: 'orig', slots: { '1': { occ: 1, part: '', status: 'staged' as const, ref: 'r1', token: 1 } } };
   const before = { 'read.photo': originalPhoto, 'read.lesson': origLesson, 'read.focus': '1', 'read.figures': origFigures, 'read.seen': { orig: [1] } };
   return { originalPhoto, closeupPhoto, origLesson, closeLesson, origFigures, before };
+};
+
+const stagingRestoreFixture = () => {
+  const region = { x: 0.1, y: 0.1, w: 0.4, h: 0.3 };
+  const occ: VisualOccurrence = { occ: 1, n: 1, part: '', figure: { kind: 'diagram', regions: [region] } };
+  const origPhoto = { dataUrl: 'data:image/jpeg;base64,orig', mime: 'image/jpeg' };
+  const origLesson = lesson([q(1)], { id: 'orig', skipped: ['2'] });
+  const closeLesson = lesson([q(2)], { id: 'close' });
+  let figs: Bindings = reduceBindings(emptyBindings, { type: 'scope', scope: 'orig', occurrences: [occ] });
+  figs = reduceBindings(figs, { type: 'start', key: slotKey(1), token: 1, region });
+  const doneSlot = { occ: 2, part: '', status: 'staged' as const, ref: 'r-done', token: 2 };
+  const noRegionStaging = { occ: 3, part: '', status: 'staging' as const, token: 3 };
+  const withAll: Bindings = { scope: 'orig', slots: { ...figs.slots, '2': doneSlot, '3': noRegionStaging } };
+  const backup = wholePageBackup({ 'read.photo': origPhoto, 'read.lesson': origLesson, 'read.focus': '', 'read.figures': withAll })!;
+  const onCloseup = {
+    'read.photo': origPhoto, 'read.lesson': closeLesson, 'read.focus': '2', 'read.wholePage': backup,
+    'read.figures': reduceBindings(withAll, { type: 'scope', scope: 'close', occurrences: [] }),
+  };
+  return { withAll, doneSlot, backup, onCloseup };
+};
+
+const verifyReupload = (restoredFigs: Bindings) => {
+  const uploads: number[] = [];
+  handOver(restoredFigs, 'orig', new WeakSet<Slot>(), (slot, r) => {
+    uploads.push(slot.occ);
+    const next = reduceBindings(restoredFigs, { type: 'start', key: slotKey(slot.occ), token: 9, region: r });
+    expect(reduceBindings(next, { type: 'done', key: slotKey(slot.occ), token: 9, ref: 'r-new' }).slots['1'].status).toBe('staged');
+    expect(reduceBindings(next, { type: 'done', key: slotKey(slot.occ), token: 1, ref: 'r-old' }).slots['1'].status).toBe('staging');
+  });
+  expect(uploads).toEqual([1]);
 };
 
 describe('question-list pure rules', () => {
@@ -89,6 +120,9 @@ describe('question-list pure rules', () => {
     expect(initialListView(multi, '')).toEqual({ hasList: true, startInList: true, focusStep: 0, focusRowKey: null });
     expect(initialListView(multi, '2(2)')).toEqual({ hasList: true, startInList: false, focusStep: 1, focusRowKey: 'q:2' });
     expect(initialListView(multi, '99')).toEqual({ hasList: true, startInList: true, focusStep: 0, focusRowKey: null });
+    const skippedPart = lesson([q(1, { label: '1' }), q(2, { label: '2(1)' })], { skipped: ['2(2)'] });
+    expect(initialListView(skippedPart, '2(2)')).toEqual({ hasList: true, startInList: true, focusStep: 0, focusRowKey: null });
+    expect(initialListView(skippedPart, '2')).toEqual({ hasList: true, startInList: false, focusStep: 0, focusRowKey: 'q:1' });
     expect([initialStepIndex(multi, '2(2)'), initialStepIndex(multi, ''), initialStepIndex({ ...multi, subject: 'math' }, '2(2)')]).toEqual([1, 0, 0]);
     const notesSkipped = lesson([], { points: [{ text: 'p', explain: 'e' }], skipped: ['3', '1'] });
     expect(buildQuestionRows(notesSkipped).map((r) => r.label)).toEqual(['1', '3']);
@@ -122,5 +156,15 @@ describe('question-list pure rules', () => {
     const rows = buildQuestionRows(lesson([q(1, { meaning: 'SECRET_MEANING' }), q(2, { meaning: 'OTHER_SECRET' })]));
     expect(JSON.stringify(rows)).not.toContain('SECRET_MEANING');
     expect(JSON.stringify(rows)).not.toContain('OTHER_SECRET');
+  });
+
+  it('re-uploads a staging picture after restore via reducer and handOver, uses a finished live result, and keeps finished slots', { meta: { guards: ['R406.23'] } }, () => {
+    const { withAll, doneSlot, backup, onCloseup } = stagingRestoreFixture();
+    const restoredFigs = restoreWholePage(onCloseup, backup)['read.figures'] as Bindings;
+    expect([restoredFigs.slots['1'].status, restoredFigs.slots['2'], restoredFigs.slots['3'].status]).toEqual(['proposed', doneSlot, 'failed']);
+    verifyReupload(restoredFigs);
+    const liveDone = reduceBindings(withAll, { type: 'done', key: slotKey(1), token: 1, ref: 'r-live' });
+    expect((restoreWholePage({ ...onCloseup, 'read.figures': liveDone }, backup)['read.figures'] as Bindings).slots['1'])
+      .toMatchObject({ status: 'staged', ref: 'r-live' });
   });
 });

@@ -1,6 +1,8 @@
 import { useRef, useState } from 'react';
-import { FOLLOWUP_OFF_MESSAGE, extractMeaningWord, extractPronounceWord, type Turn } from '@tutor/shared';
+import { FOLLOWUP_OFF_MESSAGE, extractMeaningWord, extractPronounceWord } from '@tutor/shared';
 import { askReading, ApiError, type ReadingFigure } from '../api';
+import { useKeptOrLocal } from '../keep';
+import { EMPTY_FOLLOWUP_MAP, FOLLOWUP_KEY, readFollowUp, setFollowUpDraft, settleFollowUpTurn } from './followup-keep';
 import type { ReadVoice } from './useReadAlong';
 import { VoiceBar } from './VoiceBar';
 import { useTutor } from '../tutor';
@@ -24,20 +26,19 @@ export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait 
   figure?: ReadingFigure; figureWait?: string; getPlace?: () => number;
 }) => {
   const tutor = useTutor();
-  const [question, type] = useState('');
-  const [history, append] = useState<Turn[]>([]);
+  const [kept, setKept] = useKeptOrLocal(FOLLOWUP_KEY, EMPTY_FOLLOWUP_MAP);
+  const { draft: question, history } = readFollowUp(kept, id);
   const [busy, wait] = useState(false);
   const [typed, setTyped] = useState<{ message: string; voiceStarts: number }>();
   const submitting = useRef(false);
   const ask = async () => {
     if (submitting.current || !question.trim() || figureWait) return;
-    const askedAt = getPlace?.(); submitting.current = true;
+    const askedAt = getPlace?.(); const sent = question; submitting.current = true;
     wait(true); setTyped({ message: '', voiceStarts: chat.voiceStarts });
     try {
-      const { reply, nextN } = await askReading(id, question, n, order, figure, auto);
+      const { reply, nextN } = await askReading(id, sent, n, order, figure, auto);
       if (nextN !== undefined) onNext?.(nextN, askedAt);
-      if (reply) append(h => [...h.slice(-5), { question, reply }]);
-      type('');
+      setKept(m => settleFollowUpTurn(m, id, reply ? { question: sent, reply } : null, sent));
     } catch (e) {
       setTyped({ message: followupError(e), voiceStarts: chat.voiceStarts });
     } finally { submitting.current = false; wait(false); }
@@ -61,7 +62,7 @@ export const FollowUp = ({ id, n, order, chat, onNext, auto, figure, figureWait 
     </div>
     {figureWait && <p className="note figure-wait" role="status">{figureWait}</p>}
     {chat.phase === 'idle' ? <form className="row" onSubmit={e => { e.preventDefault(); void ask(); }}>
-      <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => type(e.target.value)} />
+      <input value={question} disabled={busy} maxLength={300} aria-label="继续提问" placeholder="还有哪里不明白？" onChange={e => { const v = e.target.value; setKept(m => setFollowUpDraft(m, id, v)); }} />
       <button className="btn" aria-busy={busy} disabled={busy || !question.trim() || Boolean(figureWait)}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? '正在处理，请稍等…' : '提问'}</button>
       <button className="btn pri voice-cta" type="button" disabled={busy || Boolean(figureWait)} onClick={start}>语音追问</button>
     </form> : <div className="voice-active-box">

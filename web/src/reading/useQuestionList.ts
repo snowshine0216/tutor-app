@@ -147,6 +147,7 @@ const useListEffects = (args: Args, refs: ListRefs, showList: boolean) => {
   useEffect(() => {
     if (applyFocus(refs.pending.current, showList, refs)) refs.pending.current = null;
   }, [showList, s.current?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => { refs.place.current += 1; }, [lesson.id]); // eslint-disable-line react-hooks/exhaustive-deps
 };
 
 export const useQuestionList = (args: Args): QuestionListCtrl => {

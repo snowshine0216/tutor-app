@@ -187,6 +187,7 @@ export const makeGo = (lesson: Lesson, s: ReadState, v: ReadVoice) => (i: number
   v.nav.go(via, s.autoMode, q.n); // only 下一题 to another question arms the listen intent
   if (v.chat.phase === 'live') { v.chat.say(voiceNext(q, english, subject), q.n); return; }
   const interrupted = v.stopChatBeforeRead();
+  s.tutor.stopSpeech();
   s.tutor.say(spokenQuestion(q, subject), { speak: true, lang: english ? 'en' : 'zh', onComplete: interrupted ? undefined : v.onQuestionReadComplete(q) });
 };
 

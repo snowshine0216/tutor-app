@@ -207,3 +207,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] FQA.2 `full-check.sh` and the grade request notice stale evidence only after the long run. Check it first.
 - [ ] FQA.3 (merge gate, the parent commits it): the push hook, grade-tutor and merge:safe ask for a grade of every task named at the start of a commit title, also for notes and merges of a task that is already on main.
 - [ ] FQA.4 `qa/src/verify.ts` calls `process.exit` right after writing the report, so a piped output (GitHub's log) stops at 64 KB and the failed journey is not shown. Print failures first and let the write finish. (Seen on PR 61, 2026-12-30.)
+
+## T159 question list (independent review of part 1, 2026-12-30)
+
+- [ ] F159.1 Two sections with the same numbers (1, 2, 1, 2): an unreadable question can be shown in the first section instead of the second, because its place is found by number only (`web/src/reading/question-list.ts`).

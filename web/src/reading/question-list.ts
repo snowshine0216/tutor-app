@@ -2,9 +2,10 @@
 // shared-stem previews, initial list/question mode, per-lesson seen marks and one-level whole-page backup.
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import type { FeatureResponse } from '../api';
-import { emptyBindings, type Bindings } from '../figure/binding';
+import { emptyBindings, type Bindings, type Slot } from '../figure/binding';
 import { keptValue, type Store } from '../keep';
 import type { Photo } from '../photo';
+import { pruneFollowUpInStore } from './followup-keep';
 import { labelOf, wanted } from './steps';
 
 export type QuestionRow =
@@ -162,11 +163,28 @@ export const wholePageBackup = (all: Store): SavedWholePage | null => {
   };
 };
 
-export const restoreWholePage = (all: Store, saved: SavedWholePage): Store => ({
-  ...all,
-  'read.photo': saved.photo,
-  'read.lesson': saved.lesson,
-  'read.focus': saved.focus,
-  'read.figures': saved.figures,
-  'read.wholePage': null,
-});
+const restoreSlot = (slot: Slot, live: Slot | undefined): Slot => {
+  if (slot.status !== 'staging') return slot;
+  if (live?.status === 'staged') return live;
+  if (slot.region) return { ...slot, status: 'proposed', token: 0, ref: undefined, preview: undefined };
+  return { ...slot, status: 'failed', ref: undefined, preview: undefined };
+};
+
+const restoreFigures = (all: Store, saved: Bindings): Bindings => {
+  const current = keptValue<Bindings>(all, 'read.figures', emptyBindings);
+  const sameScope = current.scope === saved.scope;
+  const slots = Object.fromEntries(
+    Object.entries(saved.slots).map(([key, slot]) => [key, restoreSlot(slot, sameScope ? current.slots[key] : undefined)]),
+  );
+  return { scope: saved.scope, slots };
+};
+
+export const restoreWholePage = (all: Store, saved: SavedWholePage): Store =>
+  pruneFollowUpInStore({
+    ...all,
+    'read.photo': saved.photo,
+    'read.lesson': saved.lesson,
+    'read.focus': saved.focus,
+    'read.figures': restoreFigures(all, saved.figures),
+    'read.wholePage': null,
+  }, [saved.lesson.id]);

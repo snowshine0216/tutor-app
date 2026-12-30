@@ -12,6 +12,8 @@ const state = vi.hoisted(() => ({ values: new Map<number, unknown>(), index: 0, 
 vi.mock('react', async (original) => ({
   ...await original<typeof import('react')>(),
   useRef: () => state.submitting,
+  useContext: () => null,
+  useCallback: (fn: unknown) => fn,
   useState: (initial: unknown) => {
     const index = state.index++;
     const current = state.values.has(index) ? state.values.get(index) : initial;

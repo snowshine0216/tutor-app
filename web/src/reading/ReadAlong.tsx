@@ -46,10 +46,10 @@ const FollowUpSlot = ({ lesson, s, v, list, hide }: ViewProps & { hide?: { displ
   </div>;
 };
 
-const QuestionExtras = ({ lesson, s, v, hide }: ViewProps & { hide?: { display: 'none' } }) => (
+const QuestionExtras = ({ lesson, s, v, list, hide }: ViewProps & { hide?: { display: 'none' } }) => (
   <div className="read-question-extras" style={hide}>
     <StudyLater lesson={lesson} current={s.current} figureRef={s.figureRef} figureWait={s.figureWait} receipt={s.savedMistakes[s.current.n]} onMistake={s.handleMistakeSaved} />
-    <VideoHelp key={`v${s.current.n}`} topic={v.chat.tools.video?.topic ?? s.current.sentence} started={v.chat.tools.video?.task} enabledOverride={s.videoEnabled} />
+    <VideoHelp key={`v${s.current.n}`} topic={v.chat.tools.video?.topic ?? s.current.sentence} started={v.chat.tools.video?.task} enabledOverride={s.videoEnabled} paused={list.showList} />
   </div>
 );
 
