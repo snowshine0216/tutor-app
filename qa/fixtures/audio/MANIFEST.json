@@ -26,6 +26,30 @@
       "text": "这个字怎么读？",
       "ms": 1311,
       "sha256": "90ed315dd209fd663559bc62530b9b18826c921e97d395f19c1b2aeb21947f9c"
+    },
+    {
+      "file": "teach-question.wav",
+      "text": "为什么不用三减？",
+      "ms": 1629,
+      "sha256": "4bc8402281b754af3ea02ab075a36e8c64b2d7e85cfc9cedea8db133a697e402"
+    },
+    {
+      "file": "teach-not-enough.wav",
+      "text": "不够。",
+      "ms": 615,
+      "sha256": "4bd829ce687ac2912e2b5c30c43e9b1aa3694845ff895d5806be435c3009475b"
+    },
+    {
+      "file": "teach-five.wav",
+      "text": "五。",
+      "ms": 434,
+      "sha256": "d2965b00d994bd2d72b33745b73c8d97dbf9bf7bb1bc15975ec41b3bcf860d0a"
+    },
+    {
+      "file": "teach-recap.wav",
+      "text": "从十里减。",
+      "ms": 1226,
+      "sha256": "13807b936d6e772fd5394df6e2623c127bff18b5c6a591fd601ec8bfc634a874"
     }
   ]
 }

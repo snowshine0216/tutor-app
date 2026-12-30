@@ -15,7 +15,7 @@ test('J17 video demos: off by default, on in 设置, offered under explanations 
   try {
     await step(page, info, 1, 'off-by-default', async () => {
       await checkSheet(page, 'sheet-1.png');
-      await page.locator('.it.bad').getByRole('button', { name: '听讲解' }).click();
+      await page.locator('.it.bad').getByRole('button', { name: '讲给我听' }).click();
       await expect(page.locator('.it.bad .ex')).toBeVisible();
       await expect(page.getByRole('button', { name: VIDEO_BUTTON })).toHaveCount(0);
     });
@@ -33,7 +33,7 @@ test('J17 video demos: off by default, on in 设置, offered under explanations 
 
     await step(page, info, 3, 'check-explanation', async () => {
       await checkSheet(page, 'sheet-1.png');
-      await page.locator('.it.bad').getByRole('button', { name: '听讲解' }).click();
+      await page.locator('.it.bad').getByRole('button', { name: '讲给我听' }).click();
       const button = page.locator('.it.bad').getByRole('button', { name: VIDEO_BUTTON });
       await expect(button).toBeEnabled();
       expect(videoPosts).toEqual([]); // nothing is generated before the tap

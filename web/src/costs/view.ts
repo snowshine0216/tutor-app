@@ -18,6 +18,7 @@ export const barPct = (v: number, max: number) => (max > 0 ? (v / max) * 100 : 0
 
 export const PURPOSE_ZH: Record<string, string> = {
   read: '拍照读题', 'read-followup': '读题追问', video: '视频演示（预估）',
+  'teach-plan': '讲题备课', 'teach-speak': '讲题答疑', 'teach-read': '辨认讲题回答', 'teach-asr': '讲题语音识别',
   grade: '批改作业', regrade: '确认后重判', practice: '出练习题', explain: '讲解错题', 'note-pick': '挑选知识点', voice: '语音聊天', lab: '识别测试', ping: '模型测试', speak: '朗读',
   dictation: '语音转文字', 'dictation-fix': '语音纠错',
 };

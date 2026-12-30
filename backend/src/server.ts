@@ -7,6 +7,7 @@ import type { AppDeps } from './deps';
 import { providerStatus } from './config';
 import { allowedRequest } from './guard';
 import { explainRoutes } from './routes/explain';
+import { checkTalkRoutes } from './routes/check-talk';
 import { gradeRoutes } from './routes/grade';
 import { labRoutes } from './routes/lab';
 import { settingsRoutes } from './routes/settings';
@@ -52,7 +53,11 @@ const attachTracing = (app: FastifyInstance, deps: AppDeps, opts: ServerOptions)
 };
 
 const registerRoutes = (app: FastifyInstance, deps: AppDeps & { figures: typeof ON | typeof OFF }) => {
-  [gradeRoutes, explainRoutes, labRoutes, settingsRoutes, usageRoutes, practiceRoutes, memoryRoutes, knowledgeRoutes, promptRoutes, taskRoutes, diaryRoutes, photoRoutes, dictationRoutes].forEach((register) => register(app, deps));
+  const checks = checkTalkRoutes(app, deps);
+  gradeRoutes(app, deps, checks);
+  memoryRoutes(app, deps, checks);
+  practiceRoutes(app, deps, checks);
+  [explainRoutes, labRoutes, settingsRoutes, usageRoutes, knowledgeRoutes, promptRoutes, taskRoutes, diaryRoutes, photoRoutes, dictationRoutes].forEach((register) => register(app, deps));
   tryLinkPhotos(deps.db, deps.config.dataDir, (f, m) => app.log.warn(f, m), deps.figures);
 };
 

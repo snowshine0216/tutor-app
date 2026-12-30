@@ -10,6 +10,7 @@ export type VoiceEvents = {
   audioStarted?: () => void;
   audio: (pcm24k: Buffer) => void;
   userText: (text: string, final: boolean) => void;
+  transcript: (text: string, id: string) => void; // identified ASR completion
   asrFailed: () => void;
   botText: (text: string, done: boolean) => void;
   speechStarted: () => void; // the child started talking: stop playback (barge-in)

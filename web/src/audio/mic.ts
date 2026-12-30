@@ -85,3 +85,11 @@ export const openMic = async (
   if (signal?.aborted) { nodes.src.disconnect(); nodes.tap.disconnect(); release(); throw abortError(); }
   return wireMic(ctx, stream, nodes.src, nodes.tap, onFrame, onLevel);
 };
+
+// Safari AudioSession routing: set play-and-record while mic is active, restore playback when chat stops.
+export const setAudioSession = (type: 'play-and-record' | 'playback') => {
+  try {
+    const session = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
+    if (session && typeof session === 'object') session.type = type;
+  } catch { /* unsupported browser */ }
+};

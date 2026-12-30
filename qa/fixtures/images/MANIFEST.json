@@ -109,6 +109,42 @@
       "fonts": [
         "PIL default"
       ]
+    },
+    {
+      "file": "talk-math.png",
+      "size": [
+        900,
+        560
+      ],
+      "sha256": "3ac59e9737b1fc0e4c224a0af1b295c710d48fd5dcfbfc4672f5f03269c376a3",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "talk-math-en.png",
+      "size": [
+        1250,
+        650
+      ],
+      "sha256": "1a1c5b6140b9cee9473f4a7532e719f9771fe24a0074b21712d91c26a6d2087a",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
+    },
+    {
+      "file": "talk-english.png",
+      "size": [
+        1000,
+        580
+      ],
+      "sha256": "3da0504ccef00aa914ac54bfd2a302f5f00dc4420083cac1281159912641411f",
+      "fonts": [
+        "STHeiti Medium.ttc",
+        "Kaiti.ttc"
+      ]
     }
   ]
 }

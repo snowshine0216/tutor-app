@@ -4,7 +4,7 @@ The readings step checks that the grade reports figures off by default.
 
 The child picks a photo of her math worksheet on 检查作业. 喵老师 reads every answer and shows "我看到你写的是 …" for
 each one, with the unsure readings in yellow so she can fix a misread before anything is marked. After she confirms,
-the sheet is marked: the calculator re-checks every math item, and her attempts are saved. A wrong item offers 听讲解,
+the sheet is marked: the calculator re-checks every math item, and her attempts are saved. A wrong item offers 讲给我听,
 which reads the hint first. Tap 我试过了，下一步 to hear one more step at a time.
 
 ## Sub-features
@@ -12,8 +12,8 @@ which reads the hint first. Tap 我试过了，下一步 to hear one more step a
 - `j1-pick` picks a photo (从相册选 or 拍照) and shows a preview; 开始检查 enables.
 - `j1-read` shows one reading per item, and only the low-confidence ones are yellow (`unsure`).
 - `j1-confirm` marks after 都对，开始批改, saves the attempts, and shows the score and 已用计算器复核 tags.
-- `j1-explain` shows the first hint on 听讲解 for a wrong item (`/api/explain`, read aloud via `/api/speak`). Each item is explained with its own knowledge note, or none (F08): one short extra model call per item (用途 挑选知识点, not retried) picks its notes, and a keyword search stands in for an item whose call fails or runs out of time (10 seconds a call, 12 for the whole step). `/api/explain` honours a `knowledgeId` when one is sent, but no page sends one yet, so a link saved by the parent does not reach the explanation.
-- `j1-explain-note` (T111): with two saved notes, the wrong 7 + 6 has made its one 挑选知识点 call and its explanation call while the readings are still being confirmed. After 都对，开始批改 and 听讲解 the explanation opens with no second call; its prompt carries the whole picked note, which the keyword search would not have chosen, and not the other one. It runs on a private server (empty database) with a scripted pick. Journey: `J1 explanation note` (steps 8 note-picked-before-confirm, 8 explanation-with-note).
+- `j1-explain` shows the first hint on 讲给我听 for a wrong item (`/api/explain`, read aloud via `/api/speak`). Each item is explained with its own knowledge note, or none (F08): one short extra model call per item (用途 挑选知识点, not retried) picks its notes, and a keyword search stands in for an item whose call fails or runs out of time (10 seconds a call, 12 for the whole step). `/api/explain` honours a `knowledgeId` when one is sent, but no page sends one yet, so a link saved by the parent does not reach the explanation.
+- `j1-explain-note` (T111): with two saved notes, the wrong 7 + 6 has made its one 挑选知识点 call and its explanation call while the readings are still being confirmed. After 都对，开始批改 and 讲给我听 the explanation opens with no second call; its prompt carries the whole picked note, which the keyword search would not have chosen, and not the other one. It runs on a private server (empty database) with a scripted pick. Journey: `J1 explanation note` (steps 8 note-picked-before-talk, 8 explanation-with-note).
 - `j1-stream-read` (T125): streamed read-aloud starts playing (after a ~0.5 s buffer) before a held `/api/speak` response completes on a private fake server, and returns the button to idle after release and drain. Journey: `J1 stream-read` (steps 1 playing-before-complete, 2 idle-after-end).
 - `j1-figures-off` (T108): `FIGURES_ENABLED` is off by default. A synthetic diagram sheet (its scripted reply carries a region) is checked, confirmed and saved with no crop preview, no 调整配图 / 补充配图 / 配图缺失 text, no `POST /api/figures` (a route spy counts zero), no figure in the saved attempt, and no figure cell or retention note in 学习情况; `GET /api/attempts/:id/figure` is a 404. It runs on a private server whose flag is set explicitly off (`qa/e2e/figure-world.ts`). Journey: `J1 figures-off` (steps 1 diagram-sheet-readings, 2 save-and-history).
 
@@ -21,7 +21,7 @@ which reads the hint first. Tap 我试过了，下一步 to hear one more step a
 
 - Open the app (今天 opens first) and tap the 检查作业 tab (`/check`).
 - Tap 📷 拍照 (camera on iPad) or 🖼️ 从相册选 (photo library), then 开始检查.
-- On the results, tap 听讲解 on a red item, or 练一练 to practise it (J3).
+- On the results, tap 讲给我听 on a red item, or 练一练 to practise it (J3).
 
 ## Driving it with Playwright
 
@@ -34,8 +34,8 @@ Preconditions:
 - **Open the page.** Go to `/check`. The button `开始检查` is disabled.
 - **Pick the photo.** Set `input[type=file]:not([capture])` (从相册选) to `sheet-1.png`. A preview image appears in `.drop img`.
 - **Read it.** Click `开始检查`. Five `.items .it` cards appear with `我看到你写的是`. Exactly one is `.it.unsure`, and its textbox holds `12`.
-- **Confirm.** Click `都对，开始批改`. `POST /api/attempts` returns `{ saved: 5 }`. The page shows `答对 4 / 5 题`, and the one `.it.bad` shows `应该是 13` with the `已用计算器复核` tag.
-- **Explain.** Click `听讲解` in the red card. `.it.bad .ex` contains `凑成 10` and the hint `7 还差几个就凑成 10 了？`.
+- **Confirm.** Click `都对，开始批改`. `POST /api/attempts` returns `{ saved: 5 }`. The page shows `答对 4 / 5 题`, and the one `.it.bad` has the `已用计算器复核` tag while the answer stays hidden.
+- **Explain.** Click `讲给我听` in the red card. `.it.bad .ex` contains `凑成 10` and the hint `7 还差几个就凑成 10 了？`. The written fallback shows `应该是 13`.
 - **Proof.** Screenshots `01-check-page` … `05-explanation`, `video.webm`, `trace.zip`, console errors = 0, in `qa/runs/<time>-<sha>-e2e/journeys/j1-check-*/`.
 
 ## Gotchas

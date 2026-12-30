@@ -25,7 +25,7 @@ const runMergePair = async (pageA: Page, pageB: Page, info: TestInfo) => {
 const recordAndCheckDiary = async (page: Page, readBody: () => string | null) => {
   await button(page, '🎤 说日记').click();
   await expect(diarySection(page)).toContainText('正在听……慢慢说');
-  await page.waitForTimeout(700);
+  await page.waitForTimeout(2_500); // Chrome's fake mic only beeps now and then: a slow machine must still record one
   await button(page, '说完了').click();
   await expect(diarySection(page)).toContainText('改好的字用黄色标出来了');
   await expect(diarySection(page).locator('mark')).toHaveText('园');

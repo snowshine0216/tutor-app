@@ -1,0 +1,40 @@
+task: T155
+since: 800d5c3adc3c8165fd61a4612955082d2fc905e3
+acs:
+  - id: HIDE
+    text: 'Yes if the check page and its responses hide the answer display, answer field and character help until reveal or written fallback, and the closing line is heard and captioned after the last step.'
+    kind: ui
+    evidence:
+      - 'journey: J28 :: 1 hidden-before-talk-1280'
+      - 'journey: J28 :: 1 hidden-before-talk-390'
+      - 'journey: J28 :: 6 reload-and-tap-reveal-1280'
+      - 'journey: J28 :: 6 reload-and-tap-reveal-390'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-390'
+      - 'journey: J6 :: 3 how-to-write'
+  - id: TALK
+    text: 'Yes if a maths talk by voice, a maths-in-English talk and an English talk run to the end with an interruption, with follow-up off at 1280 and 390 pixels.'
+    kind: ui
+    evidence:
+      - 'journey: J28 :: 2 preparing-and-read-aloud-1280'
+      - 'journey: J28 :: 2 preparing-and-read-aloud-390'
+      - 'journey: J28 :: 3 interrupt-and-finish-1280'
+      - 'journey: J28 :: 3 interrupt-and-finish-390'
+      - 'journey: J28 :: 4 english-math-keywords-1280'
+      - 'journey: J28 :: 4 english-math-keywords-390'
+      - 'journey: J28 :: 5 english-then-chinese-1280'
+      - 'journey: J28 :: 5 english-then-chinese-390'
+      - 'journey: J28 :: 7 voice-interrupts-reading-1280'
+      - 'journey: J28 :: 7 voice-interrupts-reading-390'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-390'
+  - id: CARDS
+    text: 'Yes if the parent approved the three cards and the labels are reported.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-29 "agree, approve the three cards as they are", then "agree, update the labels and the two cards" (T-lead 1.1, K-use 2.0). Labels and agreement are in docs/qa/rubrics.md'
+  - id: H2
+    text: 'Yes if the parent and child tried one talk by voice.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-29 "the voice trial works now" (second trial, at 549f1806: one maths talk by voice from the first question to the closing one; the first trial the same evening failed and led to R367.169, R367.170 and R371.25 to R371.28)'

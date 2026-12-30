@@ -1,0 +1,78 @@
+{
+  "promptIncludes": [
+    "题目信息：",
+    "\"kind\":\"english\",\"question\":\"Snow feels ___. (hot / cold)\""
+  ],
+  "delayMs": 0,
+  "reply": {
+    "noteFits": false,
+    "noteId": null,
+    "steps": [
+      {
+        "goal": "think about snow",
+        "clue": "Think about touching snow.",
+        "clueZh": "想象摸雪的感觉。",
+        "question": "Does snow feel like ice or fire?",
+        "questionZh": "雪摸起来像冰还是像火？",
+        "check": {
+          "kind": "accepted",
+          "accepted": [
+            "ice",
+            "冰"
+          ],
+          "wrong": [
+            "fire",
+            "火"
+          ]
+        },
+        "hint": "Do you wear gloves for snow?",
+        "hintZh": "摸雪要戴手套吗？",
+        "hintCheck": {
+          "kind": "accepted",
+          "accepted": [
+            "yes",
+            "要",
+            "需要"
+          ],
+          "wrong": [
+            "no",
+            "不要",
+            "不需要"
+          ]
+        },
+        "together": "Snow feels like ice.",
+        "togetherZh": "雪摸起来像冰。"
+      },
+      {
+        "goal": "pick the word",
+        "clue": "Think about ice.",
+        "clueZh": "想想摸冰的感觉。",
+        "question": "Like ice: hot or cold?",
+        "questionZh": "像冰的是 hot 还是 cold？",
+        "check": {
+          "kind": "accepted",
+          "accepted": [
+            "cold"
+          ],
+          "wrong": [
+            "hot"
+          ]
+        },
+        "hint": "Ice feels hot or cold?",
+        "hintZh": "冰是 hot 还是 cold？",
+        "hintCheck": {
+          "kind": "accepted",
+          "accepted": [
+            "cold"
+          ],
+          "wrong": [
+            "hot"
+          ]
+        },
+        "together": "Snow feels cold.",
+        "togetherZh": "雪摸起来很冷。"
+      }
+    ],
+    "closingQuestion": "What helped you pick?"
+  }
+}

@@ -48,7 +48,7 @@ const customWorksheetReply = (prompt: string): string | undefined => {
 };
 
 export type Size = { width: number; height: number };
-export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string; text: string; delayMs?: number };
+export type ScriptedReply = { id: string; sha256?: string; size?: Size; promptIncludes?: string | string[]; text: string; delayMs?: number };
 
 const pngSize = (b: Buffer): Size | undefined =>
   b.length >= 24 && b.readUInt32BE(0) === 0x89504e47 && b.toString('ascii', 12, 16) === 'IHDR'
@@ -78,7 +78,7 @@ const pick = (replies: readonly ScriptedReply[], req: CompleteRequest): Scripted
   const photos = (req.images ?? []).map((i) => ({ sha: sha256Of(i.base64), size: imageSize(i.base64) }));
   return replies.find((r) => photos.some((p) => r.sha256 === p.sha)) ??
     replies.find((r) => photos.some((p) => sameSize(r.size, p.size))) ??
-    (photos.length ? undefined : replies.find((r) => r.promptIncludes !== undefined && req.prompt.includes(r.promptIncludes)));
+    (photos.length ? undefined : replies.find((r) => r.promptIncludes !== undefined && [r.promptIncludes].flat().every(part => req.prompt.includes(part))));
 };
 
 const describeRequest = (req: CompleteRequest) => {

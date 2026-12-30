@@ -2,7 +2,7 @@
 // (I/O edge); React state holds only what the page shows.
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { activityAfter, type Activity } from './activity';
-import { openMic, type Mic } from '../audio/mic';
+import { openMic, setAudioSession, type Mic } from '../audio/mic';
 import { makePlayer, type Player } from '../audio/player';
 import { captionsReduce, EMPTY, type RelayEvent } from './captions';
 import { openVoiceSocket, type RelayMessage, type VoiceSocket } from './connection';
@@ -28,14 +28,6 @@ type Hooks = {
 
 const micError = (e: unknown) =>
   (e as Error)?.name === 'NotAllowedError' ? '需要允许使用麦克风哦（浏览器地址栏可以打开）。' : `麦克风打不开：${(e as Error)?.message ?? e}`;
-
-// Safari AudioSession routing: set play-and-record while mic is active, restore playback when chat stops.
-const setAudioSession = (type: 'play-and-record' | 'playback') => {
-  try {
-    const session = (navigator as unknown as { audioSession?: { type?: string } }).audioSession;
-    if (session && typeof session === 'object') session.type = type;
-  } catch { /* unsupported browser */ }
-};
 
 export const useVoiceChat = (hooks: Hooks, meter: (level: number) => void) => {
   const [activity, setActivity] = useState<Activity>('listening');

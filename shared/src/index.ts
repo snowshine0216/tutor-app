@@ -22,3 +22,6 @@ export * from './blank-words';
 export * from './figure';
 export * from './photo-timing';
 export * from './teach';
+
+export * from './check-edits';
+export type { CheckTalkEvent, CheckTalkReply, CheckTurn } from './check-talk';

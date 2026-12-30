@@ -1,7 +1,7 @@
 import { forTopicWithSaved, topicLookup, setLink, withTopics } from '../memory/links';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
+import { homeworkAttempts, SUBJECTS, TRANSFER_VARIANTS } from '@tutor/shared';
 import type { ServerDeps } from '../figures/feature';
 import { newId } from '../brain/call';
 import { listAttempts, listAttemptsWithSaved, markReview, saveAttempts, toAttempt } from '../memory/attempts';
@@ -16,6 +16,7 @@ import type { Db } from '../store/db';
 import { tryLinkPhotos } from '../photos/link';
 import { attachPhotos } from '../photos/read';
 import { explainedCounts } from '../memory/explained';
+import type { CheckStore } from '../teach/check-store';
 import { explainedListRoutes } from './explained';
 
 const attemptBase = z.object({
@@ -32,7 +33,7 @@ const historyQuery = summaryQuery.extend({
   knowledgeId: z.coerce.number().int().positive().optional(), variant: z.enum(TRANSFER_VARIANTS).optional(),
   page: z.coerce.number().int().min(1).default(1), size: z.coerce.number().int().min(1).max(100).default(20),
 });
-const bodyOf = (figures: boolean) => z.object({ attempts: z.array(figures ? attempt : attemptBase).min(1).max(50) });
+const bodyOf = (figures: boolean) => z.object({ checkId: z.string().uuid().optional(), attempts: z.array(figures ? attempt : attemptBase).min(1).max(50) });
 type Inputs = z.infer<ReturnType<typeof bodyOf>>['attempts'];
 
 // A picture-like key that is not the staged-ref `figure` contract is rejected, never silently dropped (plan C).
@@ -62,11 +63,11 @@ const historyPage = (deps: ServerDeps, query: unknown) => {
   return { ...history, rows: attachPhotos(deps.db, withTopics(deps.db, deps.figures.heal(deps.db, deps.config.dataDir, history.rows))) };
 };
 
-export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
+export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps, checks?: CheckStore) => {
   attemptManagementRoutes(app, deps);
   addedQuestionRoutes(app, deps);
   explainedListRoutes(app, deps.db, summaryQuery);
-  creationRoute(app, deps);
+  creationRoute(app, deps, checks);
   app.get('/api/summary', async (req, reply) => {
     try { return summarize(listAttempts(deps.db, deps.figures), new Date(), summaryQuery.parse(req.query), topicLookup(deps.db)); } catch (e) { return sendError(reply, e); }
   });
@@ -75,13 +76,23 @@ export const memoryRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   });
 };
 
-const creationRoute = (app: FastifyInstance, deps: ServerDeps) => {
+const hydrateAttempts = async (checks: CheckStore | undefined, id: string, inputs: Inputs): Promise<Inputs | null> => {
+  const marked = await checks?.get(id)?.marked;
+  if (!marked) return null;
+  const full = homeworkAttempts(marked.sheet);
+  if (inputs.length !== full.length || inputs.some((it, i) => it.question !== full[i].question || it.student !== full[i].student)) return null;
+  return inputs.map((it, i) => ({ ...it, ...full[i] }));
+};
+
+const creationRoute = (app: FastifyInstance, deps: ServerDeps, checks?: CheckStore) => {
   app.post('/api/attempts', async (req, reply) => {
     try {
       if (foreignFigure(req.body)) return reply.code(400).send({ code: 'figure_payload_rejected', message: 'Attach a figure only through a staged ref: POST /api/figures, then figure: { ref, occ }.' });
       const now = new Date();
       const figures = deps.figures.enabled;
-      const inputs = bodyOf(figures).parse(req.body).attempts;
+      const { attempts, checkId } = bodyOf(figures).parse(req.body);
+      const inputs = checkId ? await hydrateAttempts(checks, checkId, attempts) : attempts;
+      if (!inputs) return reply.code(400).send({ code: 'check_expired', message: '这次批改已过期，请重新检查照片。' });
       const resolved = deps.figures.resolve(deps.db, inputs, now);
       const list = inputs.map((a) => toAttempt(a, now, newId()));
       commitAttempts(deps.db, inputs, list, resolved);

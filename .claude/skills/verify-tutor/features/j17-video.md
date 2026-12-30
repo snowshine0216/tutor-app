@@ -19,7 +19,7 @@ Video requests from 聊一聊 require `TUTOR_FOLLOWUP_ENABLED=1`.
 ## How to get to it (user POV)
 
 - 家长 → 设置 → 视频小演示 (checkbox).
-- 检查作业 → a red item → 听讲解 → 生成 5 秒小演示.
+- 检查作业 → a red item → 讲给我听 → 生成 5 秒小演示.
 - 练一练 → a wrong answer → 生成 5 秒小演示.
 - 聊一聊 → "做个小视频给我看看".
 
@@ -31,9 +31,9 @@ Preconditions:
   leaves the machine and keeps every task PENDING.
 - Spec: `qa/e2e/journeys/j17-video.spec.ts`. Run: `npm run verify:e2e -- --grep J17`.
 
-- **Off by default.** Check `sheet-1.png`, open 听讲解 on the red item: no video button.
+- **Off by default.** Check `sheet-1.png`, open 讲给我听 on the red item: no video button.
 - **Turn on.** 设置 → tick 视频小演示; the PUT returns 200 and the status says enabled.
-- **Check.** Check again, open 听讲解, tap the button: one POST `/api/video` with `{ topic: '7 + 6 =' }`, status `正在制作`.
+- **Check.** Check again, open 讲给我听, tap the button: one POST `/api/video` with `{ topic: '7 + 6 =' }`, status `正在制作`.
 - **Practice.** 练一练 → a wrong answer → the button appears under the hint.
 
 ## Gotchas

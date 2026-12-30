@@ -83,14 +83,9 @@ export const getUsageSummary = (period: Period) => call<UsageSummary>(`/api/usag
 export type FeatureResponse = { features?: { figures: boolean } };
 export type GradeResult = FeatureResponse & { rightOptions?: string[]; notes?: string[]; points?: import('@tutor/shared').StudyPoint[]; worksheetId: string; subject: SheetSubject; title: string; items: GradedItem[]; skipped?: string[]; model: string; cached?: boolean };
 export const gradePhoto = (b: { image: string; mime: string; subject: Subject }) => postPhoto<GradeResult>('/api/grade', b);
-export const regradeItems = (b: { worksheetId: string; items: Array<{ i: number; n: number; part?: string; question: string; answer: string; correct_answer?: string; accepted_answers?: string[]; options?: string[] }> }) =>
-  post<{ items: Array<{ i?: number; n: number; is_correct: boolean; correct_answer: string; error_type: string }> }>('/api/regrade', b);
-export const explainItems = (b: { worksheetId: string; subject: GradeResult['subject']; items: Array<{ question: string; student: string; correct: string; part?: string; skill?: string; options?: string[] }> }) =>
-  post<{ items: import('./check/view').Explanation[] }>('/api/explain', b);
-
 export type PracticeSet = { setId: string; subject: SheetSubject; skill: string; items: import('@tutor/shared').PracticeItem[]; tip?: import('@tutor/shared').Tip | null; intro?: Array<{ title: string; body: string }>; model: string };
 export const makePractice = (b: {
-  subject: SheetSubject; skill: string; question?: string; student?: string; correct?: string; focus?: string;
+  subject: SheetSubject; skill: string; checkId?: string; checkItem?: number; question?: string; student?: string; correct?: string; focus?: string;
   attemptIds?: string[];
   mistakes?: Array<{ id?: string; question: string; student?: string; correct?: string; saved?: boolean }>;
   photos?: PracticePhoto[];
@@ -107,7 +102,7 @@ type StagedFigure = { ref: string; scope: string; occ: number; n: number; part: 
 // server recorded when it read the photo (item.occ, or a reading question's n); an unknown id is refused.
 export const stageFigure = (b: { scope: string; occ: number; mime: string; image: string }) => post<StagedFigure>('/api/figures', b);
 type AttemptSave = import('./check/view').AttemptInput & { figure?: import('./figure/binding').FigureBinding };
-export const saveAttempts = (attempts: AttemptSave[]) => post<{ saved: number }>('/api/attempts', { attempts });
+export const saveAttempts = (attempts: AttemptSave[], checkId?: string) => post<{ saved: number }>('/api/attempts', { attempts, checkId });
 export type SkillStat = { knowledgeId?: number; skill: string; subject: SheetSubject; n: number; ok: number; p: number };
 export type LearnerSummary = {
   total: number; accuracy: number | null; days14: number; weakest: string | null; bySkill: SkillStat[]; historySkills: string[];

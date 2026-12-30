@@ -1,14 +1,13 @@
 # J2 Correct a reading
 
 When 喵老师 misreads an answer, the child types what she really wrote before anything is marked. The calculator
-re-checks her corrected answer, and the mark follows her version. An explanation fetched in the background for the
-misread answer is never shown.
+re-checks her corrected answer, and the mark follows her version. Only the remaining wrong answer is prepared for a talk.
 
 ## Sub-features
 
 - `j2-edit` lets her edit any reading on the confirm step (`第 N 题的答案` textbox), most often the yellow `unsure` one.
-- `j2-recheck` re-checks a corrected math answer with the calculator. Other subjects go to `/api/regrade`; no journey drives that yet.
-- `j2-drop` keeps the explanation for the old reading (keyed by question and answer) from showing: only the remaining mistake has 听讲解.
+- `j2-recheck` re-checks a corrected math answer with the calculator. Other subjects use the server model when the answer key cannot recheck the edit.
+- `j2-drop` keeps the corrected item out of preparation: only the remaining mistake has 讲给我听.
 - `j2-save` saves the attempts with her corrected answer.
 
 ## How to get to it (user POV)
@@ -24,7 +23,7 @@ Preconditions:
 
 - **Read it.** Pick `sheet-6.png` and click `开始检查`. The `.it.unsure` textbox holds `12`, and an `/api/explain` call for the misread answer returns 200.
 - **Correct it.** Fill the textbox `第 2 题的答案` with `13`.
-- **Confirm.** Click `都对，开始批改`. The page shows `答对 4 / 5 题`. Item 2 shows `写了 13`. Open the one remaining 听讲解 on item 3. Its explanation covers 9 + 4 and contains no 7 + 6.
+- **Confirm.** Click `都对，开始批改`. The page shows `答对 4 / 5 题`. Item 2 shows `写了 13`. Open the one remaining 讲给我听 on item 3. Its explanation covers 9 + 4 and contains no 7 + 6.
 - **Side effect.** `POST /api/attempts` returns `{ saved: 5 }`, and its body has `{ question: '7 + 6 =', student: '13', right: true }`.
 
 ## Gotchas

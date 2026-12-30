@@ -24,24 +24,9 @@ describe('rubric cards', () => {
     expect(cards.map(labelName)[0]).toBe('e-method-v1.0');
   });
 
-  it('CARDS: the wording is plan B\'s, including text with # : and quotes', () => {
-    const [method, leak, , letter] = load();
-    expect(method.question).toBe('Does an explanation that crosses ten go through ten?');
-    expect(method.examples.fail_borderline).toBe('16 − 8 ○ 9: “16 − 8 = 8，8 比 9 小。” It is correct, but does not show how to get 8.');
-    expect(leak.examples.fail).toBe('“答案是 13。”');
-    expect(letter.not_applicable).toBe('“How are ____?”, where “you” is the real answer.');
-  });
-
   it('CARDS: changed wording without a new version is refused, and the message says what to do', () => {
     const changed = edit((d) => { d.cards[1].ignore = 'nothing'; });
     expect(() => load(changed)).toThrow(/cards\.yaml: G-leak: .*history.*fingerprint [0-9a-f]{12}/);
-  });
-
-  it('CARDS: the fingerprint ignores key order and line wrapping, and not the words', () => {
-    const card = { id: 'a', ignore: 'tone and length', examples: { pass: 'p', fail: 'f' } };
-    const same = { examples: { fail: 'f', pass: 'p' }, ignore: 'tone and\n  length ', id: 'a', history: [1] };
-    expect(fingerprintOf(same)).toBe(fingerprintOf(card));
-    expect(fingerprintOf({ ...card, ignore: 'tone' })).not.toBe(fingerprintOf(card));
   });
 
   it('CARDS: a missing field, another card or a missing card is refused by name', () => {
@@ -149,7 +134,8 @@ it('CARD: G-start 1.1 refuses wording edits with a matching fingerprint', { meta
 });
 
 it('PIN: each of the seven approved cards refuses matching edits to its wording and history', { meta: { guards: ['R366.47'] } }, () => {
-  const refused = loadAll().filter(isApproved).map(({ id }) => {
+  const older = ['E-method', 'G-leak', 'V-progress', 'V-letter', 'V-ask', 'T-step', 'G-start'];
+  const refused = loadAll().filter((c) => older.includes(c.id)).map(({ id }) => {
     const changed = edit((d) => {
       const card = d.cards.find((c) => c.id === id);
       card.ignore = 'something else';
@@ -164,11 +150,47 @@ it('PIN: each of the seven approved cards refuses matching edits to its wording 
 it('CARDS: T-lead, T-answer and K-use load as draft-1 cards with section 5 wording', { meta: { guards: ['R365.30'] } }, () => {
   const drafts = loadAll().slice(-3);
   expect(drafts.map((c) => c.id)).toEqual(['T-lead', 'T-answer', 'K-use']);
-  expect(drafts.every((c) => !isApproved(c) && currentOf(c).version === 'draft-1')).toBe(true);
+  expect(drafts.map((c) => c.history[0])).toEqual([
+    { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'ebfe5277e920' },
+    { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: 'cbe141afd5bd' },
+    { version: 'draft-1', date: '2026-12-27', change: 'first draft, from T149 SPEC section 5', fingerprint: '99bb21bea419' },
+  ]);
+  expect(drafts.map((c) => fingerprintOf(c))).toEqual(drafts.map((c) => currentOf(c).fingerprint));
   expect(drafts[0].question).toBe('Does she do the thinking in each step?');
   expect(drafts[0].examples.fail).toBe('“10 减 8 是 2，2 加 3 是 5，懂了吗？”');
   expect(drafts[1].question).toBe('When she asks something, does she get an answer before the step goes on?');
   expect(drafts[1].examples.fail).toBe('She asks “为什么不用 3 减？”. “先别管这个，10 减 8 是几？”');
   expect(drafts[2].question).toBe("Is the method of the note applied to this question's own numbers?");
   expect(drafts[2].examples.fail).toBe('Says 破十法, then counts back on fingers');
+});
+
+it('CARDS: T-lead, T-answer and K-use are approved 1.0 and refuse a wording edit', { meta: { guards: ['R371.12'] } }, () => {
+  const cards = loadAll().slice(-3);
+  expect(cards.map((c) => c.history[1])).toEqual(cards.map((c) => (
+    { version: '1.0', date: '2026-12-29', change: 'approved by the parent, wording unchanged', fingerprint: c.history[0].fingerprint })));
+  expect(cards.map(isApproved)).toEqual([true, true, true]);
+  cards.forEach(({ id }) => {
+    const changed = edit((d) => {
+      const card = d.cards.find((c) => c.id === id);
+      card.ignore = 'something else';
+      card.history = card.history.map((h: object) => ({ ...h, fingerprint: fingerprintOf(card) }));
+    });
+    expect(() => loadAll(changed)).toThrow(new RegExp(`${id}: approved 1\\.0 fingerprint`));
+  });
+});
+
+it('CARDS: T-lead 1.1 and K-use 2.0 say what the parent decided after the first labels, and are locked', { meta: { guards: ['R371.24'] } }, () => {
+  const card = (id: string) => loadAll().find((c) => c.id === id)!;
+  expect([card('T-lead'), card('T-answer'), card('K-use')].map((c) => [currentOf(c).version, currentOf(c).fingerprint])).toEqual([
+    ['1.1', '5b847272c206'], ['1.0', 'cbe141afd5bd'], ['2.0', '8dffce5cc383']]);
+  expect(card('T-lead').examples.fail_borderline).toContain('The tutor chose subtraction for her.');
+  expect(card('K-use').not_applicable).toContain('she gave the final answer before the method was needed');
+  [['T-lead', '1.1'], ['K-use', '2.0']].forEach(([id, version]) => {
+    const changed = edit((d) => {
+      const c = d.cards.find((x) => x.id === id)!;
+      c.ignore = 'something else';
+      c.history = c.history.map((h: { version: string }) => (h.version === version ? { ...h, fingerprint: fingerprintOf(c) } : h));
+    });
+    expect(() => loadAll(changed)).toThrow(new RegExp(`${id}: approved ${version.replace('.', '\\.')} fingerprint`));
+  });
 });

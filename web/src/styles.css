@@ -226,3 +226,9 @@ div.items{display:grid;gap:10px}
 .figure-state:empty { display: none; }
 .figure-nudge { flex-wrap: wrap; }
 .figure-wait { margin: 6px 0; }
+
+.check-talk{margin-top:10px;display:grid;gap:8px}
+.check-talk .ex{margin:0}
+.check-talk input{flex:1;min-width:8rem;max-width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px}
+.check-talk button{min-height:44px}
+.talk-dots{margin:0}

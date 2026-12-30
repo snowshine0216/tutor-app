@@ -5,19 +5,23 @@ import type { VoiceEvents } from './types';
 
 type Turn = () => Readonly<{ seq: number; reason?: string }>;
 
+export const quietOutput = (blocked: () => boolean, cancel: () => void, on: Partial<VoiceEvents>, cancelOnOutput = false): Partial<VoiceEvents> => ({
+  ...on,
+  audioStarted: () => (blocked() ? cancel() : on.audioStarted?.()),
+  audio: (pcm) => { if (!blocked()) on.audio?.(pcm); else if (cancelOnOutput) cancel(); },
+  audioDone: () => { if (!blocked()) on.audioDone?.(); },
+  botText: (text, done) => { if (!blocked()) on.botText?.(text, done); else if (cancelOnOutput) cancel(); },
+  toolCalls: (calls) => { if (!blocked()) on.toolCalls?.(calls); },
+});
+
 export const makeQuiet = (turn: Turn, cancel: () => void) => {
   let session: number | undefined;
   let spokeAt = -1; // the turn in which she last started to speak: a real reply to her may be on its way, so no silence then
   const quiet = (g: number) => session === g && turn().reason === 'stop';
   const end = () => { session = undefined; spokeAt = turn().seq; };
   /** The same listeners, deaf to the tutor's side while quiet. */
-  const wrap = (g: number, on: Partial<VoiceEvents>): Partial<VoiceEvents> => ({
+  const wrap = (g: number, on: Partial<VoiceEvents>) => quietOutput(() => quiet(g), cancel, {
     ...on,
-    audioStarted: () => (quiet(g) ? cancel() : on.audioStarted?.()),
-    audio: (pcm) => { if (!quiet(g)) on.audio?.(pcm); },
-    audioDone: () => { if (!quiet(g)) on.audioDone?.(); },
-    botText: (text, done) => { if (!quiet(g)) on.botText?.(text, done); },
-    toolCalls: (calls) => { if (!quiet(g)) on.toolCalls?.(calls); },
     speechStarted: () => { end(); on.speechStarted?.(); },
     userText: (text, final) => { if (text.trim()) end(); on.userText?.(text, final); },
   });

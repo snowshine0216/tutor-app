@@ -33,8 +33,16 @@ export const consoleErrors = (page: Page): string[] => {
 export const sheet = (name: string): string => fileURLToPath(new URL(`../../fixtures/images/${name}`, import.meta.url));
 
 /** 从相册选: the photo-library input (the camera input has capture="environment"). */
-export const pickPhoto = (page: Page, name: string): Promise<void> =>
-  page.locator('input[type=file]:not([capture])').setInputFiles(sheet(name));
+type PhotoInput = string | { name: string; mimeType: string; buffer: Buffer };
+
+export const pickPhoto = async (page: Page, image: PhotoInput): Promise<void> => {
+  const another = page.getByRole('button', { name: '再检查一张', exact: true });
+  if (new URL(page.url()).pathname === '/check') {
+    await expect(another.or(page.getByRole('button', { name: '开始检查', exact: true }))).toBeVisible();
+  }
+  if (await another.isVisible()) await another.click();
+  await page.locator('input[type=file]:not([capture])').setInputFiles(typeof image === 'string' ? sheet(image) : image);
+};
 
 /** The parent's Mac: use in parent-page journeys with test.use(MAC). */
 export const MAC = { viewport: { width: 1440, height: 900 }, video: { mode: 'on' as const, size: { width: 1440, height: 900 } } };

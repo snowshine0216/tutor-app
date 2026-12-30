@@ -22,6 +22,10 @@ LINES = {
     "thirteen.wav": "是十三。",
     "tian.wav": "田字怎么写？",
     "read.wav": "这个字怎么读？",
+    "teach-question.wav": "为什么不用三减？",
+    "teach-not-enough.wav": "不够。",
+    "teach-five.wav": "五。",
+    "teach-recap.wav": "从十里减。",
 }
 
 

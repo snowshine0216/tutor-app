@@ -1,0 +1,56 @@
+{
+  "promptIncludes": [
+    "题目信息：",
+    "\"kind\":\"math_en\",\"question\":\"Tom has 9 cups. 3 fall down. How many cups are left?\""
+  ],
+  "delayMs": 0,
+  "reply": {
+    "noteFits": false,
+    "noteId": null,
+    "steps": [
+      {
+        "goal": "读懂关键词",
+        "clue": "看看 fall down 这个词。",
+        "question": "fall down 是“倒下”，好好站着的杯子变多还是变少？",
+        "check": {
+          "kind": "accepted",
+          "accepted": [
+            "变少"
+          ],
+          "wrong": [
+            "变多"
+          ]
+        },
+        "hint": "杯子倒下以后，站着的变多还是变少？",
+        "hintCheck": {
+          "kind": "accepted",
+          "accepted": [
+            "变少"
+          ],
+          "wrong": [
+            "变多"
+          ]
+        },
+        "together": "有杯子 fall down，站着的就变少。"
+      },
+      {
+        "goal": "算出剩下的",
+        "clue": "伸出手指，一个一个弯下。",
+        "question": "9 减 3 等于几？",
+        "check": {
+          "kind": "calc",
+          "expr": "9-3",
+          "expected": 6
+        },
+        "hint": "从 9 往回数 3 个，是几？",
+        "hintCheck": {
+          "kind": "calc",
+          "expr": "9-3",
+          "expected": 6
+        },
+        "together": "9 减 3 等于 6。"
+      }
+    ],
+    "closingQuestion": "你先看了哪个英文词？"
+  }
+}

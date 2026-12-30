@@ -16,6 +16,7 @@ import { sayUnrecorded, withTranscript } from './transcript';
 import { spokenDeep, spokenNumbers } from '@tutor/shared';
 import { toolResults, type ToolCall, type ToolSpec } from './seeduplex/events';
 import { makeQuiet } from './quiet';
+import { openRelayVoice } from './relay-connection';
 import { toolSpecsFor } from './tools/specs';
 import { makeTools, type ToolDeps, type ToolOutput } from './tools/runner';
 import { nextFocusFrom } from './relay-focus';
@@ -235,7 +236,7 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
     return false;
   };
 
-  const listeners = (g: number, sid: () => string | undefined): Partial<VoiceEvents> => {
+  const listeners = (g: number): Partial<VoiceEvents> => {
     // A canceled response can still deliver its queued text and tool calls after direct speech starts.
     let controlled = false;
     const live = () => isLiveGeneration(lifecycle, g);
@@ -298,17 +299,15 @@ export const startRelay = async (d: RelayDeps): Promise<Relay> => {
       toolCalls: (calls) => { if (live() && !controlled) { cancelFallback(); onToolCalls(calls, g); } },
       error: (message) => json({ type: 'error', message }),
       closed: () => { if (live()) { json({ type: 'closed' }); void close(); } },
-      log: (event, fields) => d.log?.(event, { sessionId: sid(), ...fields }), // every session, current or not
     };
   };
 
   const open = async (instructions: string, advance = true) => {
     if (advance) step({ type: 'open' });
     const g = lifecycle.generation;
-    let s: VoiceSession | undefined;
-    s = await provider.open(
+    const s = await openRelayVoice(provider,
       { instructions, voice: d.settings.voice, speed: d.settings.speed, ...(runner ? { tools: runner.specs } : {}) },
-      quiet.wrap(g, listeners(g, () => s?.sessionId())),
+      quiet.wrap(g, listeners(g)), d.log,
     );
     return { session: s, generation: g };
   };

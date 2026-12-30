@@ -12,6 +12,14 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - [ ] First recording (paid, waits for the parent's yes, cap ¥2)
 - [ ] Review, full verify, independent grade
 
+- [ ] **T155 The teaching talk on 检查作业**
+  - Accept: HIDE the answer display, answer field and character help wait for reveal, and the recap line follows the last step (ui), TALK the voice and typed talks work at 1280 and 390 px with follow-up off (ui), CARDS the parent approves and labels the three cards (human), H2 the parent and child try a talk by voice (human).
+  - [x] Slice 1 implements typing, tap controls and read-aloud.
+  - [x] Slice 2 adds microphone input and interruption, with J28 covering both widths with follow-up off.
+  - [x] Parent approved T-lead, T-answer and K-use on 2026-12-29, wording unchanged.
+  - [x] Labels for the three cards. T-lead is now 1.1 and K-use 2.0, approved by the parent on 2026-12-29.
+  - [x] The family voice trial, second try, 2026-12-29.
+
 ## Follow-ups
 
 - B8: A hint of 75 or more characters can make a 96-character spoken line.
@@ -24,7 +32,15 @@ Spec: [SPEC-teaching-talk](../docs/SPEC-teaching-talk.md), approved by the paren
 - Non-blocking 9: The same-turn lookup check accepts an unrelated query.
 - The English worked example's `雪摸起来很冷。` should become a line that names the key, at the next paid recording, because it changes the prompt.
 - The replay's review table shows `—` for a step whose own clue was filtered out. It should name the fallback clue she would hear (`qa/src/evals/teach/report.ts`).
+- Plus or minus can still be misread in trick wordings: things taken and brought back (又都飞回来了), another number of the sum asked for (先告诉我哪个数大), one kind out of two (一共有几朵红花), counting with the start (首尾都算). A right plan is then refused, asked for once more, and after that she gets the written explanation. Found by the reviewer of 2026-12-30: 108 of 333 questions written to break the rule.
 - A reply the recogniser repeats after a comma ("7比较大，7比较大") is asked again; after a full stop it is read once.
+- From the T-lead labels, for the next planner prompt and paid recording: in a word problem she should choose plus or minus before the calculation (birds, pears); she should split the teen number herself (ducks, 14 into 10 and 4); and a question must not state what the next one asks (林, 左右并排).
+- From T-answer x03: “为什么不用 3 减？” asks why not subtract from the 3. The speaker explained why not subtract 3.
+- From the family voice trial of 2026-12-29: she waited about 40 seconds for the lesson, because the first plan took 27 seconds and was refused, and the second took 15. Make planning faster, or say something useful while she waits.
+- From T155's review: the same check open in two tabs shares one talk, so an answer in one tab moves the other on.
+- From T155's review: `/api/check/confirm` sent twice for one check ignores the second set of corrected readings.
+- From T155's review: the same `/api/attempts` request sent twice saves the attempts twice. This was so before T155.
+- The nightly full check on GitHub fails in its mutation step on main (28 and 29 December 2026, before the talk engine was merged). The cause is not known yet.
 
 ## Known limits
 

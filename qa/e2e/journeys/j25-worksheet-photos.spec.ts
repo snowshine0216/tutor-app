@@ -9,6 +9,7 @@ import {
   refusalNoticeOtherDayAndView, slowCheckAfterLeaving, slowCheckKeepsParentForm,
 } from './j25-repairs';
 import { slowCheckAfterTypingNote } from './j25-note-check';
+import { newPhotoClearsSavedResult } from './j25-saved-result';
 
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
@@ -34,6 +35,7 @@ test('J25 opens 检查作业 with 检查这张 and grades only after 开始检�
   await atPhotoWidths(page, 6, '检查照片', 'none', async (run) => {
     await viewportStep(page, info, 1, 'open-check-no-grade', () => openCheckWithoutGrading(run));
     await viewportStep(page, info, 2, 'grade-after-tap', () => gradeOpenedPhoto(run));
+    await viewportStep(page, info, 3, 'new-photo-clears-saved-result', () => newPhotoClearsSavedResult(run));
   });
 });
 

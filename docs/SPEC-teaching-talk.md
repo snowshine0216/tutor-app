@@ -107,9 +107,9 @@ In no kind does the tutor translate the whole question for her first.
 | says “不想听了”, “我不玩了”, “停止”, or taps 结束 | stops at once, friendly. The answer stays hidden until 看答案 |
 | says or types 告诉我答案, 看答案, 我想看答案, 直接告诉我答案, “tell me the answer” or “show me the answer” | the first time in a talk: a short friendly line and the current step’s hint question, or the clue and the hint question if the hint is already open, in the language of the step. Not a miss, and nothing is judged. The second time in the same talk, anywhere: the answer in the neutral line, and the talk ends. After 你是怎么想的 or the recap question, the first spoken request gives the answer at once. A spoken request while a line or search is pending counts once. A tap on 看答案 still reveals at once |
 
-7. **The answer is hidden** (“应该是 …”, and for 语文 the character help that shows it) until the talk finishes the recap, someone taps 看答案, or she asks for the answer a second time. The first spoken or typed request gives a smaller hint instead. Your pages always show it.
+7. **The answer display is hidden** (“应该是 …”, the `answer` field, and for 语文 the character help that shows it) until the talk finishes the recap or reveals the answer under the rules above. After she completes the last step herself or with the tutor, the engine’s closing line is spoken and captioned as written. Your pages always show the answer.
 8. **On the screen:** the question, what she wrote, dots for the steps, the current question, captions, and the buttons 再说一遍, 我不懂, 看答案, 结束.
-9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules.
+9. **No microphone:** the same talk with typing and the same buttons. Same steps, same rules. With the microphone on, a sound that brings no new reply never silences her: the page says the line it held back.
 10. **English questions** start in English and change to Chinese when she says she does not understand, asks, or misses twice. 语文 and English steps have no calculator: the plan
    lists the accepted answers, code compares, and an unclear one is asked again, never called wrong. In maths, an answer like “可以分成10和3” counts for the matching
    split when the first part is the one given and the second part is the checked answer. “十减八得二” is checked as an equation, and “不够减” counts when “不够” is accepted.
@@ -145,7 +145,7 @@ It runs as text through the same engine, so no voice is needed. A scripted child
 - no line scolds, and a reply the script marks as clear is never answered with “没听清楚” or its English equivalent
 - after an interruption the next question belongs to the same step
 
-**Checked by you and a second reader, 20 examples per card.** Drafts until you approve them:
+**Checked by you and a second reader: 20 examples for T-lead, 7 for T-answer and 18 for K-use.** That is all the committed recording holds for the last two; the parent chose this over a new paid recording on 2026-12-29. The parent approved the cards the same day, wording unchanged. After the first labels the parent approved two clearer versions: T-lead 1.1 (choosing plus or minus for her counts as doing her thinking) and K-use 2.0 (does not apply when she gives the final answer before the method is needed):
 
 | Card | Question | FAIL example |
 |---|---|---|
@@ -176,7 +176,7 @@ The report gives a human or second reader one table of all proposed speaker stat
 | FIND | R1 to R5 happen at the moments in section 3, and a failed or slow search never stops the talk | unit |
 | PLAN | a plan with a false calculation, a wrong end or an early answer never reaches her, except for the known limit in section 6 (plus or minus is judged only in sure wordings) | unit |
 | STEP | every row of the table in section 4 behaves as written | unit |
-| HIDE | the answer is on no part of the check page until the end or 看答案 | ui |
+| HIDE | the answer display, answer field and character help wait for reveal, and the engine’s closing line is spoken and captioned after the last step | ui |
 | TALK | a maths talk by voice, a maths-in-English talk and an English talk run from tap to end, with an interruption, at 1280 and 390 pixels, with the follow-up switch off | ui |
 | EVAL | all talks with a plan pass the spoken and progression checks, at most one of the 14 questions has no plan (she gets the written explanation instead; parent, 27 December 2026), at most 1 in 5 model statements are replaced (one is allowed when fewer than ten were spoken), none of the 15 negative reader fixtures count as right, and at least half of the 25 right reader replies are read right (coordinator floor). Report results by kind | eval |
 | CHECKS | each check of the eval fails on a talk that breaks it, and `npm run verify` runs the free replay of the committed recording and refuses a stale, incomplete or failed one | unit |
