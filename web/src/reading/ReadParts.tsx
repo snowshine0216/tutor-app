@@ -4,7 +4,7 @@ import type { ReadingFigure, ReadingMistake } from '../api';
 import { ReadButton } from './ReadButton';
 import { Remember, RememberReview } from './Remember';
 import type { Via } from './useNavIntent';
-import { labelOf, spokenQuestion, translated, type ReadStep } from './steps';
+import { labelOf, printedEnglish, spokenQuestion, type ReadStep } from './steps';
 
 // F4 (D48): one knowledge box: read as printed, then explained, before the question.
 export const PointStep = ({ step, at, of, english }: { step: Extract<ReadStep, { kind: 'point' }>; at: number; of: number; english: boolean }) => <>
@@ -25,12 +25,12 @@ const position = (q: LessonQuestion, at: number, of: number) =>
 export const QuestionCard = ({ q, at, of, subject, completion }: {
   q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; completion?: () => (() => void) | undefined;
 }) => {
-  const english = subject === 'english';
+  const english = printedEnglish(q, subject);
   return <section className="question-card">
     <h3>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
     <ReadButton primary entry text={spokenQuestion(q, subject)} english={english} completion={completion}>
-      {translated(q, subject) ? '听中文题意' : '读题目和选项'}
+      读题目和选项
     </ReadButton>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">
       {q.options.map((option, i) => <div className="row" key={i}>
@@ -44,8 +44,7 @@ export const QuestionCard = ({ q, at, of, subject, completion }: {
 export const forwardLabel = (step: ReadStep, after: ReadStep | undefined): string | null => {
   if (!after) return null;
   if (step.kind === 'point') return after.kind === 'point' ? '下一个知识点' : '学会了，看题目';
-  if (after.kind === 'question') return null; // the next question is 下一题
-  return '看整句意思';
+  return null;
 };
 
 type TogglesProps = { autoMode?: boolean; videoEnabled: boolean; videoBusy: boolean; onAuto: (on: boolean) => void; onVideo: (on: boolean) => void };
@@ -62,30 +61,22 @@ export const Toggles = ({ autoMode, videoEnabled, videoBusy, onAuto, onVideo }: 
   </div>
 );
 
-const Meaning = ({ current, subject, onExplain }: { current: LessonQuestion; subject: Lesson['subject']; onExplain: () => void }) => <>
-  <h3>整句的意思</h3>
-  <p>{current.meaning}</p>{subject !== 'math' && <p>{current.prompt}</p>}
-  <ReadButton text={subject === 'math' ? current.meaning : current.meaning + ' ' + current.prompt} onStart={onExplain}>听讲解</ReadButton>
-</>;
-
 type StepProps = {
   step: ReadStep; index: number; points: number; current: LessonQuestion; subject: Lesson['subject']; busy: boolean;
   forward: string | null; next: number; onBack: () => void; onGo: (i: number, via?: Via) => void; onExplain: () => void;
+  onUnderstand?: () => void;
 };
-export const StepPanel = ({ step, index, points, current, subject, busy, forward, next, onBack, onGo, onExplain }: StepProps) => {
+export const StepPanel = ({ step, index, points, current, subject, busy, forward, next, onBack, onGo, onUnderstand }: StepProps) => {
   const english = subject === 'english';
-  const open = () => {
-    onGo(index + 1);
-    if (step.kind === 'question') onExplain();
-  };
   return <div className="read-step" aria-live="polite">
     {step.kind === 'point' && <PointStep step={step} at={index + 1} of={points} english={english} />}
-    {step.kind === 'question' && translated(current, subject) && <p>{current.meaning}</p>}
-    {step.kind === 'meaning' && <Meaning current={current} subject={subject} onExplain={onExplain} />}
+    {step.kind === 'question' && <div className="row">
+      <button className="btn pri" disabled={busy} onClick={onUnderstand}>帮我读懂</button>
+    </div>}
     <div className="row">
       {busy && <span role="status">正在准备，请稍等…</span>}
       {index > 0 && <button className="btn" disabled={busy} onClick={onBack}>上一步</button>}
-      {forward && <button className="btn pri" disabled={busy} onClick={open}>{forward}</button>}
+      {forward && <button className="btn pri" disabled={busy} onClick={() => onGo(index + 1)}>{forward}</button>}
       {next >= 0 && <button className="btn pri" disabled={busy} onClick={() => onGo(next, 'next')}>下一题</button>}
     </div>
   </div>;
@@ -98,6 +89,6 @@ export const StudyLater = ({ lesson, current, figureRef, figureWait, receipt, on
   return <div className="study-later">
     <strong>想再练一练吗？</strong>
     <p className="note">想复习的题可以记到「学习情况」。生词保存在「知识库」。</p>
-    <RememberReview key={current.n} review={{ id: lesson.id, n: current.n, ...(figureRef ? { figure: figureRef } : {}) }} wait={figureWait} receipt={receipt} onMistake={onMistake} entry={{ subject: lesson.subject, topic: current.sentence, note: current.meaning, state: 'review' }} />
+    <RememberReview key={current.n} review={{ id: lesson.id, n: current.n, ...(figureRef ? { figure: figureRef } : {}) }} wait={figureWait} receipt={receipt} onMistake={onMistake} entry={{ subject: lesson.subject, topic: current.sentence, note: current.meaning ?? '', state: 'review' }} />
   </div>;
 };

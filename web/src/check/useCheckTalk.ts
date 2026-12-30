@@ -2,8 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import type { CheckMic } from './check-mic';
 import { useTutor } from '../tutor';
 import { createCheckController, initialTalkView, type TalkCallbacks, type TalkTarget } from './check-controller';
+import { initialTalkView as blankView, type TalkView } from './talk-controller';
 
-export const listen = (talk: ReturnType<typeof createCheckController>) => {
+export const listen = (talk: { visibility: () => void; leave: () => void }) => {
   document.addEventListener('visibilitychange', talk.visibility);
   window.addEventListener('pagehide', talk.leave);
   return () => {
@@ -13,9 +14,10 @@ export const listen = (talk: ReturnType<typeof createCheckController>) => {
   };
 };
 
-type ControllerRef = { current: ReturnType<typeof createCheckController> | null };
+type MountedTalk = { start: (mic?: CheckMic) => void; leave: () => void; visibility: () => void };
+type ControllerRef<T> = { current: T | null };
 
-const mountTalk = (controller: ControllerRef, talk: ReturnType<typeof createCheckController>, mic?: CheckMic) => {
+const mountTalk = <T extends MountedTalk>(controller: ControllerRef<T>, talk: T, mic?: CheckMic) => {
   controller.current = talk;
   let cleanup: (() => void) | undefined;
   queueMicrotask(() => {
@@ -28,6 +30,25 @@ const mountTalk = (controller: ControllerRef, talk: ReturnType<typeof createChec
     if (cleanup) cleanup();
     else queueMicrotask(() => { if (!controller.current) mic?.close(); });
   };
+};
+
+type SessionRun = Parameters<typeof createCheckController>[1];
+
+export const useTalkSession = <T extends MountedTalk>(create: (run: SessionRun) => T, key: string, preparing: string, mic?: CheckMic) => {
+  const { say, stopSpeech } = useTutor();
+  const [view, setView] = useState<TalkView>(blankView(preparing));
+  const latest = useRef({ say, stopSpeech });
+  latest.current = { say, stopSpeech };
+  const controller = useRef<T | null>(null);
+  useEffect(() => {
+    const talk = create({
+      update: patch => setView(v => ({ ...v, ...patch })),
+      answer: () => undefined, written: () => undefined,
+      say: (text, opts) => latest.current.say(text, opts), stopSpeech: () => latest.current.stopSpeech(),
+    });
+    return mountTalk(controller, talk, mic);
+  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  return { ...view, controller };
 };
 
 export const useCheckTalk = (target: TalkTarget, callbacks: TalkCallbacks, mic?: CheckMic) => {

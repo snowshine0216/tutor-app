@@ -14,7 +14,7 @@ describe('readSteps (拍照读题 order)', () => {
     expect(readSteps({ ...lesson, points })[0]).toMatchObject({ kind: 'point', text: points[0].text, explain: points[0].explain });
   });
   it('a page without boxes starts with the question and omits keywords', () => {
-    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['question', 'meaning']);
+    expect(readSteps(lesson).map((s) => s.kind)).toEqual(['question']);
   });
   it('D67: every question on the photo gets its own steps, in order', { meta: { guards: ['R74.2'] } }, () => {
     expect(readSteps(three).map((s) => s.kind === 'point' ? 'p' : `${s.kind}${s.q}`))
@@ -39,14 +39,14 @@ describe('nextQuestion (D67: 下一题)', () => {
   const steps = readSteps({ ...three, points: [{ text: 'box', explain: 'e' }] });
   it('from any step of a question, the next question; none after the last', () => {
     expect(nextQuestion(steps, 0)).toBe(1);
-    expect(nextQuestion(steps, 1)).toBe(3);
-    expect(nextQuestion(steps, 3)).toBe(5);
-    expect(nextQuestion(steps, 5)).toBe(-1);
-    expect(nextQuestion(steps, 6)).toBe(-1);
+    expect(nextQuestion(steps, 1)).toBe(2);
+    expect(nextQuestion(steps, 2)).toBe(3);
+    expect(nextQuestion(steps, 3)).toBe(-1);
+    expect(nextQuestion(steps, 4)).toBe(-1);
   });
   it('the question shown for a step: a knowledge box shows the first one', () => {
     expect(questionOf(steps, 0)).toBe(0);
-    expect(questionOf(steps, 4)).toBe(1);
+    expect(questionOf(steps, 2)).toBe(1);
   });
 });
 
