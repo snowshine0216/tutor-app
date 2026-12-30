@@ -1,4 +1,5 @@
-import { isFixedLine, photoLeaks, safeLine } from './leak';
+import { isFixedLine, safeLine } from './leak';
+import { photoLeaks } from './photo-leak';
 import { lineLanguage } from './language';
 import { spokenLine, WRITE_LINE } from './lines';
 import type { UnderstandEffect, UnderstandLanguage, UnderstandOutput, UnderstandState, UnderstandStep } from './types';

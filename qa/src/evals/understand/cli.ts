@@ -14,6 +14,7 @@ import { fromCaller } from '../paths';
 import { reserveRunDir } from '../run-directory';
 import { loadUnderstandCases } from './cases';
 import { understandExitProblems } from './limits';
+import { drawnPages } from './pages';
 import { replayAll } from './replay';
 import { formatUnderstandReport } from './report';
 import { runAll } from './runner';
@@ -82,7 +83,7 @@ const runLive = async (root: string, loaded: ReturnType<typeof loadUnderstandCas
   const pick = pickBrain(loadConfig({ ...parseEnv(envFileText), ...process.env }), DEFAULT_BRAIN.grading);
   if ('missing' in pick) return stop(`${DEFAULT_BRAIN.grading.provider} needs ${pick.missing} in .env`);
   const tracked = understandSpend(pick.provider, budgetCny, DEFAULT_SETTINGS.fxRate, () => new Date());
-  const out = await runAll(loaded.sheets, tracked.provider);
+  const out = await runAll(loaded.sheets, tracked.provider, drawnPages());
   const rec: UnderstandRecording = {
     suite: 'understand', photoModel: pick.provider.model, talkModel: pick.provider.model,
     effort: DEFAULT_BRAIN.grading.effort, sheets: out.sheets,

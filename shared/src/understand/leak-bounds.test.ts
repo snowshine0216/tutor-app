@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
 import { aAnItem, amIsAreItem, birdsChoiceItem } from './__fixtures__/choice-items';
 import { startUnderstand, stepUnderstand } from './engine';
-import { lineLeaks, photoLeaks, safeLine } from './leak';
+import { lineLeaks, safeLine } from './leak';
+import { photoLeaks } from './photo-leak';
 import { sentenceQuestion, WRITE_LINE } from './lines';
 
 it('does not treat an inside orange or 8 inside 18 as the answer', { meta: { guards: ['R402.6'] } }, () => {
@@ -14,7 +15,7 @@ it('does not treat an inside orange or 8 inside 18 as the answer', { meta: { gua
 it('lets the photo translation repeat printed numbers and choices, and refuses only a named answer or a result', { meta: { guards: ['R402.7'] } }, () => {
   expect(photoLeaks('有 18 只鸟', birdsChoiceItem())).toBe(false);
   expect(photoLeaks('选项是 am、is 和 are', amIsAreItem())).toBe(false);
-  expect(photoLeaks('I see an orange', aAnItem())).toBe(false);
+  expect(photoLeaks('我看见一个橙子', aAnItem())).toBe(false);
   expect(photoLeaks('答案是 8', birdsChoiceItem())).toBe(true);
   expect(photoLeaks('应该选 is', amIsAreItem())).toBe(true);
   expect(photoLeaks('choose is', amIsAreItem())).toBe(true);

@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { loadUnderstandCases } from '../understand/cases';
+import { noPicture } from '../understand/pages';
 import { runAll } from '../understand/runner';
 import { scriptedUnderstandProvider } from '../understand/scripted-replies';
 import type { UnderstandRecording } from '../understand/types';
@@ -16,7 +17,7 @@ afterAll(() => rmSync(root, { recursive: true, force: true }));
 const loaded = loadUnderstandCases(at('../../../evals/understand/cases.json'));
 
 const record = async (): Promise<UnderstandRecording> => {
-  const out = await runAll(loaded.sheets, scriptedUnderstandProvider(loaded.sheets));
+  const out = await runAll(loaded.sheets, scriptedUnderstandProvider(loaded.sheets), noPicture);
   return { suite: 'understand', photoModel: 'qwen3.8-flash', talkModel: 'qwen3.8-flash', effort: 'low', sheets: out.sheets };
 };
 

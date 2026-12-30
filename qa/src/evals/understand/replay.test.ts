@@ -7,6 +7,7 @@ import { afterAll, describe, expect, it } from 'vitest';
 import type { BrainProvider } from '../../../../backend/src/brain/types';
 import { loadUnderstandCases } from './cases';
 import { replayRecording } from './cli';
+import { noPicture } from './pages';
 import { formatUnderstandReport } from './report';
 import { runAll } from './runner';
 import { scriptedUnderstandProvider } from './scripted-replies';
@@ -19,7 +20,7 @@ const temp = mkdtempSync(join(tmpdir(), 'understand-eval-'));
 afterAll(() => rmSync(temp, { recursive: true, force: true }));
 
 const recordAll = async (): Promise<UnderstandRecording> => {
-  const out = await runAll(loaded.sheets, scriptedUnderstandProvider(loaded.sheets));
+  const out = await runAll(loaded.sheets, scriptedUnderstandProvider(loaded.sheets), noPicture);
   return { suite: 'understand', photoModel: 'qwen3.8-flash', talkModel: 'qwen3.8-flash', effort: 'low', sheets: out.sheets };
 };
 
@@ -43,6 +44,26 @@ describe('understand eval replay and spend (REPLAY, SPEND)', () => {
     await expect(replayRecording(loaded, stale)).rejects.toThrow(/out of date.*photo prompt/);
     const missing: UnderstandRecording = { ...rec, sheets: rec.sheets.map((s, i) => i === 0 ? { ...s, photoCalls: [] } : s) };
     await expect(replayRecording(loaded, missing)).rejects.toThrow(/Missing recorded reply/);
+  });
+
+  it('rejects a talk prompt that changed, although the app hides a failed call', { timeout: 60_000, meta: { guards: ['R404.7'] } }, async () => {
+    const rec = await recordAll();
+    const changed: UnderstandRecording = { ...rec, sheets: rec.sheets.map((s) => ({
+      ...s, talks: s.talks.map((t) => ({ ...t, calls: t.calls.map((c) => ({ ...c, promptDigest: 'stale' })) })),
+    })) };
+    await expect(replayRecording(loaded, changed)).rejects.toThrow(/out of date.*talk prompt/);
+  });
+
+  it('keeps every other paid reply when one page cannot be read', { timeout: 60_000, meta: { guards: ['R404.8'] } }, async () => {
+    const scripted = scriptedUnderstandProvider(loaded.sheets.slice(1));
+    const first = noPicture(loaded.sheets[0]!.id).base64;
+    const flaky: BrainProvider = { ...scripted, complete: async (req) =>
+      req.images?.[0]?.base64 === first
+        ? { text: 'not json', latencyMs: 1, usage: { inputTokens: 1, outputTokens: 1, cachedInputTokens: 0 } } : scripted.complete(req) };
+    const out = await runAll(loaded.sheets, flaky, noPicture);
+    expect(out.sheets).toHaveLength(6);
+    expect(out.photo[0]!.found).toBe(0);
+    expect(out.talks.filter((t) => !t.talk.ended).map((t) => t.item.id)).toEqual(loaded.sheets[0]!.cases.map((c) => c.id));
   });
 
   it('refuses live spend without ALLOW_SPEND=1 or budget and charges missing usage at the worst case', { meta: { guards: ['R403.12'] } }, async () => {

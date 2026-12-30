@@ -3,7 +3,7 @@ import type { MeaningPart } from './parts';
 import type { UnderstandItem, UnderstandLanguage } from './types';
 
 export const HOW_LINE = { zh: '先试一试，写完我们一起看。', en: 'Try first. We will look together after you write.' };
-export const CHECK_LINE = { zh: '先把这页写完，再去检查作业一起看，好吗？', en: 'Finish this page first, then we can check together, okay?' };
+export const CHECK_LINE = { zh: '先把这页写完，再去检查作业一起看。', en: 'Finish this page first, then we can check together.' };
 export const WRITE_LINE = { zh: '看懂啦！去写吧，整页写完再检查。', en: 'You understand it. Go and write, then check the whole page.' };
 export const STOP_LINE = { zh: '好，我们先停在这里。', en: 'Okay, we can stop here.' };
 export const WORD_LATER = { zh: '这个词我们一会儿一起看。', en: 'We will look at this word together in a moment.' };

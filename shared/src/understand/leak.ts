@@ -21,10 +21,10 @@ const praise = /^对，/;
 const verdict = /答对|答错|对了|错了|不对|正确|说得对|you(?:'re| are) right|\bwrong\b|\bcorrect\b/i;
 const namedAnswer = /答案是|应该选|choose\s+is\b|the answer is/i;
 const printed = (item: UnderstandItem) => [item.sentence, ...item.options].join(' ');
-const fold = (text: string) => text.normalize('NFKC').replace(/[−–]/g, '-').replace(/\s+/g, '');
+export const fold = (text: string) => text.normalize('NFKC').replace(/[−–]/g, '-').replace(/\s+/g, '');
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
-const resultEq = (text: string) => /\d\s*[+\-−×÷*/]\s*\d\s*=\s*-?\d/.test(text) || spokenEquations(text).some((eq) => /=\s*-?\d/.test(eq.expr) || Number.isFinite(eq.rhs));
+export const resultEq = (text: string) => /\d\s*[+\-−×÷*/]\s*\d\s*=\s*-?\d/.test(text) || spokenEquations(text).some((eq) => /=\s*-?\d/.test(eq.expr) || Number.isFinite(eq.rhs));
 
 const printedCalc = (text: string, item: UnderstandItem) => {
   const hay = fold(printed(item));
@@ -38,16 +38,16 @@ const calculation = (text: string, item: UnderstandItem) => {
   return spokenEquations(text).length > 0 || /\d\s*[+\-−×÷*/=]\s*\d/.test(text);
 };
 
-const bounded = (value: string) => {
+export const bounded = (value: string) => {
   const body = escape(value);
   if (/^\d+$/.test(value)) return `(?<!\\d)${body}(?!\\d)`;
   if (/^[a-z]+$/i.test(value)) return `\\b${body}\\b`;
   return body;
 };
 
-const hasChoice = (text: string, value: string) => new RegExp(bounded(value), 'i').test(text);
+export const hasChoice = (text: string, value: string) => new RegExp(bounded(value), 'i').test(text);
 
-const listsChoices = (text: string, item: UnderstandItem) =>
+export const listsChoices = (text: string, item: UnderstandItem) =>
   item.options.length > 1 && item.options.every((option) => hasChoice(text, option));
 
 const namesOneChoice = (text: string, item: UnderstandItem) =>
@@ -70,14 +70,6 @@ export const isFixedLine = (text: string) =>
   FIXED.has(text)
   || /^(?:I am here\. |我在这儿。)/.test(text)
   || /^(?:What does .+ mean\?|.+ 是什么意思？)$/.test(text);
-
-const namesAsAnswer = (text: string, item: UnderstandItem) =>
-  Boolean(item.answer) && new RegExp(`(?:答案是|应该选|choose|the answer is)\\s*${bounded(item.answer)}`, 'i').test(text);
-
-export function photoLeaks(text: string, item: UnderstandItem): boolean {
-  if (!text.trim()) return true;
-  return resultEq(text) || hasFalseEquation(text) || namedAnswer.test(text) || namesAsAnswer(text, item);
-}
 
 const answerLeaks = (text: string, item: UnderstandItem) => {
   if (!item.answer) return false;

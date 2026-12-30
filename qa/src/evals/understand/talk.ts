@@ -36,6 +36,11 @@ const walkUntilEnd = async (sessions: Sessions, page: Page, n: number, item: Und
   return step(start, 30);
 };
 
+export const brokenTalk = (item: UnderstandCaseDef, error: string): TalkRecord => ({
+  id: item.id, question: item.sentence, options: item.options, answer: item.answer, keywords: [], meaning: item.meaning, parts: [],
+  lines: [], turns: [{ role: 'tutor', text: `(the talk stopped: ${error})` }], ended: false, childTurns: 0,
+});
+
 export const driveTalk = async (sessions: Sessions, lesson: KeyedLesson, n: number, item: UnderstandCaseDef): Promise<TalkRecord> => {
   const page = { lesson };
   const turn = asTurn(await sessions.start(page, n));

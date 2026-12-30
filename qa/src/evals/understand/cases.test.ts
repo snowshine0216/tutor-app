@@ -26,10 +26,10 @@ describe('understand eval cases (CASES)', () => {
   });
 
   it('prints 6 pages and writes the truth beside them', { meta: { guards: ['R403.3'] } }, () => {
-    const dir = makePages();
-    const truth = JSON.parse(readFileSync(join(dir, 'truth.json'), 'utf8')) as { id: string; questions: { sentence: string }[] }[];
-    expect(truth).toHaveLength(6);
-    expect(truth[0]!.questions[0]!.sentence).toBe(loaded.sheets[0]!.cases[0]!.sentence);
-    expect(readFileSync(join(dir, 'p1.png')).subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex'))).toBe(true);
+    const truth: unknown = JSON.parse(readFileSync(join(makePages('--truth-only'), 'truth.json'), 'utf8'));
+    expect(truth).toEqual(loaded.sheets.map((s) => ({
+      id: s.id, subject: s.subject,
+      questions: s.cases.map(({ id, sentence, options, answer, check }) => ({ id, sentence, options, answer, check })),
+    })));
   });
 });

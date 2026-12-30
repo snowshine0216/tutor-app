@@ -5,8 +5,8 @@ export const amIsAreItem = (): UnderstandItem => ({
   sentence: 'She ___ my teacher.',
   options: ['am', 'is', 'are'],
   keywords: [{ word: 'teacher', meaning: '老师' }],
-  parts: [{ id: 'who', text: 'She is talking about her teacher' }, { id: 'asks', text: 'which word fills the blank' }],
-  meaning: 'She is talking about her teacher, and we choose the word for the blank.',
+  parts: [{ id: 'who', text: '她在说她的老师' }, { id: 'asks', text: '空里填哪个词' }],
+  meaning: '她在说她的老师，空里填哪个词？',
   answer: 'is',
 });
 
@@ -15,8 +15,8 @@ export const aAnItem = (): UnderstandItem => ({
   sentence: 'I see ___ orange.',
   options: ['a', 'an'],
   keywords: [{ word: 'orange', meaning: '橙子' }],
-  parts: [{ id: 'who', text: 'I see an orange' }, { id: 'asks', text: 'which word fills the blank' }],
-  meaning: 'I see an orange, and we choose the word for the blank.',
+  parts: [{ id: 'who', text: '我看见一个橙子' }, { id: 'asks', text: '空里填哪个词' }],
+  meaning: '我看见一个橙子，空里填哪个词？',
   answer: 'an',
 });
 

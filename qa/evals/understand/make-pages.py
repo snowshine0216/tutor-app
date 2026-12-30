@@ -1,14 +1,12 @@
 #!/usr/bin/env python3
 """Made-up printed pages for the understand eval (T151). No real worksheet.
 
-Usage: python3 qa/evals/understand/make-pages.py --out DIR
-Writes DIR/<sheet-id>.png and DIR/truth.json beside them.
+Usage: python3 qa/evals/understand/make-pages.py --out DIR [--truth-only]
+Writes DIR/<sheet-id>.png and DIR/truth.json beside them. --truth-only needs no fonts and no Pillow.
 """
 import json
 import os
 import sys
-
-from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CASES = os.path.join(HERE, "cases.json")
@@ -17,6 +15,7 @@ PRINTED = ["/System/Library/Fonts/STHeiti Medium.ttc", "/System/Library/Fonts/So
 
 
 def first_font(size):
+    from PIL import ImageFont
     for path in PRINTED:
         if os.path.exists(path):
             return ImageFont.truetype(path, size)
@@ -37,6 +36,7 @@ def wrap(draw, text, font, width):
 
 
 def draw_page(sheet, font, title_font):
+    from PIL import Image, ImageDraw
     img = Image.new("RGB", (1100, 1500), (250, 248, 240))
     draw = ImageDraw.Draw(img)
     draw.text((70, 50), sheet["title"], font=title_font, fill=(30, 30, 30))
@@ -68,11 +68,12 @@ def truth_of(sheet):
 def main():
     os.makedirs(OUT, exist_ok=True)
     loaded = json.load(open(CASES, encoding="utf8"))
-    font, title = first_font(40), first_font(52)
-    pages = [draw_page(sheet, font, title) for sheet in loaded["sheets"]]
     truth = [truth_of(sheet) for sheet in loaded["sheets"]]
     json.dump(truth, open(os.path.join(OUT, "truth.json"), "w", encoding="utf8"), ensure_ascii=False, indent=2)
-    print("\n".join(pages))
+    if "--truth-only" in sys.argv:
+        return
+    font, title = first_font(40), first_font(52)
+    print("\n".join(draw_page(sheet, font, title) for sheet in loaded["sheets"]))
 
 
 if __name__ == "__main__":

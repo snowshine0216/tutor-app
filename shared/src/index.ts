@@ -28,7 +28,8 @@ export * from './understand/parts';
 export {
   startUnderstand, stepUnderstand,
 } from './understand/engine';
-export { safeLine, lineLeaks, explainLeaks, photoLeaks } from './understand/leak';
+export { safeLine, lineLeaks, explainLeaks } from './understand/leak';
+export { photoLeaks } from './understand/photo-leak';
 export { tapPieces } from './understand/engine-steps';
 export type {
   UnderstandItem, UnderstandEvent, UnderstandState, UnderstandOutput, UnderstandEffect, CompareResult, UnderstandStep,

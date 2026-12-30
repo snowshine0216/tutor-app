@@ -115,7 +115,8 @@ describe('understand engine', () => {
     expect(said(how)).toContain('先试一试，写完我们一起看。');
     expect(how.state.step).toBe(ask.state.step);
     const check = go(ask.state, { type: 'child', text: '这个答案对吗' });
-    expect(said(check)).toContain('先把这页写完，再去检查作业一起看，好吗？');
+    expect(said(check)).toContain('先把这页写完，再去检查作业一起看。');
+    expect(check.state.lastQuestion).toBe(ask.state.lastQuestion);
     expect(check.state.step).toBe(ask.state.step);
   });
 
