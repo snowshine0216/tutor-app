@@ -4,11 +4,8 @@ import { CHECK_LINE, HOW_LINE, wordAnswer } from './lines';
 import { speak } from './engine-state';
 import type { UnderstandOutput, UnderstandState } from './types';
 
-const how = /怎么做|how (?:do|to) (?:i |we )?(?:do|solve)|what(?:'s| is) the method/i;
+const how = /怎么做|怎么算|怎么写|用加法还是减法|should I add or subtract|how (?:do|to) (?:i |we )?(?:do|solve)|what(?:'s| is) the method/i;
 const checkAnswer = /这个答案对吗|答案对吗|is (?:this|that|my answer) (?:right|correct)|did i get it right/i;
-
-const asksHow = (text: string) => how.test(text);
-const asksCheck = (text: string) => checkAnswer.test(text);
 
 const askedWord = (text: string, state: UnderstandState) => {
   const named = extractMeaningWord(text);
@@ -18,9 +15,16 @@ const askedWord = (text: string, state: UnderstandState) => {
   return hit ?? null;
 };
 
+export const askedOtherWord = (text: string, state: UnderstandState) => {
+  const named = extractMeaningWord(text);
+  if (!named) return /什么意思|啥意思|what does .+ mean/i.test(text) ? text : null;
+  const fold = (s: string) => s.toLowerCase();
+  return state.item.keywords.some((k) => fold(k.word) === fold(named)) ? null : named;
+};
+
 export const interrupt = (state: UnderstandState, text: string): UnderstandOutput | null => {
-  if (asksHow(text)) return speak(state, HOW_LINE, state.lastQuestion);
-  if (asksCheck(text)) return speak(state, CHECK_LINE, state.lastQuestion);
+  if (how.test(text)) return speak(state, HOW_LINE[state.language], state.lastQuestion);
+  if (checkAnswer.test(text)) return speak(state, CHECK_LINE[state.language], state.lastQuestion);
   const word = askedWord(text, state);
   if (word) return speak(state, wordAnswer(word, state.language), state.lastQuestion);
   if (childControl(childText(text)) === 'stop') return null;

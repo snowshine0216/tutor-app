@@ -2,10 +2,11 @@ import type { KeyWord } from './words';
 import type { MeaningPart } from './parts';
 import type { UnderstandItem, UnderstandLanguage } from './types';
 
-export const HOW_LINE = '先试一试，写完我们一起看。';
-export const CHECK_LINE = '先把这页写完，再去检查作业一起看，好吗？';
-export const WRITE_LINE = '看懂啦！去写吧，整页写完再检查。';
-export const STOP_LINE = '好，我们先停在这里。';
+export const HOW_LINE = { zh: '先试一试，写完我们一起看。', en: 'Try first. We will look together after you write.' };
+export const CHECK_LINE = { zh: '先把这页写完，再去检查作业一起看，好吗？', en: 'Finish this page first, then we can check together, okay?' };
+export const WRITE_LINE = { zh: '看懂啦！去写吧，整页写完再检查。', en: 'You understand it. Go and write, then check the whole page.' };
+export const STOP_LINE = { zh: '好，我们先停在这里。', en: 'Okay, we can stop here.' };
+export const WORD_LATER = { zh: '这个词我们一会儿一起看。', en: 'We will look at this word together in a moment.' };
 
 export const wordsLine = (words: readonly KeyWord[]) =>
   words.map(({ word, meaning }) => `${word} ${meaning}`).join('。') + '。';
@@ -38,8 +39,11 @@ export const missingQuestion = (missing: readonly string[], parts: readonly Mean
   return language === 'en' ? 'What is still missing?' : '还少了哪一部分？';
 };
 
-export const praisePresent = (present: readonly string[], parts: readonly MeaningPart[]) =>
-  parts.filter((p) => present.includes(p.id)).map((p) => p.text).join('，');
+export const praisePresent = (present: readonly string[], parts: readonly MeaningPart[], language: UnderstandLanguage) => {
+  const bits = parts.filter((p) => present.includes(p.id)).map((p) => p.text);
+  if (!bits.length) return '';
+  return language === 'en' ? `Yes, ${bits.join(', ')}.` : `对，${bits.join('，')}。`;
+};
 
 export const tellLines = (parts: readonly MeaningPart[]) => parts.map((p) => p.text).join('。') + '。';
 
@@ -49,13 +53,25 @@ export const ownWordsQuestion = (language: UnderstandLanguage) =>
 export const wordAnswer = (item: KeyWord, language: UnderstandLanguage) =>
   language === 'en' ? `${item.word} means ${item.meaning}.` : `${item.word} 是${item.meaning}。`;
 
-export const pieceLine = (part: string, item: UnderstandItem) => {
-  const fold = (text: string) => text.toLowerCase();
-  const word = item.keywords.find((k) => fold(part).includes(fold(k.word)));
-  if (word) return `${word.word} 是${word.meaning}。`;
-  const hit = item.parts.find((p) => part.includes(p.text) || p.text.includes(part));
-  return hit ? `${hit.text}。` : '我们看这一小句。';
+const fold = (text: string) => text.toLowerCase();
+
+const keysIn = (piece: string, item: UnderstandItem) =>
+  item.keywords.filter((k) => fold(piece).includes(fold(k.word)));
+
+export const pieceLine = (part: string, item: UnderstandItem, language: UnderstandLanguage) => {
+  const hit = item.parts.find((p) => p.from && (fold(part).includes(fold(p.from)) || fold(p.from).includes(fold(part))))
+    ?? item.parts.find((p) => fold(part).includes(fold(p.text)) || fold(p.text).includes(fold(part)));
+  const keys = keysIn(hit?.from ?? part, item).map((k) => wordAnswer(k, language)).join('');
+  if (hit) return `${hit.text}。${keys}`;
+  if (keys) return keys;
+  return language === 'en' ? 'Let us look at this small part.' : '我们看这一小句。';
 };
 
 export const silenceLine = (question: string, language: UnderstandLanguage) =>
   language === 'en' ? `I am here. ${question}` : `我在这儿。${question}`;
+
+export const spokenLine = (text: string, question: string) => {
+  if (!question || text.includes(question)) return text;
+  const gap = /[。！？.!?]$/.test(text) ? '' : (/[A-Za-z]/.test(text) && !/\p{Script=Han}/u.test(text) ? '. ' : '');
+  return `${text}${gap}${question}`;
+};

@@ -28,11 +28,13 @@ export type UnderstandEvent =
   | { type: 'dont_understand' }
   | { type: 'silence'; elapsedMs: number }
   | { type: 'stop' }
-  | { type: 'compared'; result: CompareResult };
+  | { type: 'compared'; result: CompareResult }
+  | { type: 'explained'; line: string | null };
 
 export type UnderstandEffect =
   | { kind: 'say'; text: string; question: string; language: UnderstandLanguage }
   | { kind: 'compare'; text: string }
+  | { kind: 'explain'; word: string }
   | { kind: 'wait' }
   | { kind: 'end'; reason: 'done' | 'stopped' };
 
@@ -42,9 +44,12 @@ export type UnderstandState = {
   language: UnderstandLanguage;
   wordIndex: number;
   forgotten: boolean;
+  forgottenWords: readonly KeyWord[];
   hardRounds: number;
   misses: number;
+  unsure: number;
   pendingCompare: boolean;
+  pendingExplain: boolean;
   present: readonly string[];
   lastText: string;
   lastQuestion: string;

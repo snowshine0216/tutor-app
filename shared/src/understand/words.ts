@@ -21,8 +21,10 @@ const standsIn = (word: string, haystack: string): boolean => {
   return new RegExp(`(?:^|[^a-z0-9])${body}(?:$|[^a-z0-9])`, 'i').test(hay);
 };
 
-const inQuestion = (word: string, sentence: string, options: readonly string[]) =>
+export const wordStandsIn = (word: string, sentence: string, options: readonly string[] = []) =>
   standsIn(word, sentence) || options.some((option) => standsIn(word, option));
+
+const inQuestion = wordStandsIn;
 
 const givesAnswer = (text: string, answer: string): boolean => {
   const key = fold(answer);
