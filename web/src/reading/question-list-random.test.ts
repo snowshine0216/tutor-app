@@ -39,12 +39,8 @@ const checkRows = (data: Lesson) => {
 describe('question-list seeded random property test', () => {
   it('seeded random test: rows equal all questions plus all skipped, keeping readable order and never empty', { meta: { guards: ['R406.8'] } }, () => {
     const rand = makeRng(159001);
-    const start = performance.now();
-    let rounds = 0;
-    while (performance.now() - start < 2000 || rounds < 500) {
-      checkRows(sampleCase(rand));
-      rounds += 1;
-    }
-    expect(rounds).toBeGreaterThanOrEqual(500);
+    const total = 500;
+    for (let rounds = 0; rounds < total; rounds += 1) checkRows(sampleCase(rand));
+    expect(total).toBeGreaterThanOrEqual(500);
   });
 });

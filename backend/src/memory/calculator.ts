@@ -7,8 +7,14 @@ type Checkable = { subject: Subject; question: string; student: string; correct:
 const NUMBERING = /^\s*(?:\d{1,2}[.．]\s+|\d{1,2}[、)）]\s*|[(（]\d{1,2}[)）]\s*|[①-⑳]\s*)(?=[\d０-９(（])/;
 // One empty place after the last "=": marks only, never letters, digits, signs, ellipsis or a second bracket.
 const EMPTY_PLACE = /[=＝](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*(?:[(（[［【](?:(?![…+＋*×÷/<>＜＞=＝(（[［【])[^\p{L}\p{N}])*)?$/u;
-const END = /[\s。．.!！?？,，;；]+$/;
+const END_MARK = /[\s。．.!！?？,，;；]/;
 const UNIT = /(?<=\d)\s*[(（]?\s*(?:(?![十百千万亿点]|分\s*[)）]?$)(?:(?!半)\p{Script=Han}){1,3}|[ckdm]?m|k?g)\s*[)）]?$/iu;
+
+const trimEndMarks = (src: string): string => {
+  let end = src.length;
+  while (end > 0 && END_MARK.test(src[end - 1])) end -= 1;
+  return end === src.length ? src : src.slice(0, end);
+};
 
 const narrowDigits = (src: string): string =>
   src.replace(/[０-９]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
@@ -17,16 +23,16 @@ const firstNumber = <T>(question: string, parse: (s: string) => T | null): T | n
   parse(question.replace(NUMBERING, '')) ?? parse(question);
 
 const sumOf = (question: string): number | null =>
-  firstNumber(question, (s) => evalExpr(s.replace(EMPTY_PLACE, '').replace(END, '')));
+  firstNumber(question, (s) => evalExpr(trimEndMarks(s.replace(EMPTY_PLACE, ''))));
 
 const cmpOf = (question: string): Cmp | null =>
   firstNumber(question, (s) => {
-    const sides = s.replace(END, '').split(/[○◯〇]/);
+    const sides = trimEndMarks(s).split(/[○◯〇]/);
     return sides.length === 2 ? (truthOf({ kind: 'compare', left: sides[0], right: sides[1] }) as Cmp | null) : null;
   });
 
 const valueOf = (answer: string): number | null =>
-  evalExpr(answer.replace(END, '').replace(UNIT, ''));
+  evalExpr(trimEndMarks(answer).replace(UNIT, ''));
 
 const compareConflict = (comparison: Cmp, value: Checkable, kind?: AddedKind): boolean => {
   if (kind === 'saved') return value.correct.trim() !== '' && normCmp(value.correct) !== comparison;

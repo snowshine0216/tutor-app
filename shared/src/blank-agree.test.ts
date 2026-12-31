@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectLinearGrowth } from './test-growth';
 import { readBlankReply } from './blank-reply';
 import { fittingGap } from './blank-fills';
 import { EN_AGREE_WORDS, EN_LEAD_PHRASES, EN_TAIL_PHRASES, ZH_YES_RE } from './blank-words';
@@ -43,7 +44,6 @@ describe('Part 1: clear yes vs question/doubt framing', () => {
   });
 });
 
-const perfNow = (): number => Date.now();
 const PERF_VOCAB = ['对了', '对的', '是的', '应该是', '可能是', '我说的是', '空格里填', '喵老师', '我觉得', '填的是', '对不对', '可以吗', '那个', '这里'];
 const buildPerfInput = (limit: number): string => {
   let s = '';
@@ -54,17 +54,11 @@ const buildPerfInput = (limit: number): string => {
   }
   return s.slice(0, limit - 1) + '猫';
 };
-const avgMs = (text: string): number => {
-  const t0 = perfNow();
-  for (let i = 0; i < 5; i++) readBlankReply(catBlank, text);
-  return (perfNow() - t0) / 5;
-};
 
 describe('Part 4: linear time and bounded input length', () => {
   it('handles "对了" repeated 23 times + "猫" quickly', () => {
-    const t0 = perfNow();
     expect(readBlankReply(catBlank, '对了'.repeat(23) + '猫')).toEqual({ kind: 'unclear' });
-    expect(perfNow() - t0).toBeLessThan(50);
+    expectLinearGrowth((n) => { readBlankReply(catBlank, '对了'.repeat(n) + '猫'); }, { start: 50, maxN: 380, label: 'readBlankReply 对了' });
   });
 
   it('returns unclear immediately for replies longer than 800 characters', () => {
@@ -74,11 +68,7 @@ describe('Part 4: linear time and bounded input length', () => {
   });
 
   it('scales nearly linearly from 100 to 800 chars across repeated framing words and pairs', () => {
-    const t100 = avgMs(buildPerfInput(100));
-    const t800 = avgMs(buildPerfInput(800));
-    expect(t100).toBeLessThan(50);
-    expect(t800).toBeLessThan(50);
-    expect(t800).toBeLessThan(Math.max(t100 * 20, 10));
+    expectLinearGrowth((n) => { readBlankReply(catBlank, buildPerfInput(n)); }, { start: 100, maxN: 800, label: 'readBlankReply framing' });
   });
 });
 
@@ -179,9 +169,8 @@ describe('T112 p10 part 5: bounded gap match and single-pass readNoRest', () => 
   it('rejects an 800-letter word on b_n_n_s quickly', { timeout: 5_000 }, () => {
     const readings = [{ pattern: 'b_n_n_s', word: 'bananas', missing: 'aaa', lead: '', trail: '' }];
     const long = `b${'n'.repeat(798)}a`;
-    const t0 = perfNow();
     expect(fittingGap(readings, long)).toBeUndefined();
-    expect(perfNow() - t0).toBeLessThan(15);
+    expectLinearGrowth((n) => { fittingGap(readings, `b${'n'.repeat(n - 2)}a`); }, { start: 100, maxN: 800, label: 'fittingGap' });
   });
 
   it('strips repeated leading 不， and no in one pass', () => {

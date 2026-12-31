@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { chmodSync, mkdtempSync, readFileSync, readlinkSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { dispatch } from '../../../deploy/src/commands';
 import { waitUntil } from '../../../deploy/src/health';
 import { giveRelease } from '../../../deploy/src/owners';
@@ -68,10 +68,17 @@ it('counts a failure when the switch throws after current moved', async () => {
 });
 
 it('stops health waits at a deadline even when each try is slow', async () => {
-  const started = Date.now();
-  const ok = await waitUntil(async () => { await new Promise((r) => setTimeout(r, 40)); return false; }, 120, async () => undefined);
-  expect(ok).toBe(false);
-  expect(Date.now() - started).toBeLessThan(250);
+  vi.useFakeTimers();
+  try {
+    let tries = 0;
+    const ok = await waitUntil(async () => {
+      tries += 1;
+      await vi.advanceTimersByTimeAsync(40);
+      return false;
+    }, 120, async () => undefined);
+    expect(ok).toBe(false);
+    expect(tries).toBe(3);
+  } finally { vi.useRealTimers(); }
 });
 
 it('takes the restored database owner from the data folder when the live file is missing', async () => {

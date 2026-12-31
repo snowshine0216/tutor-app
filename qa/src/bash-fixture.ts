@@ -4,7 +4,10 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, onTestFinished } from 'vitest';
+import { cpuMs } from '../../shared/src/test-growth';
 import { classifyCommand } from './commands';
+
+export { cpuMs };
 
 const build = () => {
   const base = realpathSync.native(mkdtempSync(join(tmpdir(), 'bash-')));
@@ -36,11 +39,6 @@ export const crowdedCheckout = () => {
   return () => (tree ??= filled());
 };
 
-// Time limits count this thread's CPU time: on a loaded machine a test waits without the guard doing more work.
-export const cpuMs = () => {
-  const { user, system } = process.threadCpuUsage();
-  return (user + system) / 1000;
-};
 // The PreToolUse hook is cut off after 15 s, so a decision must come well before.
 const QUICK = 10_000;
 export const expectQuick = (from: number, label: string) =>

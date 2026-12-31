@@ -26,13 +26,15 @@ describe('lookAgain', () => {
     const failing = await lookAgain({ entries: () => notes, search: async () => { throw new Error('boom'); }, timeoutMs: 100 }, 'math', '为什么？', cacheErr);
     expect(failing).toBeNull();
 
-    // A search that never returns must time out cleanly.
-    const cacheSlow = new Map();
-    const start = Date.now();
-    const never = new Promise<Entry | null>(() => {});
-    const slow = await lookAgain({ entries: () => notes, search: () => never, timeoutMs: 50 }, 'math', '卡住了', cacheSlow);
-    expect(slow).toBeNull();
-    expect(Date.now() - start).toBeLessThan(500);
+    // A search that never returns must time out cleanly at its limit.
+    vi.useFakeTimers();
+    try {
+      const cacheSlow = new Map();
+      const never = new Promise<Entry | null>(() => {});
+      const pending = lookAgain({ entries: () => notes, search: () => never, timeoutMs: 50 }, 'math', '卡住了', cacheSlow);
+      await vi.advanceTimersByTimeAsync(50);
+      expect(await pending).toBeNull();
+    } finally { vi.useRealTimers(); }
   });
 
   it('uses keyword search over entries when no custom picker is supplied', async () => {

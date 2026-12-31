@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectLinearGrowth } from '../../../shared/src/test-growth';
 import { keepCorrection } from './keep';
 import { protectedToken } from './keep-numbers';
 
@@ -125,11 +126,14 @@ describe('keepCorrection (V4)', () => {
   });
 
   it('finishes well under a second on a 1000-character text of one repeated character', () => {
-    const t0 = performance.now();
     const longText = '画'.repeat(1000);
     expect(keepCorrection(longText, longText)).toBe(true);
     expect(keepCorrection(longText, '画')).toBe(false);
     expect(keepCorrection(`${'画'.repeat(999)}玩`, `${'画'.repeat(999)}玩`)).toBe(true);
-    expect(performance.now() - t0).toBeLessThan(1000);
+    expectLinearGrowth((n) => {
+      const s = '画'.repeat(n);
+      keepCorrection(s, s);
+      keepCorrection(`${'画'.repeat(n - 1)}玩`, `${'画'.repeat(n - 1)}玩`);
+    }, { start: 100, maxN: 1000, maxRatio: 25, reason: 'correctionHunks builds an (|heard|+1) x (|corrected|+1) DP grid (quadratic by design)', label: 'keepCorrection repeat' });
   });
 });

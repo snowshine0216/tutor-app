@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { expectLinearGrowth } from '../../../shared/src/test-growth';
 import { keepCorrection } from './keep';
 
 const sentence = '爸爸陪我散步欣赏晚霞。';
@@ -68,9 +69,11 @@ it('keeps small replacements, Latin words and adjacent repeated fragments', () =
 });
 
 it('finishes a thousand-token alignment well under a second', () => {
-  const start = performance.now();
   const heard = '花草树木'.repeat(250);
   const corrected = '华' + heard.slice(1, -1) + '目';
   expect(keepCorrection(heard, corrected)).toBe(true);
-  expect(performance.now() - start).toBeLessThan(500);
+  expectLinearGrowth((n) => {
+    const h = '花草树木'.repeat(n);
+    keepCorrection(h, '华' + h.slice(1, -1) + '目');
+  }, { start: 50, maxN: 250, maxRatio: 25, reason: 'correctionHunks builds an (|heard|+1) x (|corrected|+1) DP grid (quadratic by design)', label: 'keepCorrection alignment' });
 });

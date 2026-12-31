@@ -4,6 +4,8 @@ import type { Entry } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
 import { explainContext } from './note-prompt';
 import { chooseForItems } from './notes';
+import { listsChoices } from './printed-choices';
+import { expectLinearGrowth } from '../../../shared/src/test-growth';
 
 const entry = (id: number, topic: string, subject: Entry['subject'] = 'math'): Entry =>
   ({ id, subject, topic, note: `${topic}的备注`, pitfalls: '', state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0 });
@@ -45,8 +47,12 @@ describe('chooseForItems', () => {
       ['.'.repeat(400), ['', '', '', 'z']], ['A.'.repeat(21), [...Array<string>(9).fill('A'), 'z']],
       ['○'.repeat(400), ['○', '○○', '○○○', '△']],
     ];
-    const started = performance.now();
     await chooseForItems(entries, 'math', hard.map(([question, options]) => ({ question, options })), picking([]));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    const result = expectLinearGrowth((n) => {
+      listsChoices('_'.repeat(n), ['_', '_', '_', 'z']);
+      listsChoices('.'.repeat(n), ['', '', '', 'z']);
+      listsChoices('○'.repeat(n), ['○', '○○', '○○○', '△']);
+    }, { start: 250, maxN: 1000, label: 'listsChoices' });
+    expect(result.ratio).toBeLessThanOrEqual(9);
   });
 });

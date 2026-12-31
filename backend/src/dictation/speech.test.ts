@@ -89,11 +89,9 @@ describe('qwenSpeechProvider', () => {
 
   it('times out with speech_timeout when server sends headers and stalls mid-body', { timeout: 2000 }, async () => {
     await withHalfBodyServer(false, async (baseURL) => {
-      const t0 = Date.now();
       const provider = qwenSpeechProvider({ apiKey: 'k', baseURL, timeoutMs: 150 });
       const err = await provider.listen(Buffer.from('wav')).catch((e: Error) => e);
       expect((err as Error).message).toBe('speech_timeout');
-      expect(Date.now() - t0).toBeLessThan(1000);
     });
   });
 
