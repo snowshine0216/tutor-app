@@ -97,7 +97,7 @@ const DiaryMediaInner = ({
 }) => {
   const doDelete = async (ids: string[]) => { await media.removeIds(ids); sel.reset(); setViewerId(null); };
   const onConfirm = () => { if (sel.confirmIds) void doDelete(sel.confirmIds); };
-  const openItem = (item: DiaryMediaItem) => { void media.refresh().finally(() => setViewerId(item.id)); };
+  const openItem = (item: DiaryMediaItem) => { setViewerId(item.id); void media.refresh(); };
   const viewer = viewerId ? media.items.find((i) => i.id === viewerId) ?? null : null;
   return (
     <>
@@ -108,7 +108,7 @@ const DiaryMediaInner = ({
         onToggleSelectMode={sel.toggleMode} onToggleItem={sel.toggleItem} onSelectAll={sel.toggleAll}
         onRequestDelete={sel.setConfirmIds} onConfirmDelete={onConfirm} onCancelDelete={() => sel.setConfirmIds(null)}
       />
-      {viewer && <DiaryMediaViewer item={viewer} onClose={() => setViewerId(null)} onDelete={(id) => { void doDelete([id]); }} onRefresh={() => { void media.refresh(); }} />}
+      {viewer && <DiaryMediaViewer key={viewer.id} item={viewer} onClose={() => setViewerId(null)} onDelete={(id) => { void doDelete([id]); }} onRefresh={() => { void media.refresh(); }} />}
     </>
   );
 };

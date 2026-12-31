@@ -1,4 +1,5 @@
 // Best-effort cleanup sweeper for expired pending diary media uploads and queued deletions.
+import { DIARY_MEDIA_PRESIGN_PUT_SEC } from '@tutor/shared';
 import type { Db } from '../store/db';
 import type { R2Client } from './r2-client';
 import { finalizeDeleted, listPendingCleanup, type DiaryMediaRow } from './media-store';
@@ -11,13 +12,15 @@ export const deleteRowObjects = async (
   row: DiaryMediaRow,
   opts: { now?: number; logWarn?: SweepWarn } = {},
 ): Promise<boolean> => {
+  const now = opts.now ?? Date.now();
   const keys = row.thumb_key ? [row.object_key, row.thumb_key] : [row.object_key];
   try {
     for (const key of keys) {
       const res = await r2.deleteObject(key);
       if (!res.ok) return false;
     }
-    finalizeDeleted(db, row.id, opts.now ?? Date.now());
+    if (row.status === 'cancelled' && now <= row.created + DIARY_MEDIA_PRESIGN_PUT_SEC * 1000) return false;
+    finalizeDeleted(db, row.id, now);
     return true;
   } catch (err) {
     opts.logWarn?.({ id: row.id, code: err instanceof Error ? err.name : 'error' }, 'diary media delete deferred');

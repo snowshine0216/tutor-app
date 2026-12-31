@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { DIARY_MAX_PHOTO_BYTES, DIARY_MAX_THUMB_BYTES, DIARY_MEDIA_MB } from '@tutor/shared';
+import { DIARY_MAX_PHOTO_BYTES, DIARY_MAX_THUMB_BYTES, DIARY_MEDIA_MB, DIARY_MEDIA_PRESIGN_PUT_SEC } from '@tutor/shared';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
 import { openDb } from '../store/db';
@@ -145,6 +145,22 @@ describe('diary media REST routes', () => {
     r2!.putRaw(`diary/${day}/${pre.id}.jpg`, Buffer.from('orph'), 'image/jpeg');
     db.prepare('UPDATE diary_media SET created = ? WHERE id = ?').run(Date.now() - 31 * 60_000, pre.id);
     expect(await sweepDiaryMedia(db, createR2Client(r2!.config))).toBe(2);
+    expect([r2!.size(), db.prepare('SELECT COUNT(*) as n FROM diary_media').get()]).toEqual([0, { n: 0 }]);
+  });
+
+  it('retains cancelled pending rows until presigned PUT expires so late uploads are swept from R2', async () => {
+    const { app, db } = await makeApp(true);
+    const day = '2026-12-30';
+    const pre = (await app.inject({
+      method: 'POST', url: `/api/diary/${day}/media/presign`,
+      payload: { kind: 'photo', mime: 'image/jpeg', bytes: 4 },
+    })).json() as { id: string; uploadUrl: string; uploadHeaders: Record<string, string> };
+    expect((await app.inject({ method: 'DELETE', url: `/api/diary/${day}/media/${pre.id}` })).statusCode).toBe(200);
+    expect((await app.inject({ method: 'GET', url: `/api/diary/${day}/media` })).json().used.photos).toBe(0);
+    expect((await fetch(pre.uploadUrl, { method: 'PUT', headers: pre.uploadHeaders, body: Buffer.from('late') })).status).toBe(200);
+    expect(r2!.size()).toBe(1);
+    const afterExpiry = () => Date.now() + DIARY_MEDIA_PRESIGN_PUT_SEC * 1000 + 1000;
+    expect(await sweepDiaryMedia(db, createR2Client(r2!.config), { now: afterExpiry })).toBe(1);
     expect([r2!.size(), db.prepare('SELECT COUNT(*) as n FROM diary_media').get()]).toEqual([0, { n: 0 }]);
   });
 });

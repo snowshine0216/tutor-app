@@ -2,12 +2,13 @@
 import { randomUUID } from 'node:crypto';
 import {
   DIARY_MEDIA_PENDING_TTL_MS,
+  DIARY_MEDIA_PRESIGN_PUT_SEC,
   diaryMediaExt,
   type DiaryMediaKind,
 } from '@tutor/shared';
 import type { Db } from '../store/db';
 
-type DiaryMediaStatus = 'pending' | 'ready' | 'deleting';
+type DiaryMediaStatus = 'pending' | 'ready' | 'deleting' | 'cancelled';
 
 export type DiaryMediaRow = {
   id: string;
@@ -118,26 +119,29 @@ export const markDeleting = (db: Db, day: string, ids: readonly string[]): Diary
     ).all(day, ...unique) as DiaryMediaRow[];
     if (rows.length > 0) {
       db.prepare(
-        `UPDATE diary_media SET status = 'deleting'
+        `UPDATE diary_media SET status = CASE WHEN status = 'pending' THEN 'cancelled' ELSE 'deleting' END
          WHERE day = ? AND id IN (${marks}) AND status IN ('pending', 'ready')`,
       ).run(day, ...unique);
     }
-    return rows;
+    return rows.map((r) => ({ ...r, status: r.status === 'pending' ? 'cancelled' : 'deleting' }));
   });
 };
 
 export const listPendingCleanup = (db: Db, now = Date.now(), limit = 50): DiaryMediaRow[] => {
-  const cutoff = now - DIARY_MEDIA_PENDING_TTL_MS;
+  const pendingCutoff = now - DIARY_MEDIA_PENDING_TTL_MS;
+  const cancelCutoff = now - DIARY_MEDIA_PRESIGN_PUT_SEC * 1000;
   return db.prepare(
     `SELECT ${SELECT_COLS} FROM diary_media
-     WHERE status = 'deleting' OR (status = 'pending' AND created <= ?)
+     WHERE status = 'deleting' OR (status = 'cancelled' AND created <= ?) OR (status = 'pending' AND created <= ?)
      ORDER BY created ASC LIMIT ?`,
-  ).all(cutoff, limit) as DiaryMediaRow[];
+  ).all(cancelCutoff, pendingCutoff, limit) as DiaryMediaRow[];
 };
 
 export const finalizeDeleted = (db: Db, id: string, now = Date.now()): void => {
-  const cutoff = now - DIARY_MEDIA_PENDING_TTL_MS;
+  const pendingCutoff = now - DIARY_MEDIA_PENDING_TTL_MS;
+  const cancelCutoff = now - DIARY_MEDIA_PRESIGN_PUT_SEC * 1000;
   db.prepare(
-    `DELETE FROM diary_media WHERE id = ? AND (status = 'deleting' OR (status = 'pending' AND created <= ?))`,
-  ).run(id, cutoff);
+    `DELETE FROM diary_media WHERE id = ?
+     AND (status = 'deleting' OR (status = 'cancelled' AND created <= ?) OR (status = 'pending' AND created <= ?))`,
+  ).run(id, cancelCutoff, pendingCutoff);
 };

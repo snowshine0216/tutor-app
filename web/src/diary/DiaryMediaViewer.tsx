@@ -30,6 +30,7 @@ export const DiaryMediaViewer = ({ item, onClose, onDelete, onRefresh }: Props) 
   const [confirming, setConfirming] = useState(false);
   const [retriedId, setRetriedId] = useState<string | null>(null);
   const onError = () => { if (retriedId !== item.id) { setRetriedId(item.id); onRefresh?.(); } };
+  useEffect(() => { setConfirming(false); }, [item.id]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
