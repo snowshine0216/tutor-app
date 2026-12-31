@@ -2,7 +2,7 @@
 import type { DiaryMediaItem, DiaryMediaKind, DiaryMediaLimits } from '@tutor/shared';
 import { ApiError, call, post } from '../api';
 
-type DayMediaData = { enabled: true; limits: DiaryMediaLimits; items: DiaryMediaItem[] };
+type DayMediaData = { enabled: true; limits: DiaryMediaLimits; used?: { photos: number; videos: number }; items: DiaryMediaItem[] };
 
 type PresignResponse = {
   id: string;

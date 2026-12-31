@@ -9,7 +9,7 @@ import {
 import type { AppDeps } from '../deps';
 import { loadSettings } from '../settings/repo';
 import { isDay } from '../tasks/days';
-import { commitSlot, getMediaRow, listReadyForDay, markDeleting, reserveSlot, type DiaryMediaRow } from '../diary/media-store';
+import { commitSlot, countUsedSlots, getMediaRow, listReadyForDay, markDeleting, reserveSlot, type DiaryMediaRow } from '../diary/media-store';
 import { deleteRowObjects } from '../diary/media-sweep';
 import { createR2Client, type R2Client } from '../diary/r2-client';
 
@@ -88,7 +88,8 @@ const handleList = async (ctx: RouteCtx, day: string, reply: FastifyReply) => {
   if (!isDay(day)) return bad(reply);
   const settings = loadSettings(ctx.deps.db, ctx.deps.gradePacks);
   const items = listReadyForDay(ctx.deps.db, day).map((row) => toItem(row, ctx.r2!));
-  return { enabled: true, limits: limitsOf(settings), items };
+  const used = { photos: countUsedSlots(ctx.deps.db, day, 'photo'), videos: countUsedSlots(ctx.deps.db, day, 'video') };
+  return { enabled: true, limits: limitsOf(settings), used, items };
 };
 
 const handlePresign = async (ctx: RouteCtx, day: string, body: unknown, reply: FastifyReply) => {

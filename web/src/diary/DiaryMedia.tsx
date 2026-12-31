@@ -90,23 +90,25 @@ const useMediaSelection = (items: DiaryMediaItem[]) => {
 };
 
 const DiaryMediaInner = ({
-  media, sel, viewer, setViewer,
+  media, sel, viewerId, setViewerId,
 }: {
   media: ReturnType<typeof useDiaryMedia>; sel: ReturnType<typeof useMediaSelection>;
-  viewer: DiaryMediaItem | null; setViewer: (item: DiaryMediaItem | null) => void;
+  viewerId: string | null; setViewerId: (id: string | null) => void;
 }) => {
-  const doDelete = async (ids: string[]) => { await media.removeIds(ids); sel.reset(); setViewer(null); };
+  const doDelete = async (ids: string[]) => { await media.removeIds(ids); sel.reset(); setViewerId(null); };
   const onConfirm = () => { if (sel.confirmIds) void doDelete(sel.confirmIds); };
+  const openItem = (item: DiaryMediaItem) => { void media.refresh().finally(() => setViewerId(item.id)); };
+  const viewer = viewerId ? media.items.find((i) => i.id === viewerId) ?? null : null;
   return (
     <>
       <DiaryMediaView
         limits={media.limits!} items={media.items} uploads={media.uploads} error={media.error} busy={media.busy}
         selecting={sel.selecting} selected={sel.selected} confirmIds={sel.confirmIds}
-        onAddFiles={(k, f) => { void media.addFiles(k, f); }} onCancelUpload={media.cancelUpload} onOpen={setViewer}
+        onAddFiles={(k, f) => { void media.addFiles(k, f); }} onCancelUpload={media.cancelUpload} onOpen={openItem}
         onToggleSelectMode={sel.toggleMode} onToggleItem={sel.toggleItem} onSelectAll={sel.toggleAll}
         onRequestDelete={sel.setConfirmIds} onConfirmDelete={onConfirm} onCancelDelete={() => sel.setConfirmIds(null)}
       />
-      {viewer && <DiaryMediaViewer item={viewer} onClose={() => setViewer(null)} onDelete={(id) => { void doDelete([id]); }} />}
+      {viewer && <DiaryMediaViewer item={viewer} onClose={() => setViewerId(null)} onDelete={(id) => { void doDelete([id]); }} onRefresh={() => { void media.refresh(); }} />}
     </>
   );
 };
@@ -115,7 +117,7 @@ export const DiaryMedia = ({ day }: { day: string }) => {
   const enabled = useDiaryMediaOn();
   const media = useDiaryMedia(day, enabled);
   const sel = useMediaSelection(media.items);
-  const [viewer, setViewer] = useState<DiaryMediaItem | null>(null);
+  const [viewerId, setViewerId] = useState<string | null>(null);
   if (!enabled || (!media.limits && !media.error)) return null;
   if (media.error && !media.limits) {
     return (
@@ -127,5 +129,5 @@ export const DiaryMedia = ({ day }: { day: string }) => {
       </div>
     );
   }
-  return <DiaryMediaInner media={media} sel={sel} viewer={viewer} setViewer={setViewer} />;
+  return <DiaryMediaInner media={media} sel={sel} viewerId={viewerId} setViewerId={setViewerId} />;
 };

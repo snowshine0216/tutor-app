@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { DiaryMediaItem } from '@tutor/shared';
 
-type Props = { item: DiaryMediaItem; onClose: () => void; onDelete: (id: string) => void };
+type Props = { item: DiaryMediaItem; onClose: () => void; onDelete: (id: string) => void; onRefresh?: () => void };
 
 const ViewerBar = ({
   confirming, onClose, onAsk, onCancel, onConfirm,
@@ -21,13 +21,15 @@ const ViewerBar = ({
   </div>
 );
 
-const ViewerBody = ({ item }: { item: DiaryMediaItem }) =>
+const ViewerBody = ({ item, onError }: { item: DiaryMediaItem; onError: () => void }) =>
   item.kind === 'photo'
-    ? <img className="diary-viewer-media" src={item.url} alt="日记照片" />
-    : <video className="diary-viewer-media" controls playsInline preload="metadata" poster={item.thumbUrl ?? undefined} src={item.url} />;
+    ? <img className="diary-viewer-media" src={item.url} alt="日记照片" onError={onError} />
+    : <video className="diary-viewer-media" controls playsInline preload="metadata" poster={item.thumbUrl ?? undefined} src={item.url} onError={onError} />;
 
-export const DiaryMediaViewer = ({ item, onClose, onDelete }: Props) => {
+export const DiaryMediaViewer = ({ item, onClose, onDelete, onRefresh }: Props) => {
   const [confirming, setConfirming] = useState(false);
+  const [retriedId, setRetriedId] = useState<string | null>(null);
+  const onError = () => { if (retriedId !== item.id) { setRetriedId(item.id); onRefresh?.(); } };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
@@ -37,7 +39,7 @@ export const DiaryMediaViewer = ({ item, onClose, onDelete }: Props) => {
     <div className="diary-viewer-backdrop" role="dialog" aria-modal="true" aria-label={item.kind === 'photo' ? '查看照片' : '播放视频'} onClick={onClose}>
       <div className="diary-viewer-card" onClick={(e) => e.stopPropagation()}>
         <ViewerBar confirming={confirming} onClose={onClose} onAsk={() => setConfirming(true)} onCancel={() => setConfirming(false)} onConfirm={() => onDelete(item.id)} />
-        <ViewerBody item={item} />
+        <ViewerBody item={item} onError={onError} />
       </div>
     </div>
   );

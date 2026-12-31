@@ -163,4 +163,21 @@ describe('diary media cancel, selection, and load-error recovery', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(2);
     expect((render() as React.ReactElement<{ media: { items: DiaryMediaItem[] } }>).props.media.items).toHaveLength(2);
   });
+
+  it('refuses whole over-limit batch when server has a pending reservation or lowered cap, and refreshes URLs cleanly', async () => {
+    const cap2: DiaryMediaLimits = { ...limits, photos: 2 };
+    const fetchSpy = vi.spyOn(mediaApi, 'fetchDayMedia')
+      .mockResolvedValueOnce({ enabled: true, limits: cap2, used: { photos: 0, videos: 0 }, items: [] })
+      .mockResolvedValueOnce({ enabled: true, limits: cap2, used: { photos: 1, videos: 0 }, items: [] })
+      .mockResolvedValueOnce({ enabled: true, limits: cap2, used: { photos: 1, videos: 0 }, items: [{ ...items[0], url: 'https://r2.test/fresh.jpg' }] });
+    const presignSpy = vi.spyOn(mediaApi, 'presignMedia');
+    const render = () => runInHookRuntime(h.rt, () => useDiaryMedia('2026-12-30', true));
+    render(); await flushMicrotasks();
+    await render().addFiles('photo', ['a.jpg', 'b.jpg'].map((n) => new File(['1'], n, { type: 'image/jpeg' })));
+    expect(presignSpy).not.toHaveBeenCalled();
+    expect(render().error).toContain('最多放 2 张照片');
+    await render().refresh();
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    expect(render().items[0].url).toBe('https://r2.test/fresh.jpg');
+  });
 });

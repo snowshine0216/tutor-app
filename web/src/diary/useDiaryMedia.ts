@@ -13,26 +13,15 @@ export type UploadTask = { id: string; name: string; kind: DiaryMediaKind; progr
 type ActiveUpload = { controller: AbortController; serverId?: string; day: string };
 const CONCURRENCY = 2;
 
-const chunk = <T,>(arr: readonly T[], size: number): T[][] => {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
-};
-
+const chunk = <T,>(arr: readonly T[], size: number): T[][] => Array.from({ length: Math.ceil(arr.length / size) }, (_, i) => arr.slice(i * size, (i + 1) * size));
 const runPool = async <T,>(list: readonly T[], limit: number, fn: (item: T) => Promise<void>) => {
   let idx = 0;
-  const worker = async () => { while (idx < list.length) await fn(list[idx++]); };
-  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(limit, list.length) }, async () => { while (idx < list.length) await fn(list[idx++]); }));
 };
-
-const checkAborted = (signal: AbortSignal) => {
-  if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError');
-};
-
+const checkAborted = (signal: AbortSignal) => { if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError'); };
 const dropServerSlot = (day: string, active: ActiveUpload) => {
   if (!active.serverId) return;
-  const sid = active.serverId;
-  active.serverId = undefined;
+  const sid = active.serverId; active.serverId = undefined;
   void deleteMediaOne(day, sid).catch(() => undefined);
 };
 
@@ -93,7 +82,11 @@ const useDayMediaLoader = (day: string, enabled: boolean) => {
     return () => ac.abort();
   }, [day, enabled, retryKey]);
   const retry = useCallback(() => setRetryKey((n) => n + 1), []);
-  return [state, setState, retry] as const;
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    try { const res = await fetchDayMedia(day); setState({ limits: res.limits, items: res.items, error: null }); } catch { /* keep current */ }
+  }, [day, enabled]);
+  return [state, setState, retry, refresh] as const;
 };
 
 const newJob = (file: File, i: number) => ({ file, id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}` });
@@ -123,6 +116,16 @@ const executeUploadJob = async (ctx: RunCtx, job: { file: File; id: string }) =>
   }
 };
 
+const loadFreshQuota = async (day: string, kind: DiaryMediaKind, state: DayState, uploads: UploadTask[], setState: React.Dispatch<React.SetStateAction<DayState>>) => {
+  const local = state.items.filter((i) => i.kind === kind).length + uploads.filter((u) => u.kind === kind).length;
+  try {
+    const fresh = await fetchDayMedia(day);
+    setState((s) => ({ ...s, limits: fresh.limits, items: fresh.items }));
+    const serverUsed = fresh.used ? (kind === 'photo' ? fresh.used.photos : fresh.used.videos) : fresh.items.filter((i) => i.kind === kind).length;
+    return { limits: fresh.limits, existing: Math.max(serverUsed, local) };
+  } catch { return { limits: state.limits, existing: local }; }
+};
+
 const startAddFiles = async (
   day: string, kind: DiaryMediaKind, files: File[], state: DayState, uploads: UploadTask[],
   activeMap: Map<string, ActiveUpload>, dayRef: { current: string },
@@ -130,27 +133,23 @@ const startAddFiles = async (
   setState: React.Dispatch<React.SetStateAction<DayState>>,
 ) => {
   if (!state.limits || files.length === 0) return;
-  const existing = state.items.filter((i) => i.kind === kind).length + uploads.filter((u) => u.kind === kind).length;
-  const check = checkDiaryMediaBatch({ existing, incoming: files.length, max: kind === 'photo' ? state.limits.photos : state.limits.videos, kind });
+  const { limits, existing } = await loadFreshQuota(day, kind, state, uploads, setState);
+  if (!limits || dayRef.current !== day) return;
+  const check = checkDiaryMediaBatch({ existing, incoming: files.length, max: kind === 'photo' ? limits.photos : limits.videos, kind });
   if (!check.ok) { setState((s) => ({ ...s, error: check.message })); return; }
   setState((s) => ({ ...s, error: null }));
   const jobs = files.map(newJob);
   jobs.forEach((j) => activeMap.set(j.id, { controller: new AbortController(), day }));
   setUploads((p) => [...p, ...jobs.map((j) => makeTask(j, kind))]);
-  const ctx: RunCtx = { day, kind, limits: state.limits, activeMap, dayRef, setUploads, setState };
+  const ctx: RunCtx = { day, kind, limits, activeMap, dayRef, setUploads, setState };
   await runPool(jobs, CONCURRENCY, (job) => executeUploadJob(ctx, job));
 };
 
-const abortActive = (
-  activeMap: Map<string, ActiveUpload>, localId: string,
-  setUploads: React.Dispatch<React.SetStateAction<UploadTask[]>>,
-) => {
-  const active = activeMap.get(localId);
-  activeMap.delete(localId);
+const abortActive = (activeMap: Map<string, ActiveUpload>, localId: string, setUploads: React.Dispatch<React.SetStateAction<UploadTask[]>>) => {
+  const active = activeMap.get(localId); activeMap.delete(localId);
   setUploads((p) => p.filter((u) => u.id !== localId));
   if (!active) return;
-  active.controller.abort();
-  dropServerSlot(active.day, active);
+  active.controller.abort(); dropServerSlot(active.day, active);
 };
 
 const runRemove = async (
@@ -160,8 +159,9 @@ const runRemove = async (
   if (ids.length === 0) return;
   setBusy(true);
   try {
-    const removed = await deleteChunks(day, ids);
-    setState((s) => ({ ...s, error: null, items: s.items.filter((i) => !removed.has(i.id)) }));
+    await deleteChunks(day, ids);
+    const gone = new Set(ids);
+    setState((s) => ({ ...s, error: null, items: s.items.filter((i) => !gone.has(i.id)) }));
   } catch (err) { setState((s) => ({ ...s, error: mediaErrorMessage(err) })); } finally { setBusy(false); }
 };
 
@@ -180,7 +180,7 @@ const useMediaActions = (day: string, state: DayState, setState: React.Dispatch<
 };
 
 export const useDiaryMedia = (day: string, enabled: boolean) => {
-  const [state, setState, retry] = useDayMediaLoader(day, enabled);
+  const [state, setState, retry, refresh] = useDayMediaLoader(day, enabled);
   const actions = useMediaActions(day, state, setState);
-  return { ...state, ...actions, retry };
+  return { ...state, ...actions, retry, refresh };
 };
