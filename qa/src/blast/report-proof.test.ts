@@ -5,7 +5,7 @@ import { judge } from '../evidence';
 import { prepareGradeContext } from '../grade-context';
 import { judgeMerge } from '../merge';
 import { exampleJourney, exampleProof, pngFixture, exampleSources } from '../grade-fixture';
-import { selectedReportProblems } from './report-proof';
+import { reportFailures, selectedReportProblems } from './report-proof';
 import { planVerification } from './selection';
 import type { VerificationInput } from './plan';
 
@@ -106,4 +106,55 @@ it('rejects reused screenshot paths even across distinct required cases', { meta
   const proof = { input: { ...input('Large'), recipes }, readArtifact: () => pngFixture };
   const repeated = { ...good, journeys: [...good.journeys!, second] };
   expect(selectedReportProblems(repeated, proof)).toContain('duplicate screenshot screen.png');
+});
+
+const stepRow = (over: Record<string, unknown> = {}) => ({ name: 'test', command: 'npm test', status: 'fail', ...over });
+const journeyRow = (over: Record<string, unknown> = {}) => ({ ...exampleJourney, durationMs: 1, status: 'failed', ...over });
+const failingBase = (over: Record<string, unknown> = {}) => ({ ...report('Medium'), ok: false, failed: [], ...over });
+
+const FAILURE_CASES = [
+  ['steps only', { steps: [stepRow()] }, { steps: ['test'], journeys: [] }],
+  ['failed only', { failed: ['e2e'] }, { steps: ['e2e'], journeys: [] }],
+  ['both once', { steps: [stepRow()], failed: ['test', 'test'] }, { steps: ['test'], journeys: [] }],
+  ['wrong types', { steps: 'bad', failed: [1, null], journeys: [null, { title: 1, status: 'failed' }, { title: 'J', status: 2 }] }, { steps: [], journeys: [] }],
+  ['empty names', { steps: [stepRow({ name: '' }), null, 'x'], failed: [''], journeys: [journeyRow({ title: '' }), journeyRow({ status: '' })] }, { steps: [], journeys: [] }],
+  ['timedOut and interrupted', { journeys: [journeyRow({ title: 'J1', status: 'timedOut' }), journeyRow({ title: 'J2', status: 'interrupted' }), journeyRow({ title: 'J1', status: 'timedOut' }), journeyRow({ title: 'J3', status: 'passed' })] }, { steps: [], journeys: [{ title: 'J1', status: 'timedOut' }, { title: 'J2', status: 'interrupted' }] }],
+  ['missing arrays', {}, { steps: [], journeys: [] }],
+  ['null', null, { steps: [], journeys: [] }],
+  ['array', [], { steps: [], journeys: [] }],
+  ['string', 'nope', { steps: [], journeys: [] }],
+] as const;
+
+it('extracts unchecked failed steps and journeys across table cases', { meta: { guards: ['R420.27'] } }, () => {
+  for (const [label, inputReport, expected] of FAILURE_CASES) {
+    expect(reportFailures(inputReport), label).toEqual(expected);
+  }
+});
+
+const PROBLEM_CASES = [
+  ['null', null, ['report.json is missing or not an object'], []],
+  ['array', [], ['report.json is missing or not an object'], []],
+  ['string', 'nope', ['report.json is missing or not an object'], []],
+  ['steps only', failingBase({ steps: [stepRow()] }), ['failed step "test"'], []],
+  ['failed only', failingBase({ failed: ['e2e'] }), ['failed step "e2e"'], []],
+  ['both once', failingBase({ steps: [stepRow()], failed: ['test'] }), ['failed step "test"'], []],
+  ['timedOut and interrupted', failingBase({ journeys: [journeyRow({ title: 'J1', status: 'timedOut' }), journeyRow({ title: 'J2', status: 'interrupted' })] }), ['failed journey "J1" (timedOut)', 'failed journey "J2" (interrupted)'], []],
+  ['wrong failed type', failingBase({ failed: [123] }), [], ['missing or invalid failed.0:']],
+  ['empty failed name', failingBase({ failed: [''] }), [], ['missing or invalid failed.0:']],
+  ['empty step name', failingBase({ steps: [stepRow({ name: '' })] }), [], ['missing or invalid steps.0.name:', 'missing or invalid steps.0.status:']],
+  ['empty journey title', failingBase({ journeys: [journeyRow({ title: '' })] }), [], ['missing or invalid journeys.0.title:', 'missing or invalid journeys.0.status:']],
+  ['top missing field with failed step', { ...failingBase({ steps: [stepRow()], failed: ['test'] }), level: undefined }, ['failed step "test"'], ['missing or invalid level:']],
+  ['nested missing command with failed step', failingBase({ steps: [{ name: 'test', status: 'fail' }] }), ['failed step "test"'], ['missing or invalid steps.0.command:']],
+  ['nested missing steps with failed journey', failingBase({ journeys: [{ title: 'J1', status: 'failed' }] }), ['failed journey "J1" (failed)'], ['missing or invalid journeys.0.steps:']],
+  ['missing arrays', { ...failingBase(), steps: undefined, failed: undefined, journeys: undefined }, [], ['missing or invalid failed:', 'missing or invalid steps:', 'missing or invalid journeys:']],
+] as const;
+
+it('reports both failures and invalid or missing fields across table cases', { meta: { guards: ['R420.28'] } }, () => {
+  const proof = { input: input('Medium'), readArtifact: () => pngFixture };
+  for (const [label, inputReport, exact, prefixes] of PROBLEM_CASES) {
+    const problems = selectedReportProblems(inputReport, proof);
+    if (!prefixes.length) { expect(problems, label).toEqual([...exact]); continue; }
+    for (const line of exact) expect(problems, label).toContain(line);
+    for (const prefix of prefixes) expect(problems.some((p) => p.startsWith(prefix)), `${label}: ${prefix}`).toBe(true);
+  }
 });

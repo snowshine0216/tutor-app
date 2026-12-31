@@ -41,28 +41,55 @@ const stepProblems = (value: z.output<typeof reportShape>, plan: ReturnType<type
   ];
 };
 
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const rawFailures = z.object({
+  failed: z.array(z.unknown()).catch([]),
+  steps: z.array(z.unknown()).catch([]),
+  journeys: z.array(z.unknown()).catch([]),
+});
+const failedStep = z.object({ name: text, status: z.literal('fail') });
+const failedJourney = z.object({ title: text, status: text.refine((s) => s !== 'passed') });
+type RawFailures = z.output<typeof rawFailures>;
+export type FailedJourney = z.output<typeof failedJourney>;
+export type ReportFailures = { steps: string[]; journeys: FailedJourney[] };
 
-const failureEntries = (report: Record<string, unknown>): string[] => {
-  const steps = Array.isArray(report.steps) ? report.steps.filter(isRecord) : [];
-  const failedFromSteps = steps.filter((s) => s.status === 'fail' && typeof s.name === 'string').map((s) => String(s.name));
-  const failedFromList = Array.isArray(report.failed) ? report.failed.filter((n): n is string => typeof n === 'string' && n.length > 0) : [];
-  const stepMsgs = [...new Set([...failedFromSteps, ...failedFromList])].map((name) => `failed step "${name}"`);
-  const journeys = Array.isArray(report.journeys) ? report.journeys.filter(isRecord) : [];
-  const journeyMsgs = journeys
-    .filter((j) => typeof j.status === 'string' && j.status !== 'passed' && typeof j.title === 'string')
-    .map((j) => `failed journey "${String(j.title)}" (${String(j.status)})`);
-  return [...stepMsgs, ...journeyMsgs];
+const pick = <T>(schema: z.ZodType<T>, items: readonly unknown[]): T[] =>
+  items.flatMap((item) => {
+    const parsed = schema.safeParse(item);
+    return parsed.success ? [parsed.data] : [];
+  });
+
+const extractFailures = (raw: RawFailures): ReportFailures => ({
+  steps: [...new Set([...pick(failedStep, raw.steps).map((s) => s.name), ...pick(text, raw.failed)])],
+  journeys: [...new Map(
+    pick(failedJourney, raw.journeys).map((j) => [JSON.stringify([j.title, j.status]), j]),
+  ).values()],
+});
+
+export const reportFailures = (report: unknown): ReportFailures => {
+  const parsed = rawFailures.safeParse(report);
+  return parsed.success ? extractFailures(parsed.data) : { steps: [], journeys: [] };
+};
+
+export const failedStepProblem = (name: string): string => `failed step "${name}"`;
+export const failedJourneyProblem = (j: FailedJourney): string => `failed journey "${j.title}" (${j.status})`;
+
+const isFailureIssue = (raw: RawFailures, [section, index, field]: readonly PropertyKey[]): boolean => {
+  if (typeof index !== 'number') return false;
+  if (section === 'failed') return text.safeParse(raw.failed[index]).success;
+  if (field !== 'status') return false;
+  return section === 'steps'
+    ? failedStep.safeParse(raw.steps[index]).success
+    : section === 'journeys' && failedJourney.safeParse(raw.journeys[index]).success;
 };
 
 const describeIssues = (report: unknown, issues: readonly z.ZodIssue[]): string[] => {
-  if (!isRecord(report)) return ['report.json is missing or not an object'];
-  const explicit = failureEntries(report);
-  if (explicit.length) return explicit;
-  return issues.map((issue) => {
-    const field = issue.path.length ? issue.path.join('.') : 'report';
-    return `missing or invalid ${field}: ${issue.message}`;
-  });
+  const parsed = rawFailures.safeParse(report);
+  if (!parsed.success) return ['report.json is missing or not an object'];
+  const failures = extractFailures(parsed.data);
+  const rest = issues
+    .filter((issue) => !isFailureIssue(parsed.data, issue.path))
+    .map((issue) => `missing or invalid ${issue.path.join('.')}: ${issue.message}`);
+  return [...failures.steps.map(failedStepProblem), ...failures.journeys.map(failedJourneyProblem), ...rest];
 };
 
 export const selectedReportProblems = (report: unknown, proof: VerificationProof, hosted = false): string[] => {

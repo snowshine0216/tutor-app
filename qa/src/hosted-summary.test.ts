@@ -170,4 +170,18 @@ describe('SAY: hosted summary and exact report-proof errors', () => {
     expect(lines).toContain('hosted report: extra problem 1');
     expect(lines).not.toContain('hosted report: extra problem 2');
   });
+
+  it('deduplicates repeated problems by data rather than regex even with parentheses or quotes', { meta: { guards: ['R420.29'] } }, () => {
+    const report = {
+      steps: [{ name: 'step "a"', status: 'fail' }],
+      journeys: [{ title: 'J (1)', status: 'failed (retry)' }],
+    };
+    const problems = ['failed step "step "a""', 'failed journey "J (1)" (failed (retry))', 'missing or invalid level: required'];
+    const summary = renderHostedSummary({ report, problems });
+    expect(summary.trim().split('\n')).toEqual([
+      '- failed step: step "a"',
+      '- failed journey: J (1) (failed (retry))',
+      'hosted report: missing or invalid level: required',
+    ]);
+  });
 });
