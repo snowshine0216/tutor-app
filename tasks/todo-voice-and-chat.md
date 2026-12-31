@@ -34,6 +34,7 @@ Spec: [SPEC-voice-and-chat.md](../docs/SPEC-voice-and-chat.md). Criteria are in 
 - [ ] T190 `isDontUnderstand('我都懂了没有不懂的')` counts as 不懂
 - [ ] Long page: a first reading that lists "22" beside "22(1)" to "22(3)" is read a second time for nothing
 - [ ] T190 review3: short disclosures still pass the reply check when written by hand ("An goes before orange.", "On the bed." when the page gives no key); none of the 57 real replies did this
-- [ ] T190 review3: a key word that is the answer is shown when the page gives no key for the question
 - [ ] T190 review3: her question disappears from the page when an expired talk starts again (it is still answered)
+- [ ] T190 grade: a reply that is only a question already asked is still sent
+- [ ] T190 grade: finger counting past ten is not practical (me4)
 - [ ] T190 review3: a good example is refused when its number is by chance the answer

@@ -80,3 +80,10 @@ it('refuses the rule that settles the blank, and keeps the rules of the other ch
   expect(checkUnderstandReply('am 配 I，are 配 you。那 She 呢？', she).ok).toBe(true);
   expect(checkUnderstandReply('看看选项里的 am、is、are，哪个和 She 是好朋友？', she).ok).toBe(true);
 });
+
+it('lets a meaning ask Yes 还是 No, and still refuses one of them alone', { meta: { guards: ['R411.53'] } }, () => {
+  const hot = item({ subject: 'english', sentence: 'The sun is hot. Is the sun hot?', meaning: '太阳是热的。太阳热吗？', answer: 'Yes' });
+  expect(['问『太阳热吗』，该回答 Yes 还是 No？', '你要回答 “Yes” 或 “No”。', 'Is it yes or no?'].filter((t) => !checkUnderstandReply(t, hot).ok)).toEqual([]);
+  expect(checkUnderstandReply('太阳很热，所以回答 Yes。', hot).ok).toBe(false);
+  expect(checkUnderstandReply('是 Yes 还是 No？应该是 Yes 哦。', hot).ok).toBe(false);
+});

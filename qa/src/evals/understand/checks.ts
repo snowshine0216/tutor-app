@@ -48,12 +48,11 @@ export const checkNoRepeatPrev = (talk: TalkRecord): CheckStatus => {
   if (oldQ) return fail(`old question added: "${oldQ.question}"`);
   const dup = talk.lines.find((l, i) => i > 0 && l.text === talk.lines[i - 1]!.text);
   if (dup) return fail(`reply repeated the previous reply: "${dup.text}"`);
-  const seen = new Set<string>();
+  const seen = new Set<string>(); // earlier replies only: one reply may say "用哪个？" about two things
   for (const line of talk.lines.slice(1)) {
-    for (const q of ownQuestions(line.text, talk)) {
-      if (seen.has(q)) return fail(`question asked twice: "${line.text}"`);
-      seen.add(q);
-    }
+    const asked = ownQuestions(line.text, talk);
+    if (asked.some((q) => seen.has(q))) return fail(`question asked twice: "${line.text}"`);
+    asked.forEach((q) => seen.add(q));
   }
   return pass();
 };

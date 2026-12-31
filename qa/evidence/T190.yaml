@@ -8,6 +8,7 @@ acs:
       - 'test: shared/src/understand/words.test.ts :: keeps up to MAX_KEY_WORDS (20) words, keeps more than four, and drops doubles'
       - 'test: shared/src/understand/opening.test.ts :: shows every kept word including more than four, without the whole meaning'
       - 'test: shared/src/understand/safe-part.test.ts :: still explains a word whose example names the answer, without that example'
+      - 'test: backend/src/understand/unsure-answer.test.ts :: never opens with the answer the photo call was not sure enough about to mark with'
       - 'test: shared/src/understand/real-replies.test.ts :: explains 正确 in the opening, and lets a meaning ask 对或不对'
       - 'test: shared/src/understand/opening.test.ts :: drops lettered answer keywords, unsafe meanings, and avoids doubled punctuation (B6)'
       - 'test: shared/src/understand/round2-fixes.test.ts :: keeps 2-digit number when answer is 2 and drops answer disclosures in opening'
@@ -84,6 +85,9 @@ acs:
       - 'test: backend/src/understand/chat.test.ts :: shows the second try its own refused words'
       - 'test: backend/src/understand/chat.test.ts :: sends the good part when both tries give the answer away'
       - 'test: backend/src/brain/trailing-choices.test.ts :: takes the choices off a question read as a blank to fill, too'
+      - 'test: backend/src/understand/unsure-answer.test.ts :: keeps the unsure answer on the server'
+      - 'test: shared/src/understand/real-replies.test.ts :: lets a meaning ask Yes 还是 No, and still refuses one of them alone'
+      - 'test: qa/src/evals/understand/free-chat-eval.test.ts :: compares the opening with the answer of the case when the page gives no key'
       - 'test: backend/src/understand/turn.test.ts :: never sends the page a meaning that was too telling to say'
       - 'test: backend/src/understand/review-fixes.test.ts :: never leaks an unsafe or wrong-sum stored meaning into lines or meaning field (B2)'
   - id: EVAL
@@ -92,7 +96,7 @@ acs:
     evidence:
       - 'eval: @run/understand.json'
       - 'eval: @run/long-page.json'
-    notes: 'Real qwen3.8-flash recordings of 2027-01-01, approved by the parent (at most CNY 2 for both evals; every round together cost CNY 0.65). Nine understand rounds were recorded: eight failed one to six of 24 talks and each showed a fault that was repaired (R411.30 to R411.49); the ninth passes all 24 talks and 6 pages, and is the one kept. The model answers differently every time, so a new recording can still show a new fault. The faults the checks must catch: replay-faults.test.ts (R411.10, R411.11, R411.27, R411.33).'
+    notes: 'Real qwen3.8-flash recordings of 2027-01-01, approved by the parent (at most CNY 2 for both evals; every round together cost CNY 0.79). Eleven understand rounds were recorded: nine failed one to six of 24 talks, one passed and Codex found the answer of en3 in its opening; each fault was repaired (R411.30 to R411.53). The last round passes all 24 talks and 6 pages, compared with the answers of the cases, and is the one kept. The model answers differently every time, so a new recording can still show a new fault. The faults the checks must catch: replay-faults.test.ts (R411.10, R411.11, R411.27, R411.33).'
   - id: IPAD
     text: 'The parent holds, speaks and gets an answer to three follow-up questions in a row on the iPad.'
     kind: human

@@ -47,7 +47,7 @@ export const driveTalk = async (sessions: Sessions, lesson: KeyedLesson, n: numb
   const { lines, turns, last, answered } = await walkSteps(sessions, page, n, steps, start);
   const q = lesson.questions[n - 1]!;
   return {
-    id: item.id, question: q.sentence, options: q.options, answer: q.answer,
+    id: item.id, question: q.sentence, options: q.options, answer: q.answer || item.answer,
     keywords: q.keywords, meaning: q.meaning, parts: q.parts ?? [],
     lines, turns, ended: last.ended, childTurns: answered,
   };

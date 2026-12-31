@@ -47,7 +47,8 @@ const page = z.object({
 
 type Check = z.infer<typeof check>;
 type Kind = typeof KINDS[number];
-export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
+// unsureAnswer: what the photo call answered when that is not sure enough to mark with. It only keeps the answer from being told.
+export type KeyedQuestion = LessonQuestion & { answer: string; unsureAnswer?: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
 // source: sha-256 of the uploaded photo bytes (server side): the stable identity of a worksheet across recognitions.
 export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[]; source?: string };
 
@@ -160,8 +161,9 @@ const toQuestion = (read: ParsedQuestion, n: number, label: string, subject: Sub
   const q = ['choose', 'fill'].includes(read.kind) ? { ...read, sentence: withoutTrailingChoices(read.sentence, read.options) } : read;
   const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
   const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
-  const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer });
-  return { ...rest, keywords, parts: meaningParts(parts, q.meaning, q.sentence, q.options), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
+  const unsure = keyed.answer ? '' : q.answer.trim();
+  const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer || unsure });
+  return { ...rest, ...(unsure ? { unsureAnswer: unsure } : {}), keywords, parts: meaningParts(parts, q.meaning, q.sentence, q.options), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>

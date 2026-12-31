@@ -132,11 +132,15 @@ const answerLeaks = (text: string, item: UnderstandItem, childMessage?: string):
 export const wordMeaningOk = (meaning: string, item: UnderstandItem, asked: string): boolean =>
   Boolean(meaning.trim()) && !scoldsChild(meaning) && !hasWrongSum(meaning) && !answerLeaks(meaning, item, asked);
 
+// 白 inside 明白 is not the answer 白, and "Yes 还是 No" names both answers, so it picks neither.
+const withoutHarmless = (text: string): string => text.replace(/明白/g, '懂')
+  .replace(/\b(?:yes\W{0,3}(?:还是|或者?|or|\/)\W{0,3}no|no\W{0,3}(?:还是|或者?|or|\/)\W{0,3}yes)\b/gi, '哪个');
+
 export const checkUnderstandReply = (text: string, item: UnderstandItem, childMessage?: string): ReplyCheckResult => {
   if (!text.trim()) return { ok: false, reason: '回复为空' };
   if (scoldsChild(text)) return { ok: false, reason: '语气不够友好' };
   if (hasWrongSum(text)) return { ok: false, reason: '算式或计算有误' };
   if (isVerdict(text)) return { ok: false, reason: '不能判断对错' };
-  if (answerLeaks(text.replace(/明白/g, '懂'), item, childMessage)) return { ok: false, reason: '不能透露最终答案' };
+  if (answerLeaks(withoutHarmless(text), item, childMessage)) return { ok: false, reason: '不能透露最终答案' };
   return { ok: true };
 };

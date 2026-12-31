@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { checkTalk, shouldExpectWholeMeaning } from './checks';
 import { checkPhotoSheet } from './photo';
+import type { KeyedLesson } from '../../../../backend/src/brain/reading';
 import { childEventsFor } from './scripted-child';
+import { driveTalk } from './talk';
 import type { TalkRecord, UnderstandCaseDef, UnderstandSheetDef } from './types';
 
 const enChoice: UnderstandCaseDef = {
@@ -56,5 +58,16 @@ describe('understand eval free-chat coverage (F7)', () => {
     } as unknown as Parameters<typeof checkPhotoSheet>[1]).questions[0]?.sentenceOk;
     expect(read('She ______ my teacher.')).toBe(true);
     expect(read('She ___ a teacher.')).toBe(false);
+  });
+
+  it('compares the opening with the answer of the case when the page gives no key', { meta: { guards: ['R411.52'] } }, async () => {
+    const cat: UnderstandCaseDef = { ...enChoice, id: 'en3', sentence: 'The cat is on the bed. Where is the cat?', options: [], answer: 'on the bed' };
+    const question = { n: 1, sentence: cat.sentence, options: [], keywords: [{ word: 'on the bed', meaning: '在床上' }], parts: [], meaning: '猫在哪里？', prompt: '', answer: '', check: { kind: 'none' } };
+    const lesson = { id: 'l', subject: 'english', questions: [question] } as unknown as KeyedLesson;
+    const turn = { kind: 'turn', session: 's', step: 0, steps: 0, question: '', lines: [{ text: 'on the bed 在床上。', language: 'en' }], ended: false, wait: false };
+    const sessions = { start: async () => turn, send: async () => turn } as unknown as Parameters<typeof driveTalk>[0];
+    const talk = await driveTalk(sessions, lesson, 1, cat);
+    expect(talk.answer).toBe('on the bed');
+    expect(checkTalk(cat, 'p3', talk).checks['key-words'].ok).toBe(false);
   });
 });
