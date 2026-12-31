@@ -58,3 +58,30 @@ it('ends speech after four seconds without a new word, and still passes on a lat
   await vi.advanceTimersByTimeAsync(10_000);
   expect(frames.slice(3)).toEqual([{ type: 'transcript', text: '我觉得是 7' }]);
 });
+
+const setupWith = async (extra: Partial<Parameters<typeof recognition>[0]>) => {
+  vi.useFakeTimers();
+  const voice = fakeVoice();
+  const link = recognition({
+    provider: voice.provider, settings: { voice: 'test', speed: 0 }, send: vi.fn(),
+    disconnect: vi.fn(), log: vi.fn(), usage: vi.fn(), ...extra,
+  });
+  await vi.advanceTimersByTimeAsync(0);
+  return { voice, link };
+};
+
+it('invokes onTranscript once for valid final transcripts and onClose once on close', async () => {
+  const onTranscript = vi.fn();
+  const onClose = vi.fn();
+  const { voice, link } = await setupWith({ onTranscript, onClose });
+  const on = voice.emit();
+  on.userText?.('不', false);
+  on.transcript?.('  不够  ', 'u1');
+  on.transcript?.('不够', 'u1');
+  on.transcript?.('   ', 'u2');
+  on.transcript?.('a'.repeat(501), 'u3');
+  expect(onTranscript.mock.calls).toEqual([['不够']]);
+  link.close();
+  link.close();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});

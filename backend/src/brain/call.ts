@@ -23,16 +23,17 @@ export class FriendlyError extends Error {
 
 export const newId = () => randomUUID();
 
-export type CallMeta = { purpose: string; ref: string };
+export type CallMeta = { purpose: string; ref: string; worksheetId?: string };
 const MAX_TEXT = 20_000;
 
 // Everything the trace page shows, kept in the local, git-ignored DB: the prompt, the photo names, the raw reply.
-const traceOf = (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>): Record<string, unknown> => (
+const traceOf = (d: BrainDeps, req: Omit<CompleteRequest, 'effort'>, meta: CallMeta): Record<string, unknown> => (
   d.privateText
     ? { private: true }
     : {
       prompt: req.prompt.slice(0, MAX_TEXT),
       images: d.keepImage ? (req.images ?? []).map(d.keepImage) : [],
+      ...(meta.worksheetId ? { worksheetId: meta.worksheetId } : {}),
     }
 );
 
@@ -80,7 +81,7 @@ const finishReasonFor = (d: BrainDeps, reason: CompleteResult['finishReason']): 
 export const callCompletion = async <T>(
   d: BrainDeps, req: Request, meta: CallMeta, inspect: (result: CompleteResult) => Inspection<T>, end?: Promise<never>,
 ): Promise<T> => {
-  const trace = traceOf(d, req);
+  const trace = traceOf(d, req, meta);
   const { result: r, info } = await providerReply(d, req, meta, trace, end);
   const { value, rejection } = inspect(r);
   const { cost, currency } = brainCost(d.provider.model, r.usage, d.now());

@@ -1,6 +1,6 @@
 // Cost summary for the Costs page. Child spend and Lab/ping spend are kept apart (SPEC §4.4/4.5).
 import type { Db } from '../store/db';
-import { costTotals, costsBy } from './ledger';
+import { costTotals, costsBy, WORKSHEET_KEY_SQL } from './ledger';
 
 export type Period = 'today' | '7d' | 'month';
 
@@ -12,10 +12,10 @@ export const periodStart = (period: Period, now: Date): number => {
 
 const CHILD = "AND purpose NOT IN ('lab','ping','replay')";
 const LAB = "AND purpose IN ('lab','ping','replay')";
-const WORKSHEET = "AND purpose IN ('grade','regrade','explain','note-pick','teach-plan','teach-speak','teach-read') AND ref IS NOT NULL";
+const WORKSHEET = `AND purpose IN ('grade','regrade','explain','note-pick','teach-plan','teach-speak','teach-read') AND ${WORKSHEET_KEY_SQL} IS NOT NULL`;
 
 // Only sheets graded in the window count as worksheets (a cached re-check makes explain calls but no grade call).
-const gradedSince = (since: number) => `AND ref IN (SELECT ref FROM usage WHERE purpose = 'grade' AND ts >= ${Math.trunc(since)})`;
+const gradedSince = (since: number) => `AND ${WORKSHEET_KEY_SQL} IN (SELECT ref FROM usage WHERE purpose = 'grade' AND ts >= ${Math.trunc(since)})`;
 
 type Query = { period: Period; now: Date; fx: number; budgetCny: number };
 
@@ -38,7 +38,7 @@ export const usageSummary = (db: Db, q: Query) => {
     byModel: costsBy(db, 'model', w, CHILD),
     byPurpose: costsBy(db, 'purpose', w, CHILD),
     byDay: costsBy(db, 'day', w, CHILD).sort((a, b) => a.key.localeCompare(b.key)),
-    perWorksheet: perWorksheet(costsBy(db, 'ref', w, `${WORKSHEET} ${gradedSince(w.since)}`)),
+    perWorksheet: perWorksheet(costsBy(db, 'worksheet', w, `${WORKSHEET} ${gradedSince(w.since)}`)),
     budget: { limitCny: q.budgetCny, monthCny, over: q.budgetCny > 0 && monthCny > q.budgetCny },
   };
 };

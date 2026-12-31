@@ -12,6 +12,8 @@ type Options = {
   send: (message: object) => void;
   disconnect: () => void;
   usage: VoiceEvents['usage'];
+  onTranscript?: (text: string) => void;
+  onClose?: () => void;
   log: VoiceLog;
 };
 type State = { session?: VoiceSession; closed: boolean; timer?: ReturnType<typeof setTimeout>; talking?: ReturnType<typeof setTimeout> };
@@ -24,6 +26,7 @@ const lifetime = (state: State, opts: Options) => {
     clearTimeout(state.timer);
     clearTimeout(state.talking);
     opts.disconnect();
+    opts.onClose?.();
     void state.session?.close().catch(() => opts.log('check recognition close failed'));
   };
   const renew = () => {
@@ -49,7 +52,7 @@ const speech = (state: State, io: Lifetime, log: VoiceLog) => {
 };
 type Speech = ReturnType<typeof speech>;
 
-const transcriptListener = (state: State, io: Lifetime, talk: Speech, nextResponse: () => void) => {
+const transcriptListener = (state: State, io: Lifetime, talk: Speech, nextResponse: () => void, onTranscript?: (text: string) => void) => {
   const seen = new Set<string>();
   return (raw: string, id: string) => {
     if (state.closed || seen.has(id)) return;
@@ -58,7 +61,9 @@ const transcriptListener = (state: State, io: Lifetime, talk: Speech, nextRespon
     io.renew();
     talk.settle();
     const text = raw.trim();
-    io.send(text && text.length <= 500 ? { type: 'transcript', text } : { type: 'unheard' });
+    const ok = Boolean(text && text.length <= 500);
+    io.send(ok ? { type: 'transcript', text } : { type: 'unheard' });
+    if (ok) onTranscript?.(text);
   };
 };
 
@@ -67,7 +72,7 @@ const heard = (state: State, io: Lifetime, talk: Speech) => (text: string, final
   if (!state.closed && text.trim()) { io.renew(); talk.word(); }
 };
 
-const recognitionEvents = (state: State, io: Lifetime, talk: Speech, usage: VoiceEvents['usage']) => {
+const recognitionEvents = (state: State, io: Lifetime, talk: Speech, usage: VoiceEvents['usage'], onTranscript?: (text: string) => void) => {
   let cancelled = false;
   const nextResponse = () => { cancelled = false; };
   const cancel = () => {
@@ -78,7 +83,7 @@ const recognitionEvents = (state: State, io: Lifetime, talk: Speech, usage: Voic
   return quietOutput(() => true, cancel, {
     speechStarted: () => { if (state.closed) return; io.renew(); talk.listen(); io.send({ type: 'speechStarted' }); },
     userText: heard(state, io, talk),
-    transcript: transcriptListener(state, io, talk, nextResponse),
+    transcript: transcriptListener(state, io, talk, nextResponse, onTranscript),
     asrFailed: () => { talk.settle(); io.send({ type: 'unheard' }); },
     usage: u => { nextResponse(); usage(u); }, // still record usage during the close handshake
     error: io.unavailable,
@@ -90,7 +95,7 @@ export const recognition = (opts: Options) => {
   const state: State = { closed: false };
   const io = lifetime(state, opts);
   io.renew();
-  void openRelayVoice(opts.provider, { instructions: INSTRUCTIONS, ...opts.settings }, recognitionEvents(state, io, speech(state, io, opts.log), opts.usage), opts.log)
+  void openRelayVoice(opts.provider, { instructions: INSTRUCTIONS, ...opts.settings }, recognitionEvents(state, io, speech(state, io, opts.log), opts.usage, opts.onTranscript), opts.log)
     .then(async opened => {
       state.session = opened;
       if (state.closed) await opened.close();
