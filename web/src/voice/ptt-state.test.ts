@@ -40,6 +40,7 @@ const exploreState = (cur: Model, seen: Set<string>): Model[] => {
 
 describe('ptt-state (T176 PTT)', () => {
   it('follows press -> micReady -> move -> release -> transcribed flow and maps Chinese labels', () => {
+    expect([PTT_CANCEL_PX, PTT_MIN_MS, PTT_MAX_MS]).toEqual([50, 300, 60_000]);
     expect([pttLabel('idle'), pttLabel('opening'), pttLabel('recording'), pttLabel('cancelling'), pttLabel('transcribing')])
       .toEqual(['按住说话', '松开发送 · 上滑取消', '松开发送 · 上滑取消', '松开取消', '正在识别…']);
     const pressed = reducePtt(initialPttState(), { type: 'press', y: 400, now: 100 });

@@ -40,7 +40,7 @@ type CaptureSession = {
   closed: boolean;
 };
 
-const closeSession = (cap: CaptureSession | null) => {
+export const closeSession = (cap: CaptureSession | null) => {
   if (!cap || cap.closed) return;
   cap.closed = true;
   if (cap.timer !== undefined) clearTimeout(cap.timer);
