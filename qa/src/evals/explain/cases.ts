@@ -1,7 +1,7 @@
 // Pure schema, loader and contract validation for the 20 made-up explain eval questions (T148).
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
-import { SUBJECTS, truthOf, type Entry } from '@tutor/shared';
+import { DEFAULT_KNOWLEDGE_TERM, SUBJECTS, truthOf, type Entry } from '@tutor/shared';
 import { explainPrompt } from '../../../../backend/src/brain/prompts';
 import type { ExplainCaseDef, ExplainNoteDef, ExplainSheetDef, LoadedExplainCases } from './types';
 
@@ -111,7 +111,7 @@ export const entriesForSheet = (notes: readonly ExplainNoteDef[], sheet: Explain
   const allowed = new Set(sheet.noteIds);
   return notes.filter((n) => allowed.has(n.id)).map((n) => ({
     id: n.id, subject: n.subject, topic: n.topic, state: n.state,
-    note: n.note, pitfalls: n.pitfalls, learnedOn: '', updated: 0,
+    note: n.note, pitfalls: n.pitfalls, learnedOn: '', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
   }));
 };
 

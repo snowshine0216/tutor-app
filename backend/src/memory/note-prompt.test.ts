@@ -3,7 +3,7 @@ import type { Entry } from '@tutor/shared';
 import { explainContext, NOTE_BUDGET } from './note-prompt';
 
 const note = (id: number, text: string, more: Partial<Entry> = {}): Entry =>
-  ({ id, subject: 'math', topic: '方法' + id, note: text, pitfalls: '易错' + id, state: 'review', learnedOn: '', updated: 0, ...more });
+  ({ id, subject: 'math', topic: '方法' + id, note: text, pitfalls: '易错' + id, state: 'review', term: '一年级 上半学期', learnedOn: '', updated: 0, ...more });
 const data = (text: string) => JSON.parse(text.split('\n').at(-1)!);
 const long = '步骤'.repeat(400);
 

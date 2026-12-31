@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { expect, test } from '@playwright/test';
 import { consoleErrors, MAC, step } from './steps';
+import { runJ16Terms } from './j16-terms';
 
 test.use(MAC);
 
@@ -192,3 +193,6 @@ test('J16 English custom-prompt worksheet has zero Chinese, no question subtitle
   });
   expect(errors).toEqual([]);
 });
+
+test('J16 grade and semester tags default, persist, filter and fit phone width', ({ page }, info) =>
+  runJ16Terms(page, info));

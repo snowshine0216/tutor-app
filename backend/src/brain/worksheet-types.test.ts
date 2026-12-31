@@ -4,8 +4,8 @@ import { fakeProvider } from './fake';
 import { makeWorksheet } from './worksheet';
 
 const topics: Entry[] = [
-  { id: 10, subject: 'english', topic: 'Home – live, lunch', note: '', pitfalls: '', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
-  { id: 11, subject: 'english', topic: 'Pets – cat, milk', note: '', pitfalls: '', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+  { id: 10, subject: 'english', topic: 'Home – live, lunch', note: '', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+  { id: 11, subject: 'english', topic: 'Pets – cat, milk', note: '', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
 ];
 
 const req = 'English only; include fill in the blank, dialogue, reading, spelling';

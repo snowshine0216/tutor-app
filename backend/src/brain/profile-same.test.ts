@@ -19,6 +19,7 @@ const sampleNote: Entry = {
   note: '把 4 分成 2 和 2，先凑成十。',
   pitfalls: '忘了加剩下的数。',
   state: 'learned',
+  term: '一年级 上半学期',
   learnedOn: '2026-12-01',
   updated: 1700000000000,
 };

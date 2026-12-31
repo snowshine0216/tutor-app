@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { Entry } from '@tutor/shared';
+import { DEFAULT_KNOWLEDGE_TERM, type Entry } from '@tutor/shared';
 import { checkExplainCase } from './checks';
 import { explainExitProblems } from './limits';
 import type { ExplainCaseDef } from './types';
@@ -11,7 +11,7 @@ const mathCase: ExplainCaseDef = {
 };
 const learnedNote: Entry = {
   id: 1, subject: 'math', topic: '平十法', state: 'learned',
-  note: '先减到 10', pitfalls: '', learnedOn: '', updated: 0,
+  note: '先减到 10', pitfalls: '', learnedOn: '', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
 };
 const reviewNote: Entry = { ...learnedNote, id: 2, state: 'review' };
 const goodExp = {

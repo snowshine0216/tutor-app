@@ -16,7 +16,7 @@ const plan: TeachPlan = {
   closingQuestion: '你先算的什么？',
 };
 
-const clock = { id: 9, subject: 'math' as const, topic: '认识钟表', state: 'learned' as const, note: '分针指12', pitfalls: '', learnedOn: '2026-12-01', updated: 1 };
+const clock = { id: 9, subject: 'math' as const, topic: '认识钟表', state: 'learned' as const, note: '分针指12', pitfalls: '', term: '一年级 上半学期' as const, learnedOn: '2026-12-01', updated: 1 };
 
 const jsonLine = (say: string) => JSON.stringify({ say });
 

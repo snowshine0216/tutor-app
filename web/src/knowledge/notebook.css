@@ -6,7 +6,7 @@
 .lesson-editor{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .lesson-editor label{display:flex;flex-direction:column;gap:6px;font-weight:600}
 .lesson-meta,.lesson-text.field-topic,.lesson-editor>.row{grid-column:1/-1}
-.lesson-meta{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.lesson-meta{display:grid;grid-template-columns:1fr 1.4fr 1fr 1fr;gap:12px}
 .lesson-editor>.row{justify-content:flex-end}
 .lesson-text span,.topic-line{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .lesson-text small,.topic-stats{color:var(--soft);font-weight:400;font-size:14px}

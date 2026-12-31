@@ -44,7 +44,7 @@ const scoreCase = (c: Case, got: string[]) => {
 };
 
 /** The case file's notes as app entries: the app's ids are numbers, so a note's id is its position plus one. */
-export const entriesOf = ({ notes }: ParsedSet): Entry[] => notes.map((n, i) => ({ ...n, id: i + 1, state: 'learned' }));
+export const entriesOf = ({ notes }: ParsedSet): Entry[] => notes.map((n, i) => ({ ...n, id: i + 1, state: 'learned', term: '一年级 上半学期' }));
 
 /** The score of the note ids each case received, in the order of the cases. */
 export const scoreGot = (cases: readonly Case[], got: readonly string[][]) => {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
+import { KNOWLEDGE_TERMS, LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
 import { ApiError, saveKnowledge } from '../api';
 import { stateLabels } from '../reading/knowledge';
 import { Filters, Pager, type Field } from '../list/ListControls';
@@ -14,18 +14,25 @@ import '../knowledge/notebook.css';
 const filters: Field[] = [
   { key: 'subject', label: '筛选科目', type: 'select', options: SUBJECTS.map(s => [s, SUBJECT_LABELS[s][0]]) },
   { key: 'state', label: '筛选掌握情况', type: 'select', options: LEARNING_STATES.map(s => [s, stateLabels[s]]) },
+  { key: 'term', label: '筛选年级学期', type: 'select', options: KNOWLEDGE_TERMS.map(t => [t, t]) },
   { key: 'learnedOn', label: '按学习日期筛选', type: 'date' },
 ];
 
+export const payloadForSave = (draft: RecordInput, initialTerm?: Entry['term']): RecordInput => {
+  if (!draft.id || initialTerm === undefined || draft.term !== initialTerm) return draft;
+  const { term: _untouched, ...rest } = draft;
+  return rest;
+};
+
 export const Knowledge = () => {
-  const list = useListQuery(['subject', 'state', 'q', 'learnedOn', 'id']);
+  const list = useListQuery(['subject', 'state', 'term', 'q', 'learnedOn', 'id']);
   const { page, failed, refresh } = useTopics(list.query);
   const [draft, set] = useState(() => blank());
   const [busy, wait] = useState(false);
   const [status, show] = useState('');
   const [selected, select] = useState<Entry[]>([]);
   const [settings, configure] = useState(false);
-  const editor = useRef<HTMLDivElement>(null);
+  const editor = useRef<HTMLDivElement>(null), editedTerm = useRef<Entry['term'] | undefined>(undefined);
   useEffect(() => {
     if (list.query.id) document.getElementById('review')?.scrollIntoView();
   }, [list.query.id]);
@@ -41,7 +48,7 @@ export const Knowledge = () => {
       const saved = await saveKnowledge(data);
       select(rows => rows.flatMap(r => r.id !== saved.id ? [r] : r.subject === saved.subject ? [saved] : []));
       show('已保存 · ' + saved.topic.slice(0, 45));
-      if (!quick) { set(blank(data.subject)); list.clear(); }
+      if (!quick) { editedTerm.current = undefined; set(blank(data.subject)); list.clear(); }
       else if (onPage.length === 1 && page && page.page > 1 && list.query.state) list.page(page.page - 1);
       refresh();
     } catch (error) {
@@ -52,7 +59,7 @@ export const Knowledge = () => {
     <div className="row notebook-head"><h2>知识库</h2><a href="#review">查看复习清单 ↓</a></div>
     <div ref={editor}>
       <h3>{draft.id ? '编辑学习记录' : '新增学习记录'}</h3>
-      <EntryForm draft={draft} set={set} save={() => void save(draft)} busy={busy} cancel={() => { set(blank()); show(''); }} />
+      <EntryForm draft={draft} set={set} save={() => void save(payloadForSave(draft, editedTerm.current))} busy={busy} cancel={() => { editedTerm.current = undefined; set(blank()); show(''); }} />
     </div>
     <p role="status" className="note">{status}</p>
     <div className="row notebook-head" id="review"><h3>复习清单</h3>
@@ -76,8 +83,8 @@ export const Knowledge = () => {
       : !page ? <p>加载中…</p> : !onPage.length && <p>没有符合条件的记录。</p>}
     {onPage.map(k => <TopicRow key={k.id} entry={k} busy={busy} disabled={!chosen(k) && !available(k)} selected={chosen(k)}
       toggle={() => select(chosen(k) ? selected.filter(e => e.id !== k.id) : [...selected, k])}
-      edit={() => { set(k); show(''); editor.current?.scrollIntoView(); }}
-      learned={() => void save({ ...k, state: 'learned' }, true)} />)}
+      edit={() => { editedTerm.current = k.term; set(k); show(''); editor.current?.scrollIntoView(); }}
+      learned={() => { const { term: _stale, ...rest } = k; void save({ ...rest, state: 'learned' }, true); }} />)}
     {page && <Pager page={page.page} size={page.size} total={page.total} onPage={p => { list.page(p); document.getElementById('review')?.scrollIntoView(); }} />}
   </section>;
 };

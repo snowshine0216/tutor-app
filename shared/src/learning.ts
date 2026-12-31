@@ -1,14 +1,25 @@
 import type { Subject } from './types';
+import type { KnowledgeTerm } from './grades/terms';
+
+export {
+  DEFAULT_KNOWLEDGE_TERM,
+  KNOWLEDGE_GRADES,
+  KNOWLEDGE_TERMS,
+  matchingKnowledgeTerms,
+  type KnowledgeGrade,
+  type KnowledgeTerm,
+} from './grades/terms';
 
 export const FOLLOWUP_OFF_MESSAGE = '先把作业写完，再来检查吧。';
 
 export const LEARNING_STATES = ['unknown', 'review', 'learned'] as const;
 export const NOTE_LIMITS = { topic: 5000, note: 10000, pitfalls: 5000 } as const;
+
 export type Knowledge = {
-  id?: number; learnedOn?: string; pitfalls?: string;
+  id?: number; learnedOn?: string; pitfalls?: string; term?: KnowledgeTerm;
   subject: Subject; topic: string; note: string; state: typeof LEARNING_STATES[number];
 };
-export type Entry = Knowledge & { id: number; learnedOn: string; pitfalls: string; updated: number };
+export type Entry = Knowledge & { id: number; learnedOn: string; pitfalls: string; term: KnowledgeTerm; updated: number };
 
 // D71: n is the position (1…N); label is the paper's number ("3", "2(2)").
 // D66: one photo = every complete question on it. The page and the voice model get no answer key (KeyedLesson is server-only).

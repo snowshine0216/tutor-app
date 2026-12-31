@@ -1,6 +1,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { DEFAULT_KNOWLEDGE_TERM } from '@tutor/shared';
 import { MIGRATIONS } from './migrations';
 
 export type Db = DatabaseSync;
@@ -16,6 +17,10 @@ const hasColumn = (db: Db, table: string, column: string): boolean =>
 
 const ensureColumns = (db: Db): void => {
   if (!hasColumn(db, 'usage', 'code')) db.exec('ALTER TABLE usage ADD COLUMN code TEXT');
+  if (!hasColumn(db, 'knowledge_details', 'term')) {
+    db.exec(`ALTER TABLE knowledge_details ADD COLUMN term TEXT NOT NULL DEFAULT '${DEFAULT_KNOWLEDGE_TERM}'`);
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS knowledge_details_term ON knowledge_details (term)');
 };
 
 export const migrate = (db: Db): void => {
