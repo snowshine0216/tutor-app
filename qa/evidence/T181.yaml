@@ -8,6 +8,7 @@ acs:
       - "test: qa/src/blast/local-mutations.test.ts :: selects only touched mutated files and their own tests locally at Medium and Large"
       - "test: qa/src/blast/local-mutations.test.ts :: drops deleted and moved-away files from local mutation while keeping stable order and surviving targets"
       - "test: qa/src/blast/local-mutations.test.ts :: groups local mutate commands by config, keeps shared break threshold, and rejects invalid arguments"
+      - "test: qa/src/blast/selection.test.ts :: refuses non-reading set names, ignores non-test stems, checks isAllMutationSets and sorts grouped files"
   - id: HOSTED
     text: "Hosted set selection is unchanged: Large runs all five mutate-part jobs, Medium runs touched sets (including backend/src and shared/src tests), and merge:safe refuses a Large PR without a successful mutate-tutor job even when the local report ran no mutants."
     kind: unit
@@ -20,6 +21,7 @@ acs:
     evidence:
       - "test: qa/src/blast/local-mutations.test.ts :: refuses reports that omit a touched file or run the wrong command in every reader"
       - "test: qa/src/blast/local-mutations.test.ts :: omits mutate on Large with no touched file, states GitHub runs every set, and passes hosted report check"
+      - "test: qa/src/blast/selection.test.ts :: distinguishes Small, empty Medium, empty-path Large and multi-target local mutate commands"
   - id: FULL
     text: "--full, main, the nightly run and a failed classification run every mutation set locally, while a Large change from an unlisted path uses its touched files."
     kind: unit

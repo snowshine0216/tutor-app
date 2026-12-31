@@ -901,3 +901,21 @@ only `reading`). GitHub still runs all five mutation parts on Large PRs before m
 | `800399c8` | #55 | Large | 63 | all 7 sets | `reading` |
 | `4c1a1cd0` | #54 | Large | 95 | all 7 sets | 13 `qa/src/...` files (also edited `qa/stryker.config.json` & `qa/src/mutation-parts.ts`; bootstrap PR before `blast-policy.json` existed) |
 | `85aaaee6` | #51 | Large | 11 | all 7 sets | none |
+
+### T181 fix round 1: mutation survivors on T181-changed lines
+
+Removed unused paths from `qa/src/blast/mutations.ts` (`setCommand`, `covered`, non-`reading` set names in `localMutateCommands`, `SAFE_ARG`, `cmp`, and the unreachable `/node_modules/` check in `strykerTargetFor`), and added guards `R422.10` and `R422.11` in `qa/src/blast/selection.test.ts`.
+`npm run -s mutate:selected -- qa/src/blast/mutations.ts qa/src/blast/selection.ts qa/src/blast/report-proof.ts` (2m54s; `qa/runs/mutation/qa.json`):
+
+- `mutations.ts`: 168 killed, 62 survived, 23 not covered → 160 killed, 32 survived, 1 not covered (2 `RuntimeError`). On T181-changed lines: 0 uncovered, 2 equivalent survivors, 2 `RuntimeError`.
+- `selection.ts`: 76 killed, 6 survived, 0 not covered → 81 killed, 1 survived, 0 not covered. On T181-changed lines: 0 uncovered, 0 survived.
+- `report-proof.ts`: 184 killed, 10 survived, 0 not covered → 180 killed, 14 survived, 0 not covered. On T181-changed lines: 0 uncovered, 3 equivalent survivors.
+
+Remaining non-killed mutants on T181-changed lines:
+
+- `mutations.ts` `L66:51` (`options.deletedPaths ?? []` → `["Stryker was here"]`): equivalent — `"Stryker was here"` is not a listed Stryker path, so `deleted.has(target)` is always `false`.
+- `mutations.ts` `L84:9` (`if (!cfg) continue;` → `false`): equivalent — `STRYKER_CONFIGS.flatMap` reads only `'shared'`, `'backend'` and `'qa'`, never the `undefined` key.
+- `mutations.ts` `L21:27`, `L21:49` (`CONFIG_BY_FILE` builder callbacks → `() => undefined`): `RuntimeError` — throws `TypeError` constructing `new Map([undefined])` at module load.
+- `report-proof.ts` `L22:29` (`{ ...input.blast, level: 'Large' as const, full: true }` → `{}`): equivalent — `review` remains `true` (`undefined !== 'Small'`) and `isAllMutationSets(mutations)` remains `true`, so `isFullMutate` and `recipes` are unchanged.
+- `report-proof.ts` `L22:78` (`full: true` → `false`): equivalent — `isAllMutationSets(mutations)` stays `true`, so `isFullMutate` stays `true`.
+- `report-proof.ts` `L23:33` (`[...ALL_LOCAL_MUTATION_SETS]` → `[]`): equivalent — `blast.full` is `true`, so `isFullMutate` stays `true` and `stepProblems` checks only the default `npm run -s mutate` command.

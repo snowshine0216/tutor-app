@@ -23,8 +23,6 @@ const CONFIG_BY_FILE = new Map<string, string>(
 const exactReading = new Set(READING_MUTANTS.flatMap(([source, test]) => [source + '.ts', source.split('/')[0] + ':' + test]));
 const seeded = new Set([...READING_MUTANTS.map(([source]) => source + '.ts'), ...shared.mutate, ...backend.mutate]);
 const sourceFiles = { shared: shared.mutate, backend: backend.mutate };
-const SAFE_ARG = /^[A-Za-z0-9._/-]+$/;
-const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
 export type LocalSelectionOptions = { full: boolean; deletedPaths?: readonly string[] };
 export type MutateCommand = { cmd: string; args: string[] };
@@ -46,7 +44,7 @@ const touches = (name: string, paths: readonly string[]): boolean => {
 
 const strykerTargetFor = (path: string): string | undefined => {
   if (CONFIG_BY_FILE.has(path)) return path;
-  if (!testFile(path) || path.includes('/node_modules/')) return undefined;
+  if (!testFile(path)) return undefined;
   const candidate = testStem(path) + '.ts';
   return CONFIG_BY_FILE.has(candidate) ? candidate : undefined;
 };
@@ -72,28 +70,18 @@ export const selectedLocalMutations = (level: Level, paths: readonly string[], o
     if (target && !deleted.has(target)) files.add(target);
   }
   const reading = paths.some(touchedReading) ? ['reading'] : [];
-  return [...reading, ...[...files].sort(cmp)];
+  return [...reading, ...[...files].sort()];
 };
 
-const setCommand = (name: string): MutateCommand => {
-  if (name === 'reading') return { cmd: 'npm', args: ['run', '-s', 'mutate:reading'] };
-  if (name === 'shared' || name === 'backend') {
-    return { cmd: 'node_modules/.bin/stryker', args: ['run', `${name}/stryker.config.json`] };
-  }
-  const files = MUTATION_PARTS[name][0].split(' --mutate ')[1];
-  return { cmd: 'node_modules/.bin/stryker', args: ['run', 'qa/stryker.config.json', '--mutate', files] };
+const assertValidTarget = (target: string): void => {
+  if (target !== 'reading' && !CONFIG_BY_FILE.has(target)) throw new Error(`Unlisted mutation target: ${target}`);
 };
 
-const assertSafeTarget = (target: string): void => {
-  if (!SAFE_ARG.test(target) || target.startsWith('-')) throw new Error(`Invalid mutation target: ${target}`);
-  if (!ALL.includes(target) && !CONFIG_BY_FILE.has(target)) throw new Error(`Unlisted mutation target: ${target}`);
-};
-
-const groupFiles = (targets: readonly string[], covered: ReadonlySet<string>): Map<string, Set<string>> => {
+const groupFiles = (targets: readonly string[]): Map<string, Set<string>> => {
   const filesByCfg = new Map<string, Set<string>>();
   for (const target of targets) {
     const cfg = CONFIG_BY_FILE.get(target);
-    if (!cfg || covered.has(cfg)) continue;
+    if (!cfg) continue;
     const list = filesByCfg.get(cfg) ?? new Set<string>();
     list.add(target);
     filesByCfg.set(cfg, list);
@@ -101,19 +89,18 @@ const groupFiles = (targets: readonly string[], covered: ReadonlySet<string>): M
   return filesByCfg;
 };
 
-/** Group validated local targets (set names and/or Stryker-listed file paths) into safe exec commands. */
+/** Group validated local targets (`reading` and/or Stryker-listed file paths) into safe exec commands. */
 export const localMutateCommands = (targets: readonly string[]): MutateCommand[] => {
   if (!targets.length) throw new Error('No mutation target given');
-  targets.forEach(assertSafeTarget);
-  const sets = ALL.filter(name => targets.includes(name));
-  const covered = new Set(sets.filter(name => name === 'shared' || name === 'backend'));
-  const filesByCfg = groupFiles(targets, covered);
+  targets.forEach(assertValidTarget);
+  const reading = targets.includes('reading') ? [{ cmd: 'npm', args: ['run', '-s', 'mutate:reading'] }] : [];
+  const filesByCfg = groupFiles(targets);
   const fileCmds = STRYKER_CONFIGS.flatMap(cfg => {
     const list = filesByCfg.get(cfg.name);
-    if (!list?.size) return [];
-    return [{ cmd: 'node_modules/.bin/stryker', args: ['run', cfg.file, '--mutate', [...list].sort(cmp).join(',')] }];
+    if (!list) return [];
+    return [{ cmd: 'node_modules/.bin/stryker', args: ['run', cfg.file, '--mutate', [...list].sort().join(',')] }];
   });
-  return [...sets.map(setCommand), ...fileCmds];
+  return [...reading, ...fileCmds];
 };
 
 export const commandsFor = (name: string): readonly string[] => {
