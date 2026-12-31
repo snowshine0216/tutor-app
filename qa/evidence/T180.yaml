@@ -36,6 +36,7 @@ acs:
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors keeps failed steps from report.json when tests.json is broken and names tests.json as one problem"
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors shares the 20-line cap across failures and remaining non-duplicate problems"
       - "test: qa/src/hosted-report.test.ts :: treats missing, empty, invalid or failing tests.json as hosted report problems without duplicating failed tests"
+      - "test: qa/src/hosted-report.test.ts :: refuses skipped, pending and todo tests in hosted reports and lists them once after failed tests"
   - id: FLAKY
     text: "Playwright retries once only when GITHUB_ACTIONS is 'true'. Pass-on-retry is marked flaky with its first error in the report and summary; two failures fail; reconcile, proof-coverage and visited-pages use only the latest attempt so failed attempts never satisfy a required step or fail on a missing trace."
     kind: unit

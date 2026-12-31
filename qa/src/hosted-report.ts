@@ -1,6 +1,6 @@
 // Pure: validate the report.json and tests.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
 import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
-import { testsShapeProblems } from './check-schema';
+import { NOT_RUN_TEST_STATUSES, testsShapeProblems } from './check-schema';
 import { VERIFY_STEPS } from './steps';
 
 const EXPECTED_SKIP = 'mutate';
@@ -48,11 +48,20 @@ const metaProblems = (r: RawReport, expectedSha: string): string[] => [
 ];
 
 export const failedTestProblem = (file: string, name: string): string => `failed test "${file} :: ${name}"`;
+export const notRunTestProblem = (file: string, name: string, status: string): string =>
+  `test did not run "${file} :: ${name}" (${status})`;
+export const isNotRunStatus = (status: unknown): status is string =>
+  typeof status === 'string' && NOT_RUN_TEST_STATUSES.includes(status);
+
+const testProblemFor = (t: unknown): string[] => {
+  if (!isRecord(t)) return [];
+  if (t.status === 'failed') return [failedTestProblem(str(t.file), str(t.name))];
+  if (isNotRunStatus(t.status)) return [notRunTestProblem(str(t.file), str(t.name), t.status)];
+  return [];
+};
 
 const failedTestProblems = (tests: readonly unknown[]): string[] =>
-  [...new Set(tests
-    .filter((t): t is Record<string, unknown> => isRecord(t) && t.status === 'failed')
-    .map((t) => failedTestProblem(str(t.file), str(t.name))))];
+  [...new Set(tests.flatMap(testProblemFor))];
 
 export const hostedTestsProblems = (tests: unknown): string[] => {
   if (tests === undefined) return ['missing tests.json'];

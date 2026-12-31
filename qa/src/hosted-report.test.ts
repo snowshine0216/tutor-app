@@ -1,28 +1,11 @@
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { hostedReportProblems, hostedTestsProblems } from './hosted-report';
+import { baseSteps, good, hostedFixture, SHA, smallReport, withSteps } from './hosted-report-fixture';
 import { renderHostedSummary } from './hosted-summary';
-import { buildReport, type Step } from './report';
-import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
-import { VERIFY_STEPS } from './steps';
-
-const SHA = 'a'.repeat(40);
-const CLI = fileURLToPath(new URL('./hosted-report-cli.ts', import.meta.url));
-const TSX = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
-
-const baseSteps = (): Step[] => VERIFY_STEPS.map((s) => ({
-  ...s, status: s.name === 'mutate' ? 'skip' : 'pass', durationMs: 1, output: '',
-}));
-const good = () => buildReport({ sha: SHA, dirty: false, startedAt: '2026-12-24T00:00:00.000Z', steps: baseSteps() });
-
-const withSteps = (steps: Step[], over: Partial<ReturnType<typeof good>> = {}) => ({
-  ...buildReport({ sha: SHA, dirty: false, startedAt: '2026-12-24T00:00:00.000Z', steps }),
-  ...over,
-});
+import { exampleJourney, pngFixture } from './grade-fixture';
 
 const BAD_CASES: readonly [string, unknown, RegExp][] = [
   ['missing step', withSteps(baseSteps().filter((s) => s.name !== 'build')), /missing step "build"/],
@@ -37,24 +20,6 @@ const BAD_CASES: readonly [string, unknown, RegExp][] = [
   ['no report file at all', undefined, /no verify report found/],
   ['full pass without any skip', withSteps(baseSteps().map((s) => ({ ...s, status: 'pass' }))), /QA_MUTATE_ELSEWHERE=1 was not applied/],
 ];
-
-const hostedFixture = (dir: string, latest: string, withPolicy = false) => {
-  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-  git('init', '-q', '-b', 'main');
-  mkdirSync(join(dir, 'qa'));
-  writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
-  if (withPolicy) writeFileSync(join(dir, 'qa/blast-policy.json'), readFileSync(new URL('../blast-policy.json', import.meta.url), 'utf8'));
-  git('add', '.');
-  git('-c', 'user.name=Tutor Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
-    '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
-  const sha = git('rev-parse', 'HEAD');
-  writeFileSync(join(dir, 'screen.png'), pngFixture);
-  writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'ok', status: 'passed' }]));
-  const report = { ...good(), level: 'Large', sha, base: sha, journeys: [exampleJourney] };
-  const env = { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha };
-  const runCli = (...args: string[]) => spawnSync(TSX, [CLI, ...args], { cwd: dir, env, encoding: 'utf8' });
-  return { sha, report, runCli: (...extra: string[]) => runCli(latest, ...extra), runRaw: runCli };
-};
 
 describe('hostedReportProblems', () => {
   it('accepts a clean hosted report with only mutate skipped and every step in order', { meta: { guards: ['R275.7'] } }, () => {
@@ -126,13 +91,6 @@ it('refuses a coherent all-passing report when hosted mutation had to be delegat
   expect(problems).toContain('verification step "mutate" does not match its required command, order or result');
 });
 
-const smallReport = (sha: string) => {
-  const steps = VERIFY_STEPS.map((s) => ({
-    ...s, status: s.name === 'e2e' || s.name === 'mutate' ? 'skip' as const : 'pass' as const, durationMs: 1, output: '',
-  }));
-  return { ...buildReport({ sha, dirty: false, startedAt: '2026-12-24T00:00:00.000Z', steps, level: 'Small', base: sha, journeys: [] }, ['e2e', 'mutate']) };
-};
-
 const checkBadTestsCli = (badRow: object, failedRow: object) => {
   const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-tests-'));
   try {
@@ -162,6 +120,43 @@ it('treats missing, empty, invalid or failing tests.json as hosted report proble
   expect(renderHostedSummary({ report: undefined, tests: [failedRow], problems: failedProblems }).trim().split('\n'))
     .toEqual(['- failed test: a.test.ts :: boom']);
   checkBadTestsCli(badRow, failedRow);
+});
+
+const checkNotRunCli = (statuses: readonly string[]) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-notrun-'));
+  try {
+    const latest = join(dir, 'latest');
+    const { report, runCli } = hostedFixture(dir, latest);
+    writeFileSync(latest, `${dir}\n`);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    for (const status of statuses) {
+      writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'a.test.ts', name: `case-${status}`, status }]));
+      const res = runCli();
+      expect(res.status, status).toBe(1);
+      expect(res.stderr.trim().split('\n'), status).toEqual([`- test did not run: a.test.ts :: case-${status} (${status})`]);
+    }
+    writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'a.test.ts', name: 'ok', status: 'passed' }]));
+    expect(runCli().status).toBe(0);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+
+it('refuses skipped, pending and todo tests in hosted reports and lists them once after failed tests', { meta: { guards: ['R420.32'] }, timeout: 60_000 }, () => {
+  const statuses = ['skipped', 'pending', 'todo'] as const;
+  for (const status of statuses) {
+    const row = { file: 'a.test.ts', name: `case-${status}`, status };
+    const problems = hostedTestsProblems([row, row]);
+    expect(problems, status).toHaveLength(1);
+    const failed = { file: 'a.test.ts', name: 'boom', status: 'failed' };
+    const summary = renderHostedSummary({ report: undefined, tests: [failed, row, row], problems: [...hostedTestsProblems([failed]), ...problems] });
+    expect(summary.trim().split('\n'), status).toEqual([
+      '- failed test: a.test.ts :: boom',
+      `- test did not run: a.test.ts :: case-${status} (${status})`,
+    ]);
+  }
+  const capped = Array.from({ length: 22 }, (_, i) => ({ file: `s${i}.test.ts`, name: `c${i}`, status: 'skipped' }));
+  expect(renderHostedSummary({ report: undefined, tests: capped, problems: hostedTestsProblems(capped) }).trim().split('\n').at(-1)).toBe('- and 2 more');
+  expect(hostedTestsProblems([{ file: 'a.test.ts', name: 'ok', status: 'passed' }])).toEqual([]);
+  checkNotRunCli(statuses);
 });
 
 it('rejects a Small report and unknown flags with --full while accepting a valid Large report', { timeout: 60_000 }, () => {

@@ -36,7 +36,7 @@ No existing assertion about a result is removed. Guard keys and test titles stay
 ### 3. The log says what failed (SAY)
 
 The end of a hosted run and `$GITHUB_STEP_SUMMARY` begin with the names of the failed steps, tests (file and title) and journeys, at most 20 with "and n more".
-"missing or invalid verification level, commit, or report results" is replaced by what is missing. A failed step is reported as a failed step, not as a missing result. The hosted report checker also treats a missing, non-array, empty, malformed or failing `tests.json` as a failure, while listing each failed test once inside the 20-line cap.
+"missing or invalid verification level, commit, or report results" is replaced by what is missing. A failed step is reported as a failed step, not as a missing result. The hosted report checker also treats a missing, non-array, empty, malformed or failing `tests.json` or one that did not run as a failure, while listing each failed test once inside the 20-line cap.
 
 ### 4. One retry for a hosted journey, never hidden (FLAKY)
 

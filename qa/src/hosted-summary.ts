@@ -1,6 +1,6 @@
 // Pure: render the top summary of a hosted verify-tutor run, naming failed steps, tests, journeys and flaky runs first.
 import { failedJourneyProblem, failedStepProblem, reportFailures } from './blast/report-proof';
-import { failedTestProblem } from './hosted-report';
+import { failedTestProblem, isNotRunStatus, notRunTestProblem } from './hosted-report';
 
 export type SummaryTestRow = { file?: unknown; name?: unknown; status?: unknown };
 export type SummaryStepRow = { name?: unknown; status?: unknown };
@@ -12,11 +12,24 @@ const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object
 const asList = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter(isObj) : []);
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-const failedTests = (tests: unknown): Record<string, unknown>[] =>
-  asList(tests).filter((t) => t.status === 'failed');
-
 const failedTestLines = (rows: readonly Record<string, unknown>[]): string[] =>
   [...new Set(rows.map((t) => `- failed test: ${str(t.file)} :: ${str(t.name)}`))];
+
+const notRunTestLines = (rows: readonly Record<string, unknown>[]): string[] =>
+  [...new Set(rows.map((t) => `- test did not run: ${str(t.file)} :: ${str(t.name)} (${str(t.status)})`))];
+
+const summarizeTests = (tests: unknown) => {
+  const rows = asList(tests);
+  const failed = rows.filter((t) => t.status === 'failed');
+  const notRun = rows.filter((t) => isNotRunStatus(t.status));
+  return {
+    lines: [...failedTestLines(failed), ...notRunTestLines(notRun)],
+    problems: [
+      ...failed.map((t) => failedTestProblem(str(t.file), str(t.name))),
+      ...notRun.map((t) => notRunTestProblem(str(t.file), str(t.name), str(t.status))),
+    ],
+  };
+};
 
 const flakyJourneyLines = (report: unknown): string[] => {
   if (!isObj(report)) return [];
@@ -37,15 +50,11 @@ export type SummaryInput = { report?: unknown; tests?: unknown; problems: readon
 
 export const renderHostedSummary = ({ report, tests, problems }: SummaryInput): string => {
   const { steps, journeys } = reportFailures(report);
-  const badTests = failedTests(tests);
-  const listed = new Set([
-    ...steps.map(failedStepProblem),
-    ...journeys.map(failedJourneyProblem),
-    ...badTests.map((t) => failedTestProblem(str(t.file), str(t.name))),
-  ]);
+  const bad = summarizeTests(tests);
+  const listed = new Set([...steps.map(failedStepProblem), ...journeys.map(failedJourneyProblem), ...bad.problems]);
   const failures = [
     ...steps.map((name) => `- failed step: ${name}`),
-    ...failedTestLines(badTests),
+    ...bad.lines,
     ...journeys.map((j) => `- failed journey: ${j.title} (${j.status})`),
   ];
   const extras = [...new Set(problems)].filter((p) => !listed.has(p));

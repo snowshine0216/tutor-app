@@ -6,7 +6,8 @@ const STRING: Rule = { ok: (v) => typeof v === 'string', msg: 'is missing or not
 const oneOf = (...values: string[]): Rule => ({ ok: (v) => typeof v === 'string' && values.includes(v), msg: `is not one of ${values.join(', ')}` });
 
 // The statuses the real producers emit: Vitest JSON rows, verify steps, and Playwright journeys (plus journeys.ts's `unknown`).
-const TEST_STATUS = oneOf('passed', 'failed', 'skipped', 'pending', 'todo');
+export const NOT_RUN_TEST_STATUSES: readonly string[] = ['skipped', 'pending', 'todo'];
+const TEST_STATUS = oneOf('passed', 'failed', ...NOT_RUN_TEST_STATUSES);
 const STEP_STATUS = oneOf('pass', 'fail', 'skip');
 const JOURNEY_STATUS = oneOf('passed', 'failed', 'skipped', 'timedOut', 'interrupted', 'unknown');
 
