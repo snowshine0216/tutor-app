@@ -3,9 +3,8 @@
 Spec: [SPEC-knowledge-grade-semester-split.md](../docs/SPEC-knowledge-grade-semester-split.md)
 Plan: [plan-knowledge-grade-semester-split.md](plan-knowledge-grade-semester-split.md)
 
-## T179 Split knowledge grade and semester selector/filter
-
-Accept: `BACKFILL` (pre-T179 DB backfill from `term` to `grade`+`semester` + dual-write rollback safety), `SAVE` (save/default/preserve/validate `grade`+`semester`), `FILTER` (filter by `grade` alone, `semester` alone exact, and combined + legacy `term`), `PAGE` (two-part editor selects & two-part filters in 知识库 at 1280 & 390 px), `MAP` (guides & `qa/feature-map.yaml` match J16), `H1` (parent approved spec & split workflow 2026-12-31).
+- [x] **T179 Split knowledge grade and semester selector/filter**
+  - Accept: BACKFILL pre-T179 DB backfills `grade` + `semester` from `term`, dual-writes `term`, reconciles rollback writes, and keeps trigger defaults at `一年级` + `上半学期` (unit); SAVE `POST /api/knowledge` saves/defaults/preserves independent `grade` & `semester` (including `''` for `全部`), keeps `term` synced, and rejects invalid/conflicting values with `400 bad_request` (unit); FILTER `GET /api/knowledge` filters by `grade` alone (whole-grade + both semesters), `semester` alone (exact semester only, excluding `''`), combined + legacy `term` + pagination, rejecting invalid values with `400 bad_request` (unit); PAGE 知识库 renders separate `年级` + `学期` editor selects (`全部`/`上半学期`/`下半学期`) and `筛选年级` + `筛选学期` filters at 1280 & 390 px in J16 (ui); MAP feature guides (`j16-notebook.md`, `README.md`) and `qa/feature-map.yaml` match J16 (unit); H1 parent approved SPEC-knowledge-grade-semester-split.md and the two-part split workflow 2026-12-31 (human).
 
 - [x] **Task 1 (Shared + fixtures):** Add `grade`/`semester` vocabulary, `formatKnowledgeTerm`, `splitKnowledgeTerm`, update `Knowledge`/`Entry` types, `shared/src/learning.test.ts`, and `Entry` fixtures across workspaces.
   - Verify: `npm run typecheck && VITEST_MAX_WORKERS=2 npx vitest run --maxWorkers=2 shared/src/learning.test.ts`
