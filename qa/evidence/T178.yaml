@@ -1,5 +1,5 @@
 task: T178
-since: f31f6ac5b7f2abc703bc7c45e139f6441b993135
+since: d3a9b0a3b0414a95da477f3064ce733073f39b19
 acs:
   - id: BACKFILL
     text: 'Opening a pre-T178 database sets term = ''一年级 上半学期'' on all existing knowledge rows, preserves custom term values across rollback + re-migration, and keeps inserts via knowledge trigger defaulting to ''一年级 上半学期''.'
