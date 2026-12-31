@@ -1,5 +1,5 @@
 task: T174
-since: 97b752f87a434a0e233704395395bcac2473dd44
+since: f31f6ac5b7f2abc703bc7c45e139f6441b993135
 acs:
   - id: SIGN
     text: 'Pure SigV4 signer produces valid PUT/GET/HEAD/DELETE signatures and presigned URLs verified against test vectors and the local fake R2 server, with exact content-type/content-length enforcement and zero secret leaks in logs, DB, or Phoenix.'
