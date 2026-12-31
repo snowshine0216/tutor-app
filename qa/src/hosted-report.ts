@@ -81,7 +81,7 @@ export const hostedReportProblems = (report: unknown, expectedSha: string, proof
   if (!expectedSha) return ['missing expected commit SHA (TUTOR_HEAD)'];
   if (proof) {
     if (proof.input.blast.candidate !== expectedSha) return ['unexpected verification candidate'];
-    const levelProblems = proof.input.blast.level === 'Large' ? [] : fullLevelProblems(report, full);
+    const levelProblems = fullLevelProblems(report, full);
     return [...levelProblems, ...selectedReportProblems(report, proof, true)];
   }
   if (!isRecord(report)) return ['no verify report found'];

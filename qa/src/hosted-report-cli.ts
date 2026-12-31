@@ -40,7 +40,7 @@ const checkLatest = (file: string, sha: string, full: boolean): { problems: stri
   try {
     const latest = readLatest(file);
     if (!latest) return { problems: ['no verify report found'] };
-    const proof = verificationProof(repoRoot(), latest.dir, { base: ciBase(), candidate: sha });
+    const proof = verificationProof(repoRoot(), latest.dir, { base: ciBase(), candidate: sha, ...(full ? { full: true } : {}) });
     const testProblems = latest.extra.length ? latest.extra : hostedTestsProblems(latest.tests);
     return { problems: [...hostedReportProblems(latest.report, sha, proof, full), ...testProblems], report: latest.report, tests: latest.tests };
   } catch (error) {

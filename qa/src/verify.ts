@@ -81,7 +81,7 @@ const steps = ran.map((s): Step => {
   return issues.length ? { ...s, status: 'fail', output: [s.output, ...issues].join('\n') } : s;
 });
 const omitted = plan.steps.filter(s => s.omitted).map(s => s.name);
-const report = buildReport({ sha, dirty, startedAt, steps, journeys, base: plan.base, level: plan.level, reasons: plan.reasons, selection: plan.selection }, omitted);
+const report = buildReport({ sha, dirty, startedAt, steps, journeys, base: plan.base, level: plan.level, ...(full ? { full: true } : {}), reasons: plan.reasons, selection: plan.selection }, omitted);
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeNoFollow(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
 writeNoFollow(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);

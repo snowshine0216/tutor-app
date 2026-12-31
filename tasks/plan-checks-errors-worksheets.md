@@ -62,6 +62,18 @@ The parent accepted all four recommendations on 2026-12-31.
 
 ### A. Checks follow the change (T180 to T183)
 
+**Changed on 2026-12-31: speed first.** The parent wants the local check within 10 minutes before anything else in this plan. Measured in the last three full checks:
+
+| | T174 | T174 | T179 |
+|---|---|---|---|
+| Mutation tests | 27.8 min | 29.6 min | 35.9 min |
+| Browser journeys | 5.4 | 5.9 | 5.5 |
+| Everything else | 1.2 | 1.2 | 1.5 |
+
+About 31 of T179's 36 mutation minutes went to the files of the QA gate, and that set has no minimum score, so it cannot fail a run. 21 of the last 25 merges touched no mutated file.
+So the local check mutates only the touched files, and GitHub runs every set of a Large PR, five parts side by side, before the merge. Expected locally: about 7 minutes for most changes and about 10 when one gate file changes.
+Order now: T180, **T181 (ten minutes)**, T182, T183, then T184 and the worksheets. The tables below are the first version of the plan.
+
 **What runs is separated from who reviews.** The level keeps deciding review and grade. The touched files decide the tests.
 
 | Check | Today, Large | New |
