@@ -207,6 +207,7 @@ One cause for F165.2, .5, .6, .8 and .9: 周 and 月 take the task and diary car
 - [ ] FQA.2 `full-check.sh` and the grade request notice stale evidence only after the long run. Check it first.
 - [ ] FQA.3 (merge gate, the parent commits it): the push hook, grade-tutor and merge:safe ask for a grade of every task named at the start of a commit title, also for notes and merges of a task that is already on main.
 - [ ] FQA.4 `qa/src/verify.ts` calls `process.exit` right after writing the report, so a piped output (GitHub's log) stops at 64 KB and the failed journey is not shown. Print failures first and let the write finish. (Seen on PR 61, 2026-12-30.)
+- [ ] FQA.5 The offline step (`qa/src/offline.ts`) compares the shape of each eval report, but only the full check runs it. Give it a command of its own, so a changed eval shows a mismatch in minutes (found in T177).
 
 ## T159 question list (independent review of part 1, 2026-12-30)
 
