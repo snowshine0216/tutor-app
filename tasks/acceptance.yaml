@@ -153,3 +153,6 @@ T180: [CLOCK:unit, LINUX:unit, SAY:unit, FLAKY:unit, NIGHT:unit, RUNS:human, H1:
 
 # T184 Every failure says what happened and what to do. Criteria from docs/SPEC-error-messages.md; the parent accepted the plan and the mockup 2026-12-31.
 T184: [REASON:unit, BODY:unit, TEXT:unit, DOWN:unit, CHECK:unit, PAGE:ui, H1:human]
+
+# T175 Teaching talk traces in Phoenix: attach teach-asr transcripts and unify session.id + worksheetId. Criteria from docs/SPEC-teach-phoenix-trace.md; approved by the parent 2026-12-30.
+T175: [ASR:unit, SESSION:unit, PRIVACY:unit, H1:human]

@@ -60,4 +60,13 @@ describe('tracing span mapping', () => {
     expect(span.attributes['llm.token_count.total']).toBe(75);
     expect(span.attributes.metadata.turns).toEqual(voiceTurns);
   });
+
+  it('includes metadata.worksheetId only when meta.worksheetId is a non-empty string', () => {
+    const withWs = rowToSpan(baseRow({ meta: { prompt: 'P', reply: 'R', worksheetId: 'ws-42' } }), 'db-1', { host: '127.0.0.1', port: 8787 });
+    const emptyWs = rowToSpan(baseRow({ meta: { prompt: 'P', reply: 'R', worksheetId: '' } }), 'db-1', { host: '127.0.0.1', port: 8787 });
+    const noWs = rowToSpan(baseRow({ meta: { prompt: 'P', reply: 'R' } }), 'db-1', { host: '127.0.0.1', port: 8787 });
+    expect(withWs.attributes.metadata.worksheetId).toBe('ws-42');
+    expect(emptyWs.attributes.metadata).not.toHaveProperty('worksheetId');
+    expect(noWs.attributes.metadata).not.toHaveProperty('worksheetId');
+  });
 });

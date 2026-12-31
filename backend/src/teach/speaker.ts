@@ -20,6 +20,7 @@ type SpeakTurnInput = {
   understandingDone: boolean;
   signal?: AbortSignal;
   timeLeftMs?: number;
+  sessionRef?: string;
 };
 
 export type ModelSpeech = { sentence: string | null; question: string; raw?: string };
@@ -71,9 +72,10 @@ export const speakTurn = async (d: BrainDeps, input: SpeakTurnInput): Promise<Sp
   if (input.source !== 'model' || (reason !== 'question' && reason !== 'miss_twice')) return { text: input.planText, usedFallback: false, problems: [] };
   const prompt = promptFor(input, reason, d);
   const speech = { question: returnQuestion, sentence: null };
+  const meta = { purpose: 'teach-speak', ref: input.sessionRef ?? item.id, ...(input.sessionRef ? { worksheetId: item.id } : {}) };
   try {
     const raw = await beforeSpeechDeadline(signal, (callSignal) =>
-      callOnce(d, { prompt, signal: callSignal, maxRetries: 0 }, { purpose: 'teach-speak', ref: item.id }, (text) => text), null, timeLeftMs);
+      callOnce(d, { prompt, signal: callSignal, maxRetries: 0 }, meta, (text) => text), null, timeLeftMs);
     return raw === null ? fallback(input, ['speaker exceeded the 10 second limit or was cancelled'], speech) : validateReply(raw, input);
   } catch {
     return fallback(input, ['speaker provider failed'], speech);

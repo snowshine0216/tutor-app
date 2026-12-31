@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import type { Config } from '../config';
 import type { VoiceTurn } from '../voice/transcript';
 
-type UsageMeta = { prompt?: string; reply?: string; images?: string[]; turns?: VoiceTurn[] };
+type UsageMeta = { prompt?: string; reply?: string; images?: string[]; turns?: VoiceTurn[]; worksheetId?: string };
 
 export type StoredUsageRow = {
   id: number; ts: number; kind: 'brain' | 'voice' | 'video'; provider: string; model: string;
@@ -20,7 +20,7 @@ export type PhoenixSpan = {
     'input.value': string; 'output.value': string; 'llm.model_name': string; 'llm.provider': string;
     'llm.token_count.prompt': number; 'llm.token_count.completion': number; 'llm.token_count.total': number;
     'session.id'?: string;
-    metadata: { usageId: number; effort?: string; cost: number; currency: string; code: string; photos?: string[]; turns?: VoiceTurn[] };
+    metadata: { usageId: number; effort?: string; cost: number; currency: string; code: string; photos?: string[]; turns?: VoiceTurn[]; worksheetId?: string };
   };
 };
 
@@ -72,6 +72,7 @@ const buildMetadata = (r: StoredUsageRow, photos: string[], turns?: VoiceTurn[])
   code: r.code ?? 'dev',
   ...(photos.length ? { photos } : {}),
   ...(turns?.length ? { turns } : {}),
+  ...(typeof r.meta.worksheetId === 'string' && r.meta.worksheetId ? { worksheetId: r.meta.worksheetId } : {}),
 });
 
 const buildAttributes = (r: StoredUsageRow, host: LinkHost): PhoenixSpan['attributes'] => {

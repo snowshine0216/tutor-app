@@ -43,12 +43,14 @@ const fold = (rows: CurrencyRow[], fx: number): Map<string, Sums> =>
     return new Map(m).set(r.key, { calls: prev.calls + r.calls, usd: prev.usd + both.usd, cny: prev.cny + both.cny });
   }, new Map<string, Sums>());
 
+export const WORKSHEET_KEY_SQL = "COALESCE(CASE WHEN json_valid(meta) THEN json_extract(meta, '$.worksheetId') END, ref)";
 const GROUP_SQL = {
   none: "'all'",
   model: 'model',
   purpose: 'purpose',
   day: "date(ts / 1000, 'unixepoch', 'localtime')",
   ref: 'ref',
+  worksheet: WORKSHEET_KEY_SQL,
 } as const;
 export type GroupBy = keyof typeof GROUP_SQL;
 
