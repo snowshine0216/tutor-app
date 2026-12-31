@@ -47,6 +47,10 @@ const flakyMeta = (results: readonly Result[], last: Result): Pick<Journey, 'fla
   return failed ? { flaky: true, firstError: firstErrorText(failed) } : {};
 };
 
+const stepLinks = (files: readonly Attachment[], runDir: string) =>
+  files.filter((a) => a.contentType === 'image/png' && STEP.test(a.name ?? ''))
+    .map((a) => ({ name: a.name ?? '', path: relative(runDir, a.path ?? '') }));
+
 const journey = (spec: Spec, runDir: string): Journey[] => {
   const results = asArray<{ results?: Result[] }>(spec.tests).flatMap((t) => asArray<Result>(t.results));
   const last = results.at(-1);
@@ -60,10 +64,8 @@ const journey = (spec: Spec, runDir: string): Journey[] => {
     title: spec.title ?? '',
     status: last.status ?? 'unknown',
     durationMs: Math.round(last.duration ?? 0),
-    steps: files.filter((a) => a.contentType === 'image/png' && STEP.test(a.name ?? '')).map((a) => ({ name: a.name ?? '', path: relative(runDir, a.path ?? '') })),
-    ...link('end', 'screenshot'),
-    ...link('video', 'video'),
-    ...link('trace', 'trace'),
+    steps: stepLinks(files, runDir),
+    ...link('end', 'screenshot'), ...link('video', 'video'), ...link('trace', 'trace'),
     ...flakyMeta(results, last),
   }];
 };

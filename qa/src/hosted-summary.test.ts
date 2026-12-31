@@ -29,6 +29,24 @@ const baseSteps = (fail?: string) => VERIFY_STEPS.map((s) => ({
   durationMs: 1, output: '',
 }));
 
+const seedRunDir = (dir: string) => {
+  const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+  git('init', '-q', '-b', 'main');
+  mkdirSync(join(dir, 'qa'));
+  writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  git('add', '.');
+  git('-c', 'user.name=T', '-c', 'user.email=t@e.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'init');
+  const sha = git('rev-parse', 'HEAD');
+  const latest = join(dir, 'latest');
+  const summaryFile = join(dir, 'summary.md');
+  writeFileSync(latest, `${dir}\n`);
+  writeFileSync(join(dir, 'screen.png'), pngFixture);
+  writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'boom', status: 'failed' }]));
+  const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps: baseSteps('test'), journeys: [{ ...exampleJourney, durationMs: 1 }] }), level: 'Large', base: sha };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+  return { sha, latest, summaryFile };
+};
+
 describe('SAY: hosted summary and exact report-proof errors', () => {
   it('names failed steps, tests (file and title), and journeys in the first lines', { meta: { guards: ['R420.9'] } }, () => {
     const report = buildReport({
@@ -78,27 +96,13 @@ describe('SAY: hosted summary and exact report-proof errors', () => {
   it('writes the failure summary to GITHUB_STEP_SUMMARY and stderr and exits 1', { meta: { guards: ['R420.12'] }, timeout: 60_000 }, () => {
     const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-say-'));
     try {
-      const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
-      git('init', '-q', '-b', 'main');
-      mkdirSync(join(dir, 'qa'));
-      writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
-      git('add', '.');
-      git('-c', 'user.name=T', '-c', 'user.email=t@e.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'init');
-      const sha = git('rev-parse', 'HEAD');
-      const latest = join(dir, 'latest');
-      const summaryFile = join(dir, 'summary.md');
-      writeFileSync(latest, `${dir}\n`);
-      writeFileSync(join(dir, 'screen.png'), pngFixture);
-      writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'boom', status: 'failed' }]));
-      const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps: baseSteps('test'), journeys: [exampleJourney] }), level: 'Large', base: sha };
-      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+      const { sha, latest, summaryFile } = seedRunDir(dir);
       const res = spawnSync(TSX, [CLI, latest], {
         cwd: dir, encoding: 'utf8',
         env: { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha, GITHUB_STEP_SUMMARY: summaryFile },
       });
       expect(res.status).toBe(1);
-      const written = readFileSync(summaryFile, 'utf8');
-      expect(written.split('\n').slice(0, 5).join('\n')).toContain('shared/src/x.test.ts :: boom');
+      expect(readFileSync(summaryFile, 'utf8').split('\n').slice(0, 5).join('\n')).toContain('shared/src/x.test.ts :: boom');
       expect(res.stderr).toContain('shared/src/x.test.ts :: boom');
       expect(res.stderr).toContain('failed step "test"');
     } finally { rmSync(dir, { recursive: true, force: true }); }

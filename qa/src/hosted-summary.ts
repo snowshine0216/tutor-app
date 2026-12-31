@@ -44,7 +44,7 @@ const capped = (items: readonly string[]): string[] => {
   return [...items.slice(0, MAX_LISTED), `- and ${items.length - MAX_LISTED} more`];
 };
 
-export type SummaryInput = { report: unknown; tests?: unknown; problems: readonly string[] };
+export type SummaryInput = { report?: unknown; tests?: unknown; problems: readonly string[] };
 
 export const renderHostedSummary = ({ report, tests, problems }: SummaryInput): string => {
   const failures = [...failedStepLines(report), ...failedTestLines(tests), ...failedJourneyLines(report)];

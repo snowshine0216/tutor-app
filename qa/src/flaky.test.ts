@@ -29,6 +29,40 @@ const loadConfig = async (gh?: string) => {
   return (await import('../e2e/playwright.config')).default;
 };
 
+const retryPassJson = () => ({
+  suites: [{
+    specs: [{
+      title: 'J26 diary', file: 'j26.spec.ts',
+      tests: [{
+        results: [
+          {
+            status: 'failed', duration: 2000, error: { message: '\x1b[31mTimeout waiting for button\x1b[0m\ndetails' },
+            attachments: [att('1 stale-step', 'attempt-0/1.png'), att('screenshot', 'attempt-0/end.png'), att('trace', 'attempt-0/trace.zip', 'application/zip')],
+          },
+          {
+            status: 'passed', duration: 1500,
+            attachments: [att('2 pass-step', 'attempt-1/2.png'), att('screenshot', 'attempt-1/end.png'), att('video', 'attempt-1/video.webm', 'video/webm'), att('trace', 'attempt-1/trace.zip', 'application/zip')],
+          },
+        ],
+      }],
+    }],
+  }],
+});
+
+const staleAttemptJson = () => ({
+  suites: [{
+    specs: [{
+      title: 'J26 diary', file: 'j26.spec.ts',
+      tests: [{
+        results: [
+          { status: 'failed', attachments: [att('1 open', 'a0/1.png')] },
+          { status: 'passed', attachments: [] },
+        ],
+      }],
+    }],
+  }],
+});
+
 describe('FLAKY: one hosted retry, never hidden', () => {
   it('enables one retry only when GITHUB_ACTIONS is "true"', { meta: { guards: ['R420.13'] } }, async () => {
     expect((await loadConfig(undefined)).retries).toBe(0);
@@ -38,25 +72,7 @@ describe('FLAKY: one hosted retry, never hidden', () => {
   });
 
   it('marks pass-on-retry as flaky with first error and takes artifacts only from the passing attempt', { meta: { guards: ['R420.14'] } }, () => {
-    const failed = {
-      status: 'failed', duration: 2000, error: { message: '\x1b[31mTimeout waiting for button\x1b[0m\ndetails' },
-      attachments: [
-        att('1 stale-step', 'attempt-0/1.png'),
-        att('screenshot', 'attempt-0/end.png'),
-        att('trace', 'attempt-0/trace.zip', 'application/zip'),
-      ],
-    };
-    const passed = {
-      status: 'passed', duration: 1500,
-      attachments: [
-        att('2 pass-step', 'attempt-1/2.png'),
-        att('screenshot', 'attempt-1/end.png'),
-        att('video', 'attempt-1/video.webm', 'video/webm'),
-        att('trace', 'attempt-1/trace.zip', 'application/zip'),
-      ],
-    };
-    const json = { suites: [{ specs: [{ title: 'J26 diary', file: 'j26.spec.ts', tests: [{ results: [failed, passed] }] }] }] };
-    const [row] = journeysFrom(json, RUN);
+    const [row] = journeysFrom(retryPassJson(), RUN);
     expect(row).toEqual({
       title: 'J26 diary', status: 'passed', durationMs: 1500,
       flaky: true, firstError: 'Timeout waiting for button\ndetails',
@@ -84,19 +100,7 @@ describe('FLAKY: one hosted retry, never hidden', () => {
 
   it('never lets a failed attempt satisfy a required step in reconcile or proof-coverage', { meta: { guards: ['R420.16'] } }, () => {
     const specPath = 'qa/e2e/journeys/j26.spec.ts';
-    const json = {
-      suites: [{
-        specs: [{
-          title: 'J26 diary', file: 'j26.spec.ts',
-          tests: [{
-            results: [
-              { status: 'failed', attachments: [att('1 open', 'a0/1.png')] },
-              { status: 'passed', attachments: [] },
-            ],
-          }],
-        }],
-      }],
-    };
+    const json = staleAttemptJson();
     const read = () => "test('J26 diary', () => { step(p,i,1,'open',fn) })";
     expect(stepGaps([specPath], json, read)).toEqual([`${specPath} declared but not attached 1 open`]);
     const journeys = journeysFrom(json, RUN);
