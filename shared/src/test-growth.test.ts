@@ -22,6 +22,23 @@ const exponentialWork = (n: number): void => {
   sink.value = fib(n);
 };
 
+const makeStepClock = (stepMs: number) => {
+  let now = 0;
+  return {
+    clock: () => Math.floor(now / stepMs) * stepMs,
+    advance: (ms: number) => { now += ms; },
+  };
+};
+
+const countedWork = (cost: (n: number) => number, advance: (ms: number) => void) => {
+  let calls = 0;
+  const fn = (n: number): void => {
+    calls += 1;
+    advance(cost(n));
+  };
+  return { fn, count: () => calls };
+};
+
 describe('test-growth helper', () => {
   it('measures thread CPU time monotonically', () => {
     const start = cpuMs();
@@ -43,6 +60,33 @@ describe('test-growth helper', () => {
   it('fails exponential work quickly via the upper limit without hanging', { meta: { guards: ['R420.3'] } }, () => {
     expect(() => expectLinearGrowth(exponentialWork, { start: 18, maxN: 100, minMs: 2, capMs: 120, label: 'exp' }))
       .toThrow(/exp.*(upper limit|faster than linear)/i);
+  });
+
+  it('passes linear work and fails quadratic work on a 4 ms step clock with bounded calls', { meta: { guards: ['R420.33'] } }, () => {
+    const linClk = makeStepClock(4);
+    const lin = countedWork((n) => n * 0.001, linClk.advance);
+    const res = expectLinearGrowth(lin.fn, { start: 100, maxN: 4_000, label: 'lin4ms', clock: linClk.clock });
+    expect(res.ratio).toBeGreaterThanOrEqual(3);
+    expect(res.ratio).toBeLessThanOrEqual(6);
+    expect(lin.count()).toBeLessThan(300);
+
+    const quadClk = makeStepClock(4);
+    const quad = countedWork((n) => n * n * 0.00001, quadClk.advance);
+    expect(() => expectLinearGrowth(quad.fn, { start: 50, maxN: 2_000, label: 'quad4ms', clock: quadClk.clock }))
+      .toThrow(/quad4ms.*grew.*faster than linear/i);
+    expect(quad.count()).toBeLessThan(400);
+  });
+
+  it('fails clearly on a zero reading or total CPU limit instead of passing', { meta: { guards: ['R420.34'] } }, () => {
+    const zeroClk = makeStepClock(4);
+    const zero = countedWork(() => 0, zeroClk.advance);
+    expect(() => expectLinearGrowth(zero.fn, { start: 10, maxN: 100, label: 'zero', clock: zeroClk.clock }))
+      .toThrow(/zero.*(measurable|total limit|batch)/i);
+
+    const slowClk = makeStepClock(4);
+    const slow = countedWork((n) => n * 0.05, slowClk.advance);
+    expect(() => expectLinearGrowth(slow.fn, { start: 100, maxN: 400, totalMs: 50, label: 'budget', clock: slowClk.clock }))
+      .toThrow(/budget.*total limit/i);
   });
 
   it('requires a reason when maxRatio is raised above the default', () => {

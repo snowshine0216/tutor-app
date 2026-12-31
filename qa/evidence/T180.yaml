@@ -17,6 +17,8 @@ acs:
       - "test: shared/src/test-growth.test.ts :: test-growth helper passes linear work at n and 4n"
       - "test: shared/src/test-growth.test.ts :: test-growth helper fails quadratic work clearly above linear growth"
       - "test: shared/src/test-growth.test.ts :: test-growth helper fails exponential work quickly via the upper limit without hanging"
+      - "test: shared/src/test-growth.test.ts :: test-growth helper passes linear work and fails quadratic work on a 4 ms step clock with bounded calls"
+      - "test: shared/src/test-growth.test.ts :: test-growth helper fails clearly on a zero reading or total CPU limit instead of passing"
   - id: LINUX
     text: "verify-tutor runs on ubuntu-24.04 with zsh, poppler-utils, fonts-noto-cjk, zip, unzip, Chrome and Playwright ffmpeg, with TMPDIR set to runner.temp and no brew commands."
     kind: unit
