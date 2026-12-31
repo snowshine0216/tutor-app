@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { SUBJECT_LABELS } from '@tutor/shared';
+import { formatKnowledgeTerm, SUBJECT_LABELS } from '@tutor/shared';
 import type { Topic } from '../api';
 import { practiseTopic, stateLabels } from '../reading/knowledge';
 
@@ -13,7 +13,7 @@ export const TopicRow = ({ entry: k, selected, disabled, busy, toggle, edit, lea
   return <article className={'topic-row' + (selected ? ' selected' : '')}>
     <div className="row topic-line">
       <label><input type="checkbox" checked={selected} disabled={disabled} onChange={toggle} aria-label={'选择 ' + k.topic.slice(0, 80)} />
-        {SUBJECT_LABELS[k.subject][0]} · {k.term} · {k.learnedOn}</label>
+        {SUBJECT_LABELS[k.subject][0]} · {formatKnowledgeTerm(k.grade, k.semester)} · {k.learnedOn}</label>
       <span className={'state-' + k.state}>{stateLabels[k.state]}</span>
     </div>
     <div className={expanded ? 'topic-detail' : 'topic-detail compact'}>

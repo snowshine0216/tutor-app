@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { KNOWLEDGE_TERMS, LEARNING_STATES, SUBJECT_LABELS, SUBJECTS, type Entry, type Knowledge as RecordInput } from '@tutor/shared';
+import {
+  KNOWLEDGE_GRADES, KNOWLEDGE_SEMESTERS, LEARNING_STATES, SUBJECT_LABELS, SUBJECTS,
+  type Entry, type Knowledge as RecordInput,
+} from '@tutor/shared';
 import { ApiError, saveKnowledge } from '../api';
 import { stateLabels } from '../reading/knowledge';
 import { Filters, Pager, type Field } from '../list/ListControls';
@@ -14,25 +17,32 @@ import '../knowledge/notebook.css';
 const filters: Field[] = [
   { key: 'subject', label: '筛选科目', type: 'select', options: SUBJECTS.map(s => [s, SUBJECT_LABELS[s][0]]) },
   { key: 'state', label: '筛选掌握情况', type: 'select', options: LEARNING_STATES.map(s => [s, stateLabels[s]]) },
-  { key: 'term', label: '筛选年级学期', type: 'select', options: KNOWLEDGE_TERMS.map(t => [t, t]) },
+  { key: 'grade', label: '筛选年级', type: 'select', options: KNOWLEDGE_GRADES.map(g => [g, g]) },
+  { key: 'semester', label: '筛选学期', type: 'select', options: KNOWLEDGE_SEMESTERS.map(s => [s, s]) },
   { key: 'learnedOn', label: '按学习日期筛选', type: 'date' },
 ];
 
-export const payloadForSave = (draft: RecordInput, initialTerm?: Entry['term']): RecordInput => {
-  if (!draft.id || initialTerm === undefined || draft.term !== initialTerm) return draft;
-  const { term: _untouched, ...rest } = draft;
-  return rest;
+type InitialTerm = Pick<Entry, 'grade' | 'semester'>;
+export const payloadForSave = (draft: RecordInput, initial?: InitialTerm): RecordInput => {
+  const { term: _legacy, grade, semester, ...rest } = draft;
+  const keepGrade = !initial || !draft.id || grade !== initial.grade;
+  const keepSemester = !initial || !draft.id || semester !== initial.semester;
+  return {
+    ...rest,
+    ...(keepGrade && grade !== undefined ? { grade } : {}),
+    ...(keepSemester && semester !== undefined ? { semester } : {}),
+  };
 };
 
 export const Knowledge = () => {
-  const list = useListQuery(['subject', 'state', 'term', 'q', 'learnedOn', 'id']);
+  const list = useListQuery(['subject', 'state', 'grade', 'semester', 'q', 'learnedOn', 'id']);
   const { page, failed, refresh } = useTopics(list.query);
   const [draft, set] = useState(() => blank());
   const [busy, wait] = useState(false);
   const [status, show] = useState('');
   const [selected, select] = useState<Entry[]>([]);
   const [settings, configure] = useState(false);
-  const editor = useRef<HTMLDivElement>(null), editedTerm = useRef<Entry['term'] | undefined>(undefined);
+  const editor = useRef<HTMLDivElement>(null), editedTerm = useRef<InitialTerm | undefined>(undefined);
   useEffect(() => {
     if (list.query.id) document.getElementById('review')?.scrollIntoView();
   }, [list.query.id]);
@@ -83,8 +93,8 @@ export const Knowledge = () => {
       : !page ? <p>加载中…</p> : !onPage.length && <p>没有符合条件的记录。</p>}
     {onPage.map(k => <TopicRow key={k.id} entry={k} busy={busy} disabled={!chosen(k) && !available(k)} selected={chosen(k)}
       toggle={() => select(chosen(k) ? selected.filter(e => e.id !== k.id) : [...selected, k])}
-      edit={() => { editedTerm.current = k.term; set(k); show(''); editor.current?.scrollIntoView(); }}
-      learned={() => { const { term: _stale, ...rest } = k; void save({ ...rest, state: 'learned' }, true); }} />)}
+      edit={() => { editedTerm.current = { grade: k.grade, semester: k.semester }; set(k); show(''); editor.current?.scrollIntoView(); }}
+      learned={() => { const { grade: _g, semester: _s, term: _t, ...rest } = k; void save({ ...rest, state: 'learned' }, true); }} />)}
     {page && <Pager page={page.page} size={page.size} total={page.total} onPage={p => { list.page(p); document.getElementById('review')?.scrollIntoView(); }} />}
   </section>;
 };
