@@ -20,7 +20,7 @@ describe('pushToTalk setting route (T176 FLAG)', () => {
     try {
       const first = (await h.app.inject({ method: 'GET', url: '/api/settings' })).json();
       expect(first.settings.pushToTalk).toBe(true);
-      expect(Object.keys(first.features).sort()).toEqual(['figures', 'followup']);
+      expect(Object.keys(first.features).sort()).toEqual(['figures']);
 
       const off = await h.app.inject({ method: 'PUT', url: '/api/settings', payload: { pushToTalk: false } });
       expect(off.statusCode).toBe(200);

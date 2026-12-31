@@ -37,9 +37,9 @@ const assertPhoenixSpan = (row: Record<string, unknown>) => {
 };
 
 describe('POST /api/talk/transcribe (T176 ASR)', () => {
-  it('returns trimmed text without calling brain rewriter, works with followup OFF, records Phoenix span, and writes zero audio to disk', async () => {
+  it('returns trimmed text without calling brain rewriter, records Phoenix span, and writes zero audio to disk', async () => {
     let brainCalls = 0;
-    const h = await makeDictationApp({ env: { TUTOR_FOLLOWUP_ENABLED: '0' }, brain: okBrain('{"text":"不应调用"}', () => { brainCalls++; }), speech: () => speechStub('  5  ') });
+    const h = await makeDictationApp({ brain: okBrain('{"text":"不应调用"}', () => { brainCalls++; }), speech: () => speechStub('  5  ') });
     try {
       const before = listFiles(h.dataDir);
       const res = await h.app.inject({ method: 'POST', url: '/api/talk/transcribe', payload: { audio: wavBase64(0.3), ref: 'session-abc-123' } });

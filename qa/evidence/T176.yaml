@@ -1,5 +1,5 @@
 task: T176
-since: 97b752f87a434a0e233704395395bcac2473dd44
+since: d3a9b0a3b0414a95da477f3064ce733073f39b19
 acs:
   - id: FLAG
     text: 'Yes if pushToTalk defaults true in settings, persists cleanly, survives rollback, rejects non-boolean with 400, and updates 检查作业 and 拍照读题 live.'
@@ -11,10 +11,10 @@ acs:
       - 'test: web/src/tutor.test.tsx :: pushToTalk defaults true and updates live through applySettings'
       - 'test: web/src/settings/push-to-talk.test.tsx :: renders the 按住说话 toggle with description and checked state'
   - id: ASR
-    text: 'Yes if POST /api/talk/transcribe validates 0.3-60s WAV, works with followup off, records talk-asr with meta.turns/ref for Phoenix, and writes zero audio to disk.'
+    text: 'Yes if POST /api/talk/transcribe validates 0.3-60s WAV, records talk-asr with meta.turns/ref for Phoenix, and writes zero audio to disk.'
     kind: unit
     evidence:
-      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns trimmed text without calling brain rewriter, works with followup OFF, records Phoenix span, and writes zero audio to disk'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns trimmed text without calling brain rewriter, records Phoenix span, and writes zero audio to disk'
       - 'test: backend/src/routes/talk-transcribe.test.ts :: caps recognized text at 500 characters and allows omitting ref'
       - 'test: backend/src/routes/talk-transcribe.test.ts :: rejects malformed, strict-extra, out-of-range, and fuzz WAV inputs with 400 bad_request'
       - 'test: backend/src/routes/talk-transcribe.test.ts :: returns 503 when DASHSCOPE_API_KEY is missing'
@@ -43,15 +43,13 @@ acs:
       - 'journey: J28 :: 7 voice-interrupts-reading-390'
       - 'journey: J28 :: 8 voice-finishes-and-disconnects-390'
   - id: READ
-    text: 'Yes if 拍照读题 with followup ON uses 按住说话 + typing to ask and OFF keeps 语音追问 while followup OFF keeps J19 unchanged.'
+    text: 'Yes if 拍照读题 帮我读懂 default ON uses 按住说话 + typing without opening /ws/read-understand and OFF restores always-on voice at 1280 and 390 px.'
     kind: ui
     evidence:
-      - 'journey: J11 :: 1 reading-ptt-on'
-      - 'journey: J11 :: 2 reading-ptt-off'
-      - 'journey: J19 :: 1 talk-redirect-1280'
-      - 'journey: J19 :: 3 first-question-1280'
-      - 'journey: J19 :: 1 talk-redirect-390'
-      - 'journey: J19 :: 3 first-question-390'
+      - 'journey: J30 :: 7 understand-ptt-1280'
+      - 'journey: J30 :: 7 understand-ptt-390'
+      - 'journey: J30 :: 2 math-voice-1280'
+      - 'journey: J30 :: 2 math-voice-390'
   - id: H1
     text: 'Yes if the parent approved the spec and accepts the press-and-hold UX on iPad.'
     kind: human

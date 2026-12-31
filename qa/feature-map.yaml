@@ -540,7 +540,6 @@ journeys:
       - T141.PAGE
       - T143.JOURNEY
       - T150.PAGE
-      - T176.READ
       - T177.KEEP
   - id: J12
     title: Selected mistakes
@@ -878,7 +877,6 @@ journeys:
         - 5 settings-video-copy-390
     acIds:
       - T145.OFF
-      - T176.READ
       - T177.KEEP
   - id: J24
     title: Today
@@ -1777,10 +1775,11 @@ journeys:
       - T177.KEEP
   - id: J30
     title: 帮我读懂
-    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, finishes a maths talk
-      by voice and an English talk by typing and tapping, and keeps the whole meaning off the page until the
-      end. Her spoken words show in the chat, and reading buttons do not spin while the tutor speaks.
-      Follow-up stays off.
+    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, uses default-ON
+      `按住说话` (`/api/talk/transcribe`, zero `/ws/read-understand`) or always-on voice when OFF, finishes a
+      maths talk by voice and an English talk by typing and tapping, and keeps the whole meaning off the page
+      until the end. Her spoken words show in the chat, and reading buttons do not spin while the tutor
+      speaks.
     subFeatures:
       - j30-open
       - j30-voice
@@ -1788,18 +1787,20 @@ journeys:
       - j30-hold
       - j30-chat
     routes:
+      - /api/talk/transcribe
+      - /ws/read-understand
       - /read
       - /api/read
       - /api/read/explained
       - /api/read/understand/start
       - /api/read/understand/event
       - /api/speak
-      - /ws/read-understand
     guide: .claude/skills/verify-tutor/features/j30-read-understand.md
     spec: qa/e2e/journeys/j30-read-understand.spec.ts
     cases:
       - J30 read understand at 1280px
       - J30 read understand at 390px
+      - J30 push-to-talk in 帮我读懂 at 1280px and 390px
     steps:
       - 1 math-open-1280
       - 2 math-voice-1280
@@ -1813,6 +1814,8 @@ journeys:
       - 3 english-open-390
       - 4 english-tap-390
       - 5 held-until-end-390
+      - 7 understand-ptt-1280
+      - 7 understand-ptt-390
     caseSteps:
       J30 read understand at 1280px:
         - 1 math-open-1280
@@ -1828,8 +1831,12 @@ journeys:
         - 3 english-open-390
         - 4 english-tap-390
         - 5 held-until-end-390
+      J30 push-to-talk in 帮我读懂 at 1280px and 390px:
+        - 7 understand-ptt-1280
+        - 7 understand-ptt-390
     acIds:
       - T151.CHAT
+      - T176.READ
       - T177.KEEP
 notDriven:
   - routes:
