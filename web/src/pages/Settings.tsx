@@ -191,9 +191,7 @@ export const Settings = () => {
       <VideoDemoSection checked={s.videoDemos} onToggle={(videoDemos) => save({ videoDemos })} />
       <DiaryMediaSection settings={s} onSave={save} onError={(text) => setStatus({ kind: 'error', text })} />
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
-
-      <FeesSection s={s} saveNum={saveNum} />
-      <ExtraSections />
+      <FeesSection s={s} saveNum={saveNum} /><ExtraSections />
     </section>
   );
 };
