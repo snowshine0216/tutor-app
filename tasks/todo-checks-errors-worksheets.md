@@ -10,7 +10,8 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - [x] Replace wall-clock limits in backend and shared unit tests with growth checks, starting with R399.7; static check against new ones
   - [x] Run `verify-tutor` and the nightly on `ubuntu-24.04` (Chrome, poppler, ffmpeg, a Chinese font); the nightly uses the same jobs as a PR, always complete
   - [x] Print failed tests and journeys first in the job summary; one hosted journey retry, listed as flaky
-  - Accept: from [SPEC-trusted-checks](../docs/SPEC-trusted-checks.md): CLOCK no unit test depends on the speed of the machine, C11 stops new ones and the growth helper catches quadratic and exponential work (unit); LINUX verify runs on Linux with everything it needs and nothing Mac-only (unit); SAY failed tests, journeys and steps are named first (unit); FLAKY one hosted retry, always shown as flaky (unit); NIGHT the nightly runs everything and marks a commit only when every job passed (unit); RUNS three hosted runs agree with the local run (human); H1 the parent chose Linux (human)
+  - Accept: from [SPEC-trusted-checks](../docs/SPEC-trusted-checks.md): CLOCK no unit test depends on the speed of the machine, C11 stops new ones and the growth helper catches quadratic and exponential work (unit); LINUX verify runs on Linux with everything it needs and nothing Mac-only (unit); SAY failed tests, journeys and steps are named first (unit); FLAKY one hosted retry, always shown as flaky (unit); NIGHT the nightly runs everything and marks a commit only when every job passed (unit); H1 the parent chose Linux (human)
+  - Before the merge, not graded (parent, 2026-12-31): three hosted runs on the PR agree with the local run
   - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
 
 - [ ] **T181 Tests follow the touched files** · needs T180 and D1

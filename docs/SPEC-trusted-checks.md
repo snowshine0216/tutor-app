@@ -52,5 +52,10 @@ Locally there is no retry. A journey that fails twice fails the run. Required st
 | SAY | a seeded failed test, journey and step are each named in the first lines of the summary | unit |
 | FLAKY | pass on retry is flaky and visible, two failures fail, and there is no retry locally | unit |
 | NIGHT | the nightly runs everything, marks a commit only when every job passed, and names merges on failure | unit |
-| RUNS | three hosted runs of the finished branch agree with the local run | human |
 | H1 | the parent chose Linux on 2026-12-31 | human |
+
+### Before the merge
+
+Three hosted runs of the finished branch must agree with the local run. This was criterion RUNS. The parent moved it out of the grade
+on 2026-12-31: a hosted run needs a push, and a push needs a grade with every criterion met. The runs are listed on the PR, and the
+parent does not merge before all three agree.

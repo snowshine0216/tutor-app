@@ -51,16 +51,11 @@ acs:
       - "test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification"
       - "test: qa/src/blast/night.test.ts :: gives the nightly verify step its own timeout under the job timeout and reports merges on failure"
       - "test: qa/src/blast/night.test.ts :: runs nightly verify and five mutation parts on Linux with full report checking"
-  - id: RUNS
-    text: "Three hosted runs of the finished branch agree with the local run (run later by the coordinator; no GitHub access in this checkout)."
-    kind: human
-    evidence: []
   - id: H1
     text: "The parent chose Linux (D2) on 2026-12-31."
     kind: human
     evidence:
       - "parent: 2026-12-31 accepted D2 in session"
 # Known gaps
-# - C5 reports two findings because R244.1 (notes-pick.test.ts) and R399.7 (added-questions-parts.test.ts) had only a wall-clock assertion on origin/main, and qa/src/guards/changes.ts may only be edited by the parent.
 # - Guard titles left unchanged for the parent to rename: R399.7 ("within 200 ms"), R310.4 ("in under 50 ms"), R296.7 ("on macos-15").
-# - Hosted runs (RUNS) have not been executed yet; no GitHub access in this checkout.
+# - Three hosted runs that agree with the local run are a condition for the merge, not graded here (parent, 2026-12-31): they need a push first.
