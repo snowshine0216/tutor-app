@@ -3,6 +3,7 @@ import type { LearnerProfile } from '@tutor/shared';
 import { getSettings, putSettings, type Settings as S, type SettingsResponse } from '../api';
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
+import { PushToTalkSection } from '../settings/PushToTalkSection';
 import { OffsiteSection } from '../settings/OffsiteSection';
 import { HtmlTabsSection } from '../settings/HtmlTabsSection';
 import { BrainSlot } from '../settings/BrainSlot';
@@ -18,7 +19,7 @@ type SettingsRequests = Partial<Record<keyof S, symbol>>;
 
 const SAVED = '已保存，马上生效';
 const PROFILE_LABELS: Record<ProfileField, string> = { grade: '年级', age: '年龄', textbook: '教材', learnerNote: '老师要知道的事' };
-const TUTOR_KEYS = new Set<keyof S>(['uiLang', 'tutorName', 'childName', 'readAloud', 'grade']);
+const TUTOR_KEYS = new Set<keyof S>(['uiLang', 'tutorName', 'childName', 'readAloud', 'grade', 'pushToTalk']);
 
 const savedStatus = (status: Status, keys: readonly (keyof S)[], field?: ProfileField): Status =>
   field && status.kind === 'error' && (!status.field || !keys.includes(status.field))
@@ -185,8 +186,8 @@ export const Settings = () => {
       </div>
       <ProfileFields settings={s} grades={data.grades} onSave={save} onError={(field, text) => setStatus((current) => profileFieldStatus(current, field, text))} />
 
+      <PushToTalkSection checked={s.pushToTalk} onToggle={(pushToTalk) => save({ pushToTalk })} />
       <VideoDemoSection checked={s.videoDemos} onToggle={(videoDemos) => save({ videoDemos })} />
-
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 
       <FeesSection s={s} saveNum={saveNum} />

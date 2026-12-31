@@ -1,6 +1,7 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
 import { startOwnServer } from '../own-world';
 import { finishByVoice, interruptByVoice, openVoiceCheck } from './check-voice-journey';
+import { checkPttOn, togglePttInSettings } from './check-ptt-journey';
 import { MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
 
@@ -116,6 +117,14 @@ const runAt = async (page: Page, width: number, { typed, spoken }: Talks) => {
   try { await spoken(voice.url); } finally { await voice.close(); }
 };
 
+const runPtt = async (page: Page, width: number, capture: (p: Page, url: string) => Promise<void>) => {
+  const pttWorld = await startOwnServer('check-talk-voice');
+  const ptt = await page.context().newPage();
+  await ptt.setViewportSize({ width, height: 900 });
+  try { await capture(ptt, pttWorld.url); }
+  finally { await ptt.close(); await pttWorld.close(); }
+};
+
 test('J28 teaching talk at 1280px', ({ page }, info) => runAt(page, 1280, {
   typed: async (url) => {
     await step(page, info, 1, 'hidden-before-talk-1280', () => childCheck(page, url, 'talk-math.png'));
@@ -126,6 +135,7 @@ test('J28 teaching talk at 1280px', ({ page }, info) => runAt(page, 1280, {
     await step(page, info, 6, 'reload-and-tap-reveal-1280', () => reopen(page, url));
   },
   spoken: async (url) => {
+    await page.request.put(url + '/api/settings', { data: { pushToTalk: false } });
     const heard = await openVoiceCheck(page, () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 7, 'voice-interrupts-reading-1280', () => interruptByVoice(page));
     await step(page, info, 8, 'voice-finishes-and-disconnects-1280', () => finishByVoice(page, heard));
@@ -143,9 +153,21 @@ test('J28 teaching talk at 390px', ({ page }, info) => runAt(page, 390, {
     await step(page, info, 6, 'reload-and-tap-reveal-390', () => reopen(page, url));
   },
   spoken: async (url) => {
+    await page.request.put(url + '/api/settings', { data: { pushToTalk: false } });
     const heard = await openVoiceCheck(page, () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 7, 'voice-interrupts-reading-390', () => interruptByVoice(page));
     await step(page, info, 8, 'voice-finishes-and-disconnects-390', () => finishByVoice(page, heard));
     await step(page, info, 9, 'spoken-words-390', () => seeSpokenWords(page));
   },
 }));
+
+test('J28 push-to-talk default ON and toggle OFF at 1280px and 390px', async ({ page }, info) => {
+  await runPtt(page, 1280, async (ptt, url) => {
+    await step(ptt, info, 10, 'ptt-default-on-1280', () => checkPttOn(ptt, url, (v) => childCheck(ptt, v, 'talk-math.png')));
+    await step(ptt, info, 11, 'ptt-toggle-off-1280', () => togglePttInSettings(ptt, url, false));
+  });
+  await runPtt(page, 390, async (ptt, url) => {
+    await step(ptt, info, 10, 'ptt-default-on-390', () => checkPttOn(ptt, url, (v) => childCheck(ptt, v, 'talk-math.png')));
+    await step(ptt, info, 11, 'ptt-toggle-off-390', () => togglePttInSettings(ptt, url, false));
+  });
+});

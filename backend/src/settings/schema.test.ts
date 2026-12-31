@@ -9,8 +9,14 @@ describe('settings defaults (SPEC §4.3)', () => {
       childName: '', tutorName: '喵老师',
       grade: 'g1', age: 7, textbook: '人教版', learnerNote: '',
       uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
-      cacheGrading: false, readAloud: 'doubao', videoDemos: false,
+      cacheGrading: false, readAloud: 'doubao', videoDemos: false, pushToTalk: true,
     });
+  });
+  it('pushToTalk can be toggled and rejects non-boolean values', () => {
+    expect(applyPatch(DEFAULT_SETTINGS, { pushToTalk: false })).toMatchObject({ ok: true, settings: { pushToTalk: false } });
+    expect(applyPatch(DEFAULT_SETTINGS, { pushToTalk: 'yes' }).ok).toBe(false);
+    expect(fromStored({ pushToTalk: 'bad' }).pushToTalk).toBe(true);
+    expect(fromStored({}).pushToTalk).toBe(true);
   });
   it('read-aloud can be switched to the free browser voice', () => {
     expect(applyPatch(DEFAULT_SETTINGS, { readAloud: 'browser' })).toMatchObject({ ok: true, settings: { readAloud: 'browser' } });

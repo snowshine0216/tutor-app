@@ -9,15 +9,11 @@ import { BadSpeechReply, qwenSpeechProvider, type SpeechProvider, type SpeechRes
 import { loadProfile } from '../settings/profile';
 import { speechCost } from '../usage/cost';
 import { recordUsage, type UsageRow } from '../usage/ledger';
-import { pcmFromWav, wavFromPcm } from '../voice/wav';
+import { decodeWav } from '../voice/wav-decode';
 
 const bodySchema = z.object({ audio: z.string().min(1) });
-const BASE64_RE = /^[A-Za-z0-9+/]*={0,2}$/;
-const SAMPLE_RATE = 16_000;
-const BYTES_PER_SEC = SAMPLE_RATE * 2;
-const MIN_BYTES = Math.round(0.3 * BYTES_PER_SEC);
-const MAX_BYTES = Math.round(121 * BYTES_PER_SEC);
 const SAFE_CODE_RE = /^speech_(?:timeout|network|bad_reply|cut_off|http_[1-5]\d{2})$/;
+const DICTATION_BOUNDS = { minSec: 0.3, maxSec: 121 };
 
 const configSpeech = (config: Config) => (): SpeechProvider | { missing: string } =>
   config.keys.qwen
@@ -25,19 +21,6 @@ const configSpeech = (config: Config) => (): SpeechProvider | { missing: string 
     : { missing: KEY_VARS.qwen };
 
 const speechOf = (deps: AppDeps) => (deps.speech ?? configSpeech(deps.config))();
-
-const decodeWav = (raw: string): Buffer | null => {
-  if (raw.length % 4 !== 0 || !BASE64_RE.test(raw)) return null;
-  const buf = Buffer.from(raw, 'base64');
-  try {
-    const info = pcmFromWav(buf);
-    const validFmt = info.sampleRate === SAMPLE_RATE && info.channels === 1 && info.bitsPerSample === 16;
-    const validLen = info.pcm.length >= MIN_BYTES && info.pcm.length <= MAX_BYTES;
-    return validFmt && validLen ? wavFromPcm(info.pcm, SAMPLE_RATE) : null;
-  } catch {
-    return null;
-  }
-};
 
 const safeSpeechError = (err: unknown): string => {
   const msg = err instanceof Error ? err.message : '';
@@ -114,7 +97,7 @@ const fixText = async (deps: AppDeps, heard: string, ref: string, record: Record
 
 const handleDictation = async (deps: AppDeps, body: unknown, reply: FastifyReply) => {
   const parsed = bodySchema.safeParse(body);
-  const wav = parsed.success ? decodeWav(parsed.data.audio) : null;
+  const wav = parsed.success ? decodeWav(parsed.data.audio, DICTATION_BOUNDS) : null;
   if (!wav) return reply.code(400).send({ code: 'bad_audio', message: 'Invalid 16 kHz mono 16-bit WAV audio' });
   const speech = speechOf(deps);
   if ('missing' in speech) return reply.code(503).send({ code: 'provider_unavailable', missing: speech.missing });

@@ -22,8 +22,8 @@ export const initialTalkView = (preparing: string): TalkView => ({ message: prep
 
 type State = { session?: string; pending?: AbortController; busy: boolean; turn?: CheckTurn; reading?: CheckTurn; voice: VoiceState; messages: TalkBubble[] };
 const show = (state: State, run: Runtime, messages: TalkBubble[]) => { state.messages = messages; run.update({ messages }); };
-type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; held?: CheckTurn; spoken?: CheckTurn; again?: boolean; queued: string[] };
-type Runtime = Pick<Tutor, 'say' | 'stopSpeech'> & TalkCallbacks & { update: (patch: Partial<TalkView>) => void };
+type VoiceState = { mic?: CheckMic; bound?: string; line: string; hearing: boolean; pttBusy?: boolean; held?: CheckTurn; spoken?: CheckTurn; again?: boolean; queued: string[] };
+type Runtime = Pick<Tutor, 'say' | 'stopSpeech'> & TalkCallbacks & { pushToTalk?: boolean; update: (patch: Partial<TalkView>) => void };
 type Clock = ReturnType<typeof silenceClock>;
 
 const stopMic = (voice: VoiceState) => {
@@ -42,7 +42,7 @@ const speakTurn = (state: State, run: Runtime, clock: Clock, result: CheckTurn) 
     onSettled: () => {
       if (state.reading !== result) return;
       state.reading = undefined;
-      if (!result.ended && !result.wait && !state.voice.hearing) clock.arm(!document.hidden);
+      if (!result.ended && !result.wait && !state.voice.hearing) clock.arm(!document.hidden && !state.voice.pttBusy);
     },
   });
 };
@@ -126,8 +126,18 @@ const bindMic = <E extends TalkEvent>(voice: VoiceState, ports: TalkPorts<E>, on
 const resume = (state: State, run: Runtime, clock: Clock) => () => {
   const { session, turn, busy, reading, voice } = state;
   if (voice.held) return speakTurn(state, run, clock, voice.held);
-  if (session && turn && !turn.ended && !turn.wait && !busy && !reading && !voice.queued.length) clock.arm(!document.hidden);
+  if (session && turn && !turn.ended && !turn.wait && !busy && !reading && !voice.queued.length) clock.arm(!document.hidden && !voice.pttBusy);
 };
+
+const pttSilence = (state: State, run: Runtime, clock: Clock) => ({
+  pauseSilence: () => {
+    const reading = state.reading;
+    state.voice.pttBusy = true; clock.visible(false); state.reading = undefined; run.stopSpeech();
+    if (reading && !reading.ended && !reading.wait) clock.arm(false);
+  },
+  resumeSilence: () => { state.voice.pttBusy = false; clock.visible(!document.hidden); },
+  visibility: () => clock.visible(!document.hidden && !state.voice.pttBusy),
+});
 
 export const createTalkController = <E extends TalkEvent>(ports: TalkPorts<E>, run: Runtime) => {
   const state: State = { busy: true, voice: { line: '', hearing: false, queued: [] }, messages: [] };
@@ -143,6 +153,6 @@ export const createTalkController = <E extends TalkEvent>(ports: TalkPorts<E>, r
   const call = requestTalk(state, run, interrupt, receive(state, run, clock, bind), flush, shown, () => stopMic(state.voice));
   const send = sendEvent(state, run, ports, call, interrupt);
   const talk = talkLifecycle(state, run, ports, call, interrupt, shown, () => stopMic(state.voice));
-  const restart = () => talk.start(state.voice.bound ? undefined : ports.openMic());
-  return { ...talk, restart, send, interrupt, visibility: () => clock.visible(!document.hidden) };
+  const restart = () => talk.start(state.voice.bound || run.pushToTalk ? undefined : ports.openMic());
+  return { ...talk, restart, send, interrupt, ...pttSilence(state, run, clock) };
 };

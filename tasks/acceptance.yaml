@@ -150,3 +150,6 @@ T178: [BACKFILL:unit, SAVE:unit, FILTER:unit, PAGE:ui, H1:human]
 
 # T175 Teaching talk traces in Phoenix: attach teach-asr transcripts and unify session.id + worksheetId. Criteria from docs/SPEC-teach-phoenix-trace.md; approved by the parent 2026-12-30.
 T175: [ASR:unit, SESSION:unit, PRIVACY:unit, H1:human]
+
+# T176 Push-to-talk voice button (default ON in 设置) + typing in 检查作业 Teaching Talk and 拍照读题 帮我读懂. Criteria from docs/SPEC-talk-push-to-talk.md; approved by the parent 2026-12-30.
+T176: [FLAG:unit, ASR:unit, PTT:unit, CHECK:ui, READ:ui, H1:human]

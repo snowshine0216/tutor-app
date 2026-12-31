@@ -3,7 +3,7 @@ import { startOwnServer } from '../own-world';
 import { injectMic, MIC_LAUNCH } from './mic';
 import { consoleErrors, step } from './steps';
 import {
-  ENGLISH_MEANING, finishEnglishByTap, finishMathByVoice, openEnglish, openMath, seeSpokenChat, watchHold,
+  checkUnderstandPtt, ENGLISH_MEANING, finishEnglishByTap, finishMathByVoice, openEnglish, openMath, seeSpokenChat, watchHold,
 } from './j30-read-understand';
 
 test.use(MIC_LAUNCH);
@@ -13,6 +13,7 @@ const runAt = async (page: Page, width: number, body: (url: string) => Promise<v
   try {
     await page.setViewportSize({ width, height: 900 });
     await injectMic(page);
+    if (seed === 'read-understand-voice') await page.request.put(world.url + '/api/settings', { data: { pushToTalk: false } });
     const errors = consoleErrors(page);
     expect((await (await page.request.get(world.url + '/api/settings')).json()).features).not.toHaveProperty('followup');
     await body(world.url);
@@ -54,4 +55,9 @@ test('J30 read understand at 390px', async ({ page }, info) => {
       await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
     });
   });
+});
+
+test('J30 push-to-talk in 帮我读懂 at 1280px and 390px', async ({ page }, info) => {
+  await runAt(page, 1280, (url) => step(page, info, 7, 'understand-ptt-1280', () => checkUnderstandPtt(page, url)));
+  await runAt(page, 390, (url) => step(page, info, 7, 'understand-ptt-390', () => checkUnderstandPtt(page, url)));
 });

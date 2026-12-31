@@ -14,6 +14,7 @@ export type Tutor = {
   lang: Lang; tutorName: string; childName: string; grade: string; bubble: string; mood: CatMood; speech: Speech;
   clearBubble: (expected: string) => void;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
+  pushToTalk: boolean; // default true before settings resolve so UI never flashes always-on mode
   applySettings: (s: Partial<Settings>) => void; // hot reload after the parent saves Settings
 };
 
@@ -27,10 +28,11 @@ const useInitialSettings = (applySettings: Tutor['applySettings']) => {
   }, [applySettings]);
 };
 
-type Prefs = { lang: Lang; tutorName: string; childName: string; readAloud: ReadAloud; grade: string };
+type Prefs = { lang: Lang; tutorName: string; childName: string; readAloud: ReadAloud; grade: string; pushToTalk: boolean };
 const mergePrefs = (prev: Prefs, s: Partial<Settings>): Prefs => ({
   lang: s.uiLang ?? prev.lang, tutorName: s.tutorName ?? prev.tutorName,
-  childName: s.childName ?? prev.childName, readAloud: s.readAloud ?? prev.readAloud, grade: s.grade ?? prev.grade,
+  childName: s.childName ?? prev.childName, readAloud: s.readAloud ?? prev.readAloud,
+  grade: s.grade ?? prev.grade, pushToTalk: s.pushToTalk ?? prev.pushToTalk,
 });
 const greeting = ({ lang, childName, tutorName }: Pick<Tutor, 'lang' | 'childName' | 'tutorName'>) => {
   const name = childName ? (lang === 'en' ? `${childName}! ` : `${childName}，`) : '';
@@ -44,7 +46,7 @@ const outcomeOf = ({ onComplete, onSettled }: SayOpts) => {
 };
 
 export const TutorProvider = ({ children }: { children: ReactNode }) => {
-  const [prefs, setPrefs] = useState({ lang: 'zh' as Lang, tutorName: '喵老师', childName: '', readAloud: 'doubao' as ReadAloud, grade: DEFAULT_GRADE });
+  const [prefs, setPrefs] = useState<Prefs>({ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: DEFAULT_GRADE, pushToTalk: true });
   const [bubble, setBubble] = useState('');
   const [mood, setMood] = useState<CatMood>('idle');
   const [speech, setSpeech] = useState<Speech>({ key: '', state: 'idle' });

@@ -5,7 +5,7 @@
 ## Sub-features
 
 - `j30-open` shows the printed English and reads it with 读题目和选项. The Chinese translation is not on the screen.
-- `j30-voice` finishes a maths-in-English talk by voice: key words, remember, her own sentence, then the whole meaning.
+- `j30-voice` finishes a maths-in-English talk by voice when `按住说话` is OFF: key words, remember, her own sentence, then the whole meaning; with default-ON `按住说话`, press-and-hold sends via `/api/talk/transcribe` without opening `/ws/read-understand`.
 - `j30-typed` finishes an English talk by typing and tapping: a forgotten word with 记为生词, 怎么做, the hard step, then the whole meaning.
 - `j30-hold` checks that the whole meaning is nowhere on the page, in no `/api/read` or understand reply and in no spoken text before the end.
 - `j30-chat` shows her spoken words in a right-hand bubble, keeps 读题目和选项 from spinning while the tutor speaks, and at the end offers forgotten words as 这些词再记一记.
