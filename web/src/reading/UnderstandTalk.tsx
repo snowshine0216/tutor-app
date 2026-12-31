@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { UnderstandTalkEvent, UnderstandTurn } from '@tutor/shared';
 import type { CheckMic } from '../check/check-mic';
+import type { TalkMic } from '../voice/talk-mic';
 import { TalkChat } from '../talk-chat/TalkChat';
 import { PushToTalkButton } from '../voice/PushToTalkButton';
 import { useUnderstandTalk } from './understand-talk-hook';
@@ -38,22 +39,33 @@ const AnswerBox = ({ send, interrupt, busy }: { send: (event: UnderstandTalkEven
   </form>;
 };
 
-const UnderstandInputs = ({ talk, turn, epoch, send, sendTyped }: {
-  talk: ReturnType<typeof useUnderstandTalk>; turn: UnderstandTurn; epoch: number;
+const UnderstandInputs = ({ talk, turn, talkMic, send, sendTyped }: {
+  talk: ReturnType<typeof useUnderstandTalk>; turn: UnderstandTurn; talkMic?: TalkMic;
   send: (event: UnderstandTalkEvent) => void; sendTyped: (event: UnderstandTalkEvent) => void;
 }) => {
   const setBusy = (on: boolean) => (on ? talk.controller.current?.pauseSilence() : talk.controller.current?.resumeSilence());
+  const onText = (text: string) => (talk.controller.current?.hearPttText ? talk.controller.current.hearPttText(text) : send({ type: 'child', text }));
   return <>
-    {talk.pushToTalk && <PushToTalkButton key={`${turn.session}:${turn.step}:${epoch}`} refId={turn.session} disabled={talk.busy}
-      onStart={() => talk.controller.current?.pauseSilence()} onBusyChange={setBusy} onText={text => send({ type: 'child', text })} />}
+    {talk.pushToTalk && <PushToTalkButton refId={turn.session} talkMic={talkMic}
+      onStart={() => talk.controller.current?.pauseSilence()} onBusyChange={setBusy}
+      onSendStart={() => talk.controller.current?.hearPttStart?.()} onSendAbort={() => talk.controller.current?.hearPttDrop?.()} onText={onText} />}
     <AnswerBox busy={talk.busy} send={sendTyped} interrupt={() => talk.controller.current?.interrupt()} />
   </>;
 };
 
-const Actions = ({ talk, send }: { talk: ReturnType<typeof useUnderstandTalk>; send: (event: UnderstandTalkEvent) => void }) => {
+const Actions = ({ talk, talkMic, onRenewTalkMic, send }: {
+  talk: ReturnType<typeof useUnderstandTalk>; talkMic?: TalkMic; onRenewTalkMic?: () => TalkMic | undefined; send: (event: UnderstandTalkEvent) => void;
+}) => {
   const turn = talk.turn as UnderstandTurn | undefined;
+  const restart = () => {
+    if (talk.pushToTalk) {
+      const fresh = onRenewTalkMic?.();
+      talk.controller.current?.setTalkMic?.(fresh ?? talkMic);
+    }
+    talk.controller.current?.restart();
+  };
   return <>
-    {talk.retry && <button className="btn sm pri" onClick={() => talk.controller.current?.restart()}>再试一次</button>}
+    {talk.retry && <button className="btn sm pri" onClick={restart}>再试一次</button>}
     {turn && !turn.ended && <>
       <button className="btn sm" disabled={talk.busy} onClick={() => send({ type: 'repeat' })}>再说一遍</button>
       <button className="btn sm" disabled={talk.busy} onClick={() => send({ type: 'dont_understand' })}>我不懂</button>
@@ -62,18 +74,18 @@ const Actions = ({ talk, send }: { talk: ReturnType<typeof useUnderstandTalk>; s
   </>;
 };
 
-export const UnderstandTalk = ({ target, subject, mic }: { target: UnderstandTarget; subject: 'math' | 'english' | 'chinese'; mic?: CheckMic }) => {
-  const [epoch, setEpoch] = useState(0);
-  const talk = useUnderstandTalk(target, mic);
+export const UnderstandTalk = ({ target, subject, mic, talkMic, onRenewTalkMic }: {
+  target: UnderstandTarget; subject: 'math' | 'english' | 'chinese'; mic?: CheckMic; talkMic?: TalkMic; onRenewTalkMic?: () => TalkMic | undefined;
+}) => {
+  const talk = useUnderstandTalk(target, mic, talkMic);
   const turn = talk.turn as UnderstandTurn | undefined;
   const send = (event: UnderstandTalkEvent) => talk.controller.current?.send(event);
-  const sendUi = (event: UnderstandTalkEvent) => { setEpoch(e => e + 1); send(event); };
   return <>
     {turn && <Dots turn={turn} />}
     <TalkChat label="帮我读懂" messages={talk.messages} mic={talk.micMessage} ended={Boolean(turn?.ended)} busy={talk.busy}
       meaning={turn?.meaning} forgotten={turn?.forgotten} subject={subject}
-      underNewest={turn ? <><Words turn={turn} /><Pieces turn={turn} send={sendUi} busy={talk.busy} /></> : null}
-      answer={turn && !turn.ended ? <UnderstandInputs talk={talk} turn={turn} epoch={epoch} send={send} sendTyped={sendUi} /> : null}
-      actions={<Actions talk={talk} send={sendUi} />} />
+      underNewest={turn ? <><Words turn={turn} /><Pieces turn={turn} send={send} busy={talk.busy} /></> : null}
+      answer={turn && !turn.ended ? <UnderstandInputs talk={talk} turn={turn} talkMic={talkMic} send={send} sendTyped={send} /> : null}
+      actions={<Actions talk={talk} talkMic={talkMic} onRenewTalkMic={onRenewTalkMic} send={send} />} />
   </>;
 };

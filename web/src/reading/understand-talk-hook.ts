@@ -1,5 +1,6 @@
 import type { UnderstandTalkEvent } from '@tutor/shared';
 import type { CheckMic, MicEvent } from '../check/check-mic';
+import type { TalkMic } from '../voice/talk-mic';
 import { openUnderstandMic } from './understand-open-mic';
 import { createTalkController } from '../check/talk-controller';
 import { useTalkSession } from '../check/useCheckTalk';
@@ -17,5 +18,5 @@ const understandTalkPorts = (target: UnderstandTarget, _mic?: CheckMic) => ({
   startWaitMs: 20_000,
 });
 
-export const useUnderstandTalk = (target: UnderstandTarget, mic?: CheckMic) =>
-  useTalkSession((run) => createTalkController<UnderstandTalkEvent>(understandTalkPorts(target, mic), run), `${target.id}:${target.n}`, PREPARING, mic);
+export const useUnderstandTalk = (target: UnderstandTarget, mic?: CheckMic, talkMic?: TalkMic) =>
+  useTalkSession((run) => createTalkController<UnderstandTalkEvent>(understandTalkPorts(target, mic), run), `${target.id}:${target.n}`, PREPARING, mic, talkMic);

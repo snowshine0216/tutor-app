@@ -1,12 +1,13 @@
-import { useState, type ReactNode } from 'react';
-import type { CheckTalkReply, GradedItem, Subject } from '@tutor/shared';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { GradedItem, Subject } from '@tutor/shared';
 import { t, type Lang } from '../i18n';
 import { exKey, itemClass, markOf, needsHelp, showQuestion } from './view';
 import { type Speech } from '../components/ListenButton';
 import { ChineseHelp } from './ChineseHelp';
 import { VideoHelp } from '../reading/VideoHelp';
 import { TalkPanel } from './TalkPanel';
-import { beginCheckMic, type CheckMic } from './check-mic';
+import { openTalkMic, type TalkMic } from '../voice/talk-mic';
+import { openSelection, type Selection } from './open-selection';
 import { WrittenHelp } from './WrittenHelp';
 import type { CheckResult } from './check-api';
 import { useTutor } from '../tutor';
@@ -41,11 +42,10 @@ type ResultProps = {
   speech: Speech; onAnswer: (index: number, answer: string) => void;
   onSay: (text: string, key: string) => void;
 };
-type Written = Extract<CheckTalkReply, { kind: 'written' }>;
-type Selection = { index: number; written?: Written; key: number; mic?: CheckMic };
+type Written = NonNullable<Selection['written']>;
 
-const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
-  i: number; selection?: Selection; open: () => void; fallback: (reply: Written) => void;
+const ResultItem = ({ i, selection, open, renewTalkMic, fallback, ...p }: ResultProps & {
+  i: number; selection?: Selection; open: () => void; renewTalkMic: () => TalkMic | undefined; fallback: (reply: Written) => void;
 }) => {
   const it = p.items[i];
   const cls = itemClass(it, true);
@@ -70,7 +70,7 @@ const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
       {selected && (written
         ? <WrittenHelp it={{ ...it, ...written.explanation }} subject={p.subject} lang={p.lang} index={i} />
         : <>
-          <TalkPanel key={selection.key} mic={selection.mic} target={{ checkId: p.checkId, item: i }} callbacks={{
+          <TalkPanel key={selection.key} mic={selection.mic} talkMic={selection.talkMic} onRenewTalkMic={renewTalkMic} target={{ checkId: p.checkId, item: i }} callbacks={{
             answer: answer => p.onAnswer(i, answer), written: fallback,
           }} />
           <VideoHelp topic={it.question} />
@@ -82,11 +82,18 @@ const ResultItem = ({ i, selection, open, fallback, ...p }: ResultProps & {
 export const ResultList = (p: ResultProps) => {
   const { pushToTalk } = useTutor();
   const [selection, select] = useState<Selection>();
+  const live = useRef<Selection | undefined>(undefined);
+  live.current = selection;
+  useEffect(() => () => { live.current?.mic?.close(); live.current?.talkMic?.retire(); }, []);
+  const renew = (i: number) => {
+    if (!pushToTalk) return undefined;
+    live.current?.talkMic?.retire();
+    const talkMic = openTalkMic();
+    if (live.current?.index === i) live.current = { ...live.current, talkMic };
+    select(old => (old && old.index === i ? { ...old, talkMic } : old));
+    return talkMic;
+  };
   return <div className="items">{p.items.map((_, i) => <ResultItem key={i} i={i} {...p} selection={selection}
-    open={() => {
-      selection?.mic?.close();
-      const mic = pushToTalk ? undefined : beginCheckMic();
-      select(old => ({ index: i, key: (old?.key ?? 0) + 1, mic }));
-    }}
+    renewTalkMic={() => renew(i)} open={() => select(openSelection(selection, i, pushToTalk))}
     fallback={written => { p.onAnswer(i, written.answer); select(old => old?.index === i ? { ...old, written } : old); }} />)}</div>;
 };

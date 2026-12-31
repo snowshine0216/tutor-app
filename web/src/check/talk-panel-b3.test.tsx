@@ -40,12 +40,13 @@ const renderInputs = () => {
 
 afterEach(() => { hookState.epoch = 0; talkHook.turn = { ...talkHook.turn, step: 0 }; vi.clearAllMocks(); });
 
-describe('TalkPanel PTT key & silence wiring (T176 B2 & B3)', () => {
-  it('wires PushToTalkButton onStart to pauseSilence (not interrupt) and remounts on step change or typed submit', () => {
+describe('TalkPanel PTT wiring (T189 PANEL)', () => {
+  it('keeps PushToTalkButton unkeyed and enabled across step changes and typed submits, and wires silence & hearing callbacks', () => {
     const tree0 = renderInputs();
     const ptt0 = walk(tree0, (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'PushToTalkButton')[0];
     const box = walk(tree0, (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'AnswerBox')[0];
-    expect(ptt0.key).toBe('sess-ptt:0:0');
+    expect(ptt0.key).toBeNull();
+    expect(ptt0.props.disabled).toBeFalsy();
 
     (ptt0.props.onStart as () => void)();
     expect(ctrl.pauseSilence).toHaveBeenCalledOnce();
@@ -53,10 +54,10 @@ describe('TalkPanel PTT key & silence wiring (T176 B2 & B3)', () => {
 
     (box.props.send as (e: { type: 'child'; text: string }) => void)({ type: 'child', text: '5' });
     const pttTyped = walk(renderInputs(), (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'PushToTalkButton')[0];
-    expect(pttTyped.key).toBe('sess-ptt:0:1');
+    expect(pttTyped.key).toBeNull();
 
     talkHook.turn = { ...talkHook.turn, step: 1 };
     const pttStep1 = walk(renderInputs(), (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'PushToTalkButton')[0];
-    expect(pttStep1.key).toBe('sess-ptt:1:1');
+    expect(pttStep1.key).toBeNull();
   });
 });

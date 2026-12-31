@@ -4,12 +4,32 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { pttHandlers, PushToTalkButton } from './PushToTalkButton';
 import { initialPttState, PTT_HINTS, reducePtt, type PttEvent } from './ptt-state';
-import { closeSession, transcribeTalk } from './usePushToTalk';
+import { transcribeTalk } from './usePushToTalk';
 
 const ptr = (pointerId: number, clientY: number) => ({
   pointerId, clientY, pointerType: 'touch', button: 0, preventDefault: vi.fn(),
   currentTarget: { setPointerCapture: vi.fn() },
 } as unknown as PointerEvent<HTMLButtonElement>);
+
+const runSecondTouchCancel = () => {
+  let state = initialPttState();
+  const effects: string[] = [];
+  const owner = { current: null as number | null };
+  const dispatch = (ev: PttEvent) => { const n = reducePtt(state, ev); state = n.state; effects.push(n.effect); };
+  const h = () => pttHandlers(state.phase, false, dispatch, owner);
+  vi.setSystemTime(1_000);
+  h().onPointerDown(ptr(1, 400));
+  dispatch({ type: 'micReady', now: Date.now() });
+  h().onPointerMove(ptr(1, 335));
+  expect(state.phase).toBe('cancelling');
+  vi.setSystemTime(1_600);
+  h().onPointerDown(ptr(2, 400)); h().onPointerMove(ptr(2, 400));
+  h().onPointerUp(ptr(2, 400)); h().onPointerCancel(ptr(2, 400));
+  expect([state.phase, owner.current]).toEqual(['cancelling', 1]);
+  h().onPointerUp(ptr(1, 335));
+  expect([state.phase, owner.current]).toEqual(['idle', null]);
+  expect(effects).not.toContain('sendMic');
+};
 
 describe('PushToTalkButton & transcribeTalk (T176 PTT)', () => {
   it('renders 按住说话 button with disabled state and applies iPad touch/selection CSS rules', () => {
@@ -21,36 +41,14 @@ describe('PushToTalkButton & transcribeTalk (T176 PTT)', () => {
     expect(disabledHtml).toContain('disabled=""');
 
     const css = readFileSync(new URL('./ptt.css', import.meta.url), 'utf8');
-    for (const rule of ['touch-action: none', 'user-select: none', '-webkit-user-select: none', '-webkit-touch-callout: none']) {
+    for (const rule of ['touch-action: none', 'user-select: none', '-webkit-user-select: none', '-webkit-touch-callout: none', 'bottom: calc(100% + 12px)']) {
       expect(css).toContain(rule);
     }
   });
 
   it('ignores a second touch so sliding finger 1 to cancel cannot be overridden or sent', () => {
-    let state = initialPttState();
-    const effects: string[] = [];
-    const owner = { current: null as number | null };
-    const dispatch = (ev: PttEvent) => { const n = reducePtt(state, ev); state = n.state; effects.push(n.effect); };
-    const h = () => pttHandlers(state.phase, false, dispatch, owner);
-    h().onPointerDown(ptr(1, 400));
-    dispatch({ type: 'micReady', now: Date.now() - 600 });
-    h().onPointerMove(ptr(1, 335));
-    expect(state.phase).toBe('cancelling');
-    h().onPointerDown(ptr(2, 400)); h().onPointerMove(ptr(2, 400));
-    h().onPointerUp(ptr(2, 400)); h().onPointerCancel(ptr(2, 400));
-    expect([state.phase, owner.current]).toEqual(['cancelling', 1]);
-    h().onPointerUp(ptr(1, 335));
-    expect([state.phase, owner.current]).toEqual(['idle', null]);
-    expect(effects).not.toContain('sendMic');
-  });
-
-  it('closeSession stops the mic track, aborts open, closes AudioContext, and is idempotent', () => {
-    const stop = vi.fn();
-    const close = vi.fn(async () => undefined);
-    const cap = { frames: [], samples: 0, mic: { stop }, ctx: { close } as unknown as AudioContext, openAbort: new AbortController(), closed: false };
-    closeSession(cap);
-    closeSession(cap);
-    expect([stop.mock.calls.length, close.mock.calls.length, cap.openAbort.signal.aborted, cap.closed]).toEqual([1, 1, true, true]);
+    vi.useFakeTimers();
+    try { runSecondTouchCancel(); } finally { vi.useRealTimers(); }
   });
 
   it('transcribeTalk maps 200 text, 422 nothing_heard, and errors to friendly hints', async () => {

@@ -1,9 +1,11 @@
 import { expect, test, type Page } from '@playwright/test';
 import { startOwnServer } from '../own-world';
 import { injectMic, MIC_LAUNCH } from './mic';
+import { installSafariAudioGate } from './sleep-audio';
 import { consoleErrors, step } from './steps';
 import {
-  checkUnderstandPtt, ENGLISH_MEANING, finishEnglishByTap, finishMathByVoice, openEnglish, openMath, seeSpokenChat, watchHold,
+  checkUnderstandPtt, checkUnderstandSleepTouch, ENGLISH_MEANING, finishEnglishByTap, finishMathByVoice,
+  openEnglish, openMath, proveAudioGateBlocksPointerDown, seeSpokenChat, watchHold,
 } from './j30-read-understand';
 
 test.use(MIC_LAUNCH);
@@ -60,4 +62,21 @@ test('J30 read understand at 390px', async ({ page }, info) => {
 test('J30 push-to-talk in 帮我读懂 at 1280px and 390px', async ({ page }, info) => {
   await runAt(page, 1280, (url) => step(page, info, 7, 'understand-ptt-1280', () => checkUnderstandPtt(page, url)));
   await runAt(page, 390, (url) => step(page, info, 7, 'understand-ptt-390', () => checkUnderstandPtt(page, url)));
+});
+
+test('J30 SLEEP real finger hold with audio asleep on pointerdown', async ({ browser }, info) => {
+  const ctx = await browser.newContext({ hasTouch: true, viewport: { width: 820, height: 1180 } });
+  const page = await ctx.newPage();
+  const world = await startOwnServer();
+  try {
+    await injectMic(page);
+    await installSafariAudioGate(page);
+    const errors = consoleErrors(page);
+    await step(page, info, 8, 'sleep-gate-blocks-pointerdown', () => proveAudioGateBlocksPointerDown(page, world.url));
+    await step(page, info, 9, 'sleep-touch-hold', () => checkUnderstandSleepTouch(page, () => openMath(page, world.url)));
+    expect(errors).toEqual([]);
+  } finally {
+    await ctx.close();
+    await world.close();
+  }
 });
