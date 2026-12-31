@@ -40,9 +40,33 @@ const stepProblems = (value: z.output<typeof reportShape>, plan: ReturnType<type
   ];
 };
 
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+const failureEntries = (report: Record<string, unknown>): string[] => {
+  const steps = Array.isArray(report.steps) ? report.steps.filter(isRecord) : [];
+  const failedFromSteps = steps.filter((s) => s.status === 'fail' && typeof s.name === 'string').map((s) => String(s.name));
+  const failedFromList = Array.isArray(report.failed) ? report.failed.filter((n): n is string => typeof n === 'string' && n.length > 0) : [];
+  const stepMsgs = [...new Set([...failedFromSteps, ...failedFromList])].map((name) => `failed step "${name}"`);
+  const journeys = Array.isArray(report.journeys) ? report.journeys.filter(isRecord) : [];
+  const journeyMsgs = journeys
+    .filter((j) => typeof j.status === 'string' && j.status !== 'passed' && typeof j.title === 'string')
+    .map((j) => `failed journey "${String(j.title)}" (${String(j.status)})`);
+  return [...stepMsgs, ...journeyMsgs];
+};
+
+const describeIssues = (report: unknown, issues: readonly z.ZodIssue[]): string[] => {
+  if (!isRecord(report)) return ['report.json is missing or not an object'];
+  const explicit = failureEntries(report);
+  if (explicit.length) return explicit;
+  return issues.map((issue) => {
+    const field = issue.path.length ? issue.path.join('.') : 'report';
+    return `missing or invalid ${field}: ${issue.message}`;
+  });
+};
+
 export const selectedReportProblems = (report: unknown, proof: VerificationProof, hosted = false): string[] => {
   const parsed = reportShape.safeParse(report);
-  if (!parsed.success) return ['missing or invalid verification level, commit, or report results'];
+  if (!parsed.success) return describeIssues(report, parsed.error.issues);
   const value = parsed.data;
   const { base, candidate, level } = proof.input.blast;
   if (value.sha !== candidate || value.base !== base) return ['report commit or comparison base does not match'];

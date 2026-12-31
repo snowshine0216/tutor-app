@@ -1,0 +1,106 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { selectedReportProblems } from './blast/report-proof';
+import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
+import { renderHostedSummary } from './hosted-summary';
+import { buildReport } from './report';
+import { VERIFY_STEPS } from './steps';
+
+const CLI = fileURLToPath(new URL('./hosted-report-cli.ts', import.meta.url));
+const TSX = fileURLToPath(new URL('../../node_modules/.bin/tsx', import.meta.url));
+const SHA = 'a'.repeat(40);
+
+const makeProof = (sha = SHA) => ({
+  input: {
+    blast: { level: 'Large' as const, candidate: sha, base: sha, reasons: [], paths: [], journeys: [] },
+    recipes: [{ id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts', routes: ['/read'],
+      cases: ['J1 example'], steps: ['1 screen'], caseSteps: { 'J1 example': ['1 screen'] } }],
+    mutations: [],
+  },
+  readArtifact: () => pngFixture,
+});
+
+const baseSteps = (fail?: string) => VERIFY_STEPS.map((s) => ({
+  ...s, status: s.name === fail ? 'fail' as const : s.name === 'mutate' ? 'skip' as const : 'pass' as const,
+  durationMs: 1, output: '',
+}));
+
+describe('SAY: hosted summary and exact report-proof errors', () => {
+  it('names failed steps, tests (file and title), and journeys in the first lines', { meta: { guards: ['R420.9'] } }, () => {
+    const report = buildReport({
+      sha: SHA, dirty: false, startedAt: '2026-12-31T00:00:00Z', level: 'Large', base: SHA,
+      steps: baseSteps('test'),
+      journeys: [{ ...exampleJourney, title: 'J26 diary double tap', status: 'failed', durationMs: 1 }],
+    });
+    const tests = [
+      { file: 'backend/src/a.test.ts', name: 'checks sum', status: 'failed' },
+      { file: 'backend/src/b.test.ts', name: 'passes', status: 'passed' },
+    ];
+    const summary = renderHostedSummary({ report, tests, problems: ['failed step "test"'] });
+    const firstLines = summary.split('\n').slice(0, 6).join('\n');
+    expect(firstLines).toContain('test');
+    expect(firstLines).toContain('backend/src/a.test.ts :: checks sum');
+    expect(firstLines).toContain('J26 diary double tap');
+    expect(firstLines).not.toContain('passes');
+  });
+
+  it('caps listed failures at 20 and reports "and n more"', { meta: { guards: ['R420.10'] } }, () => {
+    const tests = Array.from({ length: 25 }, (_, i) => ({ file: `f${i}.test.ts`, name: `case ${i}`, status: 'failed' }));
+    const summary = renderHostedSummary({ report: undefined, tests, problems: [] });
+    expect(summary).toContain('f0.test.ts :: case 0');
+    expect(summary).toContain('f19.test.ts :: case 19');
+    expect(summary).not.toContain('f20.test.ts :: case 20');
+    expect(summary).toContain('and 5 more');
+  });
+
+  it('names exact missing fields and failed steps instead of a vague invalid-report message', { meta: { guards: ['R420.11'] } }, () => {
+    const proof = makeProof();
+    const failedReport = { ...buildReport({
+      sha: SHA, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps: baseSteps('e2e'),
+      journeys: [{ ...exampleJourney, title: 'J26 fail', status: 'failed', durationMs: 1 }],
+    }), level: 'Large', base: SHA };
+    const stepProblems = selectedReportProblems(failedReport, proof, true);
+    expect(stepProblems.join('\n')).toContain('failed step "e2e"');
+    expect(stepProblems.join('\n')).toContain('failed journey "J26 fail"');
+    expect(stepProblems.join('\n')).not.toContain('missing or invalid verification level, commit, or report results');
+
+    const badMeta = selectedReportProblems({ sha: '', dirty: true, failed: [], skipped: [], steps: [], journeys: [] }, proof, true);
+    expect(badMeta.join('\n')).toContain('level');
+    expect(badMeta.join('\n')).toContain('sha');
+    expect(badMeta.join('\n')).toContain('dirty');
+    expect(badMeta.join('\n')).not.toContain('missing or invalid verification level, commit, or report results');
+  });
+
+  it('writes the failure summary to GITHUB_STEP_SUMMARY and stderr and exits 1', { meta: { guards: ['R420.12'] }, timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-say-'));
+    try {
+      const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
+      git('init', '-q', '-b', 'main');
+      mkdirSync(join(dir, 'qa'));
+      writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+      git('add', '.');
+      git('-c', 'user.name=T', '-c', 'user.email=t@e.invalid', '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'init');
+      const sha = git('rev-parse', 'HEAD');
+      const latest = join(dir, 'latest');
+      const summaryFile = join(dir, 'summary.md');
+      writeFileSync(latest, `${dir}\n`);
+      writeFileSync(join(dir, 'screen.png'), pngFixture);
+      writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'boom', status: 'failed' }]));
+      const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps: baseSteps('test'), journeys: [exampleJourney] }), level: 'Large', base: sha };
+      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+      const res = spawnSync(TSX, [CLI, latest], {
+        cwd: dir, encoding: 'utf8',
+        env: { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha, GITHUB_STEP_SUMMARY: summaryFile },
+      });
+      expect(res.status).toBe(1);
+      const written = readFileSync(summaryFile, 'utf8');
+      expect(written.split('\n').slice(0, 5).join('\n')).toContain('shared/src/x.test.ts :: boom');
+      expect(res.stderr).toContain('shared/src/x.test.ts :: boom');
+      expect(res.stderr).toContain('failed step "test"');
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});

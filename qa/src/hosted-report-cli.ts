@@ -1,37 +1,43 @@
 // Thin CLI edge for checking hosted verify-tutor report.json after `npm run verify` with QA_MUTATE_ELSEWHERE=1.
-import { existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { repoRoot } from './checks/repo-files';
 import { ciBase } from './blast/plan';
 import { verificationProof } from './blast/proof-files';
 import { hostedReportProblems } from './hosted-report';
+import { renderHostedSummary } from './hosted-summary';
+import { printThenExit } from './print-exit';
 
-const readReport = (latestFile: string): { report: unknown; dir: string } | undefined => {
+const readJson = (path: string): unknown => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as unknown : undefined);
+
+const readLatest = (latestFile: string): { report: unknown; tests: unknown; dir: string } | undefined => {
   if (!existsSync(latestFile)) return undefined;
   const dir = readFileSync(latestFile, 'utf8').trim();
   const reportFile = dir ? join(dir, 'report.json') : '';
   if (!reportFile || !existsSync(reportFile)) return undefined;
-  return { report: JSON.parse(readFileSync(reportFile, 'utf8')) as unknown, dir };
+  return { report: readJson(reportFile), tests: readJson(join(dir, 'tests.json')), dir };
 };
 
-const main = (): number => {
-  const expectedSha = process.env.TUTOR_HEAD ?? '';
-  const latestFile = process.argv[2] ?? join('qa', 'runs', 'latest');
-  const problems = checkLatest(latestFile, expectedSha);
-  if (problems.length) {
-    problems.forEach((p) => console.error(`hosted report: ${p}`));
-    return 1;
-  }
-  return 0;
-};
-
-const checkLatest = (file: string, sha: string): string[] => {
+const checkLatest = (file: string, sha: string): { problems: string[]; report?: unknown; tests?: unknown } => {
   try {
-    const latest = readReport(file);
-    if (!latest) return ['no verify report found'];
+    const latest = readLatest(file);
+    if (!latest) return { problems: ['no verify report found'] };
     const proof = verificationProof(repoRoot(), latest.dir, { base: ciBase(), candidate: sha });
-    return hostedReportProblems(latest.report, sha, proof);
-  } catch (error) { return [error instanceof Error ? error.message : 'invalid verify report']; }
+    return { problems: hostedReportProblems(latest.report, sha, proof), report: latest.report, tests: latest.tests };
+  } catch (error) {
+    return { problems: [error instanceof Error ? error.message : 'invalid verify report'] };
+  }
 };
 
-process.exitCode = main();
+const writeSummary = (text: string): void => {
+  if (text && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, text);
+};
+
+const expectedSha = process.env.TUTOR_HEAD ?? '';
+const latestFile = process.argv[2] ?? join('qa', 'runs', 'latest');
+const result = checkLatest(latestFile, expectedSha);
+const summary = renderHostedSummary(result);
+writeSummary(summary);
+if (result.problems.length) printThenExit(summary, 1, process.stderr);
+else if (summary) printThenExit(summary, 0, process.stdout);
+else process.exitCode = 0;
