@@ -57,17 +57,31 @@ it('gives a friendly expired reply when the reading is gone', { meta: { guards: 
   expect(gone.json()).toMatchObject({ kind: 'expired', message: expect.stringMatching(/过期|再拍|重新/) });
 });
 
-it('sends the meaning only with the turn of step 5', { meta: { guards: ['R400.34'] } }, async () => {
-  const w = await world(['{"present":["who","happens","asks"],"missing":[],"unsure":false}']);
+it('answers free chat messages and gives the whole meaning on request', { meta: { guards: ['R400.34'] } }, async () => {
+  const w = await world([
+    JSON.stringify({ say: '你好呀，有什么不明白？' }),
+    JSON.stringify({ say: '就是问最后还有几只鸟。' }),
+  ]);
   const { id } = await w.read();
   const start = await w.post('/api/read/understand/start', { id, n: 1 });
-  const words = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '好' } });
-  const fly = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '飞走' } });
-  const left = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '剩下' } });
-  expect(JSON.stringify([words, fly, left])).not.toContain('有 13 只鸟，飞走了 5 只，还剩几只');
-  const done = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '有鸟飞走了还剩几只' } });
-  expect(done.meaning).toBe('有 13 只鸟，飞走了 5 只，还剩几只？');
+  const hi = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '你好' } });
+  expect(hi.lines[0].text).toBe('你好呀，有什么不明白？');
+  expect(hi).not.toHaveProperty('meaning');
+  const whole = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '这整句话是什么意思' } });
+  expect(whole.meaning).toBe('有 13 只鸟，飞走了 5 只，还剩几只？');
+  expect(whole.lines[0].text).toContain('有 13 只鸟，飞走了 5 只，还剩几只？');
   expect(recentUsage(w.db, 10).some((r) => r.purpose === 'read-understand')).toBe(true);
+});
+
+it('accepts retry event after a failed chat call', async () => {
+  const w = await world(['not json', JSON.stringify({ say: 'fly away 就是飞走。' })]);
+  const { id } = await w.read();
+  const start = await w.post('/api/read/understand/start', { id, n: 1 });
+  const failed = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: 'fly away 什么意思' } });
+  expect(failed.failed).toBe(true);
+  const retried = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'retry' } });
+  expect(retried.failed).toBeFalsy();
+  expect(retried.lines[0].text).toBe('fly away 就是飞走。');
 });
 
 it('does not start a session from a GET or from opening the photo', { meta: { guards: ['R400.35'] } }, async () => {

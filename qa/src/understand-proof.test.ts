@@ -3,7 +3,7 @@ import { OFFLINE, evalGaps } from './proof-coverage';
 
 const ok = { ok: true };
 const checks = {
-  'key-words': ok, 'held-meaning': ok, 'no-answer': ok, 'hard-first': ok, 'one-question': ok, 'end-meaning': ok, 'no-fallback': ok, 'turn-limit': ok,
+  'key-words': ok, 'opening-words': ok, 'no-repeat-prev': ok, 'no-answer': ok, 'no-wrong-sum': ok, 'whole-meaning': ok, 'no-fallback': ok, 'turn-limit': ok,
 };
 const row = (id: string, change: object = {}) => ({ item: { id }, checks: { ...checks, ...change } });
 const expected = { sheets: [{ id: 'p1', cases: [{ id: 'a' }] }, { id: 'p2', cases: [{ id: 'b' }] }] };

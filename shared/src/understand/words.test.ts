@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keepKeyWords } from './words';
+import { keepKeyWords, MAX_KEY_WORDS } from './words';
 
 const birds = {
   sentence: 'There are 13 birds. 5 fly away. How many are left?',
@@ -47,23 +47,20 @@ describe('keepKeyWords', () => {
     })).toEqual([]);
   });
 
-  it('keeps at most four words and drops doubles', { meta: { guards: ['R400.6'] } }, () => {
-    expect(keepKeyWords({
+  it('keeps up to MAX_KEY_WORDS (20) words, keeps more than four, and drops doubles', { meta: { guards: ['R400.6'] } }, () => {
+    const many = Array.from({ length: 24 }, (_, i) => `w${String.fromCharCode(97 + (i % 26))}${i}`);
+    expect(MAX_KEY_WORDS).toBe(20);
+    const kept = keepKeyWords({
       ...birds,
       keywords: [
-        { word: 'birds', meaning: '鸟' },
-        { word: 'Birds', meaning: '小鸟' },
-        { word: 'fly', meaning: '飞' },
-        { word: 'away', meaning: '离开' },
-        { word: 'left', meaning: '剩下' },
-        { word: 'many', meaning: '多少' },
+        { word: 'birds', meaning: '鸟' }, { word: 'Birds', meaning: '小鸟' },
+        { word: 'fly', meaning: '飞' }, { word: 'away', meaning: '离开' },
+        { word: 'left', meaning: '剩下' }, { word: 'many', meaning: '多少' },
       ],
-    })).toEqual([
-      { word: 'birds', meaning: '鸟' },
-      { word: 'fly', meaning: '飞' },
-      { word: 'away', meaning: '离开' },
-      { word: 'left', meaning: '剩下' },
-    ]);
+    });
+    expect(kept.map((k) => k.word)).toEqual(['birds', 'fly', 'away', 'left', 'many']);
+    expect(kept[0]!.meaning).toBe('鸟'); // the first of two doubles stays
+    expect(keepKeyWords({ sentence: many.join(' '), options: [], answer: '', keywords: many.map((word) => ({ word, meaning: '词' })) })).toHaveLength(20);
   });
 
   it('drops a word that is the answer', { meta: { guards: ['R400.7'] } }, () => {

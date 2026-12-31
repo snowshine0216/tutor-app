@@ -24,34 +24,25 @@ const photo = JSON.stringify({
   }],
 });
 
-const world = async (brainFor: () => object, replies: string[] = []) => {
+const world = async (brainFor: () => object) => {
   const config = testConfig({});
   const db = openDb(':memory:');
-  const provider = fakeProvider([photo, ...replies]);
   const voice = fakeVoice();
   const app = await buildServer({ config, db, brainFor: brainFor as never, pickBrain: brainFor as never, voice: () => voice.provider });
   onTestFinished(async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); });
   const post = async (url: string, payload: object) => (await app.inject({ method: 'POST', url, payload })).json();
   const read = () => post('/api/read', { image: 'photo' });
-  return { app, provider, post, read };
+  return { app, post, read };
 };
 
-const keyed = (replies: string[] = []) => {
-  const provider = fakeProvider([photo, ...replies]);
-  return () => ({ provider, effort: 'off' as const });
-};
-
-it('holds the meaning at step 5 while the tutor still asks, in tell, and after stop', { meta: { guards: ['R401.18'] } }, async () => {
-  const w = await world(keyed(['{"present":["who","happens"],"missing":["asks"],"unsure":false}']));
+it('holds the meaning on ordinary chat replies and after stop', { meta: { guards: ['R401.18'] } }, async () => {
+  const provider = fakeProvider([photo, JSON.stringify({ say: '你好呀！' })]);
+  const w = await world(() => ({ provider, effort: 'off' as const }));
   const { id } = await w.read();
   const start = await w.post('/api/read/understand/start', { id, n: 1 });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '好' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '飞走' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '剩下' } });
-  const half = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '有 13 只鸟，飞走了 5 只' } });
-  expect(half.step).toBe(5);
-  expect(half).not.toHaveProperty('meaning');
-  expect(JSON.stringify(half)).not.toContain('有 13 只鸟，飞走了 5 只，还剩几只');
+  const hi = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '你好' } });
+  expect(hi).not.toHaveProperty('meaning');
+  expect(JSON.stringify(hi)).not.toContain('有 13 只鸟，飞走了 5 只，还剩几只');
   const stopped = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'stop' } });
   expect(stopped).not.toHaveProperty('meaning');
 });
@@ -67,7 +58,7 @@ it('starts a talk with key words without creating the brain', { meta: { guards: 
   expect(brains).toBe(afterRead);
 });
 
-it('awaits a failed compare so the route can answer unavailable', { meta: { guards: ['R401.23'] } }, async () => {
+it('awaits a missing-key brain error so the route can answer unavailable', { meta: { guards: ['R401.23'] } }, async () => {
   const provider = fakeProvider([photo]);
   let reads = 0;
   const w = await world(() => {
@@ -77,21 +68,12 @@ it('awaits a failed compare so the route can answer unavailable', { meta: { guar
   });
   const { id } = await w.read();
   const start = await w.post('/api/read/understand/start', { id, n: 1 });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '好' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '飞走' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'child', text: '剩下' } });
-  const failed = await w.app.inject({ method: 'POST', url: '/api/read/understand/event', payload: { id, n: 1, session: start.session, event: { type: 'child', text: '有鸟' } } });
+  const failed = await w.app.inject({ method: 'POST', url: '/api/read/understand/event', payload: { id, n: 1, session: start.session, event: { type: 'child', text: '你好' } } });
   expect(failed.statusCode).toBe(503);
 });
 
-const reachSentence = async (w: Awaited<ReturnType<typeof world>>, id: string, session: string) => {
-  await w.post('/api/read/understand/event', { id, n: 1, session, event: { type: 'child', text: '好' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session, event: { type: 'child', text: '飞走' } });
-  await w.post('/api/read/understand/event', { id, n: 1, session, event: { type: 'child', text: '剩下' } });
-};
-
-it('does not apply a late compare after the talk has stopped', { meta: { guards: ['R401.24'] } }, async () => {
-  const inner = fakeProvider([photo, '{"present":["who","happens","asks"],"missing":[],"unsure":false}']);
+it('does not apply a late reply after the talk has stopped', { meta: { guards: ['R401.24'] } }, async () => {
+  const inner = fakeProvider([photo, JSON.stringify({ say: '你好呀！' })]);
   const provider = { ...inner, complete: async (req: (typeof inner.calls)[0]) => {
     if (!req.images?.length) await new Promise((done) => setTimeout(done, 80));
     return inner.complete(req);
@@ -99,8 +81,7 @@ it('does not apply a late compare after the talk has stopped', { meta: { guards:
   const w = await world(() => ({ provider, effort: 'off' as const }));
   const { id } = await w.read();
   const start = await w.post('/api/read/understand/start', { id, n: 1 });
-  await reachSentence(w, id, start.session);
-  const pending = w.app.inject({ method: 'POST', url: '/api/read/understand/event', payload: { id, n: 1, session: start.session, event: { type: 'child', text: '有鸟，飞走了，还剩几只' } } });
+  const pending = w.app.inject({ method: 'POST', url: '/api/read/understand/event', payload: { id, n: 1, session: start.session, event: { type: 'child', text: '你好' } } });
   await new Promise((done) => setTimeout(done, 20));
   const stopped = await w.post('/api/read/understand/event', { id, n: 1, session: start.session, event: { type: 'stop' } });
   const late = (await pending).json();
