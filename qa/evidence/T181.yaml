@@ -22,6 +22,8 @@ acs:
       - "test: qa/src/blast/local-mutations.test.ts :: refuses reports that omit a touched file or run the wrong command in every reader"
       - "test: qa/src/blast/local-mutations.test.ts :: omits mutate on Large with no touched file, states GitHub runs every set, and passes hosted report check"
       - "test: qa/src/blast/selection.test.ts :: distinguishes Small, empty Medium, empty-path Large and multi-target local mutate commands"
+      - "test: qa/src/hosted-receipt.test.ts :: refuses tampered rows, changed report, missing, malformed or wrong-commit receipts on PR and --full"
+      - "test: qa/src/hosted-receipt.test.ts :: refuses duplicate test entries naming the file and test title"
   - id: FULL
     text: "--full, main, the nightly run and a failed classification run every mutation set locally, while a Large change from an unlisted path uses its touched files."
     kind: unit
@@ -30,6 +32,7 @@ acs:
       - "test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification"
       - "test: qa/src/blast/night.test.ts :: runs nightly verify and five mutation parts on Linux with full report checking"
       - "test: qa/src/blast/night.test.ts :: requires the nightly report checker to pass --full while PR verification does not"
+      - "test: qa/src/blast/reach-full.test.ts :: runs every mutation set locally when webReach fails on a changed web file"
   - id: REPLAY
     text: "The last 25 first-parent merges on origin/main are replayed offline with old set selection and new local file selection, matching the table in docs/qa/verification.md."
     kind: unit

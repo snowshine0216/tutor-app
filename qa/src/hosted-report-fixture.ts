@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { writeReceipt } from './check-run-files';
 import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
 import { buildReport, type Step } from './report';
 import { VERIFY_STEPS } from './steps';
@@ -21,7 +22,12 @@ export const withSteps = (steps: Step[], over: Partial<ReturnType<typeof good>> 
   ...over,
 });
 
-export const hostedFixture = (dir: string, latest: string, withPolicy = false) => {
+export const writeSupportArtifacts = (dir: string): void => {
+  writeFileSync(join(dir, 'corrections.json'), JSON.stringify({ rows: 1, groups: 1, members: 1, outcomes: [], problems: [] }));
+  writeFileSync(join(dir, 'checks.json'), JSON.stringify([{ id: 'C1', status: 'passed' }]));
+};
+
+const initFixtureGit = (dir: string, withPolicy: boolean): string => {
   const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
   git('init', '-q', '-b', 'main');
   mkdirSync(join(dir, 'qa'));
@@ -30,13 +36,33 @@ export const hostedFixture = (dir: string, latest: string, withPolicy = false) =
   git('add', '.');
   git('-c', 'user.name=Tutor Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
     '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
-  const sha = git('rev-parse', 'HEAD');
+  return git('rev-parse', 'HEAD');
+};
+
+const fixtureWriters = (dir: string, sha: string, startedAt: string) => {
+  const sign = (over: { sha?: string; dirty?: boolean; startedAt?: string } = {}) =>
+    writeReceipt(dir, { sha: over.sha ?? sha, dirty: over.dirty ?? false, startedAt: over.startedAt ?? startedAt });
+  const writeReport = (value: Record<string, unknown>) => {
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(value));
+    sign({
+      sha: typeof value.sha === 'string' ? value.sha : sha,
+      dirty: typeof value.dirty === 'boolean' ? value.dirty : false,
+      startedAt: typeof value.startedAt === 'string' ? value.startedAt : startedAt,
+    });
+  };
+  return { sign, writeReport };
+};
+
+export const hostedFixture = (dir: string, latest: string, withPolicy = false) => {
+  const sha = initFixtureGit(dir, withPolicy);
   writeFileSync(join(dir, 'screen.png'), pngFixture);
   writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'ok', status: 'passed' }]));
+  writeSupportArtifacts(dir);
   const report = { ...good(), level: 'Large', sha, base: sha, journeys: [exampleJourney] };
+  const writers = fixtureWriters(dir, sha, report.startedAt);
   const env = { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha };
   const runCli = (...args: string[]) => spawnSync(TSX, [CLI, ...args], { cwd: dir, env, encoding: 'utf8' });
-  return { sha, report, runCli: (...extra: string[]) => runCli(latest, ...extra), runRaw: runCli };
+  return { sha, report, ...writers, runCli: (...extra: string[]) => runCli(latest, ...extra), runRaw: runCli };
 };
 
 export const smallReport = (sha: string) => {

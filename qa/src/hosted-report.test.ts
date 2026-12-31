@@ -48,11 +48,11 @@ describe('hostedReportProblems', () => {
     const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-report-'));
     try {
       const latest = join(dir, 'latest');
-      const { runCli, report } = hostedFixture(dir, latest);
+      const { runCli, report, writeReport } = hostedFixture(dir, latest);
       expect(runCli().status).toBe(1);
       writeFileSync(latest, `${dir}\n`);
       expect(runCli().status).toBe(1);
-      writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+      writeReport(report);
       expect(runCli().status).toBe(0);
       writeFileSync(join(dir, 'report.json'), JSON.stringify({ ...report, ok: true, skipped: [],
         steps: report.steps.map(step => ({ ...step, status: 'pass' })) }));
@@ -69,9 +69,9 @@ it('rejects non-PNG screenshot bytes in the hosted report', { meta: { guards: ['
   const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-png-'));
   try {
     const latest = join(dir, 'latest');
-    const { report, runCli } = hostedFixture(dir, latest);
+    const { report, runCli, writeReport } = hostedFixture(dir, latest);
     writeFileSync(latest, dir);
-    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    writeReport(report);
     writeFileSync(join(dir, 'screen.png'), '{}');
     const rejected = runCli();
     expect.soft(rejected.status).toBe(1);
@@ -95,14 +95,16 @@ const checkBadTestsCli = (badRow: object, failedRow: object) => {
   const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-tests-'));
   try {
     const latest = join(dir, 'latest');
-    const { report, runCli } = hostedFixture(dir, latest);
+    const { report, runCli, sign, writeReport } = hostedFixture(dir, latest);
     writeFileSync(latest, `${dir}\n`);
-    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    writeReport(report);
     for (const bad of ['[]', '{}', JSON.stringify([badRow]), JSON.stringify([failedRow])]) {
       writeFileSync(join(dir, 'tests.json'), bad);
+      sign();
       expect(runCli().status, bad).toBe(1);
     }
     rmSync(join(dir, 'tests.json'));
+    sign();
     expect(runCli().status).toBe(1);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
@@ -126,16 +128,18 @@ const checkNotRunCli = (statuses: readonly string[]) => {
   const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-notrun-'));
   try {
     const latest = join(dir, 'latest');
-    const { report, runCli } = hostedFixture(dir, latest);
+    const { report, runCli, sign, writeReport } = hostedFixture(dir, latest);
     writeFileSync(latest, `${dir}\n`);
-    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    writeReport(report);
     for (const status of statuses) {
       writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'a.test.ts', name: `case-${status}`, status }]));
+      sign();
       const res = runCli();
       expect(res.status, status).toBe(1);
       expect(res.stderr.trim().split('\n'), status).toEqual([`- test did not run: a.test.ts :: case-${status} (${status})`]);
     }
     writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'a.test.ts', name: 'ok', status: 'passed' }]));
+    sign();
     expect(runCli().status).toBe(0);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 };
@@ -163,15 +167,15 @@ it('rejects a Small report and unknown flags with --full while accepting a valid
   const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-full-'));
   try {
     const latest = join(dir, 'latest');
-    const { sha, report, runRaw } = hostedFixture(dir, latest, true);
+    const { sha, report, runRaw, writeReport } = hostedFixture(dir, latest, true);
     writeFileSync(latest, `${dir}\n`);
-    writeFileSync(join(dir, 'report.json'), JSON.stringify(smallReport(sha)));
+    writeReport(smallReport(sha));
     expect(runRaw(latest).status).toBe(0);
     const smallFull = runRaw('--full', latest);
     expect(smallFull.status).toBe(1);
     expect(smallFull.stderr).toContain('report level Small does not meet Large, the full run was requested');
     expect(runRaw(latest, '--full').status).toBe(1);
-    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    writeReport(report);
     expect(runRaw('--full', latest).status).toBe(0);
     expect(runRaw(latest, '--full').status).toBe(0);
     expect([1, 2]).toContain(runRaw('--unknown', latest).status);

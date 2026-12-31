@@ -21,6 +21,12 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - Accept: from [SPEC-blast-radius](../docs/SPEC-blast-radius.md) section 8: FILES a changed mutated file, or its own test, runs exactly its own mutants locally (unit); HOSTED a Large PR still runs all five mutation parts on GitHub, and `merge:safe` still needs them (unit); PROOF a report that left out a touched file is refused by every reader (unit); FULL `--full`, `main` and the nightly still run everything (unit); REPLAY the last 25 merges are listed with the old and the new selection (unit); H1 the parent put this first (human)
   - Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on this Mac
   - Files: `qa/src/blast/{mutations,selection,plan,report-proof}.ts`, `qa/src/mutation-part-cli.ts`, `docs/SPEC-blast-radius.md`, `docs/qa/trust-loop.md`
+  - [ ] Follow-up: a hosted report that defers mutation still prints "Mutated locally"
+  - [ ] Follow-up: the local report lists the seven GitHub sets again as outside scope
+  - [ ] Follow-up: the replay table shows path-only results for PRs 54 and 51, where the base had no policy and the planner would run everything
+  - [ ] Follow-up: clearing `selection.mutations` alone in a report is not refused (the command is)
+  - [ ] Follow-up: `verificationInput` with an explicit candidate does not treat `main` as full
+  - [ ] Follow-up: `replay.test.ts` passes with a wrong commit id in its table
 
 - [ ] **Checkpoint 1:** the parent compares the selection of ten PRs with the old rule
 

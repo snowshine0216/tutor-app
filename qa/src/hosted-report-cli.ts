@@ -1,28 +1,40 @@
 // Thin CLI edge for checking hosted verify-tutor report.json after `npm run verify` with QA_MUTATE_ELSEWHERE=1.
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { repoRoot } from './checks/repo-files';
 import { ciBase } from './blast/plan';
 import { verificationProof } from './blast/proof-files';
-import { hostedReportProblems, hostedTestsProblems } from './hosted-report';
+import { readArtifacts, readReceiptText } from './check-run-files';
+import { hostedReceiptProblems, hostedReportProblems, hostedTestsProblems } from './hosted-report';
 import { renderHostedSummary } from './hosted-summary';
 import { printThenExit } from './print-exit';
 
-const readJson = (path: string): unknown => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as unknown : undefined);
+type Parsed = { value?: unknown; error?: string };
 
-const readTests = (path: string): { tests?: unknown; problem?: string } => {
-  if (!existsSync(path)) return {};
-  try { return { tests: JSON.parse(readFileSync(path, 'utf8')) as unknown }; }
-  catch (error) { return { problem: `invalid tests.json: ${error instanceof Error ? error.message : 'parse error'}` }; }
+const parseArtifact = (name: string, text: string | null): Parsed => {
+  if (text === null) return {};
+  try { return { value: JSON.parse(text) as unknown }; }
+  catch (error) { return { error: `invalid ${name}: ${error instanceof Error ? error.message : 'parse error'}` }; }
 };
 
-const readLatest = (latestFile: string): { report: unknown; tests: unknown; dir: string; extra: string[] } | undefined => {
+const tryReadReceipt = (dir: string): Parsed => {
+  try { return parseArtifact('receipt.json', readReceiptText(dir)); }
+  catch (error) { return { error: `invalid receipt.json: ${error instanceof Error ? error.message : 'unreadable'}` }; }
+};
+
+const readLatest = (latestFile: string) => {
   if (!existsSync(latestFile)) return undefined;
   const dir = readFileSync(latestFile, 'utf8').trim();
-  const reportFile = dir ? join(dir, 'report.json') : '';
-  if (!reportFile || !existsSync(reportFile)) return undefined;
-  const { tests, problem } = readTests(join(dir, 'tests.json'));
-  return { report: readJson(reportFile), tests, dir, extra: problem ? [problem] : [] };
+  if (!dir) return undefined;
+  const art = readArtifacts(dir);
+  if (art['report.json'] === null) return undefined;
+  return {
+    dir,
+    art,
+    parsedReport: parseArtifact('report.json', art['report.json']),
+    parsedTests: parseArtifact('tests.json', art['tests.json']),
+    receipt: tryReadReceipt(dir),
+  };
 };
 
 type CliArgs = { ok: true; full: boolean; latestFile: string } | { ok: false; error: string };
@@ -41,8 +53,11 @@ const checkLatest = (file: string, sha: string, full: boolean): { problems: stri
     const latest = readLatest(file);
     if (!latest) return { problems: ['no verify report found'] };
     const proof = verificationProof(repoRoot(), latest.dir, { base: ciBase(), candidate: sha, ...(full ? { full: true } : {}) });
-    const testProblems = latest.extra.length ? latest.extra : hostedTestsProblems(latest.tests);
-    return { problems: [...hostedReportProblems(latest.report, sha, proof, full), ...testProblems], report: latest.report, tests: latest.tests };
+    const { value: report, error: reportError } = latest.parsedReport;
+    const reportProblems = reportError ? [reportError] : hostedReportProblems(report, sha, proof, full);
+    const testProblems = latest.parsedTests.error ? [latest.parsedTests.error] : hostedTestsProblems(latest.parsedTests.value);
+    const recProblems = hostedReceiptProblems(latest.receipt.value, latest.receipt.error, basename(latest.dir), report, sha, latest.art);
+    return { problems: [...reportProblems, ...testProblems, ...recProblems], report, tests: latest.parsedTests.value };
   } catch (error) {
     return { problems: [error instanceof Error ? error.message : 'invalid verify report'] };
   }

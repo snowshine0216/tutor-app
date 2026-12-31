@@ -1,6 +1,7 @@
 // Pure: validate the report.json and tests.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
 import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
-import { NOT_RUN_TEST_STATUSES, testsShapeProblems } from './check-schema';
+import { receiptProblems, type Artifacts, type Receipt } from './check-receipt';
+import { NOT_RUN_TEST_STATUSES, receiptShapeProblems, testsShapeProblems } from './check-schema';
 import { VERIFY_STEPS } from './steps';
 
 const EXPECTED_SKIP = 'mutate';
@@ -48,6 +49,7 @@ const metaProblems = (r: RawReport, expectedSha: string): string[] => [
 ];
 
 export const failedTestProblem = (file: string, name: string): string => `failed test "${file} :: ${name}"`;
+export const duplicateTestProblem = (file: string, name: string): string => `duplicate test "${file} :: ${name}"`;
 export const notRunTestProblem = (file: string, name: string, status: string): string =>
   `test did not run "${file} :: ${name}" (${status})`;
 export const isNotRunStatus = (status: unknown): status is string =>
@@ -63,11 +65,49 @@ const testProblemFor = (t: unknown): string[] => {
 const failedTestProblems = (tests: readonly unknown[]): string[] =>
   [...new Set(tests.flatMap(testProblemFor))];
 
+const duplicateTestProblems = (tests: readonly unknown[]): string[] => {
+  const seen = new Map<string, { file: string; name: string; count: number; hasPassed: boolean }>();
+  for (const t of tests) {
+    if (!isRecord(t) || typeof t.file !== 'string' || typeof t.name !== 'string') continue;
+    if (!t.file.trim() || !t.name.trim()) continue;
+    const key = JSON.stringify([t.file, t.name]);
+    const prev = seen.get(key) ?? { file: t.file, name: t.name, count: 0, hasPassed: false };
+    seen.set(key, { ...prev, count: prev.count + 1, hasPassed: prev.hasPassed || t.status === 'passed' });
+  }
+  return [...seen.values()].filter((e) => e.count > 1 && e.hasPassed).map((e) => duplicateTestProblem(e.file, e.name));
+};
+
 export const hostedTestsProblems = (tests: unknown): string[] => {
   if (tests === undefined) return ['missing tests.json'];
   if (!Array.isArray(tests)) return testsShapeProblems(tests);
   if (tests.length === 0) return ['tests.json is empty'];
-  return [...failedTestProblems(tests), ...testsShapeProblems(tests)];
+  return [...failedTestProblems(tests), ...duplicateTestProblems(tests), ...testsShapeProblems(tests)];
+};
+
+const runIdentityOf = (runId: string, report: unknown) => {
+  const r = isRecord(report) ? report : {};
+  return {
+    runId,
+    sha: typeof r.sha === 'string' ? r.sha : '',
+    dirty: r.dirty !== false,
+    startedAt: typeof r.startedAt === 'string' ? r.startedAt : '',
+  };
+};
+
+export const hostedReceiptProblems = (
+  receipt: unknown,
+  receiptError: string | undefined,
+  runId: string,
+  report: unknown,
+  candidateSha: string,
+  artifacts: Artifacts,
+): string[] => {
+  if (!candidateSha) return [];
+  if (receiptError) return [receiptError];
+  const id = runIdentityOf(runId, report);
+  if (receipt === undefined) return receiptProblems(null, id, candidateSha, artifacts);
+  const shape = receiptShapeProblems(receipt);
+  return shape.length ? shape : receiptProblems(receipt as Receipt, id, candidateSha, artifacts);
 };
 
 const fullLevelProblems = (report: unknown, full: boolean): string[] => {

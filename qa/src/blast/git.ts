@@ -62,7 +62,8 @@ const evaluate = (root: string, snapshot: Snapshot): GitBlast => {
   if (ordinary.level === 'Large' && ordinary.reasons.some(r => !r.startsWith(REGISTRY + ': '))) return { ...binding, ...ordinary };
   const changes = changesWithText(root, base, candidate, working, diffs);
   checkNonWebImports(root, base, candidate, working, changes);
-  return { ...binding, ...classify(changes, policy, webReach(root, snapshot, policy, changes)) };
+  const reached = webReach(root, snapshot, policy, changes);
+  return { ...binding, ...classify(changes, policy, reached), ...('error' in reached ? { full: true } : {}) };
 };
 
 export const classifyGit = (root: string, options: Options = {}): GitBlast => {

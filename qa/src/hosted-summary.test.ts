@@ -5,7 +5,9 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { selectedReportProblems } from './blast/report-proof';
+import { writeReceipt } from './check-run-files';
 import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
+import { writeSupportArtifacts } from './hosted-report-fixture';
 import { renderHostedSummary } from './hosted-summary';
 import { buildReport } from './report';
 import { VERIFY_STEPS } from './steps';
@@ -42,8 +44,10 @@ const seedRunDir = (dir: string) => {
   writeFileSync(latest, `${dir}\n`);
   writeFileSync(join(dir, 'screen.png'), pngFixture);
   writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'boom', status: 'failed' }]));
+  writeSupportArtifacts(dir);
   const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps: baseSteps('test'), journeys: [{ ...exampleJourney, durationMs: 1 }] }), level: 'Large', base: sha };
   writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+  writeReceipt(dir, { sha, dirty: false, startedAt: report.startedAt });
   return { sha, latest, summaryFile };
 };
 
@@ -56,6 +60,7 @@ const seedMix = (dir: string, sha: string) => {
   const flakyJourneys = Array.from({ length: 22 }, (_, i) => ({ ...exampleJourney, title: `J flaky ${i}`, status: 'passed', flaky: true, firstError: `boom ${i}`, durationMs: 1 }));
   const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps, journeys: [...failedJourneys, ...flakyJourneys] }), level: 'Large', base: sha };
   writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+  writeReceipt(dir, { sha, dirty: false, startedAt: report.startedAt });
   const problems = ['failed step "test"', 'failed step "e2e"', ...failedJourneys.map((j) => `failed journey "${j.title}" (failed)`)];
   return { report, problems };
 };
@@ -150,6 +155,7 @@ describe('SAY: hosted summary and exact report-proof errors', () => {
     try {
       const { sha, latest, summaryFile } = seedRunDir(dir);
       writeFileSync(join(dir, 'tests.json'), '{broken json');
+      writeReceipt(dir, { sha, dirty: false, startedAt: '2026-12-31T00:00:00Z' });
       const res = spawnSync(TSX, [CLI, latest], {
         cwd: dir, encoding: 'utf8',
         env: { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha, GITHUB_STEP_SUMMARY: summaryFile },
