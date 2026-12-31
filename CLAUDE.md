@@ -14,9 +14,10 @@ paper worksheet, checks it, teaches by voice and makes interactive, printable pr
 - The cat tutor is an original character (orange kitten with a pencil). No existing cartoon characters.
 
 ## Architecture
-Voice (Doubao Seeduplex realtime, tools) · brain (grading Qwen 3.8 Flash, practice DeepSeek Flash; switchable in 设置) ·
-calculator (`shared/src/verify.ts`) · memory (SQLite in the backend). The voice model never sees photos: the page grades
-them through `/api/grade` and the tool result is all the voice model knows. Keep Doubao and Qwen behind one voice interface.
+Voice (Doubao Seeduplex: reads text aloud and turns her speech into text) · brain (grading Qwen 3.8 Flash, practice DeepSeek
+Flash; switchable in 设置) · calculator (`shared/src/verify.ts`) · memory (SQLite in the backend). There is no free voice chat.
+In 讲给我听 and 帮我读懂 she speaks or types, the backend's text model answers and the voice reads the answer aloud. The
+voice service never sees photos: the page grades them through `/api/grade`. Keep Doubao and Qwen behind one voice interface.
 Read provider docs first (`docs/vendor/` for Doubao). Port from `reference/prototype.html` rather than reinventing.
 
 ## Where things go
@@ -45,10 +46,10 @@ Medium and Large need task evidence and independent grading. Small can use `veri
 | The change touches | Do this in the same commit |
 |---|---|
 | Any code | A failing test first (TDD), then `npm test` and `npm run typecheck` |
-| A prompt, persona or voice-tool text | A prompt test, then the free replay `npm run eval -- grading` or `-- practice`. If model behaviour is the point, add an eval case; a live run waits for the parent's budget |
+| A prompt text | A prompt test, then the free replay `npm run eval -- grading` or `-- practice`. If model behaviour is the point, add an eval case; a live run waits for the parent's budget |
 | A bug seen on a real photo | Unit test + a synthetic look-alike in `qa/evals/grading/synthetic/` (generator + truth) + the original only in the ignored `qa/evals/private/`. Baselines change only with the parent |
 | `shared/src/verify.ts`, `backend/src/brain/parse.ts`, qa gates or guard | `npm run mutate`; every new survivor gets a test or a reason in `docs/qa/verification.md` |
-| A page, button, route, setting or voice tool | A step in a `qa/e2e/journeys/` spec, its `features/` file and README entry, then `npm run feature-map` (C6 and the export test fail otherwise). The feature map describes what the user can do today |
+| A page, button, route or setting | A step in a `qa/e2e/journeys/` spec, its `features/` file and README entry, then `npm run feature-map` (C6 and the export test fail otherwise). The feature map describes what the user can do today |
 | A parent correction | Fix at the highest level (architecture → types → check → test → docs), add a guard on a test that failed on the old code |
 | Claiming done | `npm run verify` green on a committed tree; its `qa/runs/` report is the evidence. A skipped step is not proven |
 
