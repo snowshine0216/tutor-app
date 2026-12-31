@@ -30,7 +30,7 @@ const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root
 const root = git(process.cwd(), ['rev-parse', '--show-toplevel']);
 const hosted = process.env.QA_MUTATE_ELSEWHERE === '1';
 const full = parseBlastArgs(process.argv.slice(2));
-const base = process.env.GITHUB_EVENT_NAME === 'pull_request' ? ciBase() : undefined;
+const base = process.env.GITHUB_EVENT_NAME === 'pull_request' || process.env.TUTOR_BASE_SHA ? ciBase() : undefined;
 const sha = git(root, ['rev-parse', 'HEAD']);
 const dirtyBefore = treeStatus(root).trim().length > 0;
 const startedAt = new Date().toISOString();

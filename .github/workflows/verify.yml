@@ -10,7 +10,7 @@ concurrency:
 jobs:
   verify:
     name: verify-tutor
-    runs-on: macos-15
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -23,8 +23,10 @@ jobs:
           node-version: 24.19.0
       - name: Install isolated replay dependencies
         run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh poppler-utils fonts-noto-cjk zip unzip
           npm ci --ignore-scripts
-          brew install poppler
+          command -v google-chrome >/dev/null 2>&1 || npx --no-install playwright install --with-deps chrome
           npx --no-install playwright install ffmpeg
       - name: Verify the clean candidate with synthetic data
         env:
@@ -33,6 +35,8 @@ jobs:
           TUTOR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           TUTOR_SKIP_SYNTHETIC_GEN: '1'
           QA_MUTATE_ELSEWHERE: '1'
+          # Keep temp files out of /tmp so look-alike data dirs left there do not trigger the bash guard.
+          TMPDIR: ${{ runner.temp }}
         run: |
           test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env
