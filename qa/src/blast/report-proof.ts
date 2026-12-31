@@ -1,13 +1,13 @@
 import { z } from 'zod';
 import { caseGaps } from '../proof-coverage';
 import { LEVELS } from './level';
-import { selectedMutations } from './mutations';
+import { ALL_LOCAL_MUTATION_SETS } from './mutations';
 import type { VerificationInput } from './plan';
 import { planVerification } from './selection';
 
 const text = z.string().min(1);
 const reportShape = z.object({
-  level: z.enum(LEVELS), base: text.optional(), sha: text, dirty: z.literal(false), ok: z.boolean(),
+  level: z.enum(LEVELS), full: z.boolean().optional(), base: text.optional(), sha: text, dirty: z.literal(false), ok: z.boolean(),
   failed: z.array(z.never()), skipped: z.array(text),
   steps: z.array(z.object({ name: text, command: text, status: z.enum(['pass', 'skip']) })),
   journeys: z.array(z.object({ title: text, durationMs: z.number().default(0), status: z.literal('passed'),
@@ -17,10 +17,10 @@ const reportShape = z.object({
 
 export type VerificationProof = { input: VerificationInput; readArtifact: (path: string) => Buffer | undefined };
 
-const expectedOf = (input: VerificationInput, level: z.output<typeof reportShape>['level']) => {
-  const forceFull = level === 'Large' && input.blast.level !== 'Large';
-  const blast = forceFull ? { ...input.blast, level: 'Large' as const } : input.blast;
-  const mutations = forceFull ? selectedMutations('Large', []) : input.mutations;
+const expectedOf = (input: VerificationInput, value: z.output<typeof reportShape>) => {
+  const forceFull = !!value.full || (value.level === 'Large' && input.blast.level !== 'Large');
+  const blast = forceFull ? { ...input.blast, level: 'Large' as const, full: true } : input.blast;
+  const mutations = forceFull ? [...ALL_LOCAL_MUTATION_SETS] : input.mutations;
   return planVerification(blast, input.recipes, mutations);
 };
 
@@ -99,6 +99,6 @@ export const selectedReportProblems = (report: unknown, proof: VerificationProof
   const { base, candidate, level } = proof.input.blast;
   if (value.sha !== candidate || value.base !== base) return ['report commit or comparison base does not match'];
   if (value.level !== level && value.level !== 'Large') return [`report level ${value.level} does not meet ${level}`];
-  const plan = expectedOf(proof.input, value.level);
+  const plan = expectedOf(proof.input, value);
   return [...stepProblems(value, plan, hosted), ...caseGaps([...plan.recipes], value.journeys, proof.readArtifact)];
 };
