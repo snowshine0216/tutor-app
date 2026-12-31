@@ -1,0 +1,79 @@
+{
+  "statement": {
+    "task": "T175",
+    "candidate": "d29ae87ef0b0950c6806d5cdfef7c9ae67741474",
+    "builderId": "agent-builder",
+    "runId": "20261231-044728-d29ae87",
+    "policyDigest": "5a2c01373939896c6347058dcacc56637586c8fc7ee4a4b8bbbb32e5ac84ce47",
+    "criteria": [
+      "ASR",
+      "SESSION",
+      "PRIVACY",
+      "H1"
+    ],
+    "evidenceDigest": "411e333190b32fb38334770e5a3fdc5c400d18833bef637ac192383117729e49",
+    "runStartedAt": "2026-12-31T04:47:28.671Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-gpt-6.3-astra-t175",
+      "sessionId": "01a2ca8e-1ff0-7f73-8be6-e6651af03406",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-31T05:27:08.155Z",
+    "counterexample": "In a disposable clone I emitted usage before speech, blank and 501-character finals, then 我不懂 and two I think it is five finals with distinct IDs plus a stale duplicate ID. After a speed change and usage, fake Phoenix stored exactly those three valid turns in order. Closing before further usage flushed a separate redacted turn once. Late speech was ignored and late usage had no turns. A delayed previous-question echo crossed a turn boundary as detailed under ASR.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "ASR",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/voice/recognition.test.ts :: invokes onTranscript once for valid final transcripts and onClose once on close",
+          "@run/tests.json — backend/src/voice/usage.test.ts :: voiceRow (Seeduplex usage → ledger row) includes worksheetId in meta when provided and omits it when empty",
+          "@run/tests.json — backend/src/routes/check-talk-tracing.test.ts :: ASR: buffers final transcripts once, flushes trailing turn on close, exports spans and refuses replay",
+          "@run/tests.json — backend/src/routes/check-talk-tracing-fixes.test.ts :: ASR (B1): excludes echoed tutor line (exact and spoken-number form) while keeping genuine child answer",
+          "@run/report.json — Large, clean, seven steps passed, J28 at 390 and 1280",
+          "@run/corrections.json — 2024 groups passed",
+          "backend/src/routes/check-talk-tracing-fixes.test.ts:95-110"
+        ],
+        "finding": "Accepted finals reached Phoenix once with turns and input, including a zero-cost close flush. Replay returned 410. Blank, oversized, partial, repeated-ID and post-close inputs added no turns. Clearing discarded buffered pre-clear speech. Non-blocking delayed echo at backend/src/teach/check-session.ts:35-37,102,113 and routes/check-recognition.ts:48. Open the 13−8 fixture, signal speechStarted, submit 不够 by HTTP, then emit the opening as a late final followed by the new question and usage. Only the opening was recorded as child (你写的是“6”，我们一起看看。13 的个位是 3，3 够减 8 吗？). The browser can hold the new question while hearing speech (web/src/check/talk-controller.ts:38,55,96). This needs overlapping events. Coverage follow-up at backend/src/routes/check-talk-tracing.test.ts:89-99. Replacing append with overwrite at backend/src/voice/transcript.ts:11 passed both tracing files. My three-final probe caught the loss of the first two."
+      },
+      {
+        "id": "SESSION",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/tracing/span.test.ts :: tracing span mapping includes metadata.worksheetId only when meta.worksheetId is a non-empty string",
+          "@run/tests.json — backend/src/brain/call-meta.test.ts :: CallMeta worksheetId stores worksheetId on non-private success and failure calls",
+          "@run/tests.json — backend/src/routes/check-talk-tracing.test.ts :: SESSION: unifies session.id and metadata.worksheetId across teach-asr, teach-read and teach-speak while keeping standalone defaults",
+          "@run/tests.json — backend/src/routes/check-talk-tracing-fixes.test.ts :: SESSION (B2): counts in-session teach-speak cost under perWorksheet before and after clearTraceText",
+          "backend/src/teach/check-session.ts:35-47,102-113",
+          "backend/src/teach/runner.ts:72-75,121-122"
+        ],
+        "finding": "Fake Phoenix matched the exact talk UUID and sheet on ASR, read and speak. Standalone refs remained empty for read and the sheet ID for speak. Worksheet cost survived clear. Changing speed to 25 mid-talk preserved grouping. Stop and restart produced a fresh UUID on the same sheet and stale stop returned expired. Second device and reconnect after socket termination on the same still-active UUID each received {type:'closed'} at backend/src/teach/check-session.ts:111-113. This single-claim behavior already existed at base lines 103-104. Pre-session planning stays worksheet keyed by design."
+      },
+      {
+        "id": "PRIVACY",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — backend/src/brain/call-meta.test.ts :: CallMeta worksheetId never stores worksheetId or text on private calls",
+          "@run/tests.json — backend/src/routes/dictation-privacy.test.ts :: dictation privacy (V6) never leaks heard, corrected or provider-echoed text into usage, calls, trace, replay, Phoenix span or server log",
+          "@run/tests.json — backend/src/routes/check-talk-tracing.test.ts :: PRIVACY: keeps Diary dictation text-redacted in Phoenix and scrubs configured keys from teach spans",
+          "backend/src/tracing/batch.ts:114",
+          "backend/src/tracing/redact.ts:10-26",
+          "docs/SPEC-tracing.md:33"
+        ],
+        "finding": "Diary input and output stayed empty. Success, invalid reply and provider failure leaked no diary text. A final containing four synthetic provider/Phoenix keys exported as 中文 [redacted] [redacted] [redacted] [redacted] in input and turns. Coverage follow-ups: bypassing redaction only for teach-asr at backend/src/tracing/batch.ts:114 passed check-talk-tracing.test.ts:187-195, which plants a key in speak only. My ASR probe failed on that mutation. Adding prompt to the private branch at backend/src/brain/call.ts:32 survived call-meta.test.ts:23-32 alone, but both route privacy tests failed."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-teach-phoenix-trace.md:3,8-12,87,97-98",
+          "tasks/acceptance.yaml:151-152",
+          "qa/evidence/T175.yaml:27-31"
+        ],
+        "finding": "The dated 2026-12-30 parent approval covers the spec including child transcript visibility and session grouping with worksheet metadata. I used the documented approval record under docs/qa/independent-grade.md, which cannot independently authenticate the parent."
+      }
+    ]
+  }
+}
