@@ -1,0 +1,130 @@
+{
+  "statement": {
+    "task": "T180",
+    "candidate": "b8b0260870d4f3eccf9a586b60a67e3eecf648a4",
+    "builderId": "agent-builder",
+    "runId": "20261231-065834-b8b0260",
+    "policyDigest": "b8f92864c8246e61364d0092d3c31a2324fb01098b4607cccf301b9d6f6810a9",
+    "criteria": [
+      "CLOCK",
+      "LINUX",
+      "SAY",
+      "FLAKY",
+      "NIGHT",
+      "H1"
+    ],
+    "evidenceDigest": "8923f27a6af6a464f9afc046b659027fb63dc833060109103e19534138425313",
+    "runStartedAt": "2026-12-31T06:58:34.680Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-astra-t180",
+      "sessionId": "01a2cad3-2729-7be2-8901-2ad783769460",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-31T07:38:34.484Z",
+    "counterexample": "I injected t.skip() into the hosted full-level test in a throwaway clone. Vitest exited 0 with a skipped row. C7 flagged the source and both PR and nightly shell fragments with a stubbed producer and real report checker exited 1 with test did not run. Passing controls exited 0.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "CLOCK",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags direct subtraction inside expect",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags elapsed stored in a const and then passed to expect",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags local clock aliases such as perfNow",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags a helper that returns elapsed time and its comparison",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags elapsed-time comparisons in if and while conditions",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags timestamps assigned after declaration",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags destructured Date.now and performance.now aliases",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags elapsed expressions wrapped in Math.* calls while allowing timestamps as data",
+          "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests reports an unparseable test file as a C11 finding instead of silently skipping it",
+          "test: shared/src/test-growth.test.ts :: test-growth helper passes linear work at n and 4n",
+          "test: shared/src/test-growth.test.ts :: test-growth helper fails quadratic work clearly above linear growth",
+          "test: shared/src/test-growth.test.ts :: test-growth helper fails exponential work quickly via the upper limit without hanging"
+        ],
+        "finding": "C11 passed across 837 files and caught the seeded cases. The CPU helper distinguished linear, quadratic and exponential work. Restoring the former calculator regex failed R399.7 at 14.3x growth. F2 remains a follow-up for equality, added offsets and checks-directory fixtures."
+      },
+      {
+        "id": "LINUX",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "test: qa/src/hosted.test.ts :: runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp",
+          "test: qa/src/hosted.test.ts :: installs Linux replay packages, sets TMPDIR on verify, and uses no brew commands",
+          "test: qa/src/hosted-steps.test.ts :: hosted workflow step scripts verify step clears latest, requires exit 1 from verify, and runs the report checker"
+        ],
+        "finding": "Workflow tests confirmed Ubuntu 24.04, replay dependencies, temporary paths and required job names. Three agreeing hosted runs remain a separate pre-merge condition."
+      },
+      {
+        "id": "SAY",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors names failed steps, tests (file and title), and journeys in the first lines",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors caps listed failures at 20 and reports \"and n more\"",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors names exact missing fields and failed steps instead of a vague invalid-report message",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors writes the failure summary to GITHUB_STEP_SUMMARY and stderr and exits 1",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors deduplicates repeated problems, caps failures plus remaining problems at 20, and keeps flaky journeys capped separately",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors keeps failed steps from report.json when tests.json is broken and names tests.json as one problem",
+          "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors shares the 20-line cap across failures and remaining non-duplicate problems",
+          "test: qa/src/hosted-report.test.ts :: treats missing, empty, invalid or failing tests.json as hosted report problems without duplicating failed tests",
+          "test: qa/src/hosted-report.test.ts :: refuses skipped, pending and todo tests in hosted reports and lists them once after failed tests"
+        ],
+        "finding": "Both workflow shells rejected failed, missing, malformed and non-running test evidence. The summary named failures once and applied the cap. The evidence judge rejected missing citations and guard proof rejected duplicate cases. F5 remains a follow-up for testing successful flaky-list log output."
+      },
+      {
+        "id": "FLAKY",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "test: qa/src/flaky.test.ts :: FLAKY: one hosted retry, never hidden enables one retry only when GITHUB_ACTIONS is \"true\"",
+          "test: qa/src/flaky.test.ts :: FLAKY: one hosted retry, never hidden marks pass-on-retry as flaky with first error and takes artifacts only from the passing attempt",
+          "test: qa/src/flaky.test.ts :: FLAKY: one hosted retry, never hidden fails when both attempts fail",
+          "test: qa/src/flaky.test.ts :: FLAKY: one hosted retry, never hidden never lets a failed attempt satisfy a required step in reconcile or proof-coverage",
+          "test: qa/src/flaky.test.ts :: FLAKY: one hosted retry, never hidden visited-pages checks only the latest attempt per test case"
+        ],
+        "finding": "A real J26 first-attempt fault before saving passed on retry with the first error and retry screenshots and trace. Two failures failed and local execution did not retry. F1 covers retained diary state after a save. F4 covers the missing regression assertion for first-error text in the hosted summary."
+      },
+      {
+        "id": "NIGHT",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification",
+          "test: qa/src/blast/night.test.ts :: gives the nightly verify step its own timeout under the job timeout and reports merges on failure",
+          "test: qa/src/blast/night.test.ts :: runs nightly verify and five mutation parts on Linux with full report checking",
+          "test: qa/src/blast/night.test.ts :: requires the nightly report checker to pass --full while PR verification does not",
+          "test: qa/src/hosted-report.test.ts :: rejects a Small report and unknown flags with --full while accepting a valid Large report"
+        ],
+        "finding": "The nightly shell rejected Small and Medium reports and accepted the complete Large control. The five mutation parts and success conditions are present. A fresh runner reproduced the merge list. F3 remains a follow-up for testing swapped Boolean operators in the record conditions."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "tasks/acceptance.yaml:151-152",
+          "tasks/plan-checks-errors-worksheets.md:57",
+          "parent: 2026-12-31 accepted D2 in session"
+        ],
+        "finding": "The acceptance registry and accepted plan record the parent choosing Linux on 2026-12-31."
+      }
+    ]
+  }
+}
