@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { existsSync } from 'node:fs';
@@ -39,9 +39,10 @@ export type ServerOptions = { serveWeb?: boolean; webRoot?: string; logger?: Fas
 const registerWeb = async (app: FastifyInstance, root = WEB_DIST) => {
   if (!existsSync(root)) return;
   await app.register(fastifyStatic, { root });
-  // Without this the page's wildcard route accepts any socket address and closes it at once.
-  const gone = { onRequest: async (_req: FastifyRequest, reply: FastifyReply) => reply.code(404).send({ error: 'not found' }) };
-  app.get('/ws/*', gone, async () => undefined);
+  // Without this the page's catch-all route accepts any socket address and closes it at once.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.url.startsWith('/ws/') && req.routeOptions.url === '/*') return reply.code(404).send({ error: 'not found' });
+  });
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/api') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'),
   );
