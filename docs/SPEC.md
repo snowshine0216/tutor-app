@@ -28,7 +28,7 @@ the Mac, with these parent requests on top:
 explains out loud, and makes six practice questions; the parent sees what each worksheet and each chat cost, and which
 model reads her handwriting best.
 
-Users: the child (7, Grade 1, Chinese-first) and the parent (engineer, admin). One family, one Mac, never published.
+Users: the child (7, Grade 1, Chinese-first) and the parent (engineer, admin). One family, one Mac.
 
 ## 2. Capability map
 

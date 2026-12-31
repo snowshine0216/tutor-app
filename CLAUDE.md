@@ -1,7 +1,7 @@
 # 喵老师 — AI homework tutor (family app)
 
 A patient, playful AI tutor for one 7-year-old in Grade 1 (Chinese 人教版), covering Math, English and 语文. It reads her
-paper worksheet, checks it, teaches by voice and makes interactive, printable practice. Family use only, never published.
+paper worksheet, checks it, teaches by voice and makes interactive, printable practice. Family use only.
 
 ## Non-negotiables
 - Default language is Simplified Chinese; Math is taught in Chinese. English is taught in English: read English questions

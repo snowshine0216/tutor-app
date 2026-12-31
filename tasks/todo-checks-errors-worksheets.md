@@ -1,0 +1,70 @@
+# Tasks: faster checks, clear error messages, saved worksheets (T180 to T187)
+
+Plan: [plan-checks-errors-worksheets](plan-checks-errors-worksheets.md). Accepted by the parent on 2026-12-31. Criteria are registered in `tasks/acceptance.yaml` when a task starts.
+Every task starts with a failing test and ends with `npm run verify` and `npm run verify:done -- <task>`.
+
+## Part A: checks
+
+- [ ] **T180 GitHub and nightly runs that can be trusted** · needs D2
+  - [ ] Journey failures of runs 52678305638, 52637011240 and 52843776427: only J26 j (double tap on 放进日记) can still be read; the other logs, and the nightly mutation error of 2026-12-29, were cut off by a fault repaired in T155
+  - [ ] Replace wall-clock limits in backend and shared unit tests with growth checks, starting with R399.7; static check against new ones
+  - [ ] Run `verify-tutor` and the nightly on `ubuntu-24.04` (Chrome, poppler, ffmpeg, a Chinese font); the nightly uses the same jobs as a PR, always complete
+  - [ ] Print failed tests and journeys first in the job summary; one hosted journey retry, listed as flaky
+  - Accept: from [SPEC-trusted-checks](../docs/SPEC-trusted-checks.md): CLOCK no unit test depends on the speed of the machine, C11 stops new ones and the growth helper catches quadratic and exponential work (unit); LINUX verify runs on Linux with everything it needs and nothing Mac-only (unit); SAY failed tests, journeys and steps are named first (unit); FLAKY one hosted retry, always shown as flaky (unit); NIGHT the nightly runs everything and marks a commit only when every job passed (unit); RUNS three hosted runs agree with the local run (human); H1 the parent chose Linux (human)
+  - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
+
+- [ ] **T181 Tests follow the touched files** · needs T180 and D1
+  - [ ] Journey specs, helpers, feature map, fixtures and size lists become Medium; removing or weakening a journey stays Large
+  - [ ] Mutation sets are chosen by source, importing tests or configuration, at Large too; unknown path or failed classification runs everything
+  - [ ] `npm run check:changed`; `npm run blast` prints why each set runs or is left out
+  - Accept: TOUCH each set runs for its own source, a test that imports it and its configuration, and for nothing else (unit); FLOOR gate, database, calculator, parser and provider files stay Large with review and grade (unit); UNKNOWN an unlisted path or a failed classification runs everything (unit); FAULTS the seeded faults of T153 are still caught, plus a removed journey step (unit); REPLAY the last 22 merges are listed with old and new selection, and each difference has a reason (eval); TIME a Large change without harness files verifies in 13 minutes or less on a quiet machine (eval)
+  - Files: `qa/blast-policy.json`, `qa/src/blast/{level,mutations,plan,selection}.ts`, `docs/SPEC-blast-radius.md`
+
+- [ ] **Checkpoint 1:** the parent compares the selection of ten PRs with the old rule
+
+- [ ] **T182 A full check in 15 minutes** · needs T181
+  - [ ] Measure journeys in three groups, each with its own server, port and data; keep one worker unless three runs in a row are clean
+  - [ ] Harness mutation sets skip static mutants on PRs; nightly includes them
+  - [ ] Check stale evidence before the long run (FQA.2); give the offline step its own command (FQA.5); a queue so two worktrees do not run the heavy steps together
+  - Accept: GROUPS the merged report holds every journey exactly once and a missing group fails the run (unit); STATIC PR runs skip static mutants only in harness sets and say so (unit); EARLY stale evidence stops the run in its first minute (unit); QUEUE a second run waits, says so, and a dead owner does not block it (unit); TIME run start to grade is 20 minutes or less in at least 9 of the next 10 graded PRs, worked out from the verdict files (eval)
+  - Files: `qa/src/verify.ts`, `qa/src/blast/run-steps.ts`, `qa/e2e/playwright.config.ts`, `qa/stryker.config.json`, `qa/src/offline.ts`
+
+- [ ] **T183 A PR is a draft until it is graded** · needs T180
+  - [ ] Workflow skips drafts and starts on "ready for review"
+  - [ ] One command commits the grade and prints the next step; it never merges
+  - [ ] A PR without a task passes the grade job only when its level or paths need none; a task already on main is not asked for again (FQA.3)
+  - Accept: DRAFT a draft starts no job and "ready" starts one run (human); MISSING a ready PR with a Medium or Large code change and no grade still fails (unit); DOCS a documents-only PR passes with the reason shown (unit); OLD a commit title naming a task already on main asks for no new grade (unit)
+  - Files: `.github/workflows/verify.yml`, `qa/src/{hosted-grade,merge,grade-cli}.ts`, `docs/qa/independent-grade.md`
+
+- [ ] **Checkpoint 2:** measured time against 20 minutes; ten PR runs without a false red; then the parent may make the checks required
+
+## Part B: error messages
+
+- [ ] **T184 Every failure says what happened and what to do**
+  - [ ] Read the DeepSeek, Qwen and Doubao error pages; list each code with its reason in the spec
+  - [ ] Provider errors carry a reason and provider name; raw text goes to 调用记录 only
+  - [ ] One shared text function for child and parent, used by 检查, 读题, 练一练, 讲解, voice, video, 学习情况, 知识库 and 设置
+  - Accept: from [SPEC-error-messages](../docs/SPEC-error-messages.md): REASON every failure gets its reason (unit); BODY no route returns provider text (unit); TEXT every reason has a child and a parent text (unit); DOWN our own server being away has its own text (unit); CHECK C12 stops pages from showing raw messages (unit); PAGE a scripted 402 shows the right text on the iPad and a phone (ui); H1 the parent approved the texts (human)
+  - Files: `backend/src/brain/{call,provider-reason}.ts`, `backend/src/routes/{brain-errors,keep-alive}.ts`, `web/src/error-text.ts`, the callers
+
+- [ ] **T185 A banner for problems only a parent can fix** · needs T184
+  - Accept: SHOW an empty balance or refused key shows a banner on every parent page with the provider and the way to fix it (ui); CLEAR it goes after the next successful call to that provider (unit); QUIET busy, slow and network failures show no banner, and the child pages never show it (unit)
+  - Files: `backend/src/usage/`, `backend/src/routes/settings.ts`, `web/src/App.tsx`, one new component
+
+## Part C: worksheets
+
+- [ ] **T186 Saved worksheets and the 练习单 page** · needs D4
+  - [x] Parent approves the mockup (2026-12-31)
+  - [ ] New tables (next free number), save inside `/api/practice`, list, detail and delete routes
+  - [ ] Page with totals, filters, cards, selection and 再出一份; the note in 练一练; new journey and feature-map entry
+  - Accept: SAVE a worksheet from points or wrong questions is stored with its selection, settings and items, also when the browser has gone; quick practice is not (unit); COPY editing or deleting a point or question later does not change an old worksheet (unit); COUNT card counts match the selection and totals count each point or question once under every filter, checked against random data (unit); PAGE list, filters, selection, delete and empty state work at 1280 and 390 px (ui); AGAIN 再出一份 opens the settings with the same selection and names anything that no longer exists (ui); OLD a database from before this version opens, and the previous version still starts on the new one (unit)
+  - Files: `backend/src/store/migrations.ts`, `backend/src/worksheets/store.ts`, `backend/src/routes/{practice,worksheets}.ts`, `web/src/pages/Worksheets.tsx`, `web/src/worksheets/`, `web/src/nav.ts`
+
+- [ ] **T187 The PDF of each worksheet** · needs T186 and D3
+  - [ ] Trial first: headless Chrome under the live service's limits with a Chinese worksheet of 50 questions; record memory, disk and time. Stop here if it does not fit
+  - [ ] Make the PDF from the saved worksheet with the existing print page, one at a time; store, serve, delete
+  - [ ] Add `worksheets/` to the off-server backup; installation steps in `docs/SOP-deploy.md`
+  - Accept: FILE a saved worksheet gets a PDF whose text matches its questions and answer page, with Chinese readable (unit); FAIL a crash, a timeout or a full disk leaves the worksheet, shows 再试一次 and leaves no half file (unit); SAFE a PDF opens only by its worksheet and no path from the request reaches the disk (unit); BACKUP the backup contains the PDFs and a restore opens one (unit); OPEN 打开 PDF works on the iPad (human)
+  - Files: `backend/src/worksheets/pdf.ts`, `backend/src/routes/worksheets.ts`, `deploy/src/offsite-pack.ts`, `deploy/install.sh`, `docs/SOP-deploy.md`
+
+- [ ] **Checkpoint 3:** the parent makes one worksheet from points and one from wrong questions, finds both in 练习单 and opens the PDFs
