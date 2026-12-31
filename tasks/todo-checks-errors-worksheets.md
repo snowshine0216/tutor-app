@@ -15,21 +15,23 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
   - [ ] Follow-ups from the grade: J26 retry starts from the diary the first attempt saved (isolate or reset its dates); C11 misses `=== 0`, `+ 1` after the subtraction and test files under `qa/src/checks/`; no test fails when `&&` and `||` are swapped in the nightly's record conditions, when the first error disappears from the hosted summary, or when the flaky list is not printed on success.
 
-- [ ] **T181 Tests follow the touched files** · needs T180 and D1
-  - [ ] Journey specs, helpers, feature map, fixtures and size lists become Medium; removing or weakening a journey stays Large
-  - [ ] Mutation sets are chosen by source, importing tests or configuration, at Large too; unknown path or failed classification runs everything
-  - [ ] `npm run check:changed`; `npm run blast` prints why each set runs or is left out
-  - Accept: TOUCH each set runs for its own source, a test that imports it and its configuration, and for nothing else (unit); FLOOR gate, database, calculator, parser and provider files stay Large with review and grade (unit); UNKNOWN an unlisted path or a failed classification runs everything (unit); FAULTS the seeded faults of T153 are still caught, plus a removed journey step (unit); REPLAY the last 22 merges are listed with old and new selection, and each difference has a reason (eval); TIME a Large change without harness files verifies in 13 minutes or less on a quiet machine (eval)
-  - Files: `qa/blast-policy.json`, `qa/src/blast/{level,mutations,plan,selection}.ts`, `docs/SPEC-blast-radius.md`
+- [ ] **T181 A local check in ten minutes** · needs T180 · first priority (parent, 2026-12-31)
+  - [ ] The local check runs the mutants of the touched files only, at every level; GitHub still runs every set of a Large PR before the merge
+  - [ ] The report names what GitHub still has to run; every reader of a report works out the same selection
+  - Accept: from [SPEC-blast-radius](../docs/SPEC-blast-radius.md) section 8: FILES a changed mutated file, or its own test, runs exactly its own mutants locally (unit); HOSTED a Large PR still runs all five mutation parts on GitHub, and `merge:safe` still needs them (unit); PROOF a report that left out a touched file is refused by every reader (unit); FULL `--full`, `main` and the nightly still run everything (unit); REPLAY the last 25 merges are listed with the old and the new selection (unit); H1 the parent put this first (human)
+  - Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on this Mac
+  - Files: `qa/src/blast/{mutations,selection,plan,report-proof}.ts`, `qa/src/mutation-part-cli.ts`, `docs/SPEC-blast-radius.md`, `docs/qa/trust-loop.md`
 
 - [ ] **Checkpoint 1:** the parent compares the selection of ten PRs with the old rule
 
-- [ ] **T182 A full check in 15 minutes** · needs T181
+- [ ] **T182 Shorter still: five minutes, and fewer Large changes** · needs T181
   - [ ] Measure journeys in three groups, each with its own server, port and data; keep one worker unless three runs in a row are clean
-  - [ ] Harness mutation sets skip static mutants on PRs; nightly includes them
+  - [ ] Mutation of touched files runs beside the journeys, with a limit on its workers
+  - [ ] Journey specs, helpers, feature map, fixtures and size lists become Medium; removing or weakening a journey stays Large
+  - [ ] `npm run check:changed`; `npm run blast` prints why each mutation set runs or is left out
   - [ ] Check stale evidence before the long run (FQA.2); give the offline step its own command (FQA.5); a queue so two worktrees do not run the heavy steps together
-  - Accept: GROUPS the merged report holds every journey exactly once and a missing group fails the run (unit); STATIC PR runs skip static mutants only in harness sets and say so (unit); EARLY stale evidence stops the run in its first minute (unit); QUEUE a second run waits, says so, and a dead owner does not block it (unit); TIME run start to grade is 20 minutes or less in at least 9 of the next 10 graded PRs, worked out from the verdict files (eval)
-  - Files: `qa/src/verify.ts`, `qa/src/blast/run-steps.ts`, `qa/e2e/playwright.config.ts`, `qa/stryker.config.json`, `qa/src/offline.ts`
+  - Accept: GROUPS the merged report holds every journey exactly once and a missing group fails the run (unit); SIDE a failure in either of two steps that run together fails the run and keeps its own output and time (unit); FLOOR gate, database, calculator, parser and provider files stay Large (unit); EARLY stale evidence stops the run in its first minute (unit); QUEUE a second run waits, says so, and a dead owner does not block it (unit); TIME run start to grade is 15 minutes or less in at least 9 of the next 10 graded PRs (eval)
+  - Files: `qa/src/verify.ts`, `qa/src/blast/run-steps.ts`, `qa/blast-policy.json`, `qa/e2e/playwright.config.ts`, `qa/src/offline.ts`
 
 - [ ] **T183 A PR is a draft until it is graded** · needs T180
   - [ ] Workflow skips drafts and starts on "ready for review"
