@@ -9,11 +9,16 @@ const linearWork = (n: number): void => {
   sink.value = acc;
 };
 
+// The inner loop is its own function: V8 optimises one nested loop only sometimes, and the same work then costs 8 times as much.
+const row = (i: number, n: number): number => {
+  let acc = 0;
+  for (let j = 0; j < n; j += 1) acc = (acc + i + j) | 0;
+  return acc;
+};
+
 const quadraticWork = (n: number): void => {
   let acc = 0;
-  for (let i = 0; i < n; i += 1) {
-    for (let j = 0; j < n; j += 1) acc = (acc + i + j) | 0;
-  }
+  for (let i = 0; i < n; i += 1) acc = (acc + row(i, n)) | 0;
   sink.value = acc;
 };
 
