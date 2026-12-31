@@ -33,19 +33,29 @@ const createStep = async (page: Page, c: Controls) => {
   await expect(c.rowOf('学期测试 · 二上')).toContainText('数学 · 二年级 上半学期 ·');
 };
 
-const editAndReloadStep = async (page: Page, c: Controls) => {
-  await c.rowOf('学期测试 · 一下').getByRole('button', { name: '编辑' }).click();
-  await expect(c.termSelect).toHaveValue('一年级 下半学期');
-  await page.getByLabel('知识点、词语或题目', { exact: true }).fill('学期测试 · 一下已改');
-  await c.button('保存修改').click();
-  await expect(page.getByRole('status')).toContainText('已保存 · 学期测试 · 一下已改');
-  await c.search.fill('学期测试 ·');
+const quickLearnKeepsNewerTerm = async (page: Page, c: Controls) => {
+  const listed = await (await page.request.get('/api/knowledge?q=' + encodeURIComponent('学期测试 · 整年级'))).json();
+  const row = listed.entries[0] as { id: number; subject: string; topic: string; note: string; pitfalls: string; state: string; learnedOn: string };
+  const upd = await page.request.post('/api/knowledge', { data: { ...row, term: '一年级 上半学期' } });
+  expect(upd.status()).toBe(200);
   await c.rowOf('学期测试 · 整年级').getByRole('button', { name: '已学会' }).click();
-  await expect(c.rowOf('学期测试 · 整年级')).toContainText('已学会');
+  await expect(c.rowOf('学期测试 · 整年级').getByRole('button', { name: '已学会' })).toHaveCount(0);
   await page.reload();
-  await expect(c.rowOf('学期测试 · 一下已改')).toContainText('数学 · 一年级 下半学期 ·');
-  await expect(c.rowOf('学期测试 · 整年级')).toContainText('数学 · 一年级 ·');
-  await expect(c.rowOf('学期测试 · 整年级')).toContainText('已学会');
+  await expect(c.rowOf('学期测试 · 整年级')).toContainText('数学 · 一年级 上半学期 ·');
+  await expect(c.rowOf('学期测试 · 整年级').getByRole('button', { name: '已学会' })).toHaveCount(0);
+};
+
+const editAndReloadStep = async (page: Page, c: Controls) => {
+  await c.rowOf('学期测试 · 二上').getByRole('button', { name: '编辑' }).click();
+  await expect(c.termSelect).toHaveValue('二年级 上半学期');
+  await c.termSelect.selectOption('二年级 下半学期');
+  await page.getByLabel('知识点、词语或题目', { exact: true }).fill('学期测试 · 二下已改');
+  await c.button('保存修改').click();
+  await expect(page.getByRole('status')).toContainText('已保存 · 学期测试 · 二下已改');
+  await c.search.fill('学期测试 ·');
+  await expect(c.rowOf('学期测试 · 二下已改')).toContainText('数学 · 二年级 下半学期 ·');
+  await quickLearnKeepsNewerTerm(page, c);
+  await expect(c.rowOf('学期测试 · 二下已改')).toContainText('数学 · 二年级 下半学期 ·');
 };
 
 const checkPhoneLayout = async (page: Page, c: Controls) => {
@@ -61,7 +71,7 @@ const checkPhoneLayout = async (page: Page, c: Controls) => {
 const filterClearAndPhoneStep = async (page: Page, c: Controls) => {
   await c.filterSelect.selectOption('一年级 下半学期');
   await expect(page.getByRole('article')).toHaveCount(1);
-  await expect(c.rowOf('学期测试 · 一下已改')).toBeVisible();
+  await expect(c.rowOf('学期测试 · 一下')).toBeVisible();
   await page.reload();
   await expect(c.filterSelect).toHaveValue('一年级 下半学期');
   await expect(page.getByRole('article')).toHaveCount(1);
@@ -69,8 +79,8 @@ const filterClearAndPhoneStep = async (page: Page, c: Controls) => {
   await expect(page.getByRole('article')).toHaveCount(3);
   await expect(c.rowOf('学期测试 · 默认')).toBeVisible();
   await expect(c.rowOf('学期测试 · 整年级')).toBeVisible();
-  await expect(c.rowOf('学期测试 · 一下已改')).toBeVisible();
-  await expect(c.rowOf('学期测试 · 二上')).toHaveCount(0);
+  await expect(c.rowOf('学期测试 · 一下')).toBeVisible();
+  await expect(c.rowOf('学期测试 · 二下已改')).toHaveCount(0);
   await checkPhoneLayout(page, c);
 };
 

@@ -78,7 +78,7 @@ export const Knowledge = () => {
     {onPage.map(k => <TopicRow key={k.id} entry={k} busy={busy} disabled={!chosen(k) && !available(k)} selected={chosen(k)}
       toggle={() => select(chosen(k) ? selected.filter(e => e.id !== k.id) : [...selected, k])}
       edit={() => { set(k); show(''); editor.current?.scrollIntoView(); }}
-      learned={() => void save({ ...k, state: 'learned' }, true)} />)}
+      learned={() => { const { term: _stale, ...rest } = k; void save({ ...rest, state: 'learned' }, true); }} />)}
     {page && <Pager page={page.page} size={page.size} total={page.total} onPage={p => { list.page(p); document.getElementById('review')?.scrollIntoView(); }} />}
   </section>;
 };

@@ -90,6 +90,7 @@ const checkFilterQueries = async (client: Client) => {
   expect(await topicsFor(client, 'term=' + encodeURIComponent('一年级 下半学期'))).toEqual(['G1-s2']);
   expect(await topicsFor(client, 'term=' + encodeURIComponent('一年级'))).toEqual(['G1-en', 'G1-s1', 'G1-s2', 'G1-whole']);
   expect(await topicsFor(client, 'term=' + encodeURIComponent('一年级') + '&subject=math&state=review&learnedOn=2026-12-01&q=G1')).toEqual(['G1-s1', 'G1-whole']);
+  expect(await topicsFor(client, 'term=' + encodeURIComponent('一年级') + '&subject=math&state=review&learnedOn=2026-12-01&q=whole')).toEqual(['G1-whole']);
   expect(await topicsFor(client, 'term=' + encodeURIComponent('二年级'))).toEqual(['G2-s1', 'G2-whole']);
 };
 
