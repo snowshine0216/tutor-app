@@ -5,7 +5,7 @@ const state: { idx: number; bubble: string; onNoSound?: () => void; end?: (outco
 vi.mock('react', async (orig) => {
   const actual = await orig<typeof import('react')>();
   const slots = [
-    [{ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1' }, (v: unknown) => { state.prefsUpdates.push(v); }],
+    [{ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1', pushToTalk: true }, (v: unknown) => { state.prefsUpdates.push(v); }],
     ['', (v: string) => { state.bubble = v; }],
     ['idle', () => undefined],
     [{ key: '', state: 'idle' }, () => undefined],
@@ -55,8 +55,19 @@ describe('TutorProvider no-sound bubble language', () => {
     el.props.value.applySettings({ childName: '小雨' });
     const updater = state.prefsUpdates[0];
     expect(typeof updater).toBe('function');
-    const prev = { lang: 'en', tutorName: '喵老师', childName: '', readAloud: 'browser', grade: 'g2' };
+    const prev = { lang: 'en', tutorName: '喵老师', childName: '', readAloud: 'browser', grade: 'g2', pushToTalk: true };
     expect((updater as (p: typeof prev) => typeof prev)(prev)).toEqual({ ...prev, childName: '小雨' });
+  });
+
+  it('pushToTalk defaults true and updates live through applySettings', async () => {
+    state.idx = 0;
+    state.prefsUpdates = [];
+    const { TutorProvider } = await import('./tutor');
+    const el = TutorProvider({ children: null }) as { props: { value: { pushToTalk: boolean; applySettings: (s: Record<string, unknown>) => void } } };
+    expect(el.props.value.pushToTalk).toBe(true);
+    el.props.value.applySettings({ pushToTalk: false });
+    const updater = state.prefsUpdates[0] as (p: { lang: string; tutorName: string; childName: string; readAloud: string; grade: string; pushToTalk: boolean }) => { pushToTalk: boolean };
+    expect(updater({ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1', pushToTalk: true }).pushToTalk).toBe(false);
   });
 
   it('FLOW: 练一练 skill list uses the grade saved in settings', { meta: { guards: ['R364.38'] } }, async () => {
@@ -69,8 +80,8 @@ describe('TutorProvider no-sound bubble language', () => {
     const { TutorProvider } = await import('./tutor');
     const el = TutorProvider({ children: null }) as { props: { value: { applySettings: (s: Record<string, unknown>) => void } } };
     el.props.value.applySettings({ grade: 'g-test' });
-    const updater = state.prefsUpdates[0] as (p: { lang: string; tutorName: string; childName: string; readAloud: string; grade: string }) => { grade: string };
-    const next = updater({ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1' });
+    const updater = state.prefsUpdates[0] as (p: { lang: string; tutorName: string; childName: string; readAloud: string; grade: string; pushToTalk: boolean }) => { grade: string };
+    const next = updater({ lang: 'zh', tutorName: '喵老师', childName: '', readAloud: 'doubao', grade: 'g1', pushToTalk: true });
     expect(gradePack(next.grade, [GRADE_1, testPack]).skills.math).toContain('测试数学技能');
     expect(gradePack(next.grade, [GRADE_1, testPack]).skills.math).not.toContain('20以内的进位加法');
   });

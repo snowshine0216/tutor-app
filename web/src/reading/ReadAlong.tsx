@@ -76,7 +76,7 @@ const useTalkSlot = (lesson: Lesson, s: ReadState) => {
     closeTalk();
     s.tutor.stopSpeech();
     reportExplanation(lesson.id, s.current.n);
-    const next = nextTalk(s.current.n, opened.current, beginCheckMic());
+    const next = nextTalk(s.current.n, opened.current, s.tutor.pushToTalk ? undefined : beginCheckMic());
     opened.current = next.opened;
     live.current = next;
     setTalk(next);

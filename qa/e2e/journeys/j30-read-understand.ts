@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { sayLine } from './mic';
+import { holdAndRelease } from './ptt';
 import { pickPhoto } from './steps';
 
 export const MATH_MEANING = '有 13 只鸟，飞走了 5 只，还剩几只？';
@@ -122,4 +123,21 @@ export const finishEnglishByTap = async (page: Page, hold: Hold) => {
   await assertHeld(page, hold, ENGLISH_MEANING);
   await forgetFirstWord(page);
   await hardThenRetell(page, hold);
+};
+
+export const checkUnderstandPtt = async (page: Page, url: string) => {
+  let sockets = 0;
+  page.on('websocket', (ws) => { if (new URL(ws.url()).pathname.endsWith('/ws/read-understand')) sockets += 1; });
+  await openMath(page, url);
+  await startTalk(page);
+  const pttBtn = button(page, '按住说话');
+  await expect(pttBtn).toBeVisible();
+  await expect(talk(page).getByRole('textbox', { name: '你的回答' })).toBeVisible();
+  const transcribed = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/talk/transcribe');
+  const eventSent = page.waitForRequest((r) => new URL(r.url()).pathname === '/api/read/understand/event');
+  await holdAndRelease(page, pttBtn, 550);
+  const { text } = await (await transcribed).json() as { text: string };
+  expect(text.length).toBeGreaterThan(0);
+  expect((await eventSent).postDataJSON()).toMatchObject({ event: { type: 'child', text } });
+  expect(sockets).toBe(0);
 };

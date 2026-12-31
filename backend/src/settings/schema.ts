@@ -51,9 +51,7 @@ const fieldsFor = (packs: readonly GradePack[]) => ({
   dailyLimitMin: z.number().int().min(0).max(600),
   fxRate: z.number().gt(0).max(100),
   monthlyBudgetCny: z.number().min(0).max(100000),
-  cacheGrading: z.boolean(),
-  videoDemos: z.boolean(), // 视频小演示: priced 5 s clips may be made on a tap or when asked by voice (B2)
-  readAloud: z.enum(['doubao', 'browser']), // 豆包 voice (≈¥0.05–0.10 per new sentence, cached) or the free browser voice
+  cacheGrading: z.boolean(), videoDemos: z.boolean(), readAloud: z.enum(['doubao', 'browser']), pushToTalk: z.boolean(), // 缓存 / 视频小演示 / 朗读 / 按住说话
 });
 
 const FIELDS = fieldsFor(GRADE_PACKS);
@@ -67,7 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   childName: '', tutorName: '喵老师',
   ...DEFAULT_LEARNER_PROFILE,
   uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
-  cacheGrading: false, readAloud: 'doubao', videoDemos: false,
+  cacheGrading: false, readAloud: 'doubao', videoDemos: false, pushToTalk: true,
 };
 
 export type PatchResult = { ok: true; settings: Settings } | { ok: false; fields: Record<string, string> };

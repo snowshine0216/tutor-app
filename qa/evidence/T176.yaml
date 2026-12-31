@@ -1,0 +1,57 @@
+task: T176
+since: 9339a51a7031046b7de24e001d14744efd075824
+acs:
+  - id: FLAG
+    text: 'Yes if pushToTalk defaults true in settings, persists cleanly, survives rollback, rejects non-boolean with 400, and updates 检查作业 and 拍照读题 live.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/settings/schema.test.ts :: pushToTalk can be toggled and rejects non-boolean values'
+      - 'test: backend/src/settings/push-to-talk.test.ts :: defaults true, persists via PUT, rejects non-boolean with 400, keeps features unchanged'
+      - 'test: backend/src/settings/push-to-talk.test.ts :: defaults missing or corrupt stored pushToTalk back to true (rollback safe)'
+      - 'test: web/src/tutor.test.tsx :: pushToTalk defaults true and updates live through applySettings'
+      - 'test: web/src/settings/push-to-talk.test.tsx :: renders the 按住说话 toggle with description and checked state'
+  - id: ASR
+    text: 'Yes if POST /api/talk/transcribe validates 0.3-60s WAV, records talk-asr with meta.turns/ref for Phoenix, and writes zero audio to disk.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns trimmed text without calling brain rewriter, records Phoenix span, and writes zero audio to disk'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: caps recognized text at 500 characters and allows omitting ref'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: rejects malformed, strict-extra, out-of-range, and fuzz WAV inputs with 400 bad_request'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns 503 when DASHSCOPE_API_KEY is missing'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns 422 nothing_heard on empty or punctuation-only speech and still records billing without turns'
+      - 'test: backend/src/routes/talk-transcribe.test.ts :: returns 502 speech_failed on upstream error and records safe error code'
+  - id: PTT
+    text: 'Yes if the pure PTT state machine and PushToTalkButton handle hold, release-to-send, slide-up cancel, short tap, 60s cap and unmount cleanup without leaking the mic.'
+    kind: unit
+    evidence:
+      - 'test: web/src/voice/ptt-state.test.ts :: follows press -> micReady -> move -> release -> transcribed flow and maps Chinese labels'
+      - 'test: web/src/voice/ptt-state.test.ts :: cancels without sending on short tap, slide-up release, or release while still opening'
+      - 'test: web/src/voice/ptt-state.test.ts :: auto-stops and sends at 60 s when recording, cancels without sending if sliding to cancel'
+      - 'test: web/src/voice/ptt-state.test.ts :: model test: interleaved sequences always close mic on exit and never send cancelled or short clips'
+      - 'test: web/src/voice/ptt.test.tsx :: renders 按住说话 button with disabled state and applies iPad touch/selection CSS rules'
+      - 'test: web/src/voice/ptt.test.tsx :: transcribeTalk maps 200 text, 422 nothing_heard, and errors to friendly hints'
+  - id: CHECK
+    text: 'Yes if 检查作业 Teaching Talk default ON uses 按住说话 + typing without opening /ws/check-talk and OFF restores always-on voice at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J28 :: 10 ptt-default-on-1280'
+      - 'journey: J28 :: 11 ptt-toggle-off-1280'
+      - 'journey: J28 :: 7 voice-interrupts-reading-1280'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-1280'
+      - 'journey: J28 :: 10 ptt-default-on-390'
+      - 'journey: J28 :: 11 ptt-toggle-off-390'
+      - 'journey: J28 :: 7 voice-interrupts-reading-390'
+      - 'journey: J28 :: 8 voice-finishes-and-disconnects-390'
+  - id: READ
+    text: 'Yes if 拍照读题 帮我读懂 default ON uses 按住说话 + typing without opening /ws/read-understand and OFF restores always-on voice at 1280 and 390 px.'
+    kind: ui
+    evidence:
+      - 'journey: J30 :: 7 understand-ptt-1280'
+      - 'journey: J30 :: 7 understand-ptt-390'
+      - 'journey: J30 :: 2 math-voice-1280'
+      - 'journey: J30 :: 2 math-voice-390'
+  - id: H1
+    text: 'Yes if the parent approved the spec and accepts the press-and-hold UX on iPad.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 approved SPEC-talk-push-to-talk.md in session'

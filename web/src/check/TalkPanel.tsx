@@ -4,6 +4,7 @@ import { useCheckTalk } from './useCheckTalk';
 import type { CheckMic } from './check-mic';
 import type { TalkView } from './check-controller';
 import { TalkChat } from '../talk-chat/TalkChat';
+import { PushToTalkButton } from '../voice/PushToTalkButton';
 
 const Dots = ({ turn }: { turn: CheckTurn }) => (
   <div className="lv lv-dots talk-dots" aria-label={`第 ${turn.step + 1} / ${turn.steps} 步`}>
@@ -40,16 +41,31 @@ const TalkActions = ({ turn, busy, retry, send, start }: TalkView & { send: (eve
 
 type Props = Parameters<typeof useCheckTalk>;
 
+const TalkInputs = ({ talk, epoch, send, sendTyped }: {
+  talk: ReturnType<typeof useCheckTalk>; epoch: number; send: (event: CheckTalkEvent) => void; sendTyped: (event: CheckTalkEvent) => void;
+}) => {
+  const { turn, busy, controller } = talk;
+  if (!turn || turn.ended) return null;
+  const setBusy = (on: boolean) => (on ? controller.current?.pauseSilence() : controller.current?.resumeSilence());
+  return <>
+    {talk.pushToTalk && <PushToTalkButton key={`${turn.session}:${turn.step}:${epoch}`} refId={turn.session} disabled={busy}
+      onStart={() => controller.current?.pauseSilence()} onBusyChange={setBusy} onText={text => send({ type: 'child', text })} />}
+    <AnswerBox busy={busy} send={sendTyped} interrupt={() => controller.current?.interrupt()} />
+  </>;
+};
+
 export const TalkPanel = ({ target, callbacks, mic }: { target: Props[0]; callbacks: Props[1]; mic?: CheckMic }) => {
+  const [epoch, setEpoch] = useState(0);
   const talk = useCheckTalk(target, callbacks, mic);
   const { turn, busy, controller } = talk;
   const send = (event: CheckTalkEvent) => controller.current?.send(event);
+  const sendUi = (event: CheckTalkEvent) => { setEpoch(e => e + 1); send(event); };
   const question = turn?.question && !busy && !turn.lines.some(line => line.text.includes(turn.question)) ? turn.question : '';
   return <>
     {turn && <Dots turn={turn} />}
     <TalkChat label="和喵老师讲题" messages={talk.messages} mic={talk.micMessage} ended={Boolean(turn?.ended)} busy={busy}
       knowledge={turn?.knowledgePoint} underNewest={question ? <p className="q">{question}</p> : null}
-      answer={turn && !turn.ended ? <AnswerBox busy={busy} send={send} interrupt={() => controller.current?.interrupt()} /> : null}
-      actions={<TalkActions {...talk} send={send} start={() => controller.current?.restart()} />} />
+      answer={turn && !turn.ended ? <TalkInputs talk={talk} epoch={epoch} send={send} sendTyped={sendUi} /> : null}
+      actions={<TalkActions {...talk} send={sendUi} start={() => controller.current?.restart()} />} />
   </>;
 };
