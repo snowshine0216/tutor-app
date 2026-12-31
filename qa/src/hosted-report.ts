@@ -1,14 +1,16 @@
-// Pure: validate the report.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
+// Pure: validate the report.json and tests.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
 import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
+import { testsShapeProblems } from './check-schema';
 import { VERIFY_STEPS } from './steps';
 
 const EXPECTED_SKIP = 'mutate';
 const EXPECTED_NAMES: readonly string[] = VERIFY_STEPS.map((s) => s.name);
 
 type RawStep = { name?: unknown; status?: unknown };
-type RawReport = { sha?: unknown; dirty?: unknown; ok?: unknown; failed?: unknown; skipped?: unknown; steps?: unknown };
+type RawReport = Record<string, unknown>;
 
 const isRecord = (v: unknown): v is RawReport => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 const stepName = (s: unknown): string => (isRecord(s) && typeof (s as RawStep).name === 'string' ? (s as RawStep).name as string : '');
 const stepStatus = (s: unknown): string => (isRecord(s) && typeof (s as RawStep).status === 'string' ? (s as RawStep).status as string : '');
 
@@ -45,12 +47,38 @@ const metaProblems = (r: RawReport, expectedSha: string): string[] => [
   ...skipProblems(r.skipped),
 ];
 
-export const hostedReportProblems = (report: unknown, expectedSha: string, proof?: VerificationProof): string[] => {
+export const failedTestProblem = (file: string, name: string): string => `failed test "${file} :: ${name}"`;
+
+const failedTestProblems = (tests: readonly unknown[]): string[] =>
+  [...new Set(tests
+    .filter((t): t is Record<string, unknown> => isRecord(t) && t.status === 'failed')
+    .map((t) => failedTestProblem(str(t.file), str(t.name))))];
+
+export const hostedTestsProblems = (tests: unknown): string[] => {
+  if (tests === undefined) return ['missing tests.json'];
+  if (!Array.isArray(tests)) return testsShapeProblems(tests);
+  if (tests.length === 0) return ['tests.json is empty'];
+  return [...failedTestProblems(tests), ...testsShapeProblems(tests)];
+};
+
+const fullLevelProblems = (report: unknown, full: boolean): string[] => {
+  if (!full || !isRecord(report)) return [];
+  return report.level === 'Small' || report.level === 'Medium'
+    ? [`report level ${report.level} does not meet Large, the full run was requested`]
+    : [];
+};
+
+export const hostedReportProblems = (report: unknown, expectedSha: string, proof?: VerificationProof, full = false): string[] => {
   if (!expectedSha) return ['missing expected commit SHA (TUTOR_HEAD)'];
-  if (proof) return proof.input.blast.candidate === expectedSha ? selectedReportProblems(report, proof, true) : ['unexpected verification candidate'];
+  if (proof) {
+    if (proof.input.blast.candidate !== expectedSha) return ['unexpected verification candidate'];
+    const levelProblems = proof.input.blast.level === 'Large' ? [] : fullLevelProblems(report, full);
+    return [...levelProblems, ...selectedReportProblems(report, proof, true)];
+  }
   if (!isRecord(report)) return ['no verify report found'];
   const steps = Array.isArray(report.steps) ? report.steps : [];
   return [
+    ...fullLevelProblems(report, full),
     ...metaProblems(report, expectedSha),
     ...(Array.isArray(report.steps) ? [] : ['report.steps must be an array']),
     ...stepOrderProblems(steps.map(stepName)),

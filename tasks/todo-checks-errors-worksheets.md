@@ -13,6 +13,7 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - Accept: from [SPEC-trusted-checks](../docs/SPEC-trusted-checks.md): CLOCK no unit test depends on the speed of the machine, C11 stops new ones and the growth helper catches quadratic and exponential work (unit); LINUX verify runs on Linux with everything it needs and nothing Mac-only (unit); SAY failed tests, journeys and steps are named first (unit); FLAKY one hosted retry, always shown as flaky (unit); NIGHT the nightly runs everything and marks a commit only when every job passed (unit); H1 the parent chose Linux (human)
   - Before the merge, not graded (parent, 2026-12-31): three hosted runs on the PR agree with the local run
   - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
+  - [ ] Follow-ups from the grade: J26 retry starts from the diary the first attempt saved (isolate or reset its dates); C11 misses `=== 0`, `+ 1` after the subtraction and test files under `qa/src/checks/`; no test fails when `&&` and `||` are swapped in the nightly's record conditions, when the first error disappears from the hosted summary, or when the flaky list is not printed on success.
 
 - [ ] **T181 Tests follow the touched files** · needs T180 and D1
   - [ ] Journey specs, helpers, feature map, fixtures and size lists become Medium; removing or weakening a journey stays Large

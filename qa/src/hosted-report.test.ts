@@ -1,10 +1,11 @@
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { hostedReportProblems } from './hosted-report';
+import { hostedReportProblems, hostedTestsProblems } from './hosted-report';
+import { renderHostedSummary } from './hosted-summary';
 import { buildReport, type Step } from './report';
 import { exampleJourney, exampleProof, pngFixture } from './grade-fixture';
 import { VERIFY_STEPS } from './steps';
@@ -37,19 +38,22 @@ const BAD_CASES: readonly [string, unknown, RegExp][] = [
   ['full pass without any skip', withSteps(baseSteps().map((s) => ({ ...s, status: 'pass' }))), /QA_MUTATE_ELSEWHERE=1 was not applied/],
 ];
 
-const hostedFixture = (dir: string, latest: string) => {
+const hostedFixture = (dir: string, latest: string, withPolicy = false) => {
   const git = (...args: string[]) => execFileSync('git', args, { cwd: dir, encoding: 'utf8' }).trim();
   git('init', '-q', '-b', 'main');
   mkdirSync(join(dir, 'qa'));
   writeFileSync(join(dir, 'qa/feature-map.yaml'), exampleProof('unused').get('qa/feature-map.yaml')!);
+  if (withPolicy) writeFileSync(join(dir, 'qa/blast-policy.json'), readFileSync(new URL('../blast-policy.json', import.meta.url), 'utf8'));
   git('add', '.');
   git('-c', 'user.name=Tutor Test', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
     '-c', 'core.hooksPath=/dev/null', 'commit', '-qm', 'fixture');
   const sha = git('rev-parse', 'HEAD');
   writeFileSync(join(dir, 'screen.png'), pngFixture);
+  writeFileSync(join(dir, 'tests.json'), JSON.stringify([{ file: 'shared/src/x.test.ts', name: 'ok', status: 'passed' }]));
   const report = { ...good(), level: 'Large', sha, base: sha, journeys: [exampleJourney] };
   const env = { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha };
-  return { report, runCli: () => spawnSync(TSX, [CLI, latest], { cwd: dir, env, encoding: 'utf8' }) };
+  const runCli = (...args: string[]) => spawnSync(TSX, [CLI, ...args], { cwd: dir, env, encoding: 'utf8' });
+  return { sha, report, runCli: (...extra: string[]) => runCli(latest, ...extra), runRaw: runCli };
 };
 
 describe('hostedReportProblems', () => {
@@ -120,4 +124,61 @@ it('refuses a coherent all-passing report when hosted mutation had to be delegat
   expect(full).toMatchObject({ ok: true, skipped: [], failed: [] });
   const problems = hostedReportProblems(full, sha, { input, readArtifact: () => pngFixture });
   expect(problems).toContain('verification step "mutate" does not match its required command, order or result');
+});
+
+const smallReport = (sha: string) => {
+  const steps = VERIFY_STEPS.map((s) => ({
+    ...s, status: s.name === 'e2e' || s.name === 'mutate' ? 'skip' as const : 'pass' as const, durationMs: 1, output: '',
+  }));
+  return { ...buildReport({ sha, dirty: false, startedAt: '2026-12-24T00:00:00.000Z', steps, level: 'Small', base: sha, journeys: [] }, ['e2e', 'mutate']) };
+};
+
+const checkBadTestsCli = (badRow: object, failedRow: object) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-tests-'));
+  try {
+    const latest = join(dir, 'latest');
+    const { report, runCli } = hostedFixture(dir, latest);
+    writeFileSync(latest, `${dir}\n`);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    for (const bad of ['[]', '{}', JSON.stringify([badRow]), JSON.stringify([failedRow])]) {
+      writeFileSync(join(dir, 'tests.json'), bad);
+      expect(runCli().status, bad).toBe(1);
+    }
+    rmSync(join(dir, 'tests.json'));
+    expect(runCli().status).toBe(1);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+};
+
+it('treats missing, empty, invalid or failing tests.json as hosted report problems without duplicating failed tests', { meta: { guards: ['R420.30'] }, timeout: 60_000 }, () => {
+  const badRow = { file: 'a.test.ts', name: 't', status: 'bogus' };
+  const failedRow = { file: 'a.test.ts', name: 'boom', status: 'failed' };
+  expect(hostedTestsProblems([{ file: 'a.test.ts', name: 'ok', status: 'passed' }])).toEqual([]);
+  expect(hostedTestsProblems(undefined)).toEqual(['missing tests.json']);
+  expect(hostedTestsProblems({})).toEqual(['tests.json is not an array']);
+  expect(hostedTestsProblems([])).toEqual(['tests.json is empty']);
+  expect(hostedTestsProblems([badRow]).join('\n')).toMatch(/tests\.json\[0\]\.status/);
+  const failedProblems = hostedTestsProblems([failedRow]);
+  expect(failedProblems).toHaveLength(1);
+  expect(renderHostedSummary({ report: undefined, tests: [failedRow], problems: failedProblems }).trim().split('\n'))
+    .toEqual(['- failed test: a.test.ts :: boom']);
+  checkBadTestsCli(badRow, failedRow);
+});
+
+it('rejects a Small report and unknown flags with --full while accepting a valid Large report', { timeout: 60_000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-full-'));
+  try {
+    const latest = join(dir, 'latest');
+    const { sha, report, runRaw } = hostedFixture(dir, latest, true);
+    writeFileSync(latest, `${dir}\n`);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(smallReport(sha)));
+    expect(runRaw(latest).status).toBe(0);
+    const smallFull = runRaw('--full', latest);
+    expect(smallFull.status).toBe(1);
+    expect(smallFull.stderr).toContain('report level Small does not meet Large, the full run was requested');
+    expect(runRaw(latest, '--full').status).toBe(1);
+    writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+    expect(runRaw('--full', latest).status).toBe(0);
+    expect(runRaw(latest, '--full').status).toBe(0);
+    expect([1, 2]).toContain(runRaw('--unknown', latest).status);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

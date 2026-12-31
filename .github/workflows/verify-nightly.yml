@@ -72,7 +72,7 @@ jobs:
           rc=0
           npm run verify -- --full || rc=$?
           test "$rc" -eq 1
-          node_modules/.bin/tsx qa/src/hosted-report-cli.ts
+          node_modules/.bin/tsx qa/src/hosted-report-cli.ts --full
   mutate:
     name: mutate-part (${{ matrix.part }})
     needs: preflight

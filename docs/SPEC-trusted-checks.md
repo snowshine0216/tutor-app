@@ -29,14 +29,14 @@ No existing assertion about a result is removed. Guard keys and test titles stay
 ### 2. Linux runners (LINUX, NIGHT)
 
 - `verify-tutor` runs on `ubuntu-24.04` with `zsh`, `poppler-utils`, a Chinese font package, installed Chrome and Playwright's `ffmpeg`. `TMPDIR` is `runner.temp`, as in the mutation jobs. Node, permissions, pinned actions, commit checks and time limits stay.
-- The nightly uses the same shape as a PR: find merges, then verify and the five mutation parts side by side, then mark the commit as good only when every one of them passed. It always runs everything, whatever the policy says. When it fails it still names the merges since the last good run.
+- The nightly uses the same shape as a PR: find merges, then verify and the five mutation parts side by side, then mark the commit as good only when every one of them passed. It always runs everything, whatever the policy says. Its report checker runs with `--full`, so a Small or Medium report fails even when the nightly compares a commit with itself. When it fails it still names the merges since the last good run.
 - Job names required by `merge:safe` stay the same.
 - Code or a test that assumes a Mac is repaired in the code or test, never by leaving the test out. The one existing exception stays: byte-for-byte font regeneration (`TUTOR_SKIP_SYNTHETIC_GEN`), which the local check runs.
 
 ### 3. The log says what failed (SAY)
 
 The end of a hosted run and `$GITHUB_STEP_SUMMARY` begin with the names of the failed steps, tests (file and title) and journeys, at most 20 with "and n more".
-"missing or invalid verification level, commit, or report results" is replaced by what is missing. A failed step is reported as a failed step, not as a missing result.
+"missing or invalid verification level, commit, or report results" is replaced by what is missing. A failed step is reported as a failed step, not as a missing result. The hosted report checker also treats a missing, non-array, empty, malformed or failing `tests.json` as a failure, while listing each failed test once inside the 20-line cap.
 
 ### 4. One retry for a hosted journey, never hidden (FLAKY)
 

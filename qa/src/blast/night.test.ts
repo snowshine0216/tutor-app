@@ -92,3 +92,12 @@ it('runs nightly verify and five mutation parts on Linux with full report checki
     expect(job.steps[0].with['persist-credentials']).toBe(false);
   }
 });
+
+it('requires the nightly report checker to pass --full while PR verification does not', { meta: { guards: ['R420.31'] } }, () => {
+  const nightly = parse(readFileSync(new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url), 'utf8')).jobs.verify;
+  const pr = parse(readFileSync(new URL('../../../.github/workflows/verify.yml', import.meta.url), 'utf8')).jobs.verify;
+  const checkerLine = (job: { steps: { run?: string }[] }) =>
+    job.steps.flatMap((s) => (s.run ?? '').split('\n')).find((l) => l.includes('qa/src/hosted-report-cli.ts')) ?? '';
+  expect(checkerLine(nightly)).toMatch(/qa\/src\/hosted-report-cli\.ts\s+--full(?:\s|$)/);
+  expect(checkerLine(pr)).not.toContain('--full');
+});

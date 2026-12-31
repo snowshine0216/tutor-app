@@ -35,6 +35,7 @@ acs:
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors deduplicates repeated problems, caps failures plus remaining problems at 20, and keeps flaky journeys capped separately"
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors keeps failed steps from report.json when tests.json is broken and names tests.json as one problem"
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors shares the 20-line cap across failures and remaining non-duplicate problems"
+      - "test: qa/src/hosted-report.test.ts :: treats missing, empty, invalid or failing tests.json as hosted report problems without duplicating failed tests"
   - id: FLAKY
     text: "Playwright retries once only when GITHUB_ACTIONS is 'true'. Pass-on-retry is marked flaky with its first error in the report and summary; two failures fail; reconcile, proof-coverage and visited-pages use only the latest attempt so failed attempts never satisfy a required step or fail on a missing trace."
     kind: unit
@@ -51,6 +52,8 @@ acs:
       - "test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification"
       - "test: qa/src/blast/night.test.ts :: gives the nightly verify step its own timeout under the job timeout and reports merges on failure"
       - "test: qa/src/blast/night.test.ts :: runs nightly verify and five mutation parts on Linux with full report checking"
+      - "test: qa/src/blast/night.test.ts :: requires the nightly report checker to pass --full while PR verification does not"
+      - "test: qa/src/hosted-report.test.ts :: rejects a Small report and unknown flags with --full while accepting a valid Large report"
   - id: H1
     text: "The parent chose Linux (D2) on 2026-12-31."
     kind: human
