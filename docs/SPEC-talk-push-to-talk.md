@@ -1,6 +1,7 @@
 # SPEC: Push-to-Talk Voice + Typing in Teaching Talk & 拍照读题 (T176) — V1
 
 Status: approved by the parent on 2026-12-30 (WeChat-style press-and-hold, release immediately sends; toggle in 设置 default ON; 检查作业 Teaching Talk + 拍照读题, defer 聊一聊; Gemini Helium High implements, Codex gpt-6.3-astra Medium reviews, coordinator judges findings).
+Updated by [SPEC-voice-and-chat.md](SPEC-voice-and-chat.md) (section 2, T189): one microphone stays open per talk instead of opening on each press.
 Module id: `talk-push-to-talk` (see `docs/SPEC-roadmap-2026-12.md`). Plan: [plan-talk-push-to-talk.md](../tasks/plan-talk-push-to-talk.md). Tasks: [todo-talk-push-to-talk.md](../tasks/todo-talk-push-to-talk.md).
 
 ## 1. Objective

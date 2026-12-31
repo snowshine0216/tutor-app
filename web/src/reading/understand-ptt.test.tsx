@@ -57,9 +57,10 @@ describe('UnderstandTalk PTT mode (T176 + T151 帮我读懂)', () => {
     expect(offHtml).toContain('你的回答');
   });
 
-  it('wires UnderstandTalk with PushToTalkButton key and pauseSilence without opening always-on mic', () => {
+  it('wires UnderstandTalk with unkeyed, non-disabled PushToTalkButton and pauseSilence without opening always-on mic', () => {
     const ptt = walk(renderInputs(), (el) => typeof el.type === 'function' && (el.type as { name?: string }).name === 'PushToTalkButton')[0];
-    expect(ptt.key).toBe('u-sess:1:0');
+    expect(ptt.key).toBeNull();
+    expect(ptt.props.disabled).toBeFalsy();
     (ptt.props.onStart as () => void)();
     (ptt.props.onBusyChange as (on: boolean) => void)(false);
     expect(ctrl.pauseSilence).toHaveBeenCalledOnce();

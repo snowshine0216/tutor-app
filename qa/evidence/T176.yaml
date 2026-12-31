@@ -25,9 +25,9 @@ acs:
     kind: unit
     evidence:
       - 'test: web/src/voice/ptt-state.test.ts :: follows press -> micReady -> move -> release -> transcribed flow and maps Chinese labels'
-      - 'test: web/src/voice/ptt-state.test.ts :: cancels without sending on short tap, slide-up release, or release while still opening'
+      - 'test: web/src/voice/ptt-state.test.ts :: cancels without sending on short tap or slide-up release'
       - 'test: web/src/voice/ptt-state.test.ts :: auto-stops and sends at 60 s when recording, cancels without sending if sliding to cancel'
-      - 'test: web/src/voice/ptt-state.test.ts :: model test: interleaved sequences always close mic on exit and never send cancelled or short clips'
+      - 'test: web/src/voice/ptt-state.test.ts :: model test: interleaved sequences never give TOO_SHORT for >= 300 ms holds, never abort opening, and close on exit'
       - 'test: web/src/voice/ptt.test.tsx :: renders 按住说话 button with disabled state and applies iPad touch/selection CSS rules'
       - 'test: web/src/voice/ptt.test.tsx :: transcribeTalk maps 200 text, 422 nothing_heard, and errors to friendly hints'
   - id: CHECK

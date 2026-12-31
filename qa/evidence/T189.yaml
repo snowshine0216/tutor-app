@@ -1,0 +1,70 @@
+task: T189
+since: 13fff0b1
+acs:
+  - id: HOLD
+    text: 'Yes if a hold of 0.3 s or more never says 说话时间太短, in every order of press, microphone ready and release.'
+    kind: unit
+    evidence:
+      - 'test: web/src/voice/ptt-state.test.ts :: never reports too short for a hold >= 300 ms, even while opening or when mic becomes ready late'
+      - 'test: web/src/voice/ptt-state.test.ts :: cancels without sending on short tap or slide-up release'
+      - 'test: web/src/voice/ptt-state.test.ts :: cancels without sending when sliding up during mic startup without aborting opening'
+      - 'test: web/src/voice/ptt-state.test.ts :: auto-stops and sends at 60 s when recording, cancels without sending if sliding to cancel'
+      - 'test: web/src/voice/ptt-state.test.ts :: model test: interleaved sequences never give TOO_SHORT for >= 300 ms holds, never abort opening, and close on exit'
+      - 'test: web/src/voice/ptt-panel.test.tsx :: classifies empty holds accurately and never returns TOO_SHORT'
+      - 'test: web/src/voice/ptt-driver.test.ts :: F1: treats an all-zero hold as no_sound, reports once, and reopens; keeps quiet real sound'
+      - 'test: web/src/voice/ptt-driver.test.ts :: F2: second hold in a row while permission is still pending shows MIC_DENIED instead of MIC_OPENING'
+      - 'test: web/src/voice/ptt-driver.test.ts :: F5: countdown and auto-stop both count 60 s from the press even when mic opening is delayed 3.5 s'
+      - 'test: web/src/voice/ptt-driver.test.ts :: does not send a cancelled long hold at the driver/hook boundary'
+      - 'test: web/src/voice/ptt-driver.test.ts :: updates elapsed display from press time while recording'
+      - 'test: web/src/voice/ptt-driver.test.ts :: blur aborts a recording hold but ignores opening'
+  - id: QUIET
+    text: 'Yes if no sound from outside a hold is sent, and the microphone is closed after end, hide and leave.'
+    kind: unit
+    evidence:
+      - 'test: web/src/audio/mic-hold.test.ts :: drops partially filled and queued pre-press 20 ms buffers and resets 16 kHz carry'
+      - 'test: web/src/audio/mic-hold.test.ts :: resets 16 kHz carry at begin() so pre-press leftover samples cannot enter the next hold'
+      - 'test: web/src/audio/mic-hold.test.ts :: keeps non-hold openMic callers (dictation, continuous mic) carrying samples without tagging'
+      - 'test: web/src/audio/mic-hold.test.ts :: writes 50 ms of zeros after a hold id arrives while keeping total length and later audio'
+      - 'test: web/src/audio/mic-hold.test.ts :: turns pre-press in-flight tone followed by silence into an all-zero hold with preserved length'
+      - 'test: web/src/voice/talk-mic.test.ts :: opens AudioContext, play-and-record session, resume and mic in order, and resumes without creating a second context'
+      - 'test: web/src/voice/talk-mic.test.ts :: drops all frames outside begin/end, returns only hold frames, stops tracks on close and restores session'
+      - 'test: web/src/voice/talk-mic.test.ts :: stops a late-resolving mic stream immediately after close and reports denied vs failed'
+      - 'test: web/src/voice/talk-mic.test.ts :: reopens after close, failed or denied, and notifies level listeners'
+      - 'test: web/src/voice/talk-mic.test.ts :: reopens after permission denial and never reopens after retire'
+      - 'test: web/src/voice/ptt-driver.test.ts :: encodes recorded non-zero samples into the uploaded WAV (all zeros must fail)'
+      - 'test: web/src/check/talk-controller-ptt.test.ts :: keeps the click-opened talkMic alive across start(undefined, true) and closes it on leave'
+      - 'test: web/src/check/talk-controller-ptt.test.ts :: B2 repro A: blocks holds during pending stop and permanently retires mic when stop finishes'
+      - 'test: web/src/check/talk-controller-ptt.test.ts :: B2 repro B: unblocks holds if stop fails (HTTP 500), then retires mic when a later stop succeeds'
+      - 'test: web/src/check/talk-controller-ptt.test.ts :: B2 repro C: retires mic on leave (pagehide) and on expired reply so a restored page can never reopen it'
+      - 'test: web/src/check/open-selection.test.ts :: opens one microphone during the tap itself, not in a state updater, and retires the old one'
+      - 'test: web/src/check/talk-controller-ptt.test.ts :: F3: reopens mic on first userAction after returning from hidden, never on visibilitychange or without a running talk'
+      - 'test: web/src/check/talk-controller-recovery2.test.ts :: B2: failed 再试一次 after failed 看答案 retires talkMic and leaves no session'
+      - 'test: web/src/check/talk-controller-recovery2.test.ts :: B2: failed 再试一次 in hands-free mode closes mic and leaves no session, and same-session restart does not leave'
+      - 'test: web/src/check/talk-controller-recovery2.test.ts :: F2: reopenMicOnAction skips 结束, 再试一次 and 再讲一次 buttons'
+      - 'test: web/src/check/talk-controller-recovery2.test.ts :: F3: userAction and restart read current pushToTalk value instead of mount-time value'
+      - 'test: web/src/check/useCheckTalk.test.ts :: forwards only trusted user-action events and visibilitychange, and removes all listeners on cleanup'
+      - 'test: web/src/check/useCheckTalk-live-ptt.test.ts :: F3: useTalkSession and useCheckTalk expose live pushToTalk via getter after mount'
+      - 'test: backend/src/routes/talk-mic-report.test.ts :: writes one structured log line without touching the database'
+      - 'test: backend/src/routes/talk-mic-report.test.ts :: rejects invalid reasons, negative/float/oversized numbers, bad audio states and extra fields with 400'
+    notes: 'MicTap writes 50 ms of zeros after each hold id arrives (preserving frame count/MIN_SAMPLES) so ~14 ms in-flight pre-press audio is muted. J30 verifies 25 ms and 80 ms gaps keep the first 2400 samples (150 ms) at 0, and a 0 ms same-task press followed by silence produces 没有录到声音 with 0 transcribe requests and 0 child messages.'
+  - id: SLEEP
+    text: 'Yes if in a browser whose audio stays asleep on a finger pointerdown, the first hold is recorded and sent; the same test fails on ccc50cdb.'
+    kind: ui
+    evidence:
+      - 'journey: J30 :: 8 sleep-gate-blocks-pointerdown'
+      - 'journey: J30 :: 9 sleep-touch-hold'
+    notes: 'Red proof on ccc50cdb (built in mktemp clone): GATE_PROBE: PASS (pointerdown AudioContext stayed suspended); SLEEP_ON_CCC50CDB: RED; TRANSCRIBE_CALLS: 0; AUDIO_GATE_CONTEXTS: [{"unlocked":false,"createdInGesture":false,"state":"suspended"},{"unlocked":false,"createdInGesture":false,"state":"suspended"}]; VISIBLE_HINTS: ["说话时间太短，按住再说一次。"].'
+  - id: PANEL
+    text: 'Yes if panel, cancel, countdown and … bubble work at 1280 and 390 pixels in both places.'
+    kind: ui
+    evidence:
+      - 'journey: J28 :: 10 ptt-default-on-1280'
+      - 'journey: J28 :: 10 ptt-default-on-390'
+      - 'journey: J30 :: 7 understand-ptt-1280'
+      - 'journey: J30 :: 7 understand-ptt-390'
+    notes: 'Unit tests behind it, all in the same run: web/src/voice/ptt-state.test.ts :: shows countdown only in the last 10 seconds of the 60 second limit; web/src/voice/ptt-panel.test.tsx :: renders moving wave heights, cancel state, and last-10-second countdown; web/src/check/talk-controller-ptt.test.ts :: shows green … bubble on release, replaces with her words, or drops on failure; web/src/check/talk-controller-ptt.test.ts :: shows a tutor turn arriving during a hold without speaking it until the hold ends; web/src/check/talk-controller-ptt.test.ts :: queues PTT words while a request is running and sends them right after it finishes; web/src/check/talk-controller-recovery2.test.ts :: B3: failed 看答案 blocks during flight, unblocks on failure so next hold works, and retires on success; web/src/voice/ptt.test.tsx :: ignores a second touch so sliding finger 1 to cancel cannot be overridden or sent'
+  - id: IPAD
+    text: 'Yes if the parent holds, speaks and gets an answer to three follow-up questions in a row on the iPad.'
+    kind: human
+    evidence:
+      - 'parent: 2027-01-01 replied "dont wait for T182, use codex for T189 and T190 review and if no critical issues ship pr and merge directly" in session; the trial on the iPad has not happened yet, it follows the merge'

@@ -1693,8 +1693,9 @@ journeys:
     title: Teaching talk on 检查作业
     result: "covers preparation, reading aloud, typing and tapping in maths, maths written in English, and
       English, hidden answers, and restarting after reload at 1280 and 390 px. Default-ON `按住说话` (`pushToTalk:
-      true`) sends through `/api/talk/transcribe` without opening `/ws/check-talk`, ignoring short taps and
-      slide-up cancels; turning it OFF in `设置` restores the always-on microphone that interrupts a maths line,
+      true`) opens one microphone per talk, shows the full-width button, wave panel, slide-up cancel, green
+      `…` bubble, and holds across busy turns while sending through `/api/talk/transcribe` without opening
+      `/ws/check-talk`; turning it OFF in `设置` restores the always-on microphone that interrupts a maths line,
       closes after the spoken recap, and shows her spoken words in the chat."
     subFeatures:
       - j28-hide
@@ -1773,13 +1774,15 @@ journeys:
       - T155.TALK
       - T176.CHECK
       - T177.KEEP
+      - T189.PANEL
   - id: J30
     title: 帮我读懂
     result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, uses default-ON
-      `按住说话` (`/api/talk/transcribe`, zero `/ws/read-understand`) or always-on voice when OFF, finishes a
-      maths talk by voice and an English talk by typing and tapping, and keeps the whole meaning off the page
-      until the end. Her spoken words show in the chat, and reading buttons do not spin while the tutor
-      speaks.
+      `按住说话` (`/api/talk/transcribe`, zero `/ws/read-understand`, wave panel, slide-up cancel, green `…`
+      bubble, and real-finger touch hold with audio asleep on pointerdown) or always-on voice when OFF,
+      finishes a maths talk by voice and an English talk by typing and tapping, and keeps the whole meaning
+      off the page until the end. Her spoken words show in the chat, and reading buttons do not spin while the
+      tutor speaks.
     subFeatures:
       - j30-open
       - j30-voice
@@ -1801,6 +1804,7 @@ journeys:
       - J30 read understand at 1280px
       - J30 read understand at 390px
       - J30 push-to-talk in 帮我读懂 at 1280px and 390px
+      - J30 SLEEP real finger hold with audio asleep on pointerdown
     steps:
       - 1 math-open-1280
       - 2 math-voice-1280
@@ -1816,6 +1820,8 @@ journeys:
       - 5 held-until-end-390
       - 7 understand-ptt-1280
       - 7 understand-ptt-390
+      - 8 sleep-gate-blocks-pointerdown
+      - 9 sleep-touch-hold
     caseSteps:
       J30 read understand at 1280px:
         - 1 math-open-1280
@@ -1834,11 +1840,20 @@ journeys:
       J30 push-to-talk in 帮我读懂 at 1280px and 390px:
         - 7 understand-ptt-1280
         - 7 understand-ptt-390
+      J30 SLEEP real finger hold with audio asleep on pointerdown:
+        - 8 sleep-gate-blocks-pointerdown
+        - 9 sleep-touch-hold
     acIds:
       - T151.CHAT
       - T176.READ
       - T177.KEEP
+      - T189.SLEEP
+      - T189.PANEL
 notDriven:
+  - routes:
+      - /api/talk/mic-report
+    reason: writes one structured diagnostic log line when a hold fails (no sound, still opening, denied, or
+      failed); no journey forces a dead microphone. Route tests cover validation and logging.
   - routes:
       - /api/video/:taskId
     reason: polling a clip (every 15 s) and a finished clip; the scripted transport stays PENDING. Route tests

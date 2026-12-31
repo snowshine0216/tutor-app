@@ -25,6 +25,21 @@ const INIT = `(() => {
       src.connect(dest);
       await new Promise((done) => { src.onended = done; src.start(); });
     },
+    startTone: async (freq = 440, amp = 0.8) => {
+      await ctx.resume();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.frequency.value = freq;
+      gain.gain.value = amp;
+      osc.connect(gain); gain.connect(dest);
+      osc.start();
+      return () => { try { osc.stop(); } catch {} gain.disconnect(); osc.disconnect(); };
+    },
+    burstTone: async (ms = 200, freq = 440, amp = 0.8) => {
+      const stop = await window.__qaMic.startTone(freq, amp);
+      await new Promise((r) => setTimeout(r, ms));
+      stop();
+    },
   };
   navigator.mediaDevices.getUserMedia = async () => {
     const stream = dest.stream.clone();
