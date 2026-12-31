@@ -1,4 +1,4 @@
-import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, type FastifyServerOptions } from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import { existsSync } from 'node:fs';
@@ -34,11 +34,14 @@ import { tryLinkPhotos } from './photos/link';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-export type ServerOptions = { serveWeb?: boolean; logger?: FastifyServerOptions['logger']; tracing?: TracingLoopOptions } & SweepOptions;
+export type ServerOptions = { serveWeb?: boolean; webRoot?: string; logger?: FastifyServerOptions['logger']; tracing?: TracingLoopOptions } & SweepOptions;
 
-const registerWeb = async (app: FastifyInstance) => {
-  if (!existsSync(WEB_DIST)) return;
-  await app.register(fastifyStatic, { root: WEB_DIST });
+const registerWeb = async (app: FastifyInstance, root = WEB_DIST) => {
+  if (!existsSync(root)) return;
+  await app.register(fastifyStatic, { root });
+  // Without this the page's wildcard route accepts any socket address and closes it at once.
+  const gone = { onRequest: async (_req: FastifyRequest, reply: FastifyReply) => reply.code(404).send({ error: 'not found' }) };
+  app.get('/ws/*', gone, async () => undefined);
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/api') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'),
   );
@@ -76,7 +79,7 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
   readingRoutes(app, deps); voiceRoutes(app, deps);
-  if (opts.serveWeb) await registerWeb(app);
+  if (opts.serveWeb) await registerWeb(app, opts.webRoot);
   const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
   app.addHook('onClose', async () => { stop(); stopTracing(); });
   return app;

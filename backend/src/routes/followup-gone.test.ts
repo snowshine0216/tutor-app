@@ -1,21 +1,23 @@
-import { rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, it, onTestFinished, vi } from 'vitest';
 import { fakeProvider } from '../brain/fake';
-import { buildServer } from '../server';
+import { buildServer, type ServerOptions } from '../server';
 import { openDb } from '../store/db';
 import { testConfig } from '../test-config';
 import { recentUsage } from '../usage/ledger';
 import { fakeVoice } from '../voice/fake-provider';
 import { lesson } from './learning-support';
 
-const world = async (env: Record<string, string | undefined> = {}) => {
+const world = async (env: Record<string, string | undefined> = {}, opts: ServerOptions = {}) => {
   const config = testConfig(env);
   const db = openDb(':memory:');
   const provider = fakeProvider([JSON.stringify(lesson), '{"reply":"先想一想？"}']);
   const brainFor = vi.fn(() => ({ provider, effort: 'off' as const }));
   const fake = fakeVoice();
   const voice = vi.fn(() => fake.provider);
-  const app = await buildServer({ config, db, brainFor, pickBrain: brainFor, voice });
+  const app = await buildServer({ config, db, brainFor, pickBrain: brainFor, voice }, opts);
   onTestFinished(async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); });
   return { app, db, brainFor, voice, fake };
 };
@@ -60,6 +62,25 @@ it.each(modes)('websocket /ws/voice is refused and opens no voice session %s', {
   const reading = await tryVoiceSocket(app, '/ws/voice?reading=expired&q=1&auto=1');
   expect(talk).toMatchObject({ refused: true, status: expect.stringMatching(/404/) });
   expect(reading).toMatchObject({ refused: true, status: expect.stringMatching(/404/) });
+  expect(voice).not.toHaveBeenCalled();
+  expect(fake.opened).toEqual([]);
+});
+
+const builtPage = () => {
+  const webRoot = mkdtempSync(join(tmpdir(), 'tutor-web-'));
+  writeFileSync(join(webRoot, 'index.html'), '<title>喵老师</title>');
+  onTestFinished(() => rmSync(webRoot, { recursive: true, force: true }));
+  return { serveWeb: true, webRoot };
+};
+
+it('websocket /ws/voice is 404 too when the server also serves the built page', { meta: { guards: ['R408.8'] } }, async () => {
+  const { app, voice, fake } = await world({}, builtPage());
+  for (const path of ['/ws/voice', '/ws/voice?reading=expired&q=1&auto=1']) {
+    expect(await tryVoiceSocket(app, path)).toMatchObject({ refused: true, status: expect.stringMatching(/404/) });
+  }
+  expect((await app.inject('/talk')).body).toContain('喵老师');
+  const live = await app.injectWS('/ws/read-understand?id=none&n=1', { headers: { host: 'localhost' } });
+  live.terminate();
   expect(voice).not.toHaveBeenCalled();
   expect(fake.opened).toEqual([]);
 });

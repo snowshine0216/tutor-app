@@ -79,6 +79,7 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 
 - `/api/video/:taskId`: polling a clip (every 15 s) and a finished clip; the scripted transport stays PENDING. Route tests cover polling.
 - `/api/health`: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.
+- `/ws/*`: refuses any socket address that no longer exists with 404. No page opens one; a route test covers it.
 - `/api/explain`: compatibility for written-explanation callers. The check page now gets its written fallback through the talk route.
 - `/api/regrade`: correcting a 语文 or English reading (J2 corrects a math reading, which the calculator re-checks in the page).
 - `/api/lab/fixtures/:id`: deleting a standard answer in 识别测试.

@@ -7,6 +7,7 @@ acs:
     evidence:
       - 'test: backend/src/routes/followup-gone.test.ts :: POST /api/read/ask is 404 and starts no model call %s'
       - 'test: backend/src/routes/followup-gone.test.ts :: websocket /ws/voice is refused and opens no voice session %s'
+      - 'test: backend/src/routes/followup-gone.test.ts :: websocket /ws/voice is 404 too when the server also serves the built page'
       - 'test: backend/src/routes/followup-gone.test.ts :: GET /api/settings has no features.followup %s'
       - 'test: web/src/followup-gone.test.tsx :: child tabs are 今天, 检查作业, 拍照读题, 练一练'
       - 'test: web/src/followup-gone.test.tsx :: /talk opens 今天 even when server says followup is true'

@@ -61,7 +61,7 @@ describe('judgeMerge: may the agent merge this PR without the parent?', () => {
   });
 
   it('refuses a PR that touches a one-way door: harness, baselines, prompts, calculator, schema, dependencies', () => {
-    const paths = ['qa/src/merge.ts', '.claude/settings.json', 'qa/evals/baselines/g.json', 'backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts',
+    const paths = ['qa/src/merge.ts', '.claude/settings.json', 'qa/evals/baselines/g.json', 'backend/src/brain/prompts.ts', 'backend/src/voice/speak.ts',
       'shared/src/verify.ts', 'backend/src/store/migrations.ts', 'package.json', 'web/package-lock.json'];
     const r = reasons(withFiles(paths.map((path) => ({ path, additions: 1, deletions: 0 }))));
     expect(r).toHaveLength(1);

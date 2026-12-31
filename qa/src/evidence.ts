@@ -7,7 +7,7 @@ const PROVES: Record<Kind, readonly string[]> = {
   unit: ['test'], api: ['log'], ui: ['journey'], eval: ['eval'], review: ['review'], human: ['parent'],
 };
 // Changing these changes what the model does, so the task must show an eval (spec Rule 1, path rule).
-export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts'];
+export const EVAL_PATHS = ['backend/src/brain/prompts.ts', 'backend/src/brain/parse.ts', 'backend/src/brain/effort.ts', 'backend/src/brain/defaults.ts', 'backend/src/voice/speak.ts'];
 const EVAL_LINE = /\bCONFIRM_BELOW\s*=/;
 // Changing these changes the gate itself, so the parent reviews it (spec §6 "moving the goalposts", review #6).
 // QD14 (P2 review #4): since T48 the journeys run inside verify, so they, their fixtures and the map C6 reads are the gate too.

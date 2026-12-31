@@ -1811,6 +1811,9 @@ notDriven:
       - /api/health
     reason: polled by Playwright's `webServer` and `scripts/doctor.sh` before every run; no journey checks its body.
   - routes:
+      - /ws/*
+    reason: refuses any socket address that no longer exists with 404. No page opens one; a route test covers it.
+  - routes:
       - /api/explain
     reason: compatibility for written-explanation callers. The check page now gets its written fallback through
       the talk route.
