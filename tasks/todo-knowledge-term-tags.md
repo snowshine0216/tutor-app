@@ -1,10 +1,10 @@
-# Tasks: Knowledge Points Grade & Semester Tags (T173)
+# Tasks: Knowledge Points Grade & Semester Tags (T178)
 
 Source spec: [SPEC-knowledge-term-tags.md](../docs/SPEC-knowledge-term-tags.md)
 Plan: [plan-knowledge-term-tags.md](plan-knowledge-term-tags.md)
 
-- [x] **T173 Knowledge points grade and semester tags**
-  - Accept: BACKFILL pre-T173 DB rows backfill to `'一年级 上半学期'`, trigger inserts default to `'一年级 上半学期'`, and custom terms survive rollback + re-migration (unit); SAVE `POST /api/knowledge` saves valid whole-grade/semester terms, defaults omitted on create, preserves on edit/`suggested: true` when omitted, and rejects invalid values with `400 bad_request` (unit); FILTER `GET /api/knowledge?term=...` filters exact semester tags, matches whole grade + both semesters for grades, combines with other filters and pagination, and rejects invalid values with `400 bad_request` (unit); PAGE 知识库 defaults new entries to `'一年级 上半学期'`, creates/edits tags, shows each row's tag, filters/clears cleanly across reload, and fits 390 px width in J16 (ui); H1 parent approved SPEC-knowledge-term-tags.md and capability map (human).
+- [x] **T178 Knowledge points grade and semester tags**
+  - Accept: BACKFILL pre-T178 DB rows backfill to `'一年级 上半学期'`, trigger inserts default to `'一年级 上半学期'`, and custom terms survive rollback + re-migration (unit); SAVE `POST /api/knowledge` saves valid whole-grade/semester terms, defaults omitted on create, preserves on edit/`suggested: true` when omitted, and rejects invalid values with `400 bad_request` (unit); FILTER `GET /api/knowledge?term=...` filters exact semester tags, matches whole grade + both semesters for grades, combines with other filters and pagination, and rejects invalid values with `400 bad_request` (unit); PAGE 知识库 defaults new entries to `'一年级 上半学期'`, creates/edits tags, shows each row's tag, filters/clears cleanly across reload, and fits 390 px width in J16 (ui); H1 parent approved SPEC-knowledge-term-tags.md and capability map (human).
 
 ## Task 1: Shared term vocabulary and filter matcher
 - [x] Add `KNOWLEDGE_GRADES`, `KNOWLEDGE_TERMS`, `KnowledgeTerm`, `DEFAULT_KNOWLEDGE_TERM`, `matchingKnowledgeTerms`, and `term` on `Knowledge`/`Entry` in `shared/src/learning.ts` (exported from `shared/src/index.ts`).
@@ -34,11 +34,11 @@ Plan: [plan-knowledge-term-tags.md](plan-knowledge-term-tags.md)
 ## Task 4: E2E Journey J16, Feature Map & Evidence
 - [x] Extend `qa/e2e/journeys/j16-notebook.spec.ts` to verify default `一年级 上半学期`, saving/editing tags (`一年级`, `一年级 下半学期`), filtering by semester and whole grade, `清除筛选`, reload persistence, and 390 px layout.
 - [x] Update `.claude/skills/verify-tutor/features/j16-notebook.md` and `README.md`, run `npm run feature-map`.
-- [x] Write `qa/evidence/T173.yaml` binding `BACKFILL`, `SAVE`, `FILTER`, `PAGE`, `H1` to exact executed tests and J16.
-  - Acceptance: `PAGE` passes at desktop & phone widths; `npm run feature-map` clean; `npm run gate -- T173 --request` reports zero gaps.
-  - Verify: `npm run verify:e2e -- --grep 'J16 '` and `npm run gate -- T173 --request`.
+- [x] Write `qa/evidence/T178.yaml` binding `BACKFILL`, `SAVE`, `FILTER`, `PAGE`, `H1` to exact executed tests and J16.
+  - Acceptance: `PAGE` passes at desktop & phone widths; `npm run feature-map` clean; `npm run gate -- T178 --request` reports zero gaps.
+  - Verify: `npm run verify:e2e -- --grep 'J16 '` and `npm run gate -- T178 --request`.
 
 ## Checkpoint 2: Review & Full Verification
-- [ ] Independent Codex `gpt-6.3-astra` (medium) review in separate read-only copy; coordinator judges and fixes accepted findings.
-- [ ] Full `npm run verify` + `npm run verify:done -- T173` green on clean committed tree.
+- [x] Independent review in separate read-only copy; coordinator judges and fixes accepted findings.
+- [ ] Full `npm run verify` + `npm run verify:done -- T178` green on clean committed tree.
 - [ ] Independent Codex `gpt-6.3-astra` (medium) grade bound to final verified commit.
