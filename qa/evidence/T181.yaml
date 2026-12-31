@@ -1,0 +1,43 @@
+task: T181
+since: b8b0260870d4f3eccf9a586b60a67e3eecf648a4
+acs:
+  - id: FILES
+    text: "A changed mutated file, or its own same-stem test, runs exactly its own mutants locally at Medium and Large; unrelated tests in backend/src or shared/src and global mutation config files add nothing locally; reading keeps its rule; deleted/moved old paths are not passed to Stryker; shared keeps break: 85; mutate:selected groups by config and rejects empty, unlisted or shell-character arguments."
+    kind: unit
+    evidence:
+      - "test: qa/src/blast/local-mutations.test.ts :: selects only touched mutated files and their own tests locally at Medium and Large"
+      - "test: qa/src/blast/local-mutations.test.ts :: drops deleted and moved-away files from local mutation while keeping stable order and surviving targets"
+      - "test: qa/src/blast/local-mutations.test.ts :: groups local mutate commands by config, keeps shared break threshold, and rejects invalid arguments"
+  - id: HOSTED
+    text: "Hosted set selection is unchanged: Large runs all five mutate-part jobs, Medium runs touched sets (including backend/src and shared/src tests), and merge:safe refuses a Large PR without a successful mutate-tutor job even when the local report ran no mutants."
+    kind: unit
+    evidence:
+      - "test: qa/src/blast/local-mutations.test.ts :: keeps hosted set selection unchanged across all five mutate-part jobs"
+      - "test: qa/src/blast/local-mutations.test.ts :: refuses a Large PR in merge:safe without a successful mutate-tutor job even when no mutants ran locally"
+  - id: PROOF
+    text: "Every reader (selectedReportProblems, verify:done, grade, hosted-report, merge:safe) recomputes the local file selection from Git and refuses a report that left out a touched file or ran another command; Large with no touched file omits mutate with the GitHub notice and passes hosted report verification; markdown reports name mutated files and what GitHub still runs."
+    kind: unit
+    evidence:
+      - "test: qa/src/blast/local-mutations.test.ts :: refuses reports that omit a touched file or run the wrong command in every reader"
+      - "test: qa/src/blast/local-mutations.test.ts :: omits mutate on Large with no touched file, states GitHub runs every set, and passes hosted report check"
+  - id: FULL
+    text: "--full, main, the nightly run and a failed classification run every mutation set locally, while a Large change from an unlisted path uses its touched files."
+    kind: unit
+    evidence:
+      - "test: qa/src/blast/local-mutations.test.ts :: runs every mutation set locally on --full, main, and failed classification, but not on an unlisted path"
+      - "test: qa/src/blast/night.test.ts :: the scheduled workflow runs full after preflight and records success only after verification"
+      - "test: qa/src/blast/night.test.ts :: runs nightly verify and five mutation parts on Linux with full report checking"
+      - "test: qa/src/blast/night.test.ts :: requires the nightly report checker to pass --full while PR verification does not"
+  - id: REPLAY
+    text: "The last 25 first-parent merges on origin/main are replayed offline with old set selection and new local file selection, matching the table in docs/qa/verification.md."
+    kind: unit
+    evidence:
+      - "test: qa/src/blast/replay.test.ts :: replays the last 25 origin/main merges comparing old set selection and new local file selection"
+  - id: H1
+    text: "The parent put T181 first on 2026-12-31."
+    kind: human
+    evidence:
+      - "parent: 2026-12-31 asked for a check within 10 minutes, before the rest of the plan"
+# Notes
+# - Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on the parent's Mac.
+# - Local timing of npm run -s mutate:selected -- qa/src/blast/night.ts is recorded in the T181 report.

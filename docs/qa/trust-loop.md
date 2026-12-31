@@ -24,10 +24,10 @@ information makes the change Large. Unresolved or ambiguous imports in changed w
 | Level | Required in addition to checks, typecheck, all unit tests, offline replay and build |
 |---|---|
 | Small | Journeys for the one reached page, when present. A clean passing run is enough to use `verify:done` and pre-push without a task. |
-| Medium | All journeys, touched mutation sets, task acceptance evidence and an independent reviewer. |
-| Large | All journeys and mutation sets, task acceptance evidence and an independent reviewer. |
+| Medium | All journeys, mutants of touched files locally (touched sets on GitHub), task acceptance evidence and an independent reviewer. |
+| Large | All journeys, mutants of touched files locally (all five mutation parts on GitHub), task acceptance evidence and an independent reviewer. |
 
-Reports identify skipped steps and skipped browser and mutation work. Evidence readers recompute the minimum from Git
+Reports identify skipped steps and skipped browser and mutation work, naming both files mutated locally and sets GitHub still runs. On `--full`, `main`, the nightly run and a failed classification, local verification runs every mutation set. Evidence readers recompute the minimum from Git
 using `refs/remotes/origin/main` in full by default (so a local branch or tag named `origin/main` cannot shadow it),
 including the required commands and journey cases. They check screenshot paths and PNG signatures where run files are available. A mismatch fails. A separate parent-review floor
 ([`qa/src/parent-review.ts`](../../qa/src/parent-review.ts), outside `qa/src/blast/`) reads changed paths—including both

@@ -15,9 +15,9 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
   - [ ] Follow-ups from the grade: J26 retry starts from the diary the first attempt saved (isolate or reset its dates); C11 misses `=== 0`, `+ 1` after the subtraction and test files under `qa/src/checks/`; no test fails when `&&` and `||` are swapped in the nightly's record conditions, when the first error disappears from the hosted summary, or when the flaky list is not printed on success.
 
-- [ ] **T181 A local check in ten minutes** · needs T180 · first priority (parent, 2026-12-31)
-  - [ ] The local check runs the mutants of the touched files only, at every level; GitHub still runs every set of a Large PR before the merge
-  - [ ] The report names what GitHub still has to run; every reader of a report works out the same selection
+- [x] **T181 A local check in ten minutes** · needs T180 · first priority (parent, 2026-12-31)
+  - [x] The local check runs the mutants of the touched files only, at every level; GitHub still runs every set of a Large PR before the merge
+  - [x] The report names what GitHub still has to run; every reader of a report works out the same selection
   - Accept: from [SPEC-blast-radius](../docs/SPEC-blast-radius.md) section 8: FILES a changed mutated file, or its own test, runs exactly its own mutants locally (unit); HOSTED a Large PR still runs all five mutation parts on GitHub, and `merge:safe` still needs them (unit); PROOF a report that left out a touched file is refused by every reader (unit); FULL `--full`, `main` and the nightly still run everything (unit); REPLAY the last 25 merges are listed with the old and the new selection (unit); H1 the parent put this first (human)
   - Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on this Mac
   - Files: `qa/src/blast/{mutations,selection,plan,report-proof}.ts`, `qa/src/mutation-part-cli.ts`, `docs/SPEC-blast-radius.md`, `docs/qa/trust-loop.md`

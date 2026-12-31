@@ -866,3 +866,38 @@ The remaining mutants stay visible in the original report. They do not decide th
 The focused follow-up exited 0 and killed 144 of 174 tested mutants. Matching file, source position and replacement
 identified 41 kills that had survived or lacked coverage in the original run. The focused JSON is
 `qa/runs/mutation/t153-focused-qa.json`. It covers only the selected source ranges and does not replace the full score.
+
+## T181 replay: last 25 first-parent merges on `origin/main`
+
+Old local selection ran all seven sets on every Large PR (24 of 25 merges). New local selection (`selectedLocalMutations`,
+guard `R422.9` in `qa/src/blast/replay.test.ts`) runs only touched Stryker files (and their own same-stem test), keeping
+the `reading` rule. 21 of 25 merges touched zero Stryker-mutated files (12 touched no mutated files at all; 9 touched
+only `reading`). GitHub still runs all five mutation parts on Large PRs before merge.
+
+| Merge | PR | Level | Changed | Old local selection | New local selection (files / `reading`) |
+|---|---|---|---:|---|---|
+| `ccc50cdb` | #76 | Large | 43 | all 7 sets | `reading` |
+| `7e63e706` | #75 | Large | 28 | all 7 sets | `reading` |
+| `9339a51a` | #74 | Large | 42 | all 7 sets | none |
+| `d3a9b0a3` | #73 | Medium | 3 | none | none |
+| `f31f6ac5` | #72 | Large | 396 | all 7 sets | `reading`, `qa/src/evidence.ts` |
+| `95bfeabd` | #71 | Large | 87 | all 7 sets | `reading` |
+| `53c8cf63` | #70 | Large | 27 | all 7 sets | none |
+| `d063d385` | #69 | Large | 6 | all 7 sets | none |
+| `97b752f8` | #68 | Large | 174 | all 7 sets | `reading` |
+| `745043e1` | #67 | Large | 43 | all 7 sets | none |
+| `59159518` | #66 | Large | 122 | all 7 sets | `reading` |
+| `800d5c3a` | #65 | Large | 23 | all 7 sets | none |
+| `bf1af3ce` | #64 | Large | 114 | all 7 sets | `reading`, `shared/src/choice.ts`, `shared/src/match.ts`, `shared/src/verify.ts` |
+| `13aadf91` | #63 | Large | 35 | all 7 sets | none |
+| `3d4a69e2` | #62 | Large | 145 | all 7 sets | none |
+| `11f35631` | #61 | Large | 234 | all 7 sets | none |
+| `90b0b3bf` | #60 | Large | 105 | all 7 sets | `reading`, `shared/src/verify.ts` |
+| `19ec665d` | #59 | Large | 47 | all 7 sets | `reading` |
+| `01c927c4` | #58 | Large | 18 | all 7 sets | none |
+| `f10958c7` | #53 | Large | 146 | all 7 sets | `reading` |
+| `b91230be` | #57 | Large | 58 | all 7 sets | `reading` |
+| `6b4256df` | #56 | Large | 37 | all 7 sets | none |
+| `800399c8` | #55 | Large | 63 | all 7 sets | `reading` |
+| `4c1a1cd0` | #54 | Large | 95 | all 7 sets | 13 `qa/src/...` files (also edited `qa/stryker.config.json` & `qa/src/mutation-parts.ts`; bootstrap PR before `blast-policy.json` existed) |
+| `85aaaee6` | #51 | Large | 11 | all 7 sets | none |
