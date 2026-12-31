@@ -89,4 +89,22 @@ it('SESSION (B2): counts in-session teach-speak cost under perWorksheet before a
   const afterClear = usageSummary(h.db, { period: 'today', now: new Date(), fx: 7.1, budgetCny: 0 }).perWorksheet;
   expect(afterClear.worksheets).toBe(1);
   expect(afterClear.cny).toBeCloseTo(after.cny, 6);
+  expect(clearTraceText(h.db)).toBe(0);
+});
+
+it('ASR (grade B1): DELETE /api/trace discards pre-clear buffered speech while keeping post-clear speech', async () => {
+  const h = await setup();
+  const { checkId, session } = await openTalk(h);
+  const { ws } = await connectMic(h, checkId, session);
+  const on = h.voice.emit();
+  on.transcript?.('清除前的话', 'pre-1');
+  const del = await h.app.inject({ method: 'DELETE', url: '/api/trace' });
+  expect(del.statusCode).toBe(200);
+  on.transcript?.('清除后的话', 'post-1');
+  ws.terminate();
+  await vi.waitFor(() => expect(h.voice.closed()).toBe(1));
+  const metas = (h.db.prepare("SELECT meta FROM usage WHERE purpose = 'teach-asr'").all() as Array<{ meta: string | null }>)
+    .filter((r) => r.meta).map((r) => JSON.parse(r.meta!));
+  expect(JSON.stringify(metas)).not.toContain('清除前的话');
+  expect(metas.at(-1)?.turns).toEqual([{ who: 'child', text: '清除后的话' }]);
 });

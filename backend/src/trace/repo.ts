@@ -53,12 +53,27 @@ export const getTrace = (db: Db, id: number): Trace | null => {
   };
 };
 
+const clearListeners = new WeakMap<Db, Set<() => void>>();
+
+export const onTraceCleared = (db: Db, fn: () => void): (() => void) => {
+  const set = clearListeners.get(db) ?? new Set<() => void>();
+  set.add(fn);
+  clearListeners.set(db, set);
+  return () => { set.delete(fn); };
+};
+
 // Costs stay (the Costs page needs them, keeping only worksheetId when present); texts and photo names go.
-export const clearTraceText = (db: Db): number =>
-  Number(db.prepare(
+export const clearTraceText = (db: Db): number => {
+  const changes = Number(db.prepare(
     `UPDATE usage SET meta = CASE
        WHEN json_valid(meta) AND json_type(meta, '$.worksheetId') = 'text'
        THEN json_object('worksheetId', json_extract(meta, '$.worksheetId'))
        ELSE NULL
-     END WHERE meta IS NOT NULL`,
+     END WHERE meta IS NOT NULL AND NOT (
+       json_valid(meta) AND json_type(meta, '$.worksheetId') = 'text'
+       AND meta = json_object('worksheetId', json_extract(meta, '$.worksheetId'))
+     )`,
   ).run().changes);
+  clearListeners.get(db)?.forEach((fn) => fn());
+  return changes;
+};

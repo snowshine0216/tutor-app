@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { loadSettings } from '../settings/repo';
 import type { checkSessions } from '../teach/check-session';
+import { onTraceCleared } from '../trace/repo';
 import { recordUsage, type UsageRow } from '../usage/ledger';
 import { recognition } from '../voice/recognition';
 import { makeTurnBuffer, type VoiceTurn } from '../voice/transcript';
@@ -42,18 +43,18 @@ const emptyAsrRow = (provider: VoiceProvider, session: string, worksheetId: stri
 
 const asrCallbacks = (deps: ServerDeps, provider: VoiceProvider, session: string, worksheetId: string, isEcho: (text: string) => boolean) => {
   const buf = makeTurnBuffer();
+  const offClear = onTraceCleared(deps.db, () => { buf.take(); });
   return {
     onTranscript: (text: string) => { if (!isEcho(text)) buf.childFinal(text); },
     usage: (u: Parameters<typeof voiceRow>[0]) => {
       const turns = buf.take();
       recordUsage(deps.db, voiceRow(u, {
         model: provider.model, purpose: 'teach-asr', ref: session, now: new Date(),
-        ...(worksheetId ? { worksheetId } : {}),
-        ...(turns.length ? { turns } : {}),
+        ...(worksheetId ? { worksheetId } : {}), ...(turns.length ? { turns } : {}),
       }));
     },
     onClose: () => {
-      const turns = buf.take();
+      offClear(); const turns = buf.take();
       if (turns.length) recordUsage(deps.db, emptyAsrRow(provider, session, worksheetId, turns));
     },
   };
