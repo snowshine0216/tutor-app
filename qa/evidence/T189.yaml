@@ -22,6 +22,7 @@ acs:
     kind: unit
     evidence:
       - 'test: web/src/audio/mic-hold.test.ts :: drops partially filled and queued pre-press 20 ms buffers and resets 16 kHz carry'
+      - 'test: web/src/audio/mic-hold.test.ts :: drops audible pre-press sound, queued and half filled, at 16 and 48 kHz'
       - 'test: web/src/audio/mic-hold.test.ts :: resets 16 kHz carry at begin() so pre-press leftover samples cannot enter the next hold'
       - 'test: web/src/audio/mic-hold.test.ts :: keeps non-hold openMic callers (dictation, continuous mic) carrying samples without tagging'
       - 'test: web/src/audio/mic-hold.test.ts :: writes 50 ms of zeros after a hold id arrives while keeping total length and later audio'

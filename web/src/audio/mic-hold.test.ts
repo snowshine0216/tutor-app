@@ -41,7 +41,7 @@ const setupFakeAudio = (sampleRate = 16_000) => {
     resume: async () => undefined, close: async () => undefined,
   } as unknown as AudioContext;
   return {
-    ctx,
+    ctx, queued,
     process: (ch: Float32Array) => ref.tap!.process([[ch]]),
     flushPort: () => { while (queued.length) ref.onMsg?.({ data: queued.shift()! }); },
     restore: () => urls.forEach((s) => s.mockRestore()),
@@ -50,6 +50,7 @@ const setupFakeAudio = (sampleRate = 16_000) => {
 
 const flush = async () => { for (let i = 0; i < 10; i += 1) await Promise.resolve(); };
 const makeWave = (n: number, amp: number) => Float32Array.from({ length: n }, (_, i) => (i % 2 === 0 ? amp : -amp));
+const soundIn = (queued: WorkletMsg[]) => queued.flatMap((m) => Array.from(m.buf)).filter((v) => v !== 0).length;
 const nonZeroOf = (frames: Int16Array[]) => frames.flatMap((f) => Array.from(f)).filter((s) => s !== 0).length;
 
 const openReadyTalkMic = async (sampleRate = 16_000) => {
@@ -84,6 +85,24 @@ describe('B1 capture-time hold boundary (T189 QUIET)', () => {
     const { frames, samples } = mic.end();
     expect([samples >= 320, nonZeroOf(frames)]).toEqual([true, 0]);
     mic.close(); audio.restore();
+  });
+
+  // The worklet also mutes the first 50 ms after opening; 100 ms of silence lets that pass, so the tone below is real sound.
+  it('drops audible pre-press sound, queued and half filled, at 16 and 48 kHz', { meta: { guards: ['R409.11'] } }, async () => {
+    const heldAfter = async (rate: number, tone: number) => {
+      const { audio, mic } = await openReadyTalkMic(rate);
+      audio.process(new Float32Array(rate / 10));
+      audio.process(makeWave(tone, 0.8));
+      const before = soundIn(audio.queued); // the rest of the tone is still in the half-filled buffer
+      mic.begin();
+      audio.process(new Float32Array(rate / 10));
+      audio.flushPort();
+      const { frames, samples } = mic.end();
+      mic.close(); audio.restore();
+      return { before, enough: samples >= 320, sound: nonZeroOf(frames) };
+    };
+    expect(await heldAfter(16_000, 480)).toEqual({ before: 320, enough: true, sound: 0 });
+    expect(await heldAfter(48_000, 1_500)).toEqual({ before: 1_280, enough: true, sound: 0 });
   });
 
   it('keeps non-hold openMic callers (dictation, continuous mic) carrying samples without tagging', async () => {
