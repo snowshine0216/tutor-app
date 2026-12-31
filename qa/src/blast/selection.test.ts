@@ -18,7 +18,7 @@ it('always runs the common checks and limits the browser and mutation work by le
   expect(steps('Small', ['J1']).recipes).toEqual([recipes[0]]);
   expect(active(steps('Medium'))).toEqual([...common, 'e2e']);
   expect(steps('Medium', [], ['shared']).steps.find(s => s.name === 'mutate')?.command).toContain('shared');
-  expect(steps('Large', [], ['shared']).steps.find(s => s.name === 'mutate')?.command).toBe('npm run -s mutate');
+  expect(steps('Large', [], ['shared']).steps.find(s => s.name === 'mutate')?.command).toBe('npm run -s mutate:selected -- shared');
   expect(steps('Large').recipes).toEqual(recipes);
   expect([steps('Small').review, steps('Medium').review, steps('Large').review]).toEqual([false, true, true]);
 });

@@ -6,6 +6,7 @@ import { prepareGradeContext } from '../grade-context';
 import { judgeMerge } from '../merge';
 import { exampleJourney, exampleProof, pngFixture, exampleSources } from '../grade-fixture';
 import { reportFailures, selectedReportProblems } from './report-proof';
+import { ALL_LOCAL_MUTATION_SETS } from './mutations';
 import { planVerification } from './selection';
 import type { VerificationInput } from './plan';
 
@@ -14,7 +15,7 @@ const base = 'b'.repeat(40);
 const recipe = { id: 'J1', spec: 'qa/e2e/journeys/j1-read.spec.ts', routes: ['/read'], cases: ['J1 example'],
   steps: ['1 screen'], caseSteps: { 'J1 example': ['1 screen'] } };
 const input = (level: 'Small' | 'Medium' | 'Large'): VerificationInput => ({
-  recipes: [recipe], mutations: level === 'Small' ? [] : ['shared'],
+  recipes: [recipe], mutations: level === 'Small' ? [] : level === 'Large' ? [...ALL_LOCAL_MUTATION_SETS] : ['shared'],
   blast: { level, candidate: sha, base, paths: [], journeys: [], reasons: ['fixture'] },
 });
 const report = (level: 'Small' | 'Medium' | 'Large', hosted = false) => {
