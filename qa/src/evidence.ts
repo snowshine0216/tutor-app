@@ -24,7 +24,7 @@ const NOT_BEHAVIOUR = (p: string) => p.startsWith('qa/evidence/') || p.startsWit
 const namePattern = (fragment: string) =>
   new RegExp(fragment.split(/%[sdifjo#%]/).map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*'));
 
-const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined): string | null => {
+export const testProblem = (ac: Ac, rest: string, tests: readonly TestRow[] | undefined): string | null => {
   const [path, name = ''] = rest.split('::').map((x) => x.trim());
   if (!name) return `${ac.id}: name the test (test: <file> :: <test name>)`;
   if (!tests) return null;

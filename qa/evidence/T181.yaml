@@ -24,6 +24,10 @@ acs:
       - "test: qa/src/blast/selection.test.ts :: distinguishes Small, empty Medium, empty-path Large and multi-target local mutate commands"
       - "test: qa/src/hosted-receipt.test.ts :: refuses tampered rows, changed report, missing, malformed or wrong-commit receipts on PR and --full"
       - "test: qa/src/hosted-receipt.test.ts :: refuses duplicate test entries naming the file and test title"
+      - "test: qa/src/hosted-test-coverage.test.ts :: reports renamed spec and missing ts, tsx, mts, js test files while ignoring journeys"
+      - "test: qa/src/hosted-test-coverage.test.ts :: judges cited tests for missing rows, failures, old titles, and it.each patterns"
+      - "test: qa/src/hosted-test-coverage.test.ts :: reports unreadable, invalid, or mismatched evidence files instead of passing"
+      - "test: qa/src/hosted-test-coverage.test.ts :: checks cited evidence from the candidate commit in the real CLI, not the working folder"
   - id: FULL
     text: "--full, main, the nightly run and a failed classification run every mutation set locally, while a Large change from an unlisted path uses its touched files."
     kind: unit

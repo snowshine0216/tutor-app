@@ -93,7 +93,7 @@ Who runs which mutants:
 - Nothing touched: the step is left out with the reason. On Large it adds that GitHub runs every set before the merge.
 - A file that affects every mutant (a Stryker or Vitest configuration, the lockfile, the list of parts) adds nothing locally. It makes the change Large, so GitHub runs everything.
 - `npm run verify -- --full` and `main` run every set. A failed classification is Large, and then the local step runs every set too, because the touched files are not known. A page lookup that fails counts as a failed classification.
-- The report names the level, the files mutated here and the sets that GitHub still has to run. `verify:done`, the grade, the hosted report and `merge:safe` work out the same selection and refuse a report that left out a touched file.
+- The report names the level, the files mutated here and the sets that GitHub still has to run. `verify:done`, the grade, the hosted report and `merge:safe` work out the same selection and refuse a report that left out a touched file. The `test` step fails for any test file outside `qa/e2e/journeys/` with no row in `tests.json`, and the hosted report checks every `test:` line in changed `qa/evidence/T*.yaml` files read from the candidate commit.
 - `merge:safe` still needs a successful `mutate-tutor` job. A Large PR is not ready for the merge before it.
 
 What we give up: when a change elsewhere weakens the tests of a mutated file, we learn it on the PR and not on the Mac.

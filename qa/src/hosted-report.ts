@@ -1,7 +1,10 @@
 // Pure: validate the report.json and tests.json produced by hosted `verify-tutor` (QA_MUTATE_ELSEWHERE=1).
+import { parse } from 'yaml';
 import { selectedReportProblems, type VerificationProof } from './blast/report-proof';
 import { receiptProblems, type Artifacts, type Receipt } from './check-receipt';
 import { NOT_RUN_TEST_STATUSES, receiptShapeProblems, testsShapeProblems } from './check-schema';
+import { testProblem, type TestRow } from './evidence';
+import { evidenceSchema } from './grade-context';
 import { VERIFY_STEPS } from './steps';
 
 const EXPECTED_SKIP = 'mutate';
@@ -115,6 +118,37 @@ const fullLevelProblems = (report: unknown, full: boolean): string[] => {
   return report.level === 'Small' || report.level === 'Medium'
     ? [`report level ${report.level} does not meet Large, the full run was requested`]
     : [];
+};
+
+export const EVIDENCE_PATH = /^qa\/evidence\/T[^/]*\.yaml$/;
+export type EvidenceEntry = { path: string; text?: string };
+
+const isTestRow = (v: unknown): v is TestRow =>
+  isRecord(v) && typeof v.file === 'string' && typeof v.name === 'string' && typeof v.status === 'string';
+
+type ParsedEvidence = { ok: true; file: ReturnType<typeof evidenceSchema.parse> } | { ok: false; error: string };
+const parseEvidenceEntry = ({ path, text }: EvidenceEntry): ParsedEvidence => {
+  if (text === undefined) return { ok: false, error: `${path}: unreadable evidence file` };
+  try { return { ok: true, file: evidenceSchema.parse(parse(text)) }; }
+  catch (err) { return { ok: false, error: `${path}: unreadable evidence file (${err instanceof Error ? err.message.split('\n')[0] : 'parse error'})` }; }
+};
+
+const citedProblemsInFile = (entry: EvidenceEntry, tests: readonly TestRow[] | undefined): string[] => {
+  const parsed = parseEvidenceEntry(entry);
+  if (!parsed.ok) return [parsed.error];
+  const expectedTask = entry.path.slice('qa/evidence/'.length, -'.yaml'.length);
+  if (parsed.file.task !== expectedTask) return [`${entry.path}: task mismatch (${parsed.file.task})`];
+  return parsed.file.acs.flatMap((ac) => ac.evidence.flatMap((ref) => {
+    const match = /^test:\s*(.*)$/.exec(ref);
+    const problem = match ? testProblem(ac, match[1], tests) : null;
+    return problem ? [`${entry.path}: ${problem}`] : [];
+  }));
+};
+
+export const hostedEvidenceProblems = (entries: readonly EvidenceEntry[], tests: unknown): string[] => {
+  if (entries.length === 0) return [];
+  const rows = Array.isArray(tests) ? tests.filter(isTestRow) : undefined;
+  return entries.flatMap((entry) => citedProblemsInFile(entry, rows));
 };
 
 export const hostedReportProblems = (report: unknown, expectedSha: string, proof?: VerificationProof, full = false): string[] => {

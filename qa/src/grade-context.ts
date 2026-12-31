@@ -12,7 +12,7 @@ import { VERIFY_STEPS } from './steps';
 const text = z.string().trim().min(1);
 // A value that is later compared exactly, such as a test name: it keeps its spaces and still may not be blank.
 const exact = z.string().refine((value) => value.trim() !== '', 'is blank');
-const evidenceSchema = z.object({ task: text, acs: z.array(z.object({ id: text, kind: z.enum(['unit', 'api', 'ui', 'eval', 'review', 'human']), text, evidence: z.array(text) })).min(1) });
+export const evidenceSchema = z.object({ task: text, acs: z.array(z.object({ id: text, kind: z.enum(['unit', 'api', 'ui', 'eval', 'review', 'human']), text, evidence: z.array(text) })).min(1) });
 const journeySchema = z.object({
   title: exact, durationMs: z.number().default(0), status: z.literal('passed'), steps: z.array(z.object({ name: exact, path: text })),
   video: text.optional(), trace: text.optional(), end: text.optional(),

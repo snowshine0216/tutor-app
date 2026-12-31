@@ -6,6 +6,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { readRepoFiles } from './checks/repo-files';
+import { isVerifyFile, missingTestFileProblems } from './missing-tests';
 import { isCode } from './checks/types';
 import { extract } from './guards/extract';
 import { correctionsReport } from './guards/report';
@@ -65,9 +66,14 @@ const ids = plan.review ? featureIds(readFileSync(join(root, MAP_PATH), 'utf8'))
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const executions = existsSync(checksFile) ? JSON.parse(readFileSync(checksFile, 'utf8')) : [];
-const proof = correctionsReport(extract(readRepoFiles(root, isCode)), tests, executions);
+const repoFiles = readRepoFiles(root, isVerifyFile);
+const proof = correctionsReport(extract(repoFiles.filter((f) => isCode(f.path))), tests, executions);
 writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
-const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
+const problems = [
+  ...proof.problems,
+  ...missingTestFileProblems(repoFiles.map((f) => f.path), tests),
+  ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f),
+];
 const recipes = [...plan.recipes];
 const specs = recipes.map((r: { spec: string }) => r.spec);
 const gaps = [
