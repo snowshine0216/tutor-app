@@ -96,10 +96,17 @@ const checkPhoneLayout = async (page: Page, c: Controls) => {
   expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(390);
 };
 
-const filterClearAndPhoneStep = async (page: Page, c: Controls) => {
+const checkGradeOnly = async (page: Page, c: Controls) => {
   await c.filterGrade.selectOption('一年级');
   await expect(page.getByRole('article')).toHaveCount(3);
+  await expect(c.rowOf('学期测试 · 默认')).toBeVisible();
   await expect(c.rowOf('学期测试 · 整年级')).toBeVisible();
+  await expect(c.rowOf('学期测试 · 一下')).toBeVisible();
+  await expect(c.rowOf('学期测试 · 待学会')).toHaveCount(0);
+};
+
+const filterClearAndPhoneStep = async (page: Page, c: Controls) => {
+  await checkGradeOnly(page, c);
   await c.filterGrade.selectOption('');
   await c.filterSemester.selectOption('上半学期');
   await expect(page.getByRole('article')).toHaveCount(2);
