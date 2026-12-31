@@ -35,6 +35,7 @@ export const cpuMs = (): number => {
   return (user + system) / 1000;
 };
 
+// A single synchronous call cannot be interrupted, so the limit is checked between calls.
 const timeBatch = (fn: (size: number) => void, size: number, batch: number): number => {
   const from = cpuMs();
   for (let i = 0; i < batch; i += 1) fn(size);

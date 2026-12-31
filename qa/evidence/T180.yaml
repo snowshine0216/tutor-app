@@ -10,6 +10,10 @@ acs:
       - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags local clock aliases such as perfNow"
       - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags a helper that returns elapsed time and its comparison"
       - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags elapsed-time comparisons in if and while conditions"
+      - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags timestamps assigned after declaration"
+      - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags destructured Date.now and performance.now aliases"
+      - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests flags elapsed expressions wrapped in Math.* calls while allowing timestamps as data"
+      - "test: qa/src/checks/clock.test.ts :: C11 clockCheck: no elapsed wall-clock comparisons in tests reports an unparseable test file as a C11 finding instead of silently skipping it"
       - "test: shared/src/test-growth.test.ts :: test-growth helper passes linear work at n and 4n"
       - "test: shared/src/test-growth.test.ts :: test-growth helper fails quadratic work clearly above linear growth"
       - "test: shared/src/test-growth.test.ts :: test-growth helper fails exponential work quickly via the upper limit without hanging"
@@ -28,6 +32,9 @@ acs:
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors caps listed failures at 20 and reports \"and n more\""
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors names exact missing fields and failed steps instead of a vague invalid-report message"
       - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors writes the failure summary to GITHUB_STEP_SUMMARY and stderr and exits 1"
+      - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors deduplicates repeated problems, caps failures plus remaining problems at 20, and keeps flaky journeys capped separately"
+      - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors keeps failed steps from report.json when tests.json is broken and names tests.json as one problem"
+      - "test: qa/src/hosted-summary.test.ts :: SAY: hosted summary and exact report-proof errors shares the 20-line cap across failures and remaining non-duplicate problems"
   - id: FLAKY
     text: "Playwright retries once only when GITHUB_ACTIONS is 'true'. Pass-on-retry is marked flaky with its first error in the report and summary; two failures fail; reconcile, proof-coverage and visited-pages use only the latest attempt so failed attempts never satisfy a required step or fail on a missing trace."
     kind: unit
