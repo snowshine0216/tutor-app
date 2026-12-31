@@ -53,7 +53,7 @@ describe('test-growth helper', () => {
   });
 
   it('fails quadratic work clearly above linear growth', { meta: { guards: ['R420.2'] }, timeout: 15_000 }, () => {
-    expect(() => expectLinearGrowth(quadraticWork, { start: 200, maxN: 12_000, totalMs: 6_000, label: 'quad' }))
+    expect(() => expectLinearGrowth(quadraticWork, { start: 200, maxN: 3_200, label: 'quad' }))
       .toThrow(/quad.*grew.*faster than linear/i);
   });
 
