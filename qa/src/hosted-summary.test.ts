@@ -47,6 +47,27 @@ const seedRunDir = (dir: string) => {
   return { sha, latest, summaryFile };
 };
 
+const seedMix = (dir: string, sha: string) => {
+  const steps = VERIFY_STEPS.map((s) => ({
+    ...s, status: s.name === 'test' || s.name === 'e2e' ? 'fail' as const : s.name === 'mutate' ? 'skip' as const : 'pass' as const,
+    durationMs: 1, output: '',
+  }));
+  const failedJourneys = Array.from({ length: 25 }, (_, i) => ({ ...exampleJourney, title: `J fail ${i}`, status: 'failed', durationMs: 1 }));
+  const flakyJourneys = Array.from({ length: 22 }, (_, i) => ({ ...exampleJourney, title: `J flaky ${i}`, status: 'passed', flaky: true, firstError: `boom ${i}`, durationMs: 1 }));
+  const report = { ...buildReport({ sha, dirty: false, startedAt: '2026-12-31T00:00:00Z', steps, journeys: [...failedJourneys, ...flakyJourneys] }), level: 'Large', base: sha };
+  writeFileSync(join(dir, 'report.json'), JSON.stringify(report));
+  const problems = ['failed step "test"', 'failed step "e2e"', ...failedJourneys.map((j) => `failed journey "${j.title}" (failed)`)];
+  return { report, problems };
+};
+
+const checkMixLines = (lines: string[]) => {
+  expect(lines.filter((l) => l.startsWith('- failed '))).toHaveLength(20);
+  expect(lines).toContain('- and 8 more');
+  expect(lines.filter((l) => l.startsWith('- flaky journey:'))).toHaveLength(20);
+  expect(lines).toContain('- and 2 more');
+  expect(lines.filter((l) => l.includes('hosted report:'))).toHaveLength(0);
+};
+
 describe('SAY: hosted summary and exact report-proof errors', () => {
   it('names failed steps, tests (file and title), and journeys in the first lines', { meta: { guards: ['R420.9'] } }, () => {
     const report = buildReport({
@@ -104,7 +125,49 @@ describe('SAY: hosted summary and exact report-proof errors', () => {
       expect(res.status).toBe(1);
       expect(readFileSync(summaryFile, 'utf8').split('\n').slice(0, 5).join('\n')).toContain('shared/src/x.test.ts :: boom');
       expect(res.stderr).toContain('shared/src/x.test.ts :: boom');
-      expect(res.stderr).toContain('failed step "test"');
+      expect(res.stderr).toContain('- failed step: test');
+      expect(res.stderr).not.toContain('hosted report: failed step');
     } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('deduplicates repeated problems, caps failures plus remaining problems at 20, and keeps flaky journeys capped separately', { meta: { guards: ['R420.20'] }, timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-cap-'));
+    try {
+      const { sha, latest, summaryFile } = seedRunDir(dir);
+      const { report, problems } = seedMix(dir, sha);
+      checkMixLines(renderHostedSummary({ report, tests: [{ file: 'shared/src/x.test.ts', name: 'boom', status: 'failed' }], problems }).trim().split('\n'));
+      const res = spawnSync(TSX, [CLI, latest], {
+        cwd: dir, encoding: 'utf8',
+        env: { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha, GITHUB_STEP_SUMMARY: summaryFile },
+      });
+      expect(res.status).toBe(1);
+      checkMixLines(res.stderr.trim().split('\n'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('keeps failed steps from report.json when tests.json is broken and names tests.json as one problem', { meta: { guards: ['R420.21'] }, timeout: 60_000 }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tutor-hosted-badtests-'));
+    try {
+      const { sha, latest, summaryFile } = seedRunDir(dir);
+      writeFileSync(join(dir, 'tests.json'), '{broken json');
+      const res = spawnSync(TSX, [CLI, latest], {
+        cwd: dir, encoding: 'utf8',
+        env: { ...process.env, TUTOR_HEAD: sha, TUTOR_BASE_SHA: sha, GITHUB_STEP_SUMMARY: summaryFile },
+      });
+      expect(res.status).toBe(1);
+      expect(res.stderr).toContain('- failed step: test');
+      expect(res.stderr).toContain('tests.json');
+      expect(res.stderr.trim().split('\n')).toHaveLength(2);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('shares the 20-line cap across failures and remaining non-duplicate problems', { meta: { guards: ['R420.22'] } }, () => {
+    const tests = Array.from({ length: 19 }, (_, i) => ({ file: `f${i}.test.ts`, name: `c${i}`, status: 'failed' }));
+    const problems = ['extra problem 1', 'extra problem 2', 'extra problem 3'];
+    const lines = renderHostedSummary({ report: undefined, tests, problems }).trim().split('\n');
+    expect(lines).toHaveLength(21);
+    expect(lines.at(-1)).toBe('- and 2 more');
+    expect(lines).toContain('hosted report: extra problem 1');
+    expect(lines).not.toContain('hosted report: extra problem 2');
   });
 });

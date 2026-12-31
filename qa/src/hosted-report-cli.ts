@@ -10,12 +10,19 @@ import { printThenExit } from './print-exit';
 
 const readJson = (path: string): unknown => (existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) as unknown : undefined);
 
-const readLatest = (latestFile: string): { report: unknown; tests: unknown; dir: string } | undefined => {
+const readTests = (path: string): { tests?: unknown; problem?: string } => {
+  if (!existsSync(path)) return {};
+  try { return { tests: JSON.parse(readFileSync(path, 'utf8')) as unknown }; }
+  catch (error) { return { problem: `invalid tests.json: ${error instanceof Error ? error.message : 'parse error'}` }; }
+};
+
+const readLatest = (latestFile: string): { report: unknown; tests: unknown; dir: string; extra: string[] } | undefined => {
   if (!existsSync(latestFile)) return undefined;
   const dir = readFileSync(latestFile, 'utf8').trim();
   const reportFile = dir ? join(dir, 'report.json') : '';
   if (!reportFile || !existsSync(reportFile)) return undefined;
-  return { report: readJson(reportFile), tests: readJson(join(dir, 'tests.json')), dir };
+  const { tests, problem } = readTests(join(dir, 'tests.json'));
+  return { report: readJson(reportFile), tests, dir, extra: problem ? [problem] : [] };
 };
 
 const checkLatest = (file: string, sha: string): { problems: string[]; report?: unknown; tests?: unknown } => {
@@ -23,7 +30,7 @@ const checkLatest = (file: string, sha: string): { problems: string[]; report?: 
     const latest = readLatest(file);
     if (!latest) return { problems: ['no verify report found'] };
     const proof = verificationProof(repoRoot(), latest.dir, { base: ciBase(), candidate: sha });
-    return { problems: hostedReportProblems(latest.report, sha, proof), report: latest.report, tests: latest.tests };
+    return { problems: [...hostedReportProblems(latest.report, sha, proof), ...latest.extra], report: latest.report, tests: latest.tests };
   } catch (error) {
     return { problems: [error instanceof Error ? error.message : 'invalid verify report'] };
   }
