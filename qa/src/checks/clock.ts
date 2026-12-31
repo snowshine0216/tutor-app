@@ -1,5 +1,5 @@
 // C11: no elapsed wall-clock comparisons in tests (Date.now / performance.now or local aliases subtracted and compared).
-import { chain, descend, isFunction, parseSource, unwrap, type N } from '../guards/ast';
+import { chain, descend, isFunction, keyName, parseSource, unwrap, type N } from '../guards/ast';
 import { testFile, type Check, type Finding, type SourceFile } from './types';
 
 type Env = {
@@ -51,10 +51,19 @@ const isTimestamp = (node: N, env: Env): boolean => {
   return isClockCall(n, env) || (n.type === 'Identifier' && env.timestamps.has(n.name));
 };
 
+const isMathCall = (node: N): boolean => {
+  const c = chain(unwrap(node));
+  return c.length === 2 && c[0] === 'Math';
+};
+
 const isElapsedExpr = (node: N, env: Env): boolean => {
   const n = unwrapAwait(node);
   if (n.type === 'Identifier') return env.elapsedVars.has(n.name);
-  if (n.type === 'CallExpression' && unwrap(n.callee).type === 'Identifier') return env.elapsedFns.has(unwrap(n.callee).name);
+  if (n.type === 'CallExpression') {
+    const callee = unwrap(n.callee);
+    if (isMathCall(callee)) return n.arguments.some((a: N) => isElapsedExpr(a, env));
+    return callee.type === 'Identifier' && env.elapsedFns.has(callee.name);
+  }
   if (n.type !== 'BinaryExpression') return false;
   if (n.operator === '-') return isTimestamp(n.left, env) && isTimestamp(n.right, env);
   return (n.operator === '/' || n.operator === '*') && (isElapsedExpr(n.left, env) || isElapsedExpr(n.right, env));
@@ -77,6 +86,25 @@ const addName = (set: Set<string>, name: string | undefined): boolean => {
   return true;
 };
 
+const recordBinding = (name: string, init: N, env: Env): boolean => {
+  const c = isClockAliasInit(init, env) && addName(env.clockFns, name);
+  const t = isTimestamp(init, env) && addName(env.timestamps, name);
+  const e = isElapsedExpr(init, env) && addName(env.elapsedVars, name);
+  const ef = isFunction(init) && returnExprs(init).some((r) => isElapsedExpr(r, env)) && addName(env.elapsedFns, name);
+  return c || t || e || ef;
+};
+
+const recordDestructuredClock = (pattern: N, init: N, env: Env): boolean => {
+  if (init.type !== 'Identifier' || (init.name !== 'Date' && init.name !== 'performance')) return false;
+  let changed = false;
+  for (const p of pattern.properties) {
+    if (p.type === 'ObjectProperty' && keyName(p) === 'now' && p.value.type === 'Identifier') {
+      if (addName(env.clockFns, p.value.name)) changed = true;
+    }
+  }
+  return changed;
+};
+
 const stepNode = (node: N, env: Env): boolean => {
   if (node.type === 'FunctionDeclaration') {
     const rets = returnExprs(node);
@@ -84,14 +112,13 @@ const stepNode = (node: N, env: Env): boolean => {
     const elapsedHit = rets.some((r) => isElapsedExpr(r, env)) && addName(env.elapsedFns, node.id?.name);
     return clockHit || elapsedHit;
   }
-  if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier' && node.init) {
-    const name = node.id.name;
+  if (node.type === 'VariableDeclarator' && node.init) {
     const init = unwrap(node.init);
-    const c = isClockAliasInit(init, env) && addName(env.clockFns, name);
-    const t = isTimestamp(init, env) && addName(env.timestamps, name);
-    const e = isElapsedExpr(init, env) && addName(env.elapsedVars, name);
-    const ef = isFunction(init) && returnExprs(init).some((r) => isElapsedExpr(r, env)) && addName(env.elapsedFns, name);
-    return c || t || e || ef;
+    if (node.id.type === 'Identifier') return recordBinding(node.id.name, init, env);
+    if (node.id.type === 'ObjectPattern') return recordDestructuredClock(node.id, init, env);
+  }
+  if (node.type === 'AssignmentExpression' && node.operator === '=' && node.left.type === 'Identifier') {
+    return recordBinding(node.left.name, unwrap(node.right), env);
   }
   return false;
 };
@@ -125,7 +152,10 @@ const scanFile = (file: SourceFile): Finding[] => {
     const nodes = descend(parseSource(file).program);
     const env = buildEnv(nodes);
     return violationLines(nodes, env).map((line) => ({ check: 'C11', path: file.path, line, message: MESSAGE }));
-  } catch { return []; }
+  } catch (error) {
+    const reason = error instanceof Error ? error.message.split('\n')[0] : 'parse error';
+    return [{ check: 'C11', path: file.path, line: 1, message: `cannot parse test file to check elapsed wall-clock comparisons: ${reason}` }];
+  }
 };
 
 export const clockCheck: Check = {

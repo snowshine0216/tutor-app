@@ -96,4 +96,49 @@ describe('C11 clockCheck: no elapsed wall-clock comparisons in tests', () => {
     );
     expect(lines([prod])).toEqual([]);
   });
+
+  it('flags timestamps assigned after declaration', { meta: { guards: ['R420.23'] } }, () => {
+    const file = f('backend/src/assign.test.ts',
+      "it('assign', () => {",
+      '  let t;',
+      '  t = Date.now();',
+      '  expect(Date.now() - t).toBeLessThan(50);',
+      '});',
+    );
+    expect(lines([file])).toEqual(['backend/src/assign.test.ts:4']);
+  });
+
+  it('flags destructured Date.now and performance.now aliases', { meta: { guards: ['R420.24'] } }, () => {
+    const file = f('backend/src/destr.test.ts',
+      'const { now } = Date;',
+      'const { now: perf } = performance;',
+      'const t = now();',
+      'expect(now() - t).toBeLessThan(50);',
+      'const p = perf();',
+      'expect(perf() - p).toBeLessThan(50);',
+      'const row = { ts: now() };',
+    );
+    expect(lines([file])).toEqual(['backend/src/destr.test.ts:4', 'backend/src/destr.test.ts:6']);
+  });
+
+  it('flags elapsed expressions wrapped in Math.* calls while allowing timestamps as data', { meta: { guards: ['R420.25'] } }, () => {
+    const file = f('web/src/math.test.ts',
+      'const t = performance.now();',
+      'expect(Math.round(performance.now() - t)).toBeLessThan(50);',
+      'const dt = Math.max(0, performance.now() - t);',
+      'expect(dt).toBeLessThan(50);',
+      'const sec = Math.floor(Date.now() / 1000);',
+      'expect(sec).toBeGreaterThan(0);',
+      'expect(Math.round(Date.now() - 30_000)).toBeGreaterThan(0);',
+    );
+    expect(lines([file])).toEqual(['web/src/math.test.ts:2', 'web/src/math.test.ts:4']);
+  });
+
+  it('reports an unparseable test file as a C11 finding instead of silently skipping it', { meta: { guards: ['R420.26'] } }, () => {
+    const broken = f('backend/src/broken.test.ts', 'const x = (');
+    const findings = clockCheck.run([broken]);
+    expect(findings).toHaveLength(1);
+    expect(findings[0]).toMatchObject({ check: 'C11', path: 'backend/src/broken.test.ts', line: 1 });
+    expect(findings[0]!.message).toContain('cannot parse');
+  });
 });
