@@ -12,9 +12,12 @@ export const safeReplyPart = (text: string, item: UnderstandItem, childMessage?:
   return signs(kept) >= MIN_REPLY && checkUnderstandReply(kept, item, childMessage).ok ? kept : undefined;
 };
 
-// A word keeps its explanation up to the first clause that names the answer.
-export const safeMeaningPart = (meaning: string, item: UnderstandItem, asked: string): string | undefined => {
-  const clauses = meaning.split(/(?=[，,；;。（(])/);
+// An explanation is kept up to the first clause that names the answer.
+export const longestSafePart = (text: string, isSafe: (part: string) => boolean, least = 1): string | undefined => {
+  const clauses = text.split(/(?=[，,；;。（(])/);
   const cut = clauses.map((_, i) => clauses.slice(0, clauses.length - i).join('').trim());
-  return cut.find((part) => signs(part) > 0 && !/[（(][^）)]*$/.test(part) && wordMeaningOk(part, item, asked));
+  return cut.find((part) => signs(part) >= least && !/[（(][^）)]*$/.test(part) && isSafe(part));
 };
+
+export const safeMeaningPart = (meaning: string, item: UnderstandItem, asked: string): string | undefined =>
+  longestSafePart(meaning, (part) => wordMeaningOk(part, item, asked));

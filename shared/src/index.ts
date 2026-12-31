@@ -25,7 +25,7 @@ export * from './photo-timing';
 export * from './teach';
 export * from './understand/words';
 export * from './understand/parts';
-export { safeReplyPart } from './understand/safe-part';
+export { longestSafePart, safeReplyPart } from './understand/safe-part';
 export { buildOpening, safeOpeningWords, languageOf, INVITATION_ZH, INVITATION_EN } from './understand/opening';
 export { asksWholeMeaning, isDontUnderstand, containsWholeMeaning, ensureWholeMeaning } from './understand/whole-meaning';
 export { checkUnderstandReply, SAFE_FALLBACK_LINE, SAFE_FALLBACK_ZH, SAFE_FALLBACK_EN, safeFallbackLine, type ReplyCheckResult } from './understand/reply-check';

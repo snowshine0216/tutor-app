@@ -36,5 +36,7 @@ Spec: [SPEC-voice-and-chat.md](../docs/SPEC-voice-and-chat.md). Criteria are in 
 - [ ] T190 review3: short disclosures still pass the reply check when written by hand ("An goes before orange.", "On the bed." when the page gives no key); none of the 57 real replies did this
 - [ ] T190 review3: her question disappears from the page when an expired talk starts again (it is still answered)
 - [ ] T190 grade: a reply that is only a question already asked is still sent
+- [ ] T190: a whole meaning can say that the answer is a yes ("把肯定回答写出来", en8); the photo prompt should ask for the question only
+- [ ] T190: the photo prompt says "Yes, I ____ 只填 do", so "Can you ...?" was read as do in 3 of 14 readings; code repairs it (R411.59), the prompt should name can too
 - [ ] T190 grade: finger counting past ten is not practical (me4)
 - [ ] T190 review3: a good example is refused when its number is by chance the answer

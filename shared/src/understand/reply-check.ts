@@ -7,6 +7,7 @@ import { fillsBlank, namedAnswer, namesAsAnswer, picksChoice } from './photo-lea
 import {
   countsAskedThing, givesComparison, isBareAnswer, otherRadicalForm, stripOptionLetter, tellsToWriteChoice, tellsWithoutKey,
 } from './answer-forms';
+import { completesBlank, handsOverWord, tellsToCopy } from './blank-neighbours';
 import { hasWrongSum } from './sum-check';
 import { isVerdict } from './verdict-check';
 import { asksWholeMeaning } from './whole-meaning';
@@ -105,9 +106,17 @@ const picksBesideList = (text: string, item: UnderstandItem): boolean => {
 const pairsAnswer = (text: string, core: string): boolean =>
   /^[a-z]+$/i.test(core) && new RegExp(`(?<![a-z])${core}(?![a-z])["'”’」\\s]*(?:搭?配(?!哪|谁|什么)|用在|用于|goes with|is for)`, 'i').test(text);
 
+// "第一个选项，是不是嘴巴张得最大" points at the right choice by its place.
+const ORDINALS = '一二三四五六七八';
+const pointsAtPlace = (text: string, item: UnderstandItem, core: string): boolean => {
+  const at = item.options.findIndex((o) => stripOptionLetter(o) === core) + 1;
+  const place = (n: number) => new RegExp(`第(?:${n}|${ORDINALS[n - 1]})个(?:选项|拼音|答案|读音)`).test(text);
+  return at > 0 && place(at) && !item.options.some((_, i) => i + 1 !== at && place(i + 1));
+};
+
 const choiceLeaks = (text: string, item: UnderstandItem, childMessage?: string): boolean => {
   const core = stripOptionLetter(item.answer);
-  if (tellsToWriteChoice(text, item) || pairsAnswer(text, core)) return true;
+  if (tellsToWriteChoice(text, item) || pairsAnswer(text, core) || pointsAtPlace(text, item, core)) return true;
   if (COMMON_OPTION_WORDS.has(core.toLowerCase())) return false;
   if (askedAboutWord(childMessage, item.answer)) return revealsClueWithAnswer(text, item);
   if (listsChoices(text, item)) return picksBesideList(text, item);
@@ -121,6 +130,8 @@ const answerLeaks = (text: string, item: UnderstandItem, childMessage?: string):
   if (!item.answer.trim()) return tellsWithoutKey(text, item);
   if (isBareAnswer(text, item) || givesComparison(text, item)) return true;
   if (namedAnswer.test(text) || namesAsAnswer(text, item) || fillsBlank(text, item)) return true;
+  const word = stripOptionLetter(item.answer);
+  if (completesBlank(text, item, word) || tellsToCopy(text, item, word.replace(/^(?:an?|the)\s+/i, '')) || handsOverWord(text, word.replace(/^(?:an?|the)\s+/i, ''))) return true;
   if (/^\d+$/.test(stripOptionLetter(item.answer))) return numericAnswerLeak(text, item);
   if (tellsToWriteChoice(text, item)) return true;
   if (isChoice(item)) return choiceLeaks(text, item, childMessage);

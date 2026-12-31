@@ -34,6 +34,7 @@ acs:
       - 'test: shared/src/understand/whole-meaning.test.ts :: recognizes Chinese and English requests for the whole sentence meaning'
       - 'test: shared/src/understand/whole-meaning.test.ts :: matches all 21 review wordings, 啥意思, leading negations, and second 我不懂 variants (B5)'
       - 'test: shared/src/understand/whole-meaning.test.ts :: puts the whole meaning first when the reply lacks it and leaves it alone when present'
+      - 'test: backend/src/understand/safe-meaning.test.ts :: tells the whole meaning without the part that gives the answer'
       - 'test: shared/src/understand/round2-fixes.test.ts :: recognizes ordinary whole-meaning requests and rejects single-word asks'
       - 'test: shared/src/understand/round2-fixes.test.ts :: recognizes short confused messages without English words'
       - 'test: backend/src/understand/chat.test.ts :: prepends whole meaning when required and missing, and returns meaning alone on failure (MEANING)'
@@ -86,7 +87,14 @@ acs:
       - 'test: backend/src/understand/chat.test.ts :: sends the good part when both tries give the answer away'
       - 'test: backend/src/brain/trailing-choices.test.ts :: takes the choices off a question read as a blank to fill, too'
       - 'test: backend/src/understand/unsure-answer.test.ts :: keeps the unsure answer on the server'
+      - 'test: backend/src/brain/short-answer.test.ts :: takes the helper word of the question for a short Yes answer, not the wrong one the photo call wrote'
+      - 'test: backend/src/brain/short-answer.test.ts :: changes no other answer'
       - 'test: shared/src/understand/real-replies.test.ts :: lets a meaning ask Yes 还是 No, and still refuses one of them alone'
+      - 'test: shared/src/understand/blank-neighbours.test.ts :: refuses the answer after the word printed before the blank'
+      - 'test: shared/src/understand/blank-neighbours.test.ts :: keeps ordinary English, the printed question and what the tutor says of itself'
+      - 'test: shared/src/understand/blank-neighbours.test.ts :: refuses handing over the word with the instruction to write it'
+      - 'test: shared/src/understand/blank-neighbours.test.ts :: refuses pointing at the right choice by its place, and keeps a look at each of them'
+      - 'test: shared/src/understand/blank-neighbours.test.ts :: refuses telling her to copy a word of the question into the blank, and keeps sending her to look'
       - 'test: qa/src/evals/understand/free-chat-eval.test.ts :: compares the opening with the answer of the case when the page gives no key'
       - 'test: backend/src/understand/turn.test.ts :: never sends the page a meaning that was too telling to say'
       - 'test: backend/src/understand/review-fixes.test.ts :: never leaks an unsafe or wrong-sum stored meaning into lines or meaning field (B2)'
@@ -96,7 +104,7 @@ acs:
     evidence:
       - 'eval: @run/understand.json'
       - 'eval: @run/long-page.json'
-    notes: 'Real qwen3.8-flash recordings of 2027-01-01, approved by the parent (at most CNY 2 for both evals; every round together cost CNY 0.79). Eleven understand rounds were recorded: nine failed one to six of 24 talks, one passed and Codex found the answer of en3 in its opening; each fault was repaired (R411.30 to R411.53). The last round passes all 24 talks and 6 pages, compared with the answers of the cases, and is the one kept. The model answers differently every time, so a new recording can still show a new fault. The faults the checks must catch: replay-faults.test.ts (R411.10, R411.11, R411.27, R411.33).'
+    notes: 'Real qwen3.8-flash recordings of 2027-01-01, approved by the parent (at most CNY 2 for both evals; every round together cost CNY 1.11). Sixteen understand rounds were recorded: twelve failed one to six of 24 talks, and three passed but showed an answer when read by hand or by Codex (en3 in the opening, en5 in a reply); each fault was repaired (R411.30 to R411.61). The last round passes all 24 talks and 6 pages, compared with the answers of the cases; every delivered reply in it was read by hand and none gives the answer. It is the one kept. The model answers differently every time, so a new recording can still show a new fault. The faults the checks must catch: replay-faults.test.ts (R411.10, R411.11, R411.27, R411.33).'
   - id: IPAD
     text: 'The parent holds, speaks and gets an answer to three follow-up questions in a row on the iPad.'
     kind: human

@@ -4,10 +4,10 @@ import { mathSubject } from './math-reading';
 import { extractJson, figureField, subjectField } from './parse';
 import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
-import { withoutTrailingChoices } from './trailing-choices';
+import { withShortAnswer } from './short-answer';
+import { withoutListedChoices } from './trailing-choices';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-const PAGE_LIMIT = READ_PAGE_LIMIT;
 
 // D66: arith / compare let the calculator set a maths answer; anything else is checked as text.
 const check = z.union([
@@ -123,23 +123,23 @@ const readQuestion = (value: unknown, repair: () => void) => question.safeParse(
 
 const scanLabels = (questions: unknown[], inventory?: string[]) => {
   const labels = questions.map(explicitLabel);
-  const aligned = inventory && labels.length >= Math.min(PAGE_LIMIT, inventory.length)
+  const aligned = inventory && labels.length >= Math.min(READ_PAGE_LIMIT, inventory.length)
     && labels.every((label, i) => label === undefined || label === inventory[i]);
   return labels.map((label, i) => label
     ?? (aligned && !readQuestion(questions[i], () => {}).success ? inventory[i] : undefined) ?? String(i + 1));
 };
 
 const pagePositions = (labels: string[], overflow?: string[]) => {
-  if (!overflow || overflow.length <= PAGE_LIMIT) return labels.slice(0, PAGE_LIMIT).map((_, i) => i);
+  if (!overflow || overflow.length <= READ_PAGE_LIMIT) return labels.slice(0, READ_PAGE_LIMIT).map((_, i) => i);
   const slots = Map.groupBy(labels.keys(), i => labels[i]);
-  return overflow.slice(0, PAGE_LIMIT).flatMap(label => {
+  return overflow.slice(0, READ_PAGE_LIMIT).flatMap(label => {
     const i = slots.get(label)?.shift();
     return i === undefined ? [] : [i];
   });
 };
 
 const disagrees = (inventory: string[], extracted: string[]) =>
-  extracted.length < Math.min(PAGE_LIMIT, inventory.length)
+  extracted.length < Math.min(READ_PAGE_LIMIT, inventory.length)
   || extracted.some((label, i) => label !== inventory[i]);
 
 // Use counts so a duplicate label never masks a different missing question.
@@ -158,7 +158,7 @@ export const missing = (inventory: string[], kept: string[]) => {
 const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
 
 const toQuestion = (read: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
-  const q = ['choose', 'fill'].includes(read.kind) ? { ...read, sentence: withoutTrailingChoices(read.sentence, read.options) } : read;
+  const q = withShortAnswer(withoutListedChoices(read));
   const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
   const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
   const unsure = keyed.answer ? '' : q.answer.trim();

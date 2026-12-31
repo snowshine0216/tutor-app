@@ -1,5 +1,6 @@
 import type { KeyedLesson } from '../../../../backend/src/brain/reading';
-import { understandSessions } from '../../../../backend/src/understand/session';
+import { itemOf, understandSessions } from '../../../../backend/src/understand/session';
+import { safeWholeMeaning } from '../../../../backend/src/understand/turn';
 import type { UnderstandEvent, UnderstandTurn } from '@tutor/shared';
 import { childStepsFor, type ScriptedChildStep } from './scripted-child';
 import type { TalkRecord, UnderstandCaseDef } from './types';
@@ -48,7 +49,7 @@ export const driveTalk = async (sessions: Sessions, lesson: KeyedLesson, n: numb
   const q = lesson.questions[n - 1]!;
   return {
     id: item.id, question: q.sentence, options: q.options, answer: q.answer || item.answer,
-    keywords: q.keywords, meaning: q.meaning, parts: q.parts ?? [],
+    keywords: q.keywords, meaning: safeWholeMeaning(itemOf(lesson, q)) ?? q.meaning, parts: q.parts ?? [],
     lines, turns, ended: last.ended, childTurns: answered,
   };
 };

@@ -17,7 +17,7 @@ type Page = { lesson: KeyedLesson };
 type Store = UnderstandStore;
 type RunResult = { state: UnderstandState; turn: UnderstandTurn };
 
-const itemOf = (lesson: KeyedLesson, q: KeyedQuestion): UnderstandItem => {
+export const itemOf = (lesson: KeyedLesson, q: KeyedQuestion): UnderstandItem => {
   const raw: UnderstandItem = {
     id: lesson.id, n: q.n, subject: lesson.subject, sentence: q.sentence, options: q.options,
     keywords: q.keywords, parts: q.parts ?? [{ id: 'all', text: q.meaning }], meaning: q.meaning, answer: q.answer || (q.unsureAnswer ?? ''),

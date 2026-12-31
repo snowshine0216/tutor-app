@@ -8,3 +8,6 @@ export const withoutTrailingChoices = (sentence: string, options: readonly strin
   const rest = sentence.replace(new RegExp(`[\\s(（]*${list}[\\s)）]*$`), '').trim();
   return rest && /[.?!。？！：:)）_□]$/.test(rest) ? rest : sentence;
 };
+
+export const withoutListedChoices = <Q extends { kind: string; sentence: string; options: readonly string[] }>(q: Q): Q =>
+  ['choose', 'fill'].includes(q.kind) ? { ...q, sentence: withoutTrailingChoices(q.sentence, q.options) } : q;
