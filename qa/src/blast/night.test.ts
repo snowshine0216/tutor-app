@@ -33,6 +33,8 @@ it('the scheduled workflow runs full after preflight and records success only af
   expect(mutate.needs).toBe('preflight');
   expect(mutate.if).toContain('preflight.outputs.run');
   expect(record.needs).toEqual(['preflight', 'verify', 'mutate']);
+  expect(record.if).toContain('always()');
+  expect(record.if).toContain('preflight.outputs.run');
   expect(record.steps.at(-1).if).toContain("needs.verify.result == 'success'");
   expect(record.steps.at(-1).if).toContain("needs.mutate.result == 'success'");
   expect(record.steps.some((s: { if?: string }) => s.if?.includes("!= 'success'"))).toBe(true);
@@ -58,15 +60,18 @@ it('reads exact first-parent log records and rejects an incidental PR number as 
 });
 
 it('gives the nightly verify step its own timeout under the job timeout and reports merges on failure', { meta: { guards: ['R362.32'] } }, () => {
-  const workflow = parse(readFileSync(new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url), 'utf8'));
-  const job = workflow.jobs.verify;
-  const verify = job.steps.find((s: { run?: string }) => s.run?.includes('npm run verify -- --full'));
-  const failure = workflow.jobs.record.steps.find((s: { run?: string }) => s.run?.includes('night-cli.ts failure'));
+  const { verify, record } = parse(readFileSync(new URL('../../../.github/workflows/verify-nightly.yml', import.meta.url), 'utf8')).jobs;
+  const job = verify;
+  const verifyStep = job.steps.find((s: { run?: string }) => s.run?.includes('npm run verify -- --full'));
+  const failure = record.steps.find((s: { run?: string }) => s.run?.includes('night-cli.ts failure'));
   expect(job['timeout-minutes']).toBe(180);
-  expect(verify['timeout-minutes']).toBe(150);
-  expect(verify['timeout-minutes']).toBeLessThan(job['timeout-minutes']);
+  expect(verifyStep['timeout-minutes']).toBe(150);
+  expect(verifyStep['timeout-minutes']).toBeLessThan(job['timeout-minutes']);
+  expect(record.if).toContain('always()');
+  expect(record.if).toContain('preflight.outputs.run');
   expect(failure.if).toContain("needs.verify.result != 'success'");
   expect(failure.if).toContain("needs.mutate.result != 'success'");
+  expect(failure.env.LAST_GOOD_SHA).toBe('${{ needs.preflight.outputs.last_good }}');
 });
 
 it('runs nightly verify and five mutation parts on Linux with full report checking', { meta: { guards: ['R420.19'] } }, () => {
@@ -81,6 +86,8 @@ it('runs nightly verify and five mutation parts on Linux with full report checki
   expect(verifyStep.env.QA_MUTATE_ELSEWHERE).toBe('1');
   expect(verifyStep.env.TMPDIR).toBe('${{ runner.temp }}');
   expect(verifyStep.run).toContain('qa/src/hosted-report-cli.ts');
+  const mutateStep = mutate.steps.find((s: { run?: string }) => s.run?.includes('mutate:part'));
+  expect(mutateStep.run).toContain('npm run -s mutate:part -- ${{ matrix.part }}');
   for (const job of [preflight, verify, mutate, record]) {
     expect(job.steps[0].with['persist-credentials']).toBe(false);
   }

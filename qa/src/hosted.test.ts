@@ -80,8 +80,8 @@ it('installs Linux replay packages, sets TMPDIR on verify, and uses no brew comm
   expect(raw).not.toContain('brew install');
   const install = verify.steps[2].run as string;
   for (const pkg of ['zsh', 'poppler-utils', 'fonts-noto-cjk', 'zip', 'unzip', 'ffmpeg']) {
-    expect(install).toContain(pkg);
+    expect(install, pkg).toMatch(new RegExp(`(?:^|\\s)${pkg}(?:\\s|$)`));
   }
-  expect(install).toContain('chrome');
+  expect(install).toContain('command -v google-chrome >/dev/null 2>&1 || npx --no-install playwright install --with-deps chrome');
   expect(verify.steps[3].env.TMPDIR).toBe('${{ runner.temp }}');
 });

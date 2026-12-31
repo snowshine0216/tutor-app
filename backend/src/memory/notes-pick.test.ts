@@ -48,11 +48,16 @@ describe('chooseForItems', () => {
       ['○'.repeat(400), ['○', '○○', '○○○', '△']],
     ];
     await chooseForItems(entries, 'math', hard.map(([question, options]) => ({ question, options })), picking([]));
-    const result = expectLinearGrowth((n) => {
-      listsChoices('_'.repeat(n), ['_', '_', '_', 'z']);
-      listsChoices('.'.repeat(n), ['', '', '', 'z']);
-      listsChoices('○'.repeat(n), ['○', '○○', '○○○', '△']);
-    }, { start: 250, maxN: 1000, label: 'listsChoices' });
-    expect(result.ratio).toBeLessThanOrEqual(9);
+    const shapes: [string, (n: number) => string, string[], number, number][] = [
+      ['underscore-4', (n) => '_'.repeat(n), ['_', '_', '_', 'z'], 250, 1000],
+      ['underscore-2', (n) => '_'.repeat(n), ['_', 'z'], 250, 1000],
+      ['dots-4', (n) => '.'.repeat(n), ['', '', '', 'z'], 250, 1000],
+      ['A-dot-10', (n) => 'A.'.repeat(n), [...Array<string>(9).fill('A'), 'z'], 100, 400],
+      ['circle-4', (n) => '○'.repeat(n), ['○', '○○', '○○○', '△'], 250, 1000],
+    ];
+    for (const [name, make, choices, start, maxN] of shapes) {
+      const result = expectLinearGrowth((n) => { listsChoices(make(n), choices); }, { start, maxN, label: `listsChoices(${name})` });
+      expect(result.ratio, name).toBeLessThanOrEqual(9);
+    }
   });
 });
