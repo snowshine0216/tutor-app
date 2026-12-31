@@ -10,7 +10,7 @@ export type SheetCase =
   | { id: string; kind: 'selection'; subject: Subject; skill: string; mistakes: Mistake[] };
 
 const entry = (id: number, subject: Subject, topic: string, note: string, pitfalls = ''): Entry =>
-  ({ id, subject, topic, note, pitfalls, term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 0 });
+  ({ id, subject, topic, note, pitfalls, grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 0 });
 
 const ALL_SECTIONS = { includeSummary: true, includeHints: true, includeExamples: true, usePitfalls: true, useMistakes: true, useMethods: true };
 

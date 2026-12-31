@@ -11,7 +11,7 @@ const mathCase: ExplainCaseDef = {
 };
 const learnedNote: Entry = {
   id: 1, subject: 'math', topic: '平十法', state: 'learned',
-  note: '先减到 10', pitfalls: '', learnedOn: '', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
+  note: '先减到 10', pitfalls: '', learnedOn: '', grade: '一年级', semester: '上半学期', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
 };
 const reviewNote: Entry = { ...learnedNote, id: 2, state: 'review' };
 const goodExp = {

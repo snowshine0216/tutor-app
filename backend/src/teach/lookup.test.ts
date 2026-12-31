@@ -3,8 +3,8 @@ import type { Entry } from '@tutor/shared';
 import { lookAgain, LOOK_AGAIN_MS } from './index';
 
 const notes: Entry[] = [
-  { id: 1, subject: 'math', topic: '破十法', state: 'learned', note: '十几减几，不够减时先从10里减，再加剩下的数', pitfalls: '忘记加个位的数', term: '一年级 上半学期', learnedOn: '2026-12-01', updated: 1 },
-  { id: 2, subject: 'math', topic: '认识钟表', state: 'review', note: '分针指向12时是整时', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-02', updated: 2 },
+  { id: 1, subject: 'math', topic: '破十法', state: 'learned', note: '十几减几，不够减时先从10里减，再加剩下的数', pitfalls: '忘记加个位的数', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', updated: 1 },
+  { id: 2, subject: 'math', topic: '认识钟表', state: 'review', note: '分针指向12时是整时', pitfalls: '', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-02', updated: 2 },
 ];
 
 describe('lookAgain', () => {
