@@ -9,10 +9,11 @@ import { commentCheck } from './comments';
 import { correctionsCheck } from './corrections';
 import { coverageCheck } from './coverage';
 import { limitsCheck } from './limits';
+import { clockCheck } from './clock';
 import { BASE_PREFIX } from './limits-provenance';
 import { isFixtureHolder, type BaseSnapshot, type Check, type Finding, type SourceFile } from './types';
 
-const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, coverageCheck, focusCheck, commentCheck, limitsCheck];
+const BASE: readonly Check[] = [envCheck, webSecretsCheck, testDataDirCheck, pageCallCheck, coverageCheck, focusCheck, commentCheck, limitsCheck, clockCheck];
 export const CHECKS: readonly Check[] = [...BASE, correctionsCheck([...BASE.map((c) => c.id), 'C5'])];
 
 // An exception sits on the offending line or the line above, names the check, and gives a reason.
