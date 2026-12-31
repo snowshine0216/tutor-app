@@ -45,13 +45,19 @@ const journeyFiles = (j: Journey): string => {
   return parts.length ? parts.join(' · ') : 'no files';
 };
 
+const journeyStatus = (j: Journey): string => {
+  if (!j.flaky) return j.status;
+  const first = (j.firstError ?? '').split('\n')[0];
+  return first ? `flaky (first error: ${first})` : 'flaky';
+};
+
 const journeysBlock = (journeys: readonly Journey[]): string[] => (journeys.length ? [
   '',
   '## Journeys',
   '',
   '| Journey | Result | Time | Proof |',
   '|---|---|---|---|',
-  ...journeys.map((j) => `| ${j.title} | ${j.status} | ${seconds(j.durationMs)} | ${journeyFiles(j)} |`),
+  ...journeys.map((j) => `| ${j.title} | ${journeyStatus(j)} | ${seconds(j.durationMs)} | ${journeyFiles(j)} |`),
 ] : []);
 
 const failureBlock = (s: Step) => [`### ${s.name} (${s.command})`, '```', tail(s.output, 40), '```'].join('\n');

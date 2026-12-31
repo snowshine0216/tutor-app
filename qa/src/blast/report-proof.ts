@@ -11,7 +11,8 @@ const reportShape = z.object({
   failed: z.array(z.never()), skipped: z.array(text),
   steps: z.array(z.object({ name: text, command: text, status: z.enum(['pass', 'skip']) })),
   journeys: z.array(z.object({ title: text, durationMs: z.number().default(0), status: z.literal('passed'),
-    steps: z.array(z.object({ name: text, path: text })) })),
+    steps: z.array(z.object({ name: text, path: text })),
+    flaky: z.boolean().optional(), firstError: z.string().optional() })),
 });
 
 export type VerificationProof = { input: VerificationInput; readArtifact: (path: string) => Buffer | undefined };
