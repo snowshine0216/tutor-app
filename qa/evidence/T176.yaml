@@ -1,5 +1,5 @@
 task: T176
-since: d3a9b0a3b0414a95da477f3064ce733073f39b19
+since: 9339a51a7031046b7de24e001d14744efd075824
 acs:
   - id: FLAG
     text: 'Yes if pushToTalk defaults true in settings, persists cleanly, survives rollback, rejects non-boolean with 400, and updates 检查作业 and 拍照读题 live.'
