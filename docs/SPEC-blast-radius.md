@@ -108,3 +108,23 @@ What we give up: when a change elsewhere weakens the tests of a mutated file, we
 | H1 | the parent put this task first on 2026-12-31 | human |
 
 Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on the parent's Mac.
+
+## 9. Browser tests in three groups (T182)
+
+After T181 the journeys are the longest step: 5.4 to 5.9 of about 8 minutes, one file after the other. In a trial on 2026-12-31 three workers ran all 127 cases twice without a failure, in 2.6 minutes on a calm Mac and 4.4 beside a mutation run.
+
+- Playwright runs three workers. The tests of one file stay together and in order. Playwright itself writes one report, so the readers of the report do not change.
+- Each worker has its own fake server on its own free port, with its own fresh database. Nothing is shared between workers. The start check (`global-setup.ts`) asks every server who it is.
+- `npm run verify` picks the free ports for all workers before it starts. Two checks at the same time never share one.
+- With `QA_REUSE=1` there is one worker, because there is one running instance. `QA_WORKERS` can ask for fewer workers, never for more than three.
+- On GitHub two workers run, because the machine has four processors.
+
+| ID | Yes if | Proof |
+|---|---|---|
+| OWN | each worker drives its own fresh fake server, and the start check refuses a run when one of them is not | unit |
+| ALL | the report holds every journey, step, screenshot and trace once, and a missing or failed one fails the run | unit |
+| PORTS | the ports of one run are free and different, also when two runs start together | unit |
+| STEADY | five full journey runs in a row pass with three workers | eval |
+| H1 | the parent put speed first on 2026-12-31 | human |
+
+Before the merge, not graded: a Large change without mutated files verifies in six minutes or less on a quiet Mac.

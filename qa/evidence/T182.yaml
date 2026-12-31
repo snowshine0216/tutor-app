@@ -1,0 +1,40 @@
+task: T182
+since: 02ea52bf3b7f610a50b084172ea759711c24f6f0
+acs:
+  - id: OWN
+    text: "Playwright runs 3 workers locally, 2 on GITHUB_ACTIONS=true, and 1 with QA_REUSE=1; QA_WORKERS may lower but never raise the limit and invalid values fail. Each worker gets its own fresh fake server, port and temp dataDir via webServer and TEST_PARALLEL_INDEX, and global-setup.ts checks every worker server before any journey starts."
+    kind: unit
+    evidence:
+      - "test: qa/e2e/workers.test.ts :: resolveWorkers defaults to 3 locally, 2 on GitHub Actions, 1 with QA_REUSE=1, and lets QA_WORKERS only lower it"
+      - "test: qa/e2e/identity.test.ts :: checkServers asks every worker server and refuses the run when any one is not the seeded fake instance"
+      - "test: qa/e2e/playwright-workers.test.ts :: playwright worker isolation assigns one webServer and baseURL per worker from QA_PORTS and TEST_PARALLEL_INDEX"
+      - "test: qa/e2e/playwright-workers.test.ts :: playwright worker isolation uses two servers on GitHub Actions and one reused server with QA_REUSE=1"
+      - "test: qa/e2e/playwright-workers.test.ts :: playwright worker isolation refuses a worker index outside QA_PORTS"
+  - id: ALL
+    text: "The report holds every journey, step, screenshot, video and trace once; missing, failed and duplicate journeys or duplicate artifacts fail the run; visited-pages.ts accepts every worker port and rejects foreign origins."
+    kind: unit
+    evidence:
+      - "test: qa/e2e/visited-pages.test.ts :: accepts traces from all three worker ports in one run and rejects foreign origins"
+      - "test: qa/src/journeys.test.ts :: P2 review #2: journeyGaps — verify passes only if every journey passed and every mapped journey ran fails when a journey is missing, failed, or listed twice"
+      - "test: qa/src/proof-coverage.test.ts :: rejects duplicate end screenshots, videos and traces across journeys"
+      - "test: qa/src/check-structure.test.ts :: checks:verify validates the structure of the native artifacts e2e/e2e.json is reconciled with report.journeys is INCOMPLETE when e2e.json and report.journeys list the same journey twice"
+  - id: PORTS
+    text: "reserveFreePorts holds every socket open until all distinct non-8787 ports are chosen and closes them on success or failure; QA_PORTS is parsed strictly, QA_PORT provides consecutive defaults, 8787 is always refused, and out-of-list indices fail."
+    kind: unit
+    evidence:
+      - "test: qa/e2e/workers.test.ts :: resolvePorts and workerPort parses QA_PORTS strictly, falls back to QA_PORT offsets, refuses 8787 and out-of-list indices"
+      - "test: qa/e2e/free-ports.test.ts :: reserveFreePorts holds every socket open until all distinct non-8787 ports are chosen, then closes them all"
+      - "test: qa/e2e/free-ports.test.ts :: reserveFreePorts closes already opened sockets when a later bind fails"
+  - id: STEADY
+    text: "Five full journey runs in a row pass with three workers."
+    kind: eval
+    evidence:
+      - "eval: qa/evidence/logs/T182-steady.txt"
+  - id: H1
+    text: "The parent put speed first on 2026-12-31."
+    kind: human
+    evidence:
+      - "parent: 2026-12-31 put T182 browser tests in three groups next for speed"
+# Notes
+# - Before the merge, not graded: a Large change without mutated files verifies in six minutes or less on a quiet Mac.
+# - Worker replacement after a failure reuses the same TEST_PARALLEL_INDEX and therefore the same server and dataDir; F1 in the T180 follow-ups (e.g., J26 retry seeing saved diary rows) is known and documented in docs/qa/trust-loop.md, not fixed here.

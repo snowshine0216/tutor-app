@@ -70,3 +70,17 @@ it('counts a page on another local port, ignores another site, and fails a run w
     rmSync(foreign.dir, { recursive: true, force: true });
   }
 });
+
+it('accepts traces from all three worker ports in one run and rejects foreign origins', { meta: { guards: ['R423.6'] } }, async () => {
+  const zips = [8830, 8831, 8832].map((port) => traceZip([`http://127.0.0.1:${port}/check`]));
+  const reporter = new VisitedPages();
+  const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true);
+  try {
+    zips.forEach(({ zip }, i) => reporter.onTestEnd(journey(`J1 worker ${i}`), { status: 'passed', attachments: [{ name: 'trace', path: zip }] } as unknown as TestResult));
+    expect.soft(await reporter.onEnd()).toBeUndefined();
+    expect.soft(pagesInTrace(snapshot('https://example.com/check'))).toEqual([]);
+  } finally {
+    stderr.mockRestore();
+    zips.forEach(({ dir }) => rmSync(dir, { recursive: true, force: true }));
+  }
+});

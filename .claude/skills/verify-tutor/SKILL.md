@@ -49,8 +49,10 @@ The [reading eval guide](reading-eval.md) defines the cases and evidence.
 - It refuses to start if the port already answers. Never drive an instance this run did not start.
 - Teardown: see Cleanup.
 
-Journeys (`npm run verify:e2e`) boot their own instance through Playwright's `webServer` and stop it afterwards. Use
-`launch.sh` when you want to drive by hand (Claude in Chrome) or reuse one instance (`QA_REUSE=1`).
+Journeys (`npm run verify:e2e`) boot their own fresh fake servers through Playwright's `webServer` (three workers locally,
+two on `GITHUB_ACTIONS=true`, one with `QA_REUSE=1`; `QA_WORKERS` may lower the count, never raise it), with one server,
+port and temp `dataDir` per worker, and stop them afterwards. `global-setup.ts` checks every worker server before any
+journey starts. Use `launch.sh` when you want to drive by hand (Claude in Chrome) or reuse one instance (`QA_REUSE=1`).
 
 ## Doctor
 
@@ -73,9 +75,10 @@ Run it first whenever anything looks off.
 Scripted journeys (Playwright, `channel: 'chrome'`, so no browser download):
 
 ```sh
-npm run verify:e2e                                   # builds web, boots a fresh fake server, runs every journey
+npm run verify:e2e                                   # builds web, boots one fresh fake server per worker (3 locally, 2 on CI), runs every journey
 npm run verify:e2e -- --grep J1 --headed             # one journey, visible
-QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the instance launch.sh started
+QA_WORKERS=1 npm run verify:e2e -- --grep J1         # lower the worker count (never above the default)
+QA_REUSE=1 npm run verify:e2e -w @tutor/qa -- --grep J1   # drive the single instance launch.sh started (always 1 worker)
 ```
 
 - Journeys live in `qa/e2e/journeys/<id>-*.spec.ts`; shared helpers are in `qa/e2e/journeys/steps.ts`.

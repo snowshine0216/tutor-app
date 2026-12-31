@@ -87,3 +87,12 @@ it('isolates screenshot expectations across recipes and fails closed without dec
   const old = JSON.parse(JSON.stringify(expected, (key, value) => key === 'caseSteps' ? undefined : value));
   expect(caseGaps(old, [first, second], () => true)).toContain('J11 first step mismatch');
 });
+
+it('rejects duplicate end screenshots, videos and traces across journeys', { meta: { guards: ['R423.8'] } }, () => {
+  const a = { ...first, end: 'a/end.png', video: 'a/video.webm', trace: 'a/trace.zip' };
+  const b = { ...second, end: 'b/end.png', video: 'b/video.webm', trace: 'b/trace.zip' };
+  expect(caseGaps(expected, [a, b], () => true)).toEqual([]);
+  expect(caseGaps(expected, [a, { ...b, end: 'a/end.png' }], () => true)).toContain('duplicate end screenshot a/end.png');
+  expect(caseGaps(expected, [a, { ...b, video: 'a/video.webm' }], () => true)).toContain('duplicate video a/video.webm');
+  expect(caseGaps(expected, [a, { ...b, trace: 'a/trace.zip' }], () => true)).toContain('duplicate trace a/trace.zip');
+});

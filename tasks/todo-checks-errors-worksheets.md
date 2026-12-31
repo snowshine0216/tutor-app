@@ -13,7 +13,7 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - Accept: from [SPEC-trusted-checks](../docs/SPEC-trusted-checks.md): CLOCK no unit test depends on the speed of the machine, C11 stops new ones and the growth helper catches quadratic and exponential work (unit); LINUX verify runs on Linux with everything it needs and nothing Mac-only (unit); SAY failed tests, journeys and steps are named first (unit); FLAKY one hosted retry, always shown as flaky (unit); NIGHT the nightly runs everything and marks a commit only when every job passed (unit); H1 the parent chose Linux (human)
   - Before the merge, not graded (parent, 2026-12-31): three hosted runs on the PR agree with the local run
   - Files: `.github/workflows/*.yml`, `qa/src/hosted-report*.ts`, `qa/e2e/playwright.config.ts`, a new check in `qa/src/checks/`, the affected tests
-  - [ ] Follow-ups from the grade: J26 retry starts from the diary the first attempt saved (isolate or reset its dates); C11 misses `=== 0`, `+ 1` after the subtraction and test files under `qa/src/checks/`; no test fails when `&&` and `||` are swapped in the nightly's record conditions, when the first error disappears from the hosted summary, or when the flaky list is not printed on success.
+  - [ ] Follow-ups from the grade: J26 retry starts from the diary the first attempt saved (isolate or reset its dates); C11 misses `=== 0`, `+ 1` after the subtraction and test files under `qa/src/checks/`; no test fails when `&&` and `||` are swapped in the nightly's record conditions, when the first error disappears from the hosted summary, or when the flaky list is not printed on success. The growth helper passes when the CPU clock stands still only during the second, larger measurement (`shared/src/test-growth.ts`).
 
 - [x] **T181 A local check in ten minutes** · needs T180 · first priority (parent, 2026-12-31)
   - [x] The local check runs the mutants of the touched files only, at every level; GitHub still runs every set of a Large PR before the merge
@@ -27,17 +27,24 @@ Every task starts with a failing test and ends with `npm run verify` and `npm ru
   - [ ] Follow-up: clearing `selection.mutations` alone in a report is not refused (the command is)
   - [ ] Follow-up: `verificationInput` with an explicit candidate does not treat `main` as full
   - [ ] Follow-up: `replay.test.ts` passes with a wrong commit id in its table
+  - [ ] Follow-up: no test fails when `verify.ts` stops calling the missing-test-file check
+  - [ ] Follow-up: a change that is Large by path and also breaks a web import does not run every set locally (GitHub does)
+  - [ ] Follow-up: a Medium report leaves out "Mutated locally" when GitHub runs the same sets
+  - [ ] Follow-up: (T180) no test fails when the growth helper uses the wall clock by default, or when the nightly record step loses its `exit 1`
 
 - [ ] **Checkpoint 1:** the parent compares the selection of ten PRs with the old rule
 
-- [ ] **T182 Shorter still: five minutes, and fewer Large changes** · needs T181
-  - [ ] Measure journeys in three groups, each with its own server, port and data; keep one worker unless three runs in a row are clean
-  - [ ] Mutation of touched files runs beside the journeys, with a limit on its workers
+- [x] **T182 Browser tests in three groups** · needs T181
+  - [x] Three Playwright workers, each with its own server, port and database; one worker when a running instance is reused
+  - Accept: from [SPEC-blast-radius](../docs/SPEC-blast-radius.md) section 9: OWN each worker drives its own fresh fake server and never another one (unit); ALL the report still holds every journey, step, screenshot and trace exactly once, and a missing or failed one fails the run (unit); PORTS two checks at the same time never share a port (unit); STEADY five full journey runs in a row pass (eval); H1 the parent put speed first (human)
+  - Before the merge, not graded: a Large change without mutated files verifies in six minutes or less on a quiet Mac
+  - Files: `qa/e2e/{playwright.config,global-setup}.ts`, `qa/src/verify.ts`
+
+- [ ] **T188 Fewer Large changes, and no two heavy checks at once** · needs T182
   - [ ] Journey specs, helpers, feature map, fixtures and size lists become Medium; removing or weakening a journey stays Large
-  - [ ] `npm run check:changed`; `npm run blast` prints why each mutation set runs or is left out
-  - [ ] Check stale evidence before the long run (FQA.2); give the offline step its own command (FQA.5); a queue so two worktrees do not run the heavy steps together
-  - Accept: GROUPS the merged report holds every journey exactly once and a missing group fails the run (unit); SIDE a failure in either of two steps that run together fails the run and keeps its own output and time (unit); FLOOR gate, database, calculator, parser and provider files stay Large (unit); EARLY stale evidence stops the run in its first minute (unit); QUEUE a second run waits, says so, and a dead owner does not block it (unit); TIME run start to grade is 15 minutes or less in at least 9 of the next 10 graded PRs (eval)
-  - Files: `qa/src/verify.ts`, `qa/src/blast/run-steps.ts`, `qa/blast-policy.json`, `qa/e2e/playwright.config.ts`, `qa/src/offline.ts`
+  - [ ] `npm run check:changed`; stale evidence stops a run in its first minute (FQA.2); the offline step gets its own command (FQA.5); a queue between worktrees
+  - Accept: FLOOR gate, database, calculator, parser and provider files stay Large (unit); EARLY stale evidence stops the run in its first minute (unit); QUEUE a second run waits, says so, and a dead owner does not block it (unit); TIME run start to grade is 15 minutes or less in at least 9 of the next 10 graded PRs (eval)
+  - Files: `qa/blast-policy.json`, `qa/src/verify.ts`, `qa/src/blast/run-steps.ts`, `qa/src/offline.ts`
 
 - [ ] **T183 A PR is a draft until it is graded** · needs T180
   - [ ] Workflow skips drafts and starts on "ready for review"

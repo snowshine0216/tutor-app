@@ -27,6 +27,12 @@ export const projectProblems = (json: unknown): string[] =>
     .filter((p): p is string => p !== undefined);
 const label = (rows: readonly Row[]) => rows.map((r) => `${r.title}=${r.status}`).join(', ') || 'none';
 
+const duplicateTitles = (rows: readonly Row[]): string[] => {
+  const counts = new Map<string, number>();
+  for (const r of rows) counts.set(r.title, (counts.get(r.title) ?? 0) + 1);
+  return [...counts].filter(([, n]) => n > 1).map(([title, n]) => `e2e/e2e.json duplicate journey "${title}" (${n} times)`);
+};
+
 export const e2eProblems = (text: string | null, reportJourneys: readonly Row[]): string[] => {
   let parsed: unknown = { suites: [] };
   if (text !== null) {
@@ -36,5 +42,5 @@ export const e2eProblems = (text: string | null, reportJourneys: readonly Row[])
   const native = journeysFrom(parsed, '');
   const failed = [...native.filter((j) => j.status !== 'passed').map((j) => `e2e/e2e.json journey "${j.title}" is ${j.status}`), ...projectProblems(parsed)];
   const same = native.length === reportJourneys.length && native.every((j, i) => j.title === reportJourneys[i]?.title && j.status === reportJourneys[i]?.status);
-  return [...failed, ...(same ? [] : [`e2e/e2e.json journeys do not match report.journeys (e2e: ${label(native)}; report: ${label(reportJourneys)})`])];
+  return [...failed, ...duplicateTitles(native), ...(same ? [] : [`e2e/e2e.json journeys do not match report.journeys (e2e: ${label(native)}; report: ${label(reportJourneys)})`])];
 };

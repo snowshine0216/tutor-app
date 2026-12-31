@@ -3,7 +3,6 @@
 // The journeys write their screenshots, videos and traces into the same run folder (e2e/), and the report links them.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { readRepoFiles } from './checks/repo-files';
 import { isVerifyFile, missingTestFileProblems } from './missing-tests';
@@ -25,6 +24,8 @@ import { ciBase, verificationInput, verificationPlan } from './blast/plan';
 import { runSteps } from './blast/run-steps';
 import { treeStatus } from './tree-status';
 import { printThenExit } from './print-exit';
+import { reserveFreePorts } from '../e2e/free-ports';
+import { resolveWorkers } from '../e2e/workers';
 
 const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.trim();
 
@@ -41,16 +42,11 @@ const workspaces = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
 const resultFiles = workspaces.map((w) => join(root, w, TEST_RESULTS_FILE));
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 const e2eDir = join(dir, 'e2e');
-// A free port and no QA_REUSE: the journeys always drive a fresh server built from this commit, never an instance
-// someone left running, and two worktrees can verify at once (P2 review #5, #11).
-const freePort = () => new Promise<number>((resolve, reject) => {
-  const srv = createServer().once('error', reject).listen(0, '127.0.0.1', () => {
-    const { port } = srv.address() as { port: number };
-    srv.close(() => resolve(port));
-  });
-});
-const { QA_REUSE: _reuse, QA_CHECKS_OUT: _outer, ...inherited } = process.env;
-const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORT: String(await freePort()) };
+// Free distinct ports and no QA_REUSE: each worker drives a fresh server built from this commit, never an instance
+// someone left running, and two worktrees can verify at once (P2 review #5, #11, T182).
+const { QA_REUSE: _reuse, QA_PORT: _port, QA_PORTS: _ports, QA_CHECKS_OUT: _outer, ...inherited } = process.env;
+const ports = await reserveFreePorts(resolveWorkers(inherited));
+const env = { ...inherited, QA_E2E_OUT: e2eDir, QA_PORTS: ports.join(',') };
 // Only the checks step records check executions, so a test that runs the checks again cannot write over them.
 const checksFile = join(dir, 'checks.json');
 const envFor = (step: string) => (step === 'checks' ? { ...env, QA_CHECKS_OUT: checksFile } : env);
