@@ -8,6 +8,9 @@ export type WordSource = {
   answer: string;
 };
 
+const OPTION_PREFIX = /^\s*[(（]?([A-H])[.、)）:：]\s*/i;
+export const stripOptionLetter = (text: string): string => text.replace(OPTION_PREFIX, '').trim();
+
 const fold = (text: string) => text.normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const han = (text: string) => /\p{Script=Han}/u.test(text);
@@ -26,22 +29,32 @@ export const wordStandsIn = (word: string, sentence: string, options: readonly s
 
 const inQuestion = wordStandsIn;
 
+const isAnswerWord = (word: string, answer: string): boolean => {
+  const w = fold(word);
+  const raw = fold(answer);
+  const stripped = fold(stripOptionLetter(answer));
+  return Boolean(w) && ((Boolean(raw) && w === raw) || (Boolean(stripped) && w === stripped));
+};
+
 const givesAnswer = (text: string, answer: string): boolean => {
-  const key = fold(answer);
-  if (!key) return false;
-  if (fold(text) === key) return true;
-  return standsIn(answer, text);
+  const raw = fold(answer);
+  const stripped = fold(stripOptionLetter(answer));
+  return [raw, stripped].some((key) => Boolean(key) && (fold(text) === key || standsIn(key, text)));
 };
 
 const accept = (seen: Set<string>, source: WordSource) => (item: KeyWord): KeyWord[] => {
   const id = fold(item.word);
   if (!/\p{L}/u.test(id) || seen.has(id) || !inQuestion(item.word, source.sentence, source.options)) return [];
-  if (givesAnswer(item.word, source.answer) || givesAnswer(item.meaning, source.answer)) return [];
+  if (isAnswerWord(item.word, source.answer) || givesAnswer(item.meaning, source.answer)) return [];
   seen.add(id);
   return [{ word: item.word.trim(), meaning: item.meaning.trim() }];
 };
 
+export { isAnswerWord };
+
+export const MAX_KEY_WORDS = 20;
+
 export function keepKeyWords(source: WordSource): KeyWord[] {
   const seen = new Set<string>();
-  return source.keywords.flatMap(accept(seen, source)).slice(0, 4);
+  return source.keywords.flatMap(accept(seen, source)).slice(0, MAX_KEY_WORDS);
 }

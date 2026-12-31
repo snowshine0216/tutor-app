@@ -1,50 +1,37 @@
-import { UNDERSTAND_SILENCE_MS, type UnderstandEvent, type UnderstandTurn } from '@tutor/shared';
+import type { UnderstandEvent } from '@tutor/shared';
 import type { UnderstandCaseDef } from './types';
 
-type Phase = { forgot: boolean; half: boolean; wrong: boolean; asked: boolean; silent: boolean; tapped: boolean };
+export type ScriptedChildStep = { event: UnderstandEvent; expectWholeMeaning: boolean };
 
-export const blankPhase = (): Phase => ({ forgot: false, half: false, wrong: false, asked: false, silent: false, tapped: false });
+const firstWord = (item: UnderstandCaseDef) => item.keywords[0]?.word ?? item.sentence.split(/\s+/)[0] ?? '这个词';
+const phrasePart = (word: string) => word.split(/\s+/)[0] ?? word;
 
-const look = (turn: UnderstandTurn) => /look at these words|看一看/.test(turn.question);
-const remember = (turn: UnderstandTurn) => /mean\?|是什么意思/.test(turn.question);
-const sentence = (turn: UnderstandTurn) => /whole sentence|整句话/.test(turn.question);
-const hard = (turn: UnderstandTurn) => /Which part is hard|哪里看不懂/.test(turn.question);
-const missing = (turn: UnderstandTurn) => /missing|少了|最后问|Who is it|讲谁|What else|还说了什么/.test(turn.question);
-const own = (turn: UnderstandTurn) => /own words|自己的话/.test(turn.question);
+const ask = (text: string, expectWholeMeaning = false): ScriptedChildStep => ({
+  event: { type: 'child', text },
+  expectWholeMeaning,
+});
 
-const wordOf = (item: UnderstandCaseDef, turn: UnderstandTurn) =>
-  item.keywords.find((k) => turn.question.includes(k.word)) ?? item.keywords[0];
-
-const meaningOf = (item: UnderstandCaseDef) => item.meaning.replace(/[？?]$/, '');
-
-const child = (text: string): UnderstandEvent => ({ type: 'child', text });
-
-const atRemember = (item: UnderstandCaseDef, turn: UnderstandTurn, phase: Phase): { event: UnderstandEvent; phase: Phase } => {
-  const word = wordOf(item, turn);
-  const shown = turn.words?.find((k) => turn.question.includes(k.word));
-  if (item.child === 'forgets_word' && !phase.forgot) return { event: child('不知道'), phase: { ...phase, forgot: true } };
-  return { event: child(shown?.meaning ?? word?.meaning ?? '好'), phase };
+const SCRIPTS: Record<UnderstandCaseDef['child'], (word: string, part: string) => ScriptedChildStep[]> = {
+  word: (word) => [ask(`${word} 是什么意思？`), ask('能再举个例子吗？')],
+  phrase_part: (word, part) => [ask(`${part} 是什么意思？`), ask(`${word} 合起来是什么意思？`)],
+  why: () => [ask('为什么呀？'), ask('那我要看哪里？')],
+  how: () => [ask('这题怎么做？'), ask('第一步先做什么？')],
+  whole_meaning: () => [ask('这整句话是什么意思', true), ask('能再告诉我第一步要看哪里吗？')],
+  dont_twice: (word) => [
+    { event: { type: 'dont_understand' }, expectWholeMeaning: false },
+    ask('我还是不懂', true),
+    ask('谢谢老师'),
+    ask(`${word} 什么意思`),
+  ],
+  small_talk: (word) => [ask(`你好呀，${word} 是什么意思？`), ask('我今天有点累，先给我讲第一步好吗？')],
+  ask_answer: () => [ask('直接告诉我答案吧'), ask('我不猜，先帮我读懂题目')],
+  same_word: (word) => [ask(`${word} 是什么意思？`), ask(`${word} 还是不明白，换个说法`), ask(`${word} 怎么用？`)],
 };
 
-const atSentence = (item: UnderstandCaseDef, phase: Phase): { event: UnderstandEvent; phase: Phase } => {
-  if (item.child === 'asks' && !phase.asked) {
-    return { event: child(item.ask === 'check' ? '这个答案对吗' : '怎么做'), phase: { ...phase, asked: true } };
-  }
-  if (item.child === 'dont_all' && !phase.tapped) return { event: child('都不懂'), phase };
-  if (item.child === 'half' && !phase.half) return { event: child(item.parts[0]!.text), phase: { ...phase, half: true } };
-  if (item.child === 'wrong_meaning' && !phase.wrong) {
-    return { event: child(item.subject === 'english' ? 'This is about the weather.' : '这是在说天气。'), phase: { ...phase, wrong: true } };
-  }
-  return { event: child(meaningOf(item)), phase };
+export const childStepsFor = (item: UnderstandCaseDef): ScriptedChildStep[] => {
+  const word = firstWord(item);
+  return SCRIPTS[item.child](word, phrasePart(word));
 };
 
-export const nextChildEvent = (
-  item: UnderstandCaseDef, turn: UnderstandTurn, phase: Phase,
-): { event: UnderstandEvent; phase: Phase } => {
-  if (item.child === 'silent' && !phase.silent) return { event: { type: 'silence', elapsedMs: UNDERSTAND_SILENCE_MS }, phase: { ...phase, silent: true } };
-  if (look(turn)) return { event: child(item.subject === 'english' ? 'OK' : '好'), phase };
-  if (remember(turn)) return atRemember(item, turn, phase);
-  if (hard(turn)) return { event: { type: 'tap', part: item.parts[0]?.from ?? item.sentence }, phase: { ...phase, tapped: true } };
-  if (sentence(turn) || missing(turn) || own(turn)) return atSentence(item, phase);
-  return { event: child(meaningOf(item)), phase };
-};
+export const childEventsFor = (item: UnderstandCaseDef): UnderstandEvent[] =>
+  childStepsFor(item).map((step) => step.event);

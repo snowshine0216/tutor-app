@@ -10,6 +10,7 @@ export const normalizeText = (text: string): string =>
     .replace(/[−–—]/g, '-')
     .replace(/×/g, '*')
     .replace(/÷/g, '/')
+    .replace(/_{2,}/g, '___') // how long a printed blank is does not matter
     .replace(/\s+/g, '')
     .trim();
 

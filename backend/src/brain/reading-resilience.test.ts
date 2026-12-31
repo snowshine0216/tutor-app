@@ -28,7 +28,8 @@ it('clamps knowledge boxes, meaning, keywords and option counts and drops invali
   expect(result.points?.map(p => [p.text.length, p.explain.length])).toEqual([[1500, 500]]);
   expect(result.questions[0].meaning).toHaveLength(400);
   expect(result.questions[0].keywords).toEqual([
-    { word: long, meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' },
+    { word: long, meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' },
+    { word: 'three', meaning: '三' }, { word: 'four', meaning: '四' },
   ]);
   expect(result.questions[0].options).toEqual(options.slice(0, 30));
 });

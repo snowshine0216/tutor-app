@@ -16,6 +16,7 @@ const understandTalkPorts = (target: UnderstandTarget, _mic?: CheckMic) => ({
   openMic: openUnderstandMic,
   preparing: PREPARING,
   startWaitMs: 20_000,
+  messageIds: true,
 });
 
 export const useUnderstandTalk = (target: UnderstandTarget, mic?: CheckMic, talkMic?: TalkMic) =>

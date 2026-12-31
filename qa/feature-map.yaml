@@ -1777,17 +1777,17 @@ journeys:
       - T189.PANEL
   - id: J30
     title: 帮我读懂
-    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap, uses default-ON
-      `按住说话` (`/api/talk/transcribe`, zero `/ws/read-understand`, wave panel, slide-up cancel, green `…`
-      bubble, and real-finger touch hold with audio asleep on pointerdown) or always-on voice when OFF,
-      finishes a maths talk by voice and an English talk by typing and tapping, and keeps the whole meaning
-      off the page until the end. Her spoken words show in the chat, and reading buttons do not spin while the
-      tutor speaks.
+    result: opens maths printed in English with the printed English, starts 帮我读懂 from a tap with every kept key
+      word and 记为生词 (no step dots or tappable pieces, folding after her first message), answers every
+      follow-up message freely, gives the whole meaning on request or second 我不懂, retries a failed turn with
+      再试一次, uses default-ON `按住说话` (`/api/talk/transcribe`, zero `/ws/read-understand`, wave panel, slide-up
+      cancel, green `…` bubble, and real-finger touch hold with audio asleep on pointerdown) or always-on
+      voice when OFF, and keeps reading buttons from spinning while the tutor speaks.
     subFeatures:
       - j30-open
       - j30-voice
       - j30-typed
-      - j30-hold
+      - j30-retry
       - j30-chat
     routes:
       - /api/talk/transcribe
@@ -1810,39 +1810,47 @@ journeys:
       - 2 math-voice-1280
       - 6 chat-words-1280
       - 3 english-open-1280
-      - 4 english-tap-1280
-      - 5 held-until-end-1280
+      - 4 english-typed-1280
+      - 5 whole-meaning-1280
+      - 8 retry-1280
+      - 9 word-list-1280
       - 1 math-open-390
       - 2 math-voice-390
       - 6 chat-words-390
       - 3 english-open-390
-      - 4 english-tap-390
-      - 5 held-until-end-390
+      - 4 english-typed-390
+      - 5 whole-meaning-390
+      - 8 retry-390
+      - 9 word-list-390
       - 7 understand-ptt-1280
       - 7 understand-ptt-390
-      - 8 sleep-gate-blocks-pointerdown
-      - 9 sleep-touch-hold
+      - 10 sleep-gate-blocks-pointerdown
+      - 11 sleep-touch-hold
     caseSteps:
       J30 read understand at 1280px:
         - 1 math-open-1280
         - 2 math-voice-1280
         - 6 chat-words-1280
         - 3 english-open-1280
-        - 4 english-tap-1280
-        - 5 held-until-end-1280
+        - 4 english-typed-1280
+        - 5 whole-meaning-1280
+        - 8 retry-1280
+        - 9 word-list-1280
       J30 read understand at 390px:
         - 1 math-open-390
         - 2 math-voice-390
         - 6 chat-words-390
         - 3 english-open-390
-        - 4 english-tap-390
-        - 5 held-until-end-390
+        - 4 english-typed-390
+        - 5 whole-meaning-390
+        - 8 retry-390
+        - 9 word-list-390
       J30 push-to-talk in 帮我读懂 at 1280px and 390px:
         - 7 understand-ptt-1280
         - 7 understand-ptt-390
       J30 SLEEP real finger hold with audio asleep on pointerdown:
-        - 8 sleep-gate-blocks-pointerdown
-        - 9 sleep-touch-hold
+        - 10 sleep-gate-blocks-pointerdown
+        - 11 sleep-touch-hold
     acIds:
       - T151.CHAT
       - T176.READ

@@ -1,7 +1,0 @@
-{
-  "promptIncludes": [
-    "比较孩子的话和题目意思",
-    "有 13 只鸟，飞走了 5 只，问还剩几只"
-  ],
-  "reply": { "present": ["who", "happens", "asks"], "missing": [], "unsure": false }
-}

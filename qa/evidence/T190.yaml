@@ -1,0 +1,100 @@
+task: T190
+since: 13fff0b1
+acs:
+  - id: WORDS
+    text: 'The opening shows and explains every word the photo call marks as above her grade, more than four too, and never the answer; the photo prompt names the grade of the profile.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/words.test.ts :: keeps up to MAX_KEY_WORDS (20) words, keeps more than four, and drops doubles'
+      - 'test: shared/src/understand/opening.test.ts :: shows every kept word including more than four, without the whole meaning'
+      - 'test: shared/src/understand/safe-part.test.ts :: still explains a word whose example names the answer, without that example'
+      - 'test: shared/src/understand/real-replies.test.ts :: explains 正确 in the opening, and lets a meaning ask 对或不对'
+      - 'test: shared/src/understand/opening.test.ts :: drops lettered answer keywords, unsafe meanings, and avoids doubled punctuation (B6)'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: keeps 2-digit number when answer is 2 and drops answer disclosures in opening'
+      - 'test: backend/src/brain/reading-understand.test.ts :: asks the photo call for every word above the profile grade with phrase and single-word guidance'
+      - 'test: backend/src/brain/reading-understand.test.ts :: keeps more than five key words and never drops a question when too many are returned'
+      - 'test: backend/src/understand/session-chat.test.ts :: opens without a model call, shows every kept word (>4), and omits the whole meaning (WORDS)'
+  - id: ANSWER
+    text: 'The messages from the parent''s screenshot, "你好" and "为什么呀" reach the model with the chat before them, and no reply has an old question added.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/understand/session-chat.test.ts :: answers each message from the screenshot in sequence with prior chat and nothing added (ANSWER)'
+      - 'test: backend/src/understand/chat.test.ts :: answers each message with question, history and private read-understand metadata'
+      - 'test: backend/src/understand/chat.test.ts :: sends only the last 20 messages in the prompt'
+      - 'test: backend/src/understand/repeat.test.ts :: leaves out a question the tutor already asked and keeps the answer'
+      - 'test: backend/src/understand/repeat.test.ts :: keeps the question when she asks to hear it again, or when nothing else is left'
+      - 'test: backend/src/understand/chat.test.ts :: switches to Chinese in the prompt on the first English expression of confusion (N2)'
+      - 'test: backend/src/understand/review-fixes.test.ts :: handles spoken/typed repeat and stop without a model call and closes the mic (B9)'
+      - 'test: backend/src/understand/review-fixes.test.ts :: encodes history as JSON, holds options/keywords/meaning/rules, and adds English Chinese-switch rule (N6)'
+  - id: MEANING
+    text: 'The whole meaning is not in the opening, and is in the reply when she asks for it or says 我不懂 a second time.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/whole-meaning.test.ts :: recognizes Chinese and English requests for the whole sentence meaning'
+      - 'test: shared/src/understand/whole-meaning.test.ts :: matches all 21 review wordings, 啥意思, leading negations, and second 我不懂 variants (B5)'
+      - 'test: shared/src/understand/whole-meaning.test.ts :: puts the whole meaning first when the reply lacks it and leaves it alone when present'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: recognizes ordinary whole-meaning requests and rejects single-word asks'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: recognizes short confused messages without English words'
+      - 'test: backend/src/understand/chat.test.ts :: prepends whole meaning when required and missing, and returns meaning alone on failure (MEANING)'
+      - 'test: backend/src/understand/session-chat.test.ts :: gives whole meaning on second 我不懂 and even when the call fails (MEANING)'
+      - 'test: backend/src/routes/understand.test.ts :: answers free chat messages and gives the whole meaning on request'
+  - id: FAIL
+    text: 'A failed call shows the retry line, and 再试一次 sends the same message.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/understand/chat.test.ts :: returns failed on provider error, unreadable reply or timeout and records cause (FAIL)'
+      - 'test: backend/src/understand/session-chat.test.ts :: sets failed flag on error and retries the same stored message without duplicating it (FAIL)'
+      - 'test: backend/src/understand/session-id.test.ts :: returns the same reply without another model call or extra confusion count for a duplicate id (B8)'
+      - 'test: backend/src/understand/session-id.test.ts :: re-asks the model with the same needs when retrying the same id after a failure'
+      - 'test: backend/src/understand/session-id.test.ts :: waits for the same in-flight result when a duplicate id arrives while running'
+      - 'test: backend/src/understand/session-id.test.ts :: keeps old events without id and legacy retry working'
+      - 'test: backend/src/understand/session-id.test.ts :: asks again with the same id after the first try threw, and does not count it twice'
+      - 'test: backend/src/understand/review-fixes.test.ts :: keeps failed flag on silence after a failed call (B8)'
+      - 'test: backend/src/understand/review-fixes.test.ts :: passes maxRetries 0 to callOnce'
+      - 'test: backend/src/understand/review-fixes.test.ts :: actually aborts provider signal on timeout'
+      - 'test: backend/src/routes/understand.test.ts :: accepts retry event after a failed chat call'
+      - 'test: web/src/reading/understand-talk.test.tsx :: calls controller retry on 再试一次 when the turn failed instead of sending a legacy retry event'
+      - 'test: web/src/reading/understand-retry.test.ts :: never resends a previous successful question when silence fails (B6)'
+      - 'test: web/src/reading/understand-retry.test.ts :: retries the new failed message instead of an older provider-failed message (B7)'
+      - 'test: web/src/reading/understand-retry.test.ts :: returns the same reply and counts 我不懂 once when response is lost after processing (B8)'
+      - 'test: web/src/reading/understand-retry.test.ts :: re-asks the real session on provider failure via retry() with the same id (N4 survivor)'
+      - 'test: web/src/reading/understand-retry.test.ts :: renews talkMic and restarts when start failed, and re-sends once if session expired'
+      - 'test: web/src/reading/understand-retry.test.ts :: never treats a failed repeat or stop as her last message'
+  - id: SAFE
+    text: 'A wrong sum or the final answer never reaches her.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/understand/reply-check.test.ts :: allows ordinary explanations from the spec including right sums and printed numbers'
+      - 'test: shared/src/understand/reply-check.test.ts :: rejects a wrong sum, the final answer, scolding, or a verdict about her answer'
+      - 'test: shared/src/understand/reply-check.test.ts :: refuses judgements even when 正确 is printed in the question and returns subject fallback lines'
+      - 'test: shared/src/understand/reply-corpus.test.ts :: refuses every unsafe reply and allows at least 48 of 49 good replies'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: refuses a number printed only as an option unless all options are named together (B1)'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: refuses the five plain choice disclosures (B1)'
+      - 'test: shared/src/understand/round2-fixes.test.ts :: refuses direct verdicts and wrong Chinese addition with nouns between (B2, B3)'
+      - 'test: backend/src/understand/chat.test.ts :: retries once with the reason when refused and returns the safe fallback if refused again (SAFE)'
+      - 'test: backend/src/understand/chat.test.ts :: keeps the second reply when retry fixes a wrong sum (SAFE)'
+      - 'test: shared/src/understand/real-replies.test.ts :: keeps right little stories told with other numbers'
+      - 'test: shared/src/understand/real-replies.test.ts :: still refuses a little story with a wrong result'
+      - 'test: shared/src/understand/real-replies.test.ts :: refuses 答案就是 followed by an answer, and keeps a question about it'
+      - 'test: shared/src/understand/real-replies.test.ts :: refuses the sign of a radical when the answer is its name, and does not read 白 out of 明白'
+      - 'test: shared/src/understand/real-replies.test.ts :: refuses naming only the right choice in its own sentence, even after listing all of them'
+      - 'test: shared/src/understand/real-replies.test.ts :: refuses the rule that settles the blank, and keeps the rules of the other choices'
+      - 'test: shared/src/understand/safe-part.test.ts :: leaves out only the sentence that gives the answer away'
+      - 'test: shared/src/understand/safe-part.test.ts :: gives nothing back when little is left'
+      - 'test: backend/src/understand/chat.test.ts :: shows the second try its own refused words'
+      - 'test: backend/src/understand/chat.test.ts :: sends the good part when both tries give the answer away'
+      - 'test: backend/src/brain/trailing-choices.test.ts :: takes the choices off a question read as a blank to fill, too'
+      - 'test: backend/src/understand/turn.test.ts :: never sends the page a meaning that was too telling to say'
+      - 'test: backend/src/understand/review-fixes.test.ts :: never leaks an unsafe or wrong-sum stored meaning into lines or meaning field (B2)'
+  - id: EVAL
+    text: 'At least 24 recorded chats, each with two or more follow-up questions, pass the code checks in the replay.'
+    kind: eval
+    evidence:
+      - 'eval: @run/understand.json'
+      - 'eval: @run/long-page.json'
+    notes: 'Real qwen3.8-flash recordings of 2027-01-01, approved by the parent (at most CNY 2 for both evals; every round together cost CNY 0.65). Nine understand rounds were recorded: eight failed one to six of 24 talks and each showed a fault that was repaired (R411.30 to R411.49); the ninth passes all 24 talks and 6 pages, and is the one kept. The model answers differently every time, so a new recording can still show a new fault. The faults the checks must catch: replay-faults.test.ts (R411.10, R411.11, R411.27, R411.33).'
+  - id: IPAD
+    text: 'The parent holds, speaks and gets an answer to three follow-up questions in a row on the iPad.'
+    kind: human
+    evidence:
+      - 'parent: 2027-01-01 replied "dont wait for T182, use codex for T189 and T190 review and if no critical issues ship pr and merge directly" in session; the trial on the iPad has not happened yet, it follows the merge'

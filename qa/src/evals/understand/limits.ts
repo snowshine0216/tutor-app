@@ -13,7 +13,7 @@ export const understandExitProblems = (
       .map((name) => `${c.item.id} [${name}]: ${c.checks[name].detail ?? 'failed'}`));
   const missingRec = recording && recording.sheets.length < 6 ? ['missing recording sheets'] : [];
   const missingReply = recording?.sheets.flatMap((s) => s.photoCalls.length ? [] : [`missing photo reply: ${s.id}`]) ?? [];
-  return [...missingTalks, ...fewWords, ...failed, ...missingRec, ...missingReply];
+  return [...missingTalks, ...fewWords, ...photoProblems(photo), ...failed, ...missingRec, ...missingReply];
 };
 
 export const photoProblems = (photo: readonly PhotoSheetReport[]): string[] =>

@@ -2,7 +2,6 @@ import type { KeyWord } from './words';
 import type { MeaningPart } from './parts';
 
 type UnderstandSubject = 'math' | 'english' | 'chinese';
-export type UnderstandStep = 'words' | 'remember' | 'sentence' | 'hard' | 'check' | 'tell' | 'done' | 'stopped';
 export type UnderstandLanguage = 'zh' | 'en';
 
 export type UnderstandItem = {
@@ -17,50 +16,36 @@ export type UnderstandItem = {
   answer: string;
 };
 
-export type CompareResult =
-  | { kind: 'parts'; present: readonly string[]; missing: readonly string[] }
-  | { kind: 'unsure' };
+export type UnderstandMessage = {
+  role: 'tutor' | 'child';
+  text: string;
+  language?: UnderstandLanguage;
+};
 
 export type UnderstandEvent =
-  | { type: 'child'; text: string }
-  | { type: 'tap'; part: string }
+  | { type: 'child'; text: string; id?: string }
+  | { type: 'dont_understand'; id?: string }
   | { type: 'repeat' }
-  | { type: 'dont_understand' }
-  | { type: 'silence'; elapsedMs: number }
+  | { type: 'retry' }
   | { type: 'stop' }
-  | { type: 'compared'; result: CompareResult }
-  | { type: 'explained'; line: string | null };
-
-export type UnderstandEffect =
-  | { kind: 'say'; text: string; question: string; language: UnderstandLanguage }
-  | { kind: 'compare'; text: string }
-  | { kind: 'explain'; word: string }
-  | { kind: 'wait' }
-  | { kind: 'end'; reason: 'done' | 'stopped' };
+  | { type: 'silence'; elapsedMs: number }
+  | { type: 'tap'; part: string };
 
 export type UnderstandState = {
   item: UnderstandItem;
-  step: UnderstandStep;
   language: UnderstandLanguage;
-  wordIndex: number;
-  forgotten: boolean;
-  forgottenWords: readonly KeyWord[];
-  hardRounds: number;
-  misses: number;
-  unsure: number;
-  pendingCompare: boolean;
-  pendingExplain: boolean;
-  present: readonly string[];
-  lastText: string;
-  lastQuestion: string;
-  told: boolean;
-  silences: number;
+  messages: readonly UnderstandMessage[];
+  dontUnderstandCount: number;
   turns: number;
+  lastChildMessage: string | null;
+  lastNeed?: { mustGiveWholeMeaning: boolean; simplerExplanation: boolean } | null;
+  lastReply: string;
+  lastReplyLanguage: UnderstandLanguage;
+  lastFailed: boolean;
+  ended: boolean;
 };
 
-export type UnderstandOutput = { state: UnderstandState; effects: readonly UnderstandEffect[] };
-
 export const UNDERSTAND_SILENCE_MS = 8_000;
-export const MAX_HARD_ROUNDS = 3;
-export const MAX_SENTENCE_MISSES = 3;
 export const MAX_HER_TURNS = 40;
+export const STOP_LINE = { zh: '好，我们先停在这里。', en: 'Okay, we can stop here.' } as const;
+export const REST_LINE = { zh: '我们先休息一下，想看的时候再点「帮我读懂」。', en: 'Let us rest for now. Tap 帮我读懂 when you want to look again.' } as const;

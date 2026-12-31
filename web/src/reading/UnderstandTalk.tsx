@@ -4,25 +4,31 @@ import type { CheckMic } from '../check/check-mic';
 import type { TalkMic } from '../voice/talk-mic';
 import { TalkChat } from '../talk-chat/TalkChat';
 import { PushToTalkButton } from '../voice/PushToTalkButton';
+import { Remember } from './Remember';
 import { useUnderstandTalk } from './understand-talk-hook';
 import type { UnderstandTarget } from './understand-api';
 
-const Dots = ({ turn }: { turn: UnderstandTurn }) => (
-  <div className="lv lv-dots talk-dots" aria-label={`第 ${turn.step} / ${turn.steps} 步`}>
-    {Array.from({ length: turn.steps }, (_, i) => <i key={i} className={i + 1 === turn.step ? 'now' : i + 1 < turn.step ? 'r' : ''} />)}
-  </div>
+const WordList = ({ words, subject }: { words: NonNullable<UnderstandTurn['words']>; subject: 'math' | 'english' | 'chinese' }) => (
+  <ul className="understand-words">
+    {words.map((w) => (
+      <li key={w.word} className="row">
+        <span>{`${w.word} ${w.meaning}`}</span>
+        <Remember entry={{ subject, topic: w.word, note: w.meaning, state: 'unknown' }} />
+      </li>
+    ))}
+  </ul>
 );
 
-const Words = ({ turn }: { turn: UnderstandTurn }) => {
+const Words = ({ turn, subject, collapsed }: { turn: UnderstandTurn; subject: 'math' | 'english' | 'chinese'; collapsed: boolean }) => {
   if (!turn.words?.length) return null;
-  const hideZh = turn.step === 2;
-  return <ul className="understand-words">{turn.words.map((w) => <li key={w.word}>{hideZh ? w.word : `${w.word} ${w.meaning}`}</li>)}</ul>;
-};
-
-const Pieces = ({ turn, send, busy }: { turn: UnderstandTurn; send: (event: UnderstandTalkEvent) => void; busy: boolean }) => {
-  if (turn.step !== 4 || !turn.pieces?.length) return null;
-  return <div className="row">{turn.pieces.map((piece) =>
-    <button key={piece} className="btn sm" disabled={busy} onClick={() => send({ type: 'tap', part: piece })}>{piece}</button>)}</div>;
+  const list = <WordList words={turn.words} subject={subject} />;
+  if (!collapsed) return list;
+  return (
+    <details className="understand-words-box">
+      <summary>{`这道题的生词（${turn.words.length} 个）`}</summary>
+      {list}
+    </details>
+  );
 };
 
 const AnswerBox = ({ send, interrupt, busy }: { send: (event: UnderstandTalkEvent) => void; interrupt: () => void; busy: boolean }) => {
@@ -57,15 +63,12 @@ const Actions = ({ talk, talkMic, onRenewTalkMic, send }: {
   talk: ReturnType<typeof useUnderstandTalk>; talkMic?: TalkMic; onRenewTalkMic?: () => TalkMic | undefined; send: (event: UnderstandTalkEvent) => void;
 }) => {
   const turn = talk.turn as UnderstandTurn | undefined;
-  const restart = () => {
-    if (talk.pushToTalk) {
-      const fresh = onRenewTalkMic?.();
-      talk.controller.current?.setTalkMic?.(fresh ?? talkMic);
-    }
-    talk.controller.current?.restart();
+  const retry = () => {
+    const renew = talk.pushToTalk ? () => onRenewTalkMic?.() ?? talkMic : undefined;
+    talk.controller.current?.retry?.(renew);
   };
   return <>
-    {talk.retry && <button className="btn sm pri" onClick={restart}>再试一次</button>}
+    {(talk.retry || turn?.failed) && <button className="btn sm pri" disabled={talk.busy} onClick={retry}>再试一次</button>}
     {turn && !turn.ended && <>
       <button className="btn sm" disabled={talk.busy} onClick={() => send({ type: 'repeat' })}>再说一遍</button>
       <button className="btn sm" disabled={talk.busy} onClick={() => send({ type: 'dont_understand' })}>我不懂</button>
@@ -80,12 +83,12 @@ export const UnderstandTalk = ({ target, subject, mic, talkMic, onRenewTalkMic }
   const talk = useUnderstandTalk(target, mic, talkMic);
   const turn = talk.turn as UnderstandTurn | undefined;
   const send = (event: UnderstandTalkEvent) => talk.controller.current?.send(event);
-  return <>
-    {turn && <Dots turn={turn} />}
+  const hasChild = talk.messages.some((m) => m.who === 'child');
+  return (
     <TalkChat label="帮我读懂" messages={talk.messages} mic={talk.micMessage} ended={Boolean(turn?.ended)} busy={talk.busy}
-      meaning={turn?.meaning} forgotten={turn?.forgotten} subject={subject}
-      underNewest={turn ? <><Words turn={turn} /><Pieces turn={turn} send={send} busy={talk.busy} /></> : null}
+      meaning={turn?.meaning} subject={subject}
+      underNewest={turn ? <Words turn={turn} subject={subject} collapsed={hasChild} /> : null}
       answer={turn && !turn.ended ? <UnderstandInputs talk={talk} turn={turn} talkMic={talkMic} send={send} sendTyped={send} /> : null}
       actions={<Actions talk={talk} talkMic={talkMic} onRenewTalkMic={onRenewTalkMic} send={send} />} />
-  </>;
+  );
 };

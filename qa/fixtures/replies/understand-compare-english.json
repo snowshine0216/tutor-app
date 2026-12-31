@@ -1,7 +1,0 @@
-{
-  "promptIncludes": [
-    "比较孩子的话和题目意思",
-    "把每个单词和它的意思用线连起来"
-  ],
-  "reply": { "present": ["who", "asks"], "missing": [], "unsure": false }
-}

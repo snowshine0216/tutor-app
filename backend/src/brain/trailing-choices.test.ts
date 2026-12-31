@@ -21,3 +21,10 @@ it('shows a choose question once, with its choices apart', { meta: { guards: ['R
   }] });
   expect(parseLesson(raw).questions[0]).toMatchObject({ sentence: 'There are 18 birds. 10 fly away. How many are left?', options: ['6', '8', '9'], answer: '8' });
 });
+
+it('takes the choices off a question read as a blank to fill, too', { meta: { guards: ['R411.45'] } }, () => {
+  const raw = JSON.stringify({ subject: 'chinese', questions: [{
+    label: '4', kind: 'fill', sentence: '“日”加一笔可以变成（ ）。目 田 白', options: ['目', '田', '白'], meaning: '问“日”加一笔变成哪个字。', prompt: '你想到哪个字？', answer: '',
+  }] });
+  expect(parseLesson(raw).questions[0]).toMatchObject({ sentence: '“日”加一笔可以变成（ ）。', options: ['目', '田', '白'] });
+});

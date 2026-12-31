@@ -1,24 +1,35 @@
-import { photoLeaks, tapPieces } from '@tutor/shared';
-import type { UnderstandOutput, UnderstandState, UnderstandTurn } from '@tutor/shared';
+import { checkUnderstandReply, hasWrongSum, photoLeaks, type UnderstandItem, type UnderstandLanguage, type UnderstandTurn } from '@tutor/shared';
 
-const STEP_N: Record<UnderstandState['step'], number> = {
-  words: 1, remember: 2, sentence: 3, hard: 4, check: 5, tell: 5, done: 6, stopped: 6,
+type TurnOptions = {
+  session: string;
+  item: UnderstandItem;
+  text: string;
+  language: UnderstandLanguage;
+  ended?: boolean;
+  wait?: boolean;
+  failed?: boolean;
+  showMeaning?: boolean;
 };
 
-export const publicUnderstandTurn = (out: UnderstandOutput, session: string): UnderstandTurn => {
-  const { state } = out;
-  const said = out.effects.filter((e) => e.kind === 'say');
-  const last = said.at(-1);
-  const ended = state.step === 'done' || state.step === 'stopped';
+// Single check for stored photo meaning before it is shown or spoken anywhere.
+export const safeWholeMeaning = (item: UnderstandItem): string | undefined =>
+  item.meaning && !photoLeaks(item.meaning, item) && !hasWrongSum(item.meaning) && checkUnderstandReply(item.meaning, item).ok
+    ? item.meaning
+    : undefined;
+
+export const buildUnderstandTurn = (opts: TurnOptions): UnderstandTurn => {
+  const meaning = opts.showMeaning ? safeWholeMeaning(opts.item) : undefined;
   return {
-    kind: 'turn', session, step: STEP_N[state.step], steps: 6,
-    question: last && last.kind === 'say' ? last.question : '',
-    lines: said.flatMap((e) => e.kind === 'say' && e.text ? [{ text: e.text, language: e.language }] : []),
-    ended, wait: out.effects.some((e) => e.kind === 'wait'),
-    ...(state.step === 'words' || state.step === 'remember' ? { words: state.item.keywords } : {}),
-    ...(state.step === 'hard' ? { pieces: tapPieces(state.item) } : {}),
-    ...(state.forgottenWords.length ? { forgotten: state.forgottenWords } : {}),
-    ...(state.step === 'done' ? { parts: state.item.parts } : {}),
-    ...(state.step === 'done' && !photoLeaks(state.item.meaning, state.item) ? { meaning: state.item.meaning } : {}), // the engine did not say it either
+    kind: 'turn',
+    session: opts.session,
+    step: 0,
+    steps: 0,
+    question: '',
+    lines: opts.text ? [{ text: opts.text, language: opts.language }] : [],
+    ended: Boolean(opts.ended),
+    wait: Boolean(opts.wait),
+    ...(opts.item.keywords.length ? { words: opts.item.keywords } : {}),
+    ...(meaning ? { meaning } : {}),
+    ...(opts.failed ? { failed: true } : {}),
   };
 };

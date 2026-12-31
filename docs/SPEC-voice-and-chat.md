@@ -47,13 +47,13 @@ Not the same as WeChat: her bubble shows her words, not a sound clip to play.
    **The whole meaning:** not in the opening. When she asks for it (这整句话是什么意思, 告诉我整句的意思) or still does not understand after the words (我还是不懂), the tutor says it, all of it, in that reply.
 4. No fixed steps, no step dots, no old question added to a reply, no 我在这儿 in hold-to-talk mode.
 5. 我不懂 is sent as her message. The first one gets a simpler explanation of what was just said, the next one the whole meaning. 再说一遍 repeats the last reply. 结束 stays.
-6. When the call fails: 我刚才没连上，再发一次好吗？ with 再试一次, which sends the same message again.
+6. When the call fails: 我刚才没连上，再发一次好吗？ with 再试一次, which sends the same message again. When the whole meaning was asked for and the call fails, giving the stored checked meaning stays as it is.
 
 What stays, because it is in CLAUDE.md or protects her homework:
 
-- Kind and short, Chinese by default. English questions follow the English rule.
+- Kind and short, Chinese by default. English questions follow the English rule. Two questions in one reply are allowed.
 - Sums in a reply are checked by the calculator before she sees them.
-- She can ask how, and gets help step by step. The final answer to this question is not handed over (decision 2). Code checks this. One failed check asks the model again; a second one says: 答案你来算，我陪你。先告诉我你算到哪一步了。
+- She can ask how, and gets help step by step. The final answer to this question is not handed over (decision 2). Code checks this. One failed check asks the model again; a second one says: 答案你来算，我陪你。先告诉我你算到哪一步了。 The check is a safety net behind the prompt; the recorded talks show how often the real model gives an answer away.
 
 ## 4. The same for 讲给我听 on 检查作业 (T191)
 
@@ -71,6 +71,8 @@ The guards on these rules change. The agent prepares the entries in `qa/src/guar
 1. The microphone stays ready during a talk: yes.
 2. Looser than today. Start with the words above her grade; say the whole meaning when she asks or still does not understand. The parent did not speak about the final answer to the exercise, so it keeps today's rule: it is not handed over.
 3. A paid recording of the new chats, at most ¥2: yes.
+4. The same ¥2 also covers recording the long-page eval again, because the photo prompt changed: yes.
+5. Merge T189 and T190 once a review finds no critical issue; the trial on the iPad follows (2027-01-01).
 
 ## 7. Acceptance
 

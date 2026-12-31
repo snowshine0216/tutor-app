@@ -24,19 +24,70 @@ const settleCall = (state: CallState, run: CallRun, show: (messages: TalkBubble[
   idle();
 };
 
+export const isTurnFailed = (turn?: unknown): boolean => Boolean((turn as { failed?: boolean } | undefined)?.failed);
+export const isHerMessage = (event: { type: string }): boolean => event.type === 'child' || event.type === 'dont_understand';
+export const withMsgId = <E extends { type: string; id?: string }>(event: E, enabled?: boolean): E =>
+  enabled && isHerMessage(event) && !event.id ? { ...event, id: crypto.randomUUID() } : event;
+
+export type MsgRetryState<E extends { type: string; id?: string }> = {
+  session?: string; last?: { event: E; replied: boolean }; activeId?: string; pendingResend?: E;
+};
+
+export const handleMsgReply = <E extends { type: string; id?: string }>(
+  state: MsgRetryState<E>, base: (r: CheckTalkReply) => void, onExpired: () => boolean, showRetry: () => void,
+) => (result: CheckTalkReply) => {
+  if (result.kind === 'expired' && onExpired()) return;
+  if (result.kind === 'turn' && state.activeId && state.last?.event.id === state.activeId) {
+    if (!isTurnFailed(result)) state.last.replied = true;
+    state.activeId = undefined;
+  }
+  base(result);
+  if (result.kind === 'turn' && !result.ended && state.last && !state.last.replied) showRetry(); // her message is still waiting
+};
+
+export const makeMsgRetry = <E extends { type: string; id?: string }, M>(
+  state: MsgRetryState<E>, enabled: boolean | undefined, isPtt: () => boolean,
+  setMic: (mic: M) => void, send: (e: E, s?: boolean) => void, restart: () => void,
+) => ({
+  onExpired: () => {
+    if (!enabled || !state.activeId || state.last?.event.id !== state.activeId) return false;
+    state.pendingResend = state.last.event; state.activeId = undefined; restart(); return true;
+  },
+  takePending: () => {
+    const p = state.pendingResend; if (!p) return undefined;
+    state.pendingResend = undefined; return () => queueMicrotask(() => send(p, true));
+  },
+  retry: (renewMic?: () => M | undefined) => {
+    if (enabled && state.session && state.last && !state.last.replied) return send(state.last.event, true);
+    if (isPtt()) { const fresh = renewMic?.(); if (fresh) setMic(fresh); }
+    return restart();
+  },
+});
+
+export const stopWithoutSession = (
+  state: { pending?: AbortController; busy: boolean; messages: TalkBubble[] },
+  run: CallRun, show: (messages: TalkBubble[]) => void, interrupt: () => void,
+) => {
+  interrupt(); state.pending?.abort(); state.busy = false;
+  show(tutorSaid(state.messages, '好呀，我们先讲到这里。'));
+  run.update({ busy: false, retry: true, turn: undefined, message: '好呀，我们先讲到这里。' });
+};
+
 export const requestTalk = (state: CallState, run: CallRun, interrupt: () => void, received: (reply: CheckTalkReply) => void, idle: () => void, show: (messages: TalkBubble[]) => void, stop: () => void, onFail?: () => void) =>
-  async (work: Work, waitMs: number) => {
+  async (work: Work, waitMs: number, silentFail = false) => {
     interrupt();
     state.pending?.abort();
     const owner = state.pending = new AbortController();
     const { signal, clear } = timedSignal(waitMs, owner.signal);
-    state.busy = true; run.update({ busy: true, retry: false });
-    if (state.turn) show(thinkOn(state.messages));
+    state.busy = true;
+    run.update(silentFail ? { busy: true } : { busy: true, retry: false });
+    if (state.turn && !silentFail) show(thinkOn(state.messages));
     try {
       const result = await work(signal);
       if (!owner.signal.aborted) received(result);
     } catch {
-      if (!owner.signal.aborted) failCall(state, run, show, stop, onFail);
+      if (!owner.signal.aborted && !silentFail) failCall(state, run, show, stop, onFail);
+      else if (!owner.signal.aborted) onFail?.();
     } finally { settleCall(state, run, show, idle, owner, clear); }
   };
 

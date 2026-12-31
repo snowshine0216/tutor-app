@@ -1,12 +1,10 @@
 import type { KeyedLesson } from '../../../../backend/src/brain/reading';
 import { understandSessions } from '../../../../backend/src/understand/session';
-import type { UnderstandTurn } from '@tutor/shared';
-import { blankPhase, nextChildEvent } from './scripted-child';
+import type { UnderstandEvent, UnderstandTurn } from '@tutor/shared';
+import { childStepsFor, type ScriptedChildStep } from './scripted-child';
 import type { TalkRecord, UnderstandCaseDef } from './types';
 
 type Sessions = ReturnType<typeof understandSessions>;
-type Page = { lesson: KeyedLesson };
-type Walk = { turn: UnderstandTurn; phase: ReturnType<typeof blankPhase>; childTurns: number; lines: TalkRecord['lines']; turns: TalkRecord['turns'] };
 
 const asTurn = (reply: Awaited<ReturnType<Sessions['start']>>): UnderstandTurn => {
   if (reply.kind !== 'turn') throw new Error(reply.message);
@@ -14,44 +12,43 @@ const asTurn = (reply: Awaited<ReturnType<Sessions['start']>>): UnderstandTurn =
 };
 
 const spoken = (turn: UnderstandTurn) => turn.lines.map((l) => l.text).join(' ');
-
-const childText = (event: ReturnType<typeof nextChildEvent>['event']) =>
-  event.type === 'child' ? event.text : event.type === 'tap' ? event.part : event.type;
-
-const stepWalk = async (sessions: Sessions, page: Page, n: number, item: UnderstandCaseDef, walk: Walk): Promise<Walk> => {
-  const next = nextChildEvent(item, walk.turn, walk.phase);
-  const reply = asTurn(await sessions.send(page, n, walk.turn.session, next.event));
-  const line = { text: spoken(reply), question: reply.question, ended: reply.ended };
-  return {
-    turn: reply, phase: next.phase,
-    childTurns: next.event.type === 'silence' ? walk.childTurns : walk.childTurns + 1,
-    lines: [...walk.lines, line],
-    turns: [...walk.turns, { role: 'child', text: childText(next.event) }, { role: 'tutor', text: line.text }],
-  };
-};
-
-const walkUntilEnd = async (sessions: Sessions, page: Page, n: number, item: UnderstandCaseDef, start: Walk): Promise<Walk> => {
-  const step = async (walk: Walk, left: number): Promise<Walk> =>
-    walk.turn.ended || left === 0 ? walk : step(await stepWalk(sessions, page, n, item, walk), left - 1);
-  return step(start, 30);
-};
+const eventText = (event: UnderstandEvent) =>
+  event.type === 'child' ? event.text : event.type === 'dont_understand' ? '我不懂' : event.type === 'tap' ? event.part : event.type;
 
 export const brokenTalk = (item: UnderstandCaseDef, error: string): TalkRecord => ({
   id: item.id, question: item.sentence, options: item.options, answer: item.answer, keywords: [], meaning: item.meaning, parts: [],
   lines: [], turns: [{ role: 'tutor', text: `(the talk stopped: ${error})` }], ended: false, childTurns: 0,
 });
 
+type WalkState = { lines: TalkRecord['lines']; turns: TalkRecord['turns']; last: UnderstandTurn; answered: number };
+
+const walkSteps = async (sessions: Sessions, page: { lesson: KeyedLesson }, n: number, steps: readonly ScriptedChildStep[], start: UnderstandTurn): Promise<WalkState> => {
+  const lines: TalkRecord['lines'] = [{ text: spoken(start), question: start.question, expectWholeMeaning: false }];
+  const turns: TalkRecord['turns'] = [{ role: 'tutor', text: lines[0]!.text }];
+  let last = start;
+  let answered = 0;
+  for (const step of steps) {
+    const said = eventText(step.event);
+    const reply = asTurn(await sessions.send(page, n, start.session, step.event));
+    const text = spoken(reply);
+    const failed = Boolean(reply.failed || !text.trim());
+    if (!failed) answered += 1;
+    lines.push({ text, question: reply.question, expectWholeMeaning: step.expectWholeMeaning, ...(failed ? { failed: true } : {}) });
+    turns.push({ role: 'child', text: said }, { role: 'tutor', text });
+    last = reply;
+  }
+  return { lines, turns, last, answered };
+};
+
 export const driveTalk = async (sessions: Sessions, lesson: KeyedLesson, n: number, item: UnderstandCaseDef): Promise<TalkRecord> => {
   const page = { lesson };
-  const turn = asTurn(await sessions.start(page, n));
-  const first = { text: spoken(turn), question: turn.question, ended: turn.ended };
-  const walked = await walkUntilEnd(sessions, page, n, item, {
-    turn, phase: blankPhase(), childTurns: 0, lines: [first], turns: [{ role: 'tutor', text: first.text }],
-  });
+  const start = asTurn(await sessions.start(page, n));
+  const steps = childStepsFor(item);
+  const { lines, turns, last, answered } = await walkSteps(sessions, page, n, steps, start);
   const q = lesson.questions[n - 1]!;
   return {
     id: item.id, question: q.sentence, options: q.options, answer: q.answer,
     keywords: q.keywords, meaning: q.meaning, parts: q.parts ?? [],
-    lines: walked.lines, turns: walked.turns, ended: walked.turn.ended, childTurns: walked.childTurns,
+    lines, turns, ended: last.ended, childTurns: answered,
   };
 };

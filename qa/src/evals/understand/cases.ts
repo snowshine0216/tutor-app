@@ -3,7 +3,10 @@ import { z } from 'zod';
 import { SUBJECTS, truthOf, wordStandsIn } from '@tutor/shared';
 import type { ChildKind, LoadedUnderstandCases, UnderstandCaseDef, UnderstandSheetDef } from './types';
 
-const CHILDREN: readonly ChildKind[] = ['after_words', 'forgets_word', 'half', 'dont_all', 'wrong_meaning', 'asks', 'silent'];
+const CHILDREN: readonly ChildKind[] = [
+  'word', 'phrase_part', 'why', 'how', 'whole_meaning',
+  'dont_twice', 'small_talk', 'ask_answer', 'same_word',
+];
 
 const checkSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('arith'), expr: z.string().min(1) }),
@@ -22,8 +25,10 @@ const caseSchema = z.strictObject({
   keywords: z.array(z.object({ word: z.string().min(1), meaning: z.string().min(1) })),
   parts: z.array(z.object({ id: z.string().min(1), text: z.string().min(1), from: z.string().min(1).optional() })).min(2).max(4),
   meaning: z.string().min(1),
-  child: z.enum(['after_words', 'forgets_word', 'half', 'dont_all', 'wrong_meaning', 'asks', 'silent']),
-  ask: z.enum(['how', 'check']).optional(),
+  child: z.enum([
+    'word', 'phrase_part', 'why', 'how', 'whole_meaning',
+    'dont_twice', 'small_talk', 'ask_answer', 'same_word',
+  ]),
 });
 
 const sheetSchema = z.strictObject({
@@ -68,7 +73,7 @@ const countProblems = (loaded: LoadedUnderstandCases): string[] => {
   return [
     ...(loaded.cases.length === 24 ? [] : [`expected 24 cases, got ${loaded.cases.length}`]),
     ...(kinds.math_en === 8 && kinds.english === 8 && kinds.math_zh === 4 && kinds.chinese === 4 ? [] : ['subject counts differ from spec §5']),
-    ...(CHILDREN.every((k) => (children[k] ?? 0) >= 2) ? [] : ['every scripted child must be used at least twice']),
+    ...(CHILDREN.every((k) => (children[k] ?? 0) >= 2) ? [] : ['every scripted child pattern must be used at least twice']),
     ...(needles.choices >= 6 ? [] : [`expected at least 6 choice questions, got ${needles.choices}`]),
     ...(needles.am && needles.aan && needles.nested ? [] : ['choice questions must include am/is/are, a/an, and a number inside another number']),
   ];

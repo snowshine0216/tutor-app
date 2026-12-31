@@ -58,23 +58,25 @@ export const startTalk = async (page: Page) => {
   await button(page, '帮我读懂').click();
   expect((await saved).status()).toBe(200);
   await expect(talk(page)).toBeVisible();
+  await expect(page.locator('.talk-dots')).toHaveCount(0);
 };
 
-const hearMathWords = async (page: Page) => {
+const hearMathFollowUps = async (page: Page) => {
   await expect(page.getByText('正在听你说…')).toBeVisible();
   await sayLine(page, 'understand-ok.wav');
-  await expect(status(page)).toContainText('fly away 是什么意思');
+  await expect(status(page)).toContainText('你好呀');
   await sayLine(page, 'understand-fly.wav');
-  await expect(status(page)).toContainText('left 是什么意思');
+  await expect(status(page)).toContainText('fly 就是飞的意思');
   await sayLine(page, 'understand-left.wav');
-  await expect(status(page)).toContainText('现在看整句话');
+  await expect(status(page)).toContainText('left 在这里就是剩下的意思');
 };
 
 export const finishMathByVoice = async (page: Page, hold: Hold) => {
   await startTalk(page);
   await expect(talk(page).getByText('fly away 飞走', { exact: true })).toBeVisible();
+  await expect(talk(page).getByRole('button', { name: '记为生词 fly away' })).toBeVisible();
   await assertHeld(page, hold, MATH_MEANING);
-  await hearMathWords(page);
+  await hearMathFollowUps(page);
   await assertHeld(page, hold, MATH_MEANING);
   await sayLine(page, 'understand-birds.wav');
   await expect(page.locator('.understand-meaning')).toContainText(MATH_MEANING);
@@ -89,42 +91,80 @@ export const seeSpokenChat = async (page: Page) => {
   await expect(page.getByText('正在准备，请稍等…')).toHaveCount(0);
   await expect(page.getByText('正在听你说…')).toBeVisible();
   await sayLine(page, 'understand-ok.wav');
-  await expect(talk(page).locator('.talk-from-child').filter({ hasText: '好' })).toBeVisible();
-  await expect(status(page)).toContainText('fly away 是什么意思');
+  await expect(talk(page).locator('.talk-from-child').filter({ hasText: '你好' })).toBeVisible();
+  await expect(status(page)).toContainText('你好呀');
   await expect(talk(page).getByLabel('正在听你说')).toHaveCount(0, { timeout: 8_000 });
   await expect(talk(page).locator('.talk-chat-list')).toBeVisible();
 };
 
-const forgetFirstWord = async (page: Page) => {
-  await type(page, '好');
-  await expect(status(page)).toContainText(/Draw a line/);
-  await type(page, '不知道');
-  await type(page, '不知道');
-  await expect(page.getByRole('button', { name: '记为生词 Draw a line' })).toHaveCount(0);
-  await type(page, '每一个');
-  await expect(status(page)).toContainText(/整句话|whole sentence/);
-};
-
-const hardThenRetell = async (page: Page, hold: Hold) => {
-  await type(page, '怎么做');
-  await expect(status(page)).toContainText(/先试一试|Try first/);
-  await assertHeld(page, hold, ENGLISH_MEANING);
-  await button(page, '我不懂').click();
-  await expect(status(page)).toContainText(/哪里看不懂|Which part is hard/);
-  await talk(page).getByRole('button', { name: 'each word', exact: true }).click();
-  await expect(status(page)).toContainText(/每个单词|each word/);
-  await type(page, '把每个单词和它的意思用线连起来');
-  await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
-  await expect(page.getByText('这些词再记一记：')).toBeVisible();
-  await expect(page.getByRole('button', { name: '记为生词 Draw a line' })).toBeVisible();
-};
-
-export const finishEnglishByTap = async (page: Page, hold: Hold) => {
+export const finishEnglishByTyping = async (page: Page, hold: Hold) => {
   await startTalk(page);
   await expect(talk(page).getByText('Draw a line 画一条线', { exact: true })).toBeVisible();
+  await expect(talk(page).getByRole('button', { name: '记为生词 Draw a line' })).toBeVisible();
   await assertHeld(page, hold, ENGLISH_MEANING);
-  await forgetFirstWord(page);
-  await hardThenRetell(page, hold);
+  await type(page, 'each 什么意思');
+  await expect(status(page)).toContainText('each 就是每一个的意思');
+  await type(page, '怎么做');
+  await expect(status(page)).toContainText('先看看左边的词');
+  await type(page, '为什么呀');
+  await expect(status(page)).toContainText('因为这道题要我们把每个英文词和它的意思连起来');
+  await assertHeld(page, hold, ENGLISH_MEANING);
+  await type(page, '这整句话是什么意思');
+  await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
+};
+
+type SentReq = { path: string; body?: { session?: string; event?: { type?: string; text?: string; id?: string } } };
+
+const abortFirstChild = (sent: SentReq[]) => {
+  let failedOnce = false;
+  return async (route: Parameters<Parameters<Page['route']>[1]>[0]) => {
+    const path = new URL(route.request().url()).pathname;
+    const body = route.request().postDataJSON() as SentReq['body'] | null;
+    sent.push({ path, body: body ?? undefined });
+    if (!failedOnce && path.endsWith('/event') && body?.event?.type === 'child') {
+      failedOnce = true;
+      return route.abort('aborted');
+    }
+    return route.continue();
+  };
+};
+
+export const checkFailureAndRetry = async (page: Page, url: string) => {
+  await openMath(page, url);
+  await startTalk(page);
+  const sent: SentReq[] = [];
+  await page.route('**/api/read/understand/*', abortFirstChild(sent));
+  await type(page, 'fly 什么意思');
+  await expect(status(page)).toContainText('刚才没连上。再试一次吧。');
+  await button(page, '再试一次').click();
+  await expect(status(page)).toContainText('fly 就是飞的意思');
+  expect(sent.filter((r) => r.path.endsWith('/start'))).toHaveLength(0);
+  const retried = sent.filter((r) => r.path.endsWith('/event'));
+  expect(retried).toHaveLength(2);
+  expect(retried[1]!.body?.session).toBe(retried[0]!.body?.session);
+  expect(retried[0]!.body?.event?.id).toMatch(/^[0-9a-f-]{36}$/);
+  expect(retried[1]!.body?.event).toEqual(retried[0]!.body?.event);
+  await page.unroute('**/api/read/understand/*');
+};
+
+export const checkWordListFold = async (page: Page, url: string) => {
+  await openMath(page, url);
+  await startTalk(page);
+  const list = talk(page).locator('.understand-words');
+  await expect(list).toBeVisible();
+  await expect(talk(page).locator('details.understand-words-box')).toHaveCount(0);
+  const count = await list.locator('li').count();
+  expect(count).toBeGreaterThan(0);
+  await expect(list.getByRole('button', { name: '记为生词 fly away' })).toBeVisible();
+  await type(page, 'fly 什么意思');
+  await expect(status(page)).toContainText('fly 就是飞的意思');
+  const box = talk(page).locator('details.understand-words-box');
+  await expect(box).not.toHaveAttribute('open', '');
+  await expect(box.locator('summary')).toHaveText(`这道题的生词（${count} 个）`);
+  await expect(box.getByRole('button', { name: '记为生词 fly away' })).toBeHidden();
+  await box.locator('summary').click();
+  await expect(box).toHaveAttribute('open', '');
+  await expect(box.getByRole('button', { name: '记为生词 fly away' })).toBeVisible();
 };
 
 export const checkUnderstandPtt = (page: Page, url: string) =>

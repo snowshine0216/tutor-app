@@ -44,7 +44,7 @@ const explainProof = (replay: object) => {
   };
 };
 const understandProof = (replay: object) => {
-  const names = ['key-words', 'held-meaning', 'no-answer', 'hard-first', 'one-question', 'end-meaning', 'no-fallback', 'turn-limit'];
+  const names = ['key-words', 'opening-words', 'no-repeat-prev', 'no-answer', 'no-wrong-sum', 'whole-meaning', 'no-fallback', 'turn-limit'];
   const checks = Object.fromEntries(names.map((name) => [name, { ok: true }]));
   return {
     [understandInputs.cases]: { sheets: [{ id: 'p1', cases: [{ id: 'u1' }] }] },

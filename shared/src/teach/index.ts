@@ -4,7 +4,7 @@ export * from './lines';
 export * from './plan';
 export * from './parse-child';
 export * from './engine';
-export { asksForAnswer } from './child-language';
+export { asksForAnswer, childControl, childText } from './child-language';
 export { numberReply } from './numbers';
 export { scoldsChild } from './tone';
 export { unclearReplyQuestion } from './reply-reading';

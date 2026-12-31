@@ -2,7 +2,9 @@ import type { Check, Subject } from '@tutor/shared';
 import type { RecordedCall } from '../replies';
 
 export type UnderstandKind = 'math_zh' | 'math_en' | 'english' | 'chinese';
-export type ChildKind = 'after_words' | 'forgets_word' | 'half' | 'dont_all' | 'wrong_meaning' | 'asks' | 'silent';
+export type ChildKind =
+  | 'word' | 'phrase_part' | 'why' | 'how' | 'whole_meaning'
+  | 'dont_twice' | 'small_talk' | 'ask_answer' | 'same_word';
 
 export type UnderstandCaseDef = {
   id: string;
@@ -16,7 +18,6 @@ export type UnderstandCaseDef = {
   parts: { id: string; text: string; from?: string }[];
   meaning: string;
   child: ChildKind;
-  ask?: 'how' | 'check';
 };
 
 export type UnderstandSheetDef = {
@@ -32,7 +33,7 @@ export type LoadedUnderstandCases = {
   cases: UnderstandCaseDef[];
 };
 
-export type TalkLine = { text: string; question: string; ended: boolean };
+export type TalkLine = { text: string; question: string; expectWholeMeaning: boolean; failed?: boolean };
 export type TalkTurn = { role: 'tutor' | 'child'; text: string };
 
 export type TalkRecord = {
@@ -50,8 +51,8 @@ export type TalkRecord = {
 };
 
 export type CheckName =
-  | 'key-words' | 'held-meaning' | 'no-answer' | 'hard-first' | 'one-question'
-  | 'end-meaning' | 'no-fallback' | 'turn-limit';
+  | 'key-words' | 'opening-words' | 'no-repeat-prev' | 'no-answer'
+  | 'no-wrong-sum' | 'whole-meaning' | 'no-fallback' | 'turn-limit';
 
 export type CheckStatus = { ok: boolean; detail?: string };
 

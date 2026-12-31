@@ -1,3 +1,5 @@
+import { MAX_KEY_WORDS } from '@tutor/shared';
+
 type Fields = Record<string, unknown>;
 type Repair = () => void;
 
@@ -60,7 +62,7 @@ export const repairTeaching = (q: Fields, repair: Repair) => ({
   ...q,
   meaning: clamped(q.meaning, 400, repair, '我们一起看看这题在问什么。'),
   prompt: teachingPrompt(q.prompt, repair),
-  keywords: collection(q.keywords, 5, repair, pair('word', 'meaning', 60, 100, repair)),
+  keywords: collection(q.keywords, MAX_KEY_WORDS, repair, pair('word', 'meaning', 60, 100, repair)),
   options: readingOptions(q.options, repair),
 });
 

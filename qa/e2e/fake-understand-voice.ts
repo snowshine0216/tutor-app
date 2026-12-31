@@ -2,7 +2,7 @@ import { fakeVoice, FAKE_USAGE, type FakeTurn } from '../../backend/src/voice/fa
 import type { VoiceEvents, VoiceProvider, VoiceSession } from '../../backend/src/voice/types';
 import { hear, SEG0 } from './fake-voice-script';
 
-const REPLIES = ['好', '飞走', '剩下', '有 13 只鸟，飞走了 5 只，问还剩几只'];
+const REPLIES = ['你好', 'fly 什么意思', 'left 什么意思', '这整句话是什么意思'];
 
 const answer = (on: Partial<VoiceEvents>, index: number) => {
   const text = REPLIES[index];
