@@ -1,0 +1,117 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T181",
+    "candidate": "83565761c94983dd4c0e2e74c09f737ffb3617a5",
+    "builderId": "agent-builder",
+    "runId": "20261231-100047-8356576",
+    "policyDigest": "54e21ac420c66ff98a336a6c4e27bef2c4733c9dfa7a7ca7f51503707e482b28",
+    "criteria": [
+      "FILES",
+      "HOSTED",
+      "PROOF",
+      "FULL",
+      "REPLAY",
+      "H1"
+    ],
+    "evidenceDigest": "5af8ece4cdffb56cdc1fd2946ef1b0f840f3096dc79c3bfc66e5a9b455f0e092",
+    "runStartedAt": "2026-12-31T10:00:47.362Z",
+    "reviewer": {
+      "id": "neon-t181",
+      "sessionId": "6c17e41b-98b1-4f69-b569-600e9d84c8ef",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-31T10:20:00.000Z",
+    "counterexample": "Ran 12 adversarial attacks in a throwaway git clone of 83565761c94983dd4c0e2e74c09f737ffb3617a5 plus 17 fault injections. (1) Committed symlinked qa/evidence/T77.yaml -> ../../good.yaml: hosted-report-cli exited 1 with 'qa/evidence/T77.yaml: unreadable evidence file'. (2) Forged full:true on a Large report whose mutate step was skipped: selectedReportProblems refused it with step/verdict mismatch. (3) Moved qa/src/evidence.ts to qa/src/evidence-moved.ts while editing shared/src/verify.test.ts: verificationInput dropped the moved-away target and selected ['shared/src/verify.ts']. (4) Duplicate Chinese test title (passed+passed and passed+skipped): hostedTestsProblems reported duplicate test and did-not-run; bilingual regex-special cited test title matched cleanly. (5) Two changed evidence files where one cited a phantom test: hosted-report-cli exited 1 naming T10.yaml and 'phantom'; unchanged old evidence was not rechecked. (6) Non-blocking counterexamples found: on local main 1 commit ahead of origin/main (deploy/start.sh), verify.ts (working:true, no --full) plans all 7 sets but omits full:true in report.json while a reader with { candidate } expects mutate skipped (false red, already tracked in todo); on PR #69 (d063d385), verificationInput now produces full:true (all 7 sets due to webReach error on web/src/diary/full.property.helper.ts) whereas the path-only replay table lists none; on Medium touching only web/src/api.ts, renderMarkdown omits 'Mutated locally · reading' because hostedMutations equals local mutations; injecting fault F16 (removing missingTestFileProblems call in qa/src/verify.ts:74) survived unit tests (16/17 other faults were killed).",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "FILES",
+        "status": "MET",
+        "evidence": [
+          "qa/src/blast/mutations.ts",
+          "qa/src/blast/mutate-cli.ts",
+          "qa/src/blast/plan.ts",
+          "qa/stryker.config.json",
+          "shared/stryker.config.json",
+          "backend/stryker.config.json",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/local-mutations.test.ts (R422.1, R422.2, R422.3)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/selection.test.ts (R422.10)",
+          "qa/runs/20261231-100047-8356576/report.json :: mutate step"
+        ],
+        "finding": "Verified selectedLocalMutations and localMutateCommands in qa/src/blast/mutations.ts and qa/src/blast/mutate-cli.ts (shell:false, allowlisted targets). Confirmed all 42 qa/stryker.config.json files match qa/src/mutation-parts.ts 1:1 and shared/stryker.config.json keeps thresholds.break: 85. All 4 cited tests exist, ran once and passed in 20261231-100047-8356576 (where mutate itself ran mutate:selected on the 5 touched qa/src files and passed). Faults F1 (ignore same-stem test), F2 (keep deleted file) and F3 (skip target validation) were all killed; attack A6 confirmed moved-away qa/src/evidence.ts is dropped while surviving shared/src/verify.ts is kept, and A7 confirmed backend/src/brain/parse.ts triggers both reading and backend/stryker.config.json."
+      },
+      {
+        "id": "HOSTED",
+        "status": "MET",
+        "evidence": [
+          "qa/src/blast/mutations.ts",
+          "qa/src/mutation-part-cli.ts",
+          "qa/src/hosted.ts",
+          "qa/src/merge.ts",
+          ".github/workflows/verify.yml",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/local-mutations.test.ts (R422.4, R422.5)"
+        ],
+        "finding": "Verified hostedMutationSets in qa/src/mutation-part-cli.ts continues to call selectedMutations (by set: all 7 sets across rest and qa-1..qa-4 for Large, touched sets including backend/src and shared/src tests for Medium) and .github/workflows/verify.yml still runs all 5 mutate-part jobs plus aggregate mutate-tutor. Verified qa/src/hosted.ts keeps mutate-tutor in REQUIRED_JOBS so judgeMerge refuses Large PRs without a successful mutate-tutor job even when local mutate was omitted. Both cited tests ran once and passed; faults F4 (Large hosted empty) and F17 (drop mutate-tutor from REQUIRED_JOBS) were both killed."
+      },
+      {
+        "id": "PROOF",
+        "status": "MET",
+        "evidence": [
+          "qa/src/blast/report-proof.ts",
+          "qa/src/blast/selection.ts",
+          "qa/src/hosted-report.ts",
+          "qa/src/hosted-report-cli.ts",
+          "qa/src/missing-tests.ts",
+          "qa/src/verify.ts",
+          "qa/src/report.ts",
+          "qa/runs/20261231-100047-8356576/report.json",
+          "qa/runs/20261231-100047-8356576/receipt.json",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/local-mutations.test.ts (R422.6, R422.7)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/selection.test.ts (R422.11)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/hosted-receipt.test.ts (R422.12, R422.13)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/hosted-test-coverage.test.ts (R422.15, R422.16, R422.17, R422.18)"
+        ],
+        "finding": "Verified selectedReportProblems, verify:done (judge), prepareGradeContext, hosted-report/hosted-report-cli, and merge:safe all recompute local file selection from Git and refuse omitted touched files or wrong mutate commands; hosted-report-cli also verifies receipt.json hashes, duplicate tests, and test: citations in changed qa/evidence/T*.yaml read from the candidate commit, and verify.ts fails test when any non-journey test file has no row in tests.json. All 9 cited tests ran once and passed; receipt.json hashes and all 5,975 test rows / 816 non-journey test files / 2,296 guard members in 20261231-100047-8356576 verified cleanly. Faults F6, F7, F10, F11, F12, F13, F14, F15 were all killed. Non-blocking follow-ups: (1) fault F16 (removing missingTestFileProblems call in qa/src/verify.ts:74) survived unit tests because verify.ts wiring is not directly unit-tested; (2) in qa/src/report.ts:68-76, Medium touching only reading omits the 'Mutated locally' line because hostedMutations equals local mutations; (3) already-tracked todo follow-ups for report.md wording and selection.mutations."
+      },
+      {
+        "id": "FULL",
+        "status": "MET",
+        "evidence": [
+          "qa/src/blast/git.ts",
+          "qa/src/blast/plan.ts",
+          "qa/src/blast/mutations.ts",
+          "qa/src/blast/selection.ts",
+          ".github/workflows/verify-nightly.yml",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/local-mutations.test.ts (R422.8)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/night.test.ts (R362.15, R420.19, R420.31)",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/reach-full.test.ts (R422.14)"
+        ],
+        "finding": "Verified --full, main, nightly (verify-nightly.yml passes --full to both verify and hosted-report-cli and runs all 5 mutation parts unconditionally when GITHUB_EVENT_NAME != pull_request), missing base policy, parent-review floor error, git classification error, and webReach failure all set full:true and run every mutation set locally, while an unlisted path is Large with its touched files only. All 5 cited tests ran once and passed; faults F5, F8 and F9 were killed. Non-blocking follow-ups: (1) on local main ahead of origin/main, verify.ts:90 writes report.json without full:true while readers passing { candidate } ignore branch === 'main' in git.ts:73 (false red, already tracked in todo); (2) in git.ts:62, if a change is already Large via an ordinary path (e.g. deploy/start.sh) and also breaks a web import, evaluate returns before webReach so full stays false (safe since typecheck/build fail and all journeys + hosted parts run)."
+      },
+      {
+        "id": "REPLAY",
+        "status": "MET",
+        "evidence": [
+          "docs/qa/verification.md",
+          "qa/src/blast/replay.test.ts",
+          "qa/runs/20261231-100047-8356576/tests.json :: qa/src/blast/replay.test.ts (R422.9)"
+        ],
+        "finding": "Verified all 25 first-parent commits on refs/remotes/origin/main from ccc50cdb (#76) back to 85aaaee6 (#51) against git diff --name-status --no-renames <sha>^1 <sha>: changed file counts, levels, old set selection, and path-only local selection match docs/qa/verification.md and qa/src/blast/replay.test.ts (21/25 touch zero Stryker files, 12/25 touch none including reading). Cited test ran once and passed. Non-blocking follow-ups: (1) running full verificationInput on PR #69 (d063d385) now produces full:true (all 7 sets) after commit d4fc447d because webReach fails on web/src/diary/full.property.helper.ts: unresolved import vitest, in addition to PRs #54 and #51 already noted in tasks/todo-checks-errors-worksheets.md; (2) replay.test.ts uses a static table and does not check SHAs against Git (already tracked in todo)."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-blast-radius.md",
+          "tasks/plan-checks-errors-worksheets.md",
+          "tasks/todo-checks-errors-worksheets.md",
+          "tasks/acceptance.yaml",
+          "qa/evidence/T181.yaml"
+        ],
+        "finding": "Verified T181 is registered in tasks/acceptance.yaml with matching criteria, section 8 of docs/SPEC-blast-radius.md records the parent's 2026-12-31 request for a local check within ten minutes, tasks/plan-checks-errors-worksheets.md and tasks/todo-checks-errors-worksheets.md document the priority order and known follow-ups, and qa/evidence/T181.yaml includes the dated parent sign-off entry."
+      }
+    ]
+  }
+}

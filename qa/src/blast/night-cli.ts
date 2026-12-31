@@ -12,17 +12,32 @@ const fallback = () => {
   return git('rev-parse', introduced + '^1');
 };
 
-const preflight = (lastGood: string, summary: string) => {
-  const head = git('rev-parse', 'HEAD');
-  const last = existsSync(lastGood) ? readFileSync(lastGood, 'utf8').trim() : fallback();
+const summaryBetween = (last: string, head: string) => {
   if (!/^[a-f0-9]{40}$/.test(last) || !git('rev-list', '--first-parent', head).split('\n').includes(last)) {
     throw new Error('Last known good run is outside main first-parent history');
   }
   const commits = mainCommits(git('log', '--first-parent', '--reverse', '--format=%H%x00%P%x00%s', `${last}..${head}`));
   const plan = nightlyPlan(commits);
-  appendFileSync(process.env.GITHUB_OUTPUT!, `run=${plan.run}\nsha=${head}\n`);
-  if (plan.run) writeFileSync(summary, failureSummary(plan) + '\n');
+  return { plan, text: failureSummary(plan) + '\n' };
+};
+
+const preflight = (lastGood: string, summary: string) => {
+  const head = git('rev-parse', 'HEAD');
+  const last = existsSync(lastGood) ? readFileSync(lastGood, 'utf8').trim() : fallback();
+  const { plan, text } = summaryBetween(last, head);
+  appendFileSync(process.env.GITHUB_OUTPUT!, `run=${plan.run}\nsha=${head}\nlast_good=${last}\n`);
+  if (plan.run) writeFileSync(summary, text);
   else console.log('No new merges since the last good run');
+};
+
+const reportFailure = (summary: string) => {
+  const lastGood = process.env.LAST_GOOD_SHA ?? '';
+  const message = existsSync(summary)
+    ? readFileSync(summary, 'utf8')
+    : lastGood ? summaryBetween(lastGood, git('rev-parse', 'HEAD')).text : '';
+  if (!message) return;
+  if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, message);
+  process.stderr.write(message);
 };
 
 const directory = process.env.RUNNER_TEMP;
@@ -30,8 +45,4 @@ if (!directory || process.env.GITHUB_REF !== 'refs/heads/main') throw new Error(
 const lastGood = join(directory, 'tutor-last-good.txt');
 const summary = join(directory, 'tutor-nightly-merges.txt');
 if (process.argv[2] === 'preflight') preflight(lastGood, summary);
-else if (process.argv[2] === 'failure' && existsSync(summary)) {
-  const message = readFileSync(summary, 'utf8');
-  appendFileSync(process.env.GITHUB_STEP_SUMMARY!, message);
-  process.stderr.write(message);
-}
+else if (process.argv[2] === 'failure') reportFailure(summary);

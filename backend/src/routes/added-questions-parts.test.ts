@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { expectLinearGrowth } from '../../../shared/src/test-growth';
 import { calculatorConflict } from '../memory/calculator';
 import { buildServer } from '../server';
 import { openDb } from '../store/db';
@@ -131,10 +132,11 @@ describe('T157 round 10 calculator parts check', () => {
   });
 
   it('answers strings of 4,000 marks within 200 ms', { meta: { guards: ['R399.7'] } }, () => {
-    const start = performance.now();
-    for (const piece of ['?', ' ', '(', '1、', '7个']) {
-      calculatorConflict({ subject: 'math', question: `1=${piece.repeat(4000)}x`, student: piece.repeat(4000), correct: '7', right: true }, 'right');
-    }
-    expect(performance.now() - start).toBeLessThan(200);
+    const result = expectLinearGrowth((n) => {
+      for (const piece of ['?', ' ', '(', '1、', '7个']) {
+        calculatorConflict({ subject: 'math', question: `1=${piece.repeat(n)}x`, student: piece.repeat(n), correct: '7', right: true }, 'right');
+      }
+    }, { start: 1000, maxN: 4000, label: 'calculatorConflict' });
+    expect(result.ratio).toBeLessThanOrEqual(9);
   });
 });

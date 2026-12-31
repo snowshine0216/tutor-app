@@ -89,7 +89,7 @@ describe('the synthetic grading set', () => {
   });
 });
 
-// GitHub's hosted macos-15 runner does not include Apple's on-demand Chinese font assets (/System/Library/AssetsV2/).
+// GitHub's hosted Linux runner does not include Apple's on-demand Chinese font assets (/System/Library/AssetsV2/).
 // Hosted CI runs all committed-set tests and omits only byte-for-byte regeneration with TUTOR_SKIP_SYNTHETIC_GEN=1.
 if (process.env.TUTOR_SKIP_SYNTHETIC_GEN !== '1') {
   describe('make-set.py', () => {

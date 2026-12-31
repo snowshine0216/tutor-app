@@ -1,7 +1,7 @@
 # 喵老师 — AI homework tutor (family app)
 
 A patient, playful AI tutor for one 7-year-old in Grade 1 (Chinese 人教版), covering Math, English and 语文. It reads her
-paper worksheet, checks it, teaches by voice and makes interactive, printable practice. Family use only, never published.
+paper worksheet, checks it, teaches by voice and makes interactive, printable practice. Family use only.
 
 ## Non-negotiables
 - Default language is Simplified Chinese; Math is taught in Chinese. English is taught in English: read English questions
@@ -38,8 +38,8 @@ For focused iteration use `npm run check:fast`. Full verification proves every c
 
 Run `npm run blast` before choosing verification. It reads the reviewed Git base policy and reports Small, Medium or Large.
 Every level runs static checks, typechecking, all unit tests, offline replay and build. Small runs the journeys of its one
-affected page, when present. Medium runs all journeys and the mutation sets it touches. Large runs everything. Missing
-policy, paths or reach make the change Large. Use `npm run verify -- --full` to raise coverage. Main always verifies in full.
+affected page, when present. Medium and Large run all journeys and, locally, only the mutants of touched files (GitHub still runs touched sets on Medium and all five parts on Large). Missing
+policy, paths or reach make the change Large, and a failed classification runs every mutation set locally. Use `npm run verify -- --full` to raise coverage. Main always verifies in full.
 Medium and Large need task evidence and independent grading. Small can use `verify:done` without a task after its run passes.
 
 ## Which check when (before every commit)
@@ -48,7 +48,7 @@ Medium and Large need task evidence and independent grading. Small can use `veri
 | Any code | A failing test first (TDD), then `npm test` and `npm run typecheck` |
 | A prompt text | A prompt test, then the free replay `npm run eval -- grading` or `-- practice`. If model behaviour is the point, add an eval case; a live run waits for the parent's budget |
 | A bug seen on a real photo | Unit test + a synthetic look-alike in `qa/evals/grading/synthetic/` (generator + truth) + the original only in the ignored `qa/evals/private/`. Baselines change only with the parent |
-| `shared/src/verify.ts`, `backend/src/brain/parse.ts`, qa gates or guard | `npm run mutate`; every new survivor gets a test or a reason in `docs/qa/verification.md` |
+| `shared/src/verify.ts`, `backend/src/brain/parse.ts`, qa gates or guard | `npm run -s mutate:selected -- <file>` locally (GitHub runs every set on Large, or `npm run mutate` for `--full`); every new survivor gets a test or a reason in `docs/qa/verification.md` |
 | A page, button, route or setting | A step in a `qa/e2e/journeys/` spec, its `features/` file and README entry, then `npm run feature-map` (C6 and the export test fail otherwise). The feature map describes what the user can do today |
 | A parent correction | Fix at the highest level (architecture → types → check → test → docs), add a guard on a test that failed on the old code |
 | Claiming done | `npm run verify` green on a committed tree; its `qa/runs/` report is the evidence. A skipped step is not proven |

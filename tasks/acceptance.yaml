@@ -148,6 +148,15 @@ T177: [GONE:unit, KEEP:ui, HISTORY:unit, SAME:eval, H1:human]
 # T178 Knowledge points grade and semester tags (renumbered from T173 after PR #70). Criteria from docs/SPEC-knowledge-term-tags.md; approved by the parent 2026-12-30.
 T178: [BACKFILL:unit, SAVE:unit, FILTER:unit, PAGE:ui, H1:human]
 
+# T180 GitHub and nightly runs that can be trusted. Criteria from docs/SPEC-trusted-checks.md; the parent accepted the plan and D2 (Linux) 2026-12-31.
+T180: [CLOCK:unit, LINUX:unit, SAY:unit, FLAKY:unit, NIGHT:unit, H1:human]
+
+# T181 A local check in ten minutes. Criteria from docs/SPEC-blast-radius.md section 8; the parent put it first 2026-12-31.
+T181: [FILES:unit, HOSTED:unit, PROOF:unit, FULL:unit, REPLAY:unit, H1:human]
+
+# T184 Every failure says what happened and what to do. Criteria from docs/SPEC-error-messages.md; the parent accepted the plan and the mockup 2026-12-31.
+T184: [REASON:unit, BODY:unit, TEXT:unit, DOWN:unit, CHECK:unit, PAGE:ui, H1:human]
+
 # T175 Teaching talk traces in Phoenix: attach teach-asr transcripts and unify session.id + worksheetId. Criteria from docs/SPEC-teach-phoenix-trace.md; approved by the parent 2026-12-30.
 T175: [ASR:unit, SESSION:unit, PRIVACY:unit, H1:human]
 

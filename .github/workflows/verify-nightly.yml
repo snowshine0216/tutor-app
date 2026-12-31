@@ -8,10 +8,14 @@ concurrency:
   group: tutor-nightly-main
   cancel-in-progress: false
 jobs:
-  nightly:
+  preflight:
     if: github.ref == 'refs/heads/main'
-    runs-on: macos-15
-    timeout-minutes: 180
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      run: ${{ steps.preflight.outputs.run }}
+      sha: ${{ steps.preflight.outputs.sha }}
+      last_good: ${{ steps.preflight.outputs.last_good }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -30,32 +34,112 @@ jobs:
       - name: Find merges since the last good run
         id: preflight
         run: node qa/src/blast/night-cli.ts preflight
-      - name: Install replay dependencies
-        if: steps.preflight.outputs.run == 'true'
+  verify:
+    needs: preflight
+    if: needs.preflight.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Install isolated replay dependencies
         run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh poppler-utils fonts-noto-cjk zip unzip
           npm ci --ignore-scripts
-          brew install poppler
+          command -v google-chrome >/dev/null 2>&1 || npx --no-install playwright install --with-deps chrome
           npx --no-install playwright install ffmpeg
       - name: Run full verification on main
-        if: steps.preflight.outputs.run == 'true'
         timeout-minutes: 150
         env:
           TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
+          TUTOR_HEAD: ${{ needs.preflight.outputs.sha }}
+          TUTOR_BASE_SHA: ${{ needs.preflight.outputs.sha }}
+          TUTOR_SKIP_SYNTHETIC_GEN: '1'
+          QA_MUTATE_ELSEWHERE: '1'
+          ALLOW_SPEND: '0'
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
+          test ! -f .env
+          rm -f qa/runs/latest
+          rc=0
+          npm run verify -- --full || rc=$?
+          test "$rc" -eq 1
+          node_modules/.bin/tsx qa/src/hosted-report-cli.ts --full
+  mutate:
+    name: mutate-part (${{ matrix.part }})
+    needs: preflight
+    if: needs.preflight.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [rest, qa-1, qa-2, qa-3, qa-4]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
+      - name: Install zsh
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y zsh
+      - name: Install isolated replay dependencies
+        run: npm ci --ignore-scripts
+      - name: Run mutation part
+        env:
+          TUTOR_DATA_DIR: ${{ runner.temp }}/synthetic-tutor
+          TUTOR_HEAD: ${{ needs.preflight.outputs.sha }}
+          TUTOR_BASE_SHA: ${{ needs.preflight.outputs.sha }}
           TUTOR_SKIP_SYNTHETIC_GEN: '1'
           ALLOW_SPEND: '0'
+          TMPDIR: ${{ runner.temp }}
         run: |
+          test "$(git rev-parse HEAD)" = "$TUTOR_HEAD"
           test ! -f .env
-          npm run verify -- --full
+          npm run -s mutate:part -- ${{ matrix.part }}
+          status=$(git status --porcelain --untracked-files=normal)
+          test -z "$status"
+  record:
+    needs: [preflight, verify, mutate]
+    if: always() && needs.preflight.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: ${{ needs.preflight.outputs.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24.19.0
       - name: Show merges covered by a failed run
-        if: failure() && steps.preflight.outputs.run == 'true'
-        run: node qa/src/blast/night-cli.ts failure
-      - name: Mark the verified commit
-        if: success() && steps.preflight.outputs.run == 'true'
+        if: needs.verify.result != 'success' || needs.mutate.result != 'success'
         env:
-          VERIFIED_SHA: ${{ steps.preflight.outputs.sha }}
+          LAST_GOOD_SHA: ${{ needs.preflight.outputs.last_good }}
+        run: |
+          node qa/src/blast/night-cli.ts failure
+          exit 1
+      - name: Mark the verified commit
+        if: needs.verify.result == 'success' && needs.mutate.result == 'success'
+        env:
+          VERIFIED_SHA: ${{ needs.preflight.outputs.sha }}
         run: printf '%s\n' "$VERIFIED_SHA" > "$RUNNER_TEMP/tutor-last-good.txt"
       - name: Remember the successful main run
-        if: success() && steps.preflight.outputs.run == 'true'
+        if: needs.verify.result == 'success' && needs.mutate.result == 'success'
         uses: actions/cache/save@0400d5f644dc74513175e3cd8d07132dd4860809
         with:
           path: ${{ runner.temp }}/tutor-last-good.txt

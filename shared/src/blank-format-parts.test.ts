@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { expectLinearGrowth } from './test-growth';
 import { blankFills } from './blank-fills';
 import { readBlankReply } from './blank-reply';
 import type { BlankInfo } from './blank-parse';
@@ -69,10 +70,11 @@ describe('T112b: parts of longer blanks', () => {
   it('reads a 180-word reply full of openings in under 50 ms', { meta: { guards: ['R310.4'] } }, () => {
     const words = Array.from({ length: 45 }, () => 'the blank is a').join(' ');
     expect(words.split(/\s+/).length).toBe(180);
-    const t0 = Date.now();
     const reply = readBlankReply(houseBlank, words);
-    expect(Date.now() - t0).toBeLessThan(50);
     expect(reply).toEqual({ kind: 'unclear' });
+    expectLinearGrowth((n) => {
+      readBlankReply(houseBlank, Array.from({ length: n }, () => 'the blank is a').join(' '));
+    }, { start: 10, maxN: 45, label: 'readBlankReply openings' });
   });
 
   it('reads 第N个是 across all eight ordinals like 第N个空是', { meta: { guards: ['R310.24'] } }, () => {

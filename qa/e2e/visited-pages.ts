@@ -51,12 +51,12 @@ const tracePages = (zip: string): string[] => {
 };
 
 export default class VisitedPages implements Reporter {
-  private readonly visits = new Map<TestResult, JourneyVisit>();
+  private readonly visits = new Map<TestCase, JourneyVisit>();
 
   onTestEnd(test: TestCase, result: TestResult) {
     if (result.status === 'skipped') return;
     const pages = result.attachments.flatMap(a => a.name === 'trace' && a.path ? tracePages(a.path) : []);
-    this.visits.set(result, { file: test.location.file, title: test.title, pages });
+    this.visits.set(test, { file: test.location.file, title: test.title, pages });
   }
 
   async onEnd(): Promise<Pick<FullResult, 'status'> | undefined> {

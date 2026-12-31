@@ -22,7 +22,7 @@ Code decides the level from the changed files. The highest matching row wins.
 |---|---|---|---|
 | Static checks, type check, **all** unit tests, offline replays, build | yes | yes | yes |
 | Browser journeys | those of the page it reaches; none for documents and tests only | all | all |
-| Mutation tests | no | only the sets whose files, or whose own tests, changed | all |
+| Mutation tests (on GitHub; locally see section 8) | no | only the sets whose files, or whose own tests, changed | all |
 | Independent reviewer and grade | no | yes | yes |
 | Acceptance entry and evidence file | no | yes | yes |
 | GitHub | the same selection; the mutation and grade jobs pass at once and say “not needed: small” | the same selection | everything |
@@ -76,3 +76,35 @@ The levels and static checks guard against mistakes and careless changes, not ag
 | NIGHT | the nightly full run starts only after a merge, and a failure names the merges since the last good run | unit |
 | FAULTS | each seeded fault of section 5 lands where the section says | unit |
 | H1 | the parent asked for the levels and the lighter review of small changes | human |
+
+## 8. A local check in ten minutes (T181)
+
+The parent asked for this on 2026-12-31. A full local check took 34 to 43 minutes, of which 28 to 36 were mutation tests. 21 of the last 25 merges touched none of the mutated files.
+
+Who runs which mutants:
+
+| | Local `npm run verify` | GitHub, on the PR | Nightly |
+|---|---|---|---|
+| Small | none | none | all |
+| Medium | those of the touched files | the touched sets, as before | all |
+| Large | those of the touched files | **all five parts, as before** | all |
+
+- A file is touched when it changed, or its own test (`<name>.test.ts`) changed. Then exactly that file is mutated, with the configuration of its set. The reading set keeps its rule.
+- Nothing touched: the step is left out with the reason. On Large it adds that GitHub runs every set before the merge.
+- A file that affects every mutant (a Stryker or Vitest configuration, the lockfile, the list of parts) adds nothing locally. It makes the change Large, so GitHub runs everything.
+- `npm run verify -- --full` and `main` run every set. A failed classification is Large, and then the local step runs every set too, because the touched files are not known. A page lookup that fails counts as a failed classification.
+- The report names the level, the files mutated here and the sets that GitHub still has to run. `verify:done`, the grade, the hosted report and `merge:safe` work out the same selection and refuse a report that left out a touched file. The `test` step fails for any test file outside `qa/e2e/journeys/` with no row in `tests.json`, and the hosted report checks every `test:` line in changed `qa/evidence/T*.yaml` files read from the candidate commit.
+- `merge:safe` still needs a successful `mutate-tutor` job. A Large PR is not ready for the merge before it.
+
+What we give up: when a change elsewhere weakens the tests of a mutated file, we learn it on the PR and not on the Mac.
+
+| ID | Yes if | Proof |
+|---|---|---|
+| FILES | a changed mutated file, or its own test, runs exactly its own mutants locally, at Medium and Large | unit |
+| HOSTED | a Large PR runs all five parts on GitHub, Medium its touched sets, and `merge:safe` refuses a PR without a successful `mutate-tutor` | unit |
+| PROOF | a report that left out a touched file, or ran another command, is refused by every reader; the right one is accepted | unit |
+| FULL | `--full`, `main`, the nightly and a failed classification run every set | unit |
+| REPLAY | the last 25 merges are listed with the old and the new local selection | unit |
+| H1 | the parent put this task first on 2026-12-31 | human |
+
+Before the merge, not graded: a Large change without mutated files verifies in ten minutes or less on the parent's Mac.

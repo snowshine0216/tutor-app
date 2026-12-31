@@ -66,9 +66,22 @@ it('gives the full verify an hour on the hosted runner, and the grade check ten 
 
 it('runs verify on macos-15 and mutate on ubuntu-24.04 with TMPDIR set to runner.temp', { meta: { guards: ['R296.7'] } }, () => {
   const { verify, mutate } = parse(readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8')).jobs;
-  expect(verify['runs-on']).toBe('macos-15');
+  expect(verify['runs-on']).toBe('ubuntu-24.04');
   expect(mutate['runs-on']).toBe('ubuntu-24.04');
   expect(mutate.steps[2].run.trim()).toBe('sudo apt-get update\nsudo apt-get install -y zsh');
   expect(mutate.steps[3].run.trim()).toBe('npm ci --ignore-scripts');
   expect(mutate.steps[4].env.TMPDIR).toBe('${{ runner.temp }}');
+});
+
+it('installs Linux replay packages, sets TMPDIR on verify, and uses no brew commands', { meta: { guards: ['R420.18'] } }, () => {
+  const raw = readFileSync(new URL('../../.github/workflows/verify.yml', import.meta.url), 'utf8');
+  const { verify } = parse(raw).jobs;
+  expect(raw).not.toContain('macos-15');
+  expect(raw).not.toContain('brew install');
+  const install = verify.steps[2].run as string;
+  for (const pkg of ['zsh', 'poppler-utils', 'fonts-noto-cjk', 'zip', 'unzip', 'ffmpeg']) {
+    expect(install, pkg).toMatch(new RegExp(`(?:^|\\s)${pkg}(?:\\s|$)`));
+  }
+  expect(install).toContain('command -v google-chrome >/dev/null 2>&1 || npx --no-install playwright install --with-deps chrome');
+  expect(verify.steps[3].env.TMPDIR).toBe('${{ runner.temp }}');
 });

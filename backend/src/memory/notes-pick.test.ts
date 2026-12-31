@@ -4,6 +4,8 @@ import type { Entry } from '@tutor/shared';
 import type { Picker } from '../brain/pick';
 import { explainContext } from './note-prompt';
 import { chooseForItems } from './notes';
+import { listsChoices } from './printed-choices';
+import { expectLinearGrowth } from '../../../shared/src/test-growth';
 
 const entry = (id: number, topic: string, subject: Entry['subject'] = 'math'): Entry =>
   ({ id, subject, topic, note: `${topic}的备注`, pitfalls: '', state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0 });
@@ -45,8 +47,17 @@ describe('chooseForItems', () => {
       ['.'.repeat(400), ['', '', '', 'z']], ['A.'.repeat(21), [...Array<string>(9).fill('A'), 'z']],
       ['○'.repeat(400), ['○', '○○', '○○○', '△']],
     ];
-    const started = performance.now();
     await chooseForItems(entries, 'math', hard.map(([question, options]) => ({ question, options })), picking([]));
-    expect(performance.now() - started).toBeLessThan(1_000);
+    const shapes: [string, (n: number) => string, string[], number, number][] = [
+      ['underscore-4', (n) => '_'.repeat(n), ['_', '_', '_', 'z'], 250, 1000],
+      ['underscore-2', (n) => '_'.repeat(n), ['_', 'z'], 250, 1000],
+      ['dots-4', (n) => '.'.repeat(n), ['', '', '', 'z'], 250, 1000],
+      ['A-dot-10', (n) => 'A.'.repeat(n), [...Array<string>(9).fill('A'), 'z'], 100, 400],
+      ['circle-4', (n) => '○'.repeat(n), ['○', '○○', '○○○', '△'], 250, 1000],
+    ];
+    for (const [name, make, choices, start, maxN] of shapes) {
+      const result = expectLinearGrowth((n) => { listsChoices(make(n), choices); }, { start, maxN, label: `listsChoices(${name})` });
+      expect(result.ratio, name).toBeLessThanOrEqual(9);
+    }
   });
 });

@@ -1,0 +1,109 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T180",
+    "candidate": "83565761c94983dd4c0e2e74c09f737ffb3617a5",
+    "builderId": "agent-builder",
+    "runId": "20261231-100047-8356576",
+    "policyDigest": "54e21ac420c66ff98a336a6c4e27bef2c4733c9dfa7a7ca7f51503707e482b28",
+    "criteria": [
+      "CLOCK",
+      "LINUX",
+      "SAY",
+      "FLAKY",
+      "NIGHT",
+      "H1"
+    ],
+    "evidenceDigest": "79725762d2e28d7d8ab5b095dd18c41c3f6967caf527fed4a825797913dabfed",
+    "runStartedAt": "2026-12-31T10:00:47.362Z",
+    "reviewer": {
+      "id": "neon-t180",
+      "sessionId": "8f8a3591-1da6-4a2e-b959-45766ce33026",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-31T10:20:23.000Z",
+    "counterexample": "In a throwaway clone of 83565761c94983dd4c0e2e74c09f737ffb3617a5, attacked all 5 technical criteria with concrete scripts and 19 injected faults: (1) C11 caught direct Date.now()-t0, expect.soft(Date.now()-t0), and JSX .test.tsx elapsed checks, while missing rearranged deadline addition (Date.now() < start + 2000), array-buffered elapsed values (xs.push(Date.now()-t0); expect(Math.max(...xs))...), globalThis.Date.now(), process.hrtime.bigint(), === 0, + 1 after subtraction, and qa/src/checks/*.test.ts via isFixtureHolder (all non-blocking developer-check follow-ups); (2) test-growth passed O(1)/O(n)/O(n log n), failed O(n^2) (16.0x vs 9x), failed O(2^(n/10)) via capMs, failed steep fast-at-n/slow-at-4n via totalMs, and rejected invalid options; reverting trimEndMarks in backend/src/memory/calculator.ts back to the O(n^2) END regex immediately killed R399.7, while trimEndMarks matched the old regex on 9/9 ASCII/Chinese/full-width/emoji/4000-mark samples; (3) hosted-report-cli.ts exited 0 on a passing flaky journey and printed '- flaky journey: J1 example (first error: Timeout waiting for 放进日记)' to both stdout and GITHUB_STEP_SUMMARY, rejected Medium and missing journeys under --full with exit 1, and failed cleanly on corrupt report.json; (4) journeysFrom with empty error.message ('') swallowed errors[0].message because of ??, and renderMarkdown left '|' in firstError unescaped (both minor display follow-ups); (5) plain Node 24 execution of qa/src/blast/night-cli.ts preflight and failure on a separate RUNNER_TEMP (without tutor-nightly-merges.txt) recomputed merges including Chinese subjects from LAST_GOOD_SHA..HEAD, matched stderr and GITHUB_STEP_SUMMARY, rejected non-main refs, and skipped when no new merges existed. 14/19 injected faults were killed; 5 test-coverage faults survived (F3 Date.now default clock in test-growth, F10 firstError in hosted-summary flaky line, F11 flaky stdout print on passing CLI run, F18 &&->|| in nightly record cache-save, F19 exit 1 in nightly record failure step) where the implementation itself behaves correctly.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "CLOCK",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json (sha 83565761c94983dd4c0e2e74c09f737ffb3617a5, dirty=false, ok=true, checks=pass)",
+          "@run/checks.json (C11 passed)",
+          "@run/tests.json (all 9 cited qa/src/checks/clock.test.ts tests and 5 cited shared/src/test-growth.test.ts tests ran once and passed)",
+          "qa/src/checks/clock.ts",
+          "shared/src/test-growth.ts",
+          "backend/src/memory/calculator.ts",
+          "backend/src/routes/added-questions-parts.test.ts"
+        ],
+        "finding": "C11 is clean across all 1,886 files in both the verify run and our independent clone rerun, and all 14 cited tests ran once and passed. All wall-clock tests in backend, shared, web, and qa/src/deploy were converted without dropping result assertions, and replacing the O(n^2) END regex in backend/src/memory/calculator.ts with trimEndMarks is equivalent across ASCII/Chinese/full-width/emoji inputs while killing fault F1 (re-introducing END fails R399.7). Faults F1, F2, F4, F5 were killed. Non-blocking follow-ups: F3 survived (swapping default clock cpuMs->Date.now in shared/src/test-growth.ts is not caught by test-growth.test.ts, though the code uses cpuMs); C11 misses Date.now() < start + 2000, array-pushed elapsed comparisons, globalThis.Date.now(), process.hrtime.bigint(), === 0, + 1 after subtraction, and qa/src/checks/*.test.ts via isFixtureHolder; probeBefore4n skips early ratio checks when batch > 1 (still fails via totalMs); R399.7/R310.4 titles remain for the parent to rename."
+      },
+      {
+        "id": "LINUX",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json (all 7 steps passed; 127 journeys passed)",
+          "@run/tests.json (all 3 cited tests in qa/src/hosted.test.ts and qa/src/hosted-steps.test.ts ran once and passed)",
+          ".github/workflows/verify.yml",
+          "qa/e2e/journeys/j16-notebook.spec.ts",
+          "qa/src/evals/synthetic-set.test.ts"
+        ],
+        "finding": "verify-tutor in .github/workflows/verify.yml runs on ubuntu-24.04 with zsh, poppler-utils, fonts-noto-cjk, zip, unzip, Chrome (pre-installed or Playwright --with-deps chrome), Playwright ffmpeg, TMPDIR set to runner.temp, Node 24.19.0, pinned actions, read-only permissions, persist-credentials: false, required job names, and no macos-15 or brew commands. Repo search confirmed no Mac-only assumptions remain in hosted steps beyond the documented TUTOR_SKIP_SYNTHETIC_GEN=1 font regeneration exception. Faults F6, F7, F8 were killed. Non-blocking follow-ups: R296.7 title still mentions macos-15 for parent rename; three agreeing hosted runs remain a pre-merge condition outside the grade."
+      },
+      {
+        "id": "SAY",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json (all 7 cited qa/src/hosted-summary.test.ts tests and 2 cited qa/src/hosted-report.test.ts tests ran once and passed)",
+          "qa/src/hosted-summary.ts",
+          "qa/src/hosted-report.ts",
+          "qa/src/hosted-report-cli.ts",
+          "qa/src/blast/report-proof.ts"
+        ],
+        "finding": "hosted-summary.ts, hosted-report.ts, hosted-report-cli.ts, and report-proof.ts list failed steps, failed tests (file :: title), not-run tests (skipped/pending/todo), and failed journeys first in stderr and GITHUB_STEP_SUMMARY, deduplicated by data and capped at 20 with '- and n more'. report-proof.ts names exact missing/invalid fields and failed steps instead of the vague invalid-report string, and hosted-report.ts rejects missing, non-array, empty, malformed, duplicate, failing, or not-run tests.json rows plus receipt/evidence mismatches. Direct CLI tests confirmed flaky pass output, --full rejection of Medium and missing journeys, and corrupt report.json handling. Faults F9, F12, F13 were killed. Non-blocking follow-ups: faults F10 and F11 survived (no test asserts firstError inside hosted-summary's flaky line or stdout flaky output on a passing CLI run; the code implements both)."
+      },
+      {
+        "id": "FLAKY",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json (all 5 cited qa/src/flaky.test.ts tests ran once and passed)",
+          "qa/e2e/playwright.config.ts",
+          "qa/src/journeys.ts",
+          "qa/e2e/visited-pages.ts",
+          "qa/src/report.ts",
+          "qa/src/hosted-summary.ts",
+          "qa/src/hosted-report-cli.ts"
+        ],
+        "finding": "Playwright retries once only when GITHUB_ACTIONS === 'true' and never locally. journeysFrom marks pass-on-retry as flaky with its ANSI-stripped first error, uses only the latest attempt's attachments/steps/video/trace, and fails when both attempts fail. attachedSteps and VisitedPages (keyed by TestCase) inspect only the latest attempt so failed attempts never satisfy a required step or break on a missing trace. Both report.md and hosted-report-cli.ts surface flaky journeys with their first error. Faults F14, F15, F16 were killed. Non-blocking follow-ups: firstErrorText in qa/src/journeys.ts:28 uses ?? on r.error?.message so '' blocks fallback to r.errors[0].message; '|' in firstError is unescaped in report.md tables; J26 diary retry isolation and test-coverage survivors F10/F11 are tracked as follow-ups."
+      },
+      {
+        "id": "NIGHT",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json",
+          "@run/tests.json (all 4 cited qa/src/blast/night.test.ts tests and 1 cited qa/src/hosted-report.test.ts test ran once and passed)",
+          ".github/workflows/verify-nightly.yml",
+          "qa/src/blast/night-cli.ts",
+          "qa/src/mutation-part-cli.ts",
+          "qa/src/hosted-report-cli.ts"
+        ],
+        "finding": "verify-nightly.yml runs preflight, verify (--full on ubuntu-24.04 with 150-minute step timeout inside 180-minute job timeout and hosted-report-cli.ts --full), five full mutate-part matrix jobs on ubuntu-24.04 (unconditional via runMutationPart on schedule), and record. record marks and caches the verified commit only when both verify and mutate succeeded, and on any failure recomputes and prints merges since last_good from LAST_GOOD_SHA and exits 1. Real Node 24 execution of qa/src/blast/night-cli.ts preflight and failure on a separate RUNNER_TEMP confirmed merge recomputation (including Chinese subjects), stderr/summary parity, non-main rejection, and skip on no new merges; hosted-report-cli.ts --full rejected Small and Medium reports. Fault F17 was killed. Non-blocking follow-ups: faults F18 (swapping && to || in record cache-save conditions) and F19 (removing exit 1 from record failure step) survived night.test.ts, though the workflow itself has both intact."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-trusted-checks.md",
+          "tasks/acceptance.yaml",
+          "tasks/todo-checks-errors-worksheets.md",
+          "qa/evidence/T180.yaml"
+        ],
+        "finding": "Parent decision D2 (Linux runners) on 2026-12-31 is consistently recorded across docs/SPEC-trusted-checks.md, tasks/acceptance.yaml, tasks/todo-checks-errors-worksheets.md, and qa/evidence/T180.yaml."
+      }
+    ]
+  }
+}

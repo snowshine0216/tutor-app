@@ -9,7 +9,7 @@ import { FEATURE_MAP, readRecipes } from './recipes';
 import { checkWebImports, reach, webSource, type Reach } from './reach';
 
 type Options = { base?: string; candidate?: string; working?: boolean; full?: boolean };
-export type GitBlast = Classification & { base?: string; candidate: string; paths: string[] };
+export type GitBlast = Classification & { base?: string; candidate: string; paths: string[]; deletedPaths?: string[]; full?: boolean };
 const empty: Reach = { pages: [], journeys: [] };
 const blob = (root: string, sha: string, path: string) => byPath(root, sha, p => p === path)[path];
 
@@ -54,26 +54,27 @@ const webReach = (root: string, snapshot: Snapshot, policy: Policy, changes: Cha
 const evaluate = (root: string, snapshot: Snapshot): GitBlast => {
   const { base, candidate, working } = snapshot;
   const diffs = changedPaths(root, base, candidate, working);
-  const binding = { base, candidate, paths: diffs.map(c => c.path) };
+  const binding = { base, candidate, paths: diffs.map(c => c.path), deletedPaths: diffs.filter(c => c.deleted).map(c => c.path) };
   const bytes = blob(root, base, POLICY_PATH);
-  if (bytes === undefined) return { ...binding, ...large('blast policy missing from the comparison base') };
+  if (bytes === undefined) return { ...binding, ...large('blast policy missing from the comparison base'), full: true };
   const policy = parsePolicy(bytes);
   const ordinary = classify(diffs, policy, empty);
   if (ordinary.level === 'Large' && ordinary.reasons.some(r => !r.startsWith(REGISTRY + ': '))) return { ...binding, ...ordinary };
   const changes = changesWithText(root, base, candidate, working, diffs);
   checkNonWebImports(root, base, candidate, working, changes);
-  return { ...binding, ...classify(changes, policy, webReach(root, snapshot, policy, changes)) };
+  const reached = webReach(root, snapshot, policy, changes);
+  return { ...binding, ...classify(changes, policy, reached), ...('error' in reached ? { full: true } : {}) };
 };
 
 export const classifyGit = (root: string, options: Options = {}): GitBlast => {
   const candidate = gitText(root, 'rev-parse', '--verify', '--end-of-options', (options.candidate ?? 'HEAD') + '^{commit}').trim();
-  const fail = (reason: string) => ({ ...large(reason), candidate, paths: [] });
+  const fail = (reason: string) => ({ ...large(reason), candidate, paths: [], full: true });
   try {
     const base = gitText(root, 'merge-base', '--all', candidate, options.base ?? DEFAULT_BASE_REF).trim();
     const branch = options.candidate ? '' : gitText(root, 'branch', '--show-current').trim();
     const result = evaluate(root, { base, candidate, working: options.working ?? false });
     const full = options.full || branch === 'main';
-    return full ? { ...result, level: 'Large', reasons: [...result.reasons, options.full ? 'full verification requested' : 'main always runs full verification'] } : result;
+    return full ? { ...result, level: 'Large', full: true, reasons: [...result.reasons, options.full ? 'full verification requested' : 'main always runs full verification'] } : result;
   } catch (error) {
     return fail('cannot establish blast radius: ' + (error instanceof Error ? error.message.trim().split('\n').at(-1) : String(error)));
   }

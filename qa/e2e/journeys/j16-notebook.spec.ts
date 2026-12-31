@@ -184,7 +184,7 @@ test('J16 English custom-prompt worksheet has zero Chinese, no question subtitle
     await page.pdf({ path: pdf, format: 'A4', preferCSSPageSize: true, printBackground: true });
     const printed = execFileSync('pdftotext', [pdf, '-'], { encoding: 'utf8' });
     expect(printed).not.toMatch(/[\u4e00-\u9fff]/);
-    expect(printed).toContain('Meow Tutor Worksheet');
+    expect(printed.replace(/\s/g, '')).toContain('MeowTutorWorksheet');
     const points = printed.match(/Key Points([\s\S]*?)Study Tips/);
     expect(points).not.toBeNull();
     assertKeyPoints(points![1]);

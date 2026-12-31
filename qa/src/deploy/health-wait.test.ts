@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HEALTH_AFTER_START_MS, HEALTH_REQUEST_MS, IDLE_HEALTH_MS } from '../../../deploy/src/health';
 import { fetchHealth } from '../../../deploy/src/health';
 
@@ -14,10 +14,17 @@ describe('health timeouts', () => {
   });
 
   it('aborts a health request that exceeds the per-request timeout', async () => {
-    const started = Date.now();
-    const ok = await fetchHealth(9, 50, async () => new Promise(() => undefined));
-    expect(ok).toBe(false);
-    expect(Date.now() - started).toBeLessThan(1_000);
+    vi.useFakeTimers();
+    try {
+      let aborted = false;
+      const pending = fetchHealth(9, 50, async (_url, { signal }) => {
+        signal.addEventListener('abort', () => { aborted = true; });
+        return new Promise(() => undefined);
+      });
+      await vi.advanceTimersByTimeAsync(50);
+      expect(await pending).toBe(false);
+      expect(aborted).toBe(true);
+    } finally { vi.useRealTimers(); }
   });
 
   it('bounds the health response body read by the request timeout', { meta: { guards: ['R295.7'] } }, async () => {

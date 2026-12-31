@@ -854,7 +854,7 @@ leaves the following gaps in the original run.
 | `imports.ts`, `routes.ts`, `reach.ts` | The fixtures cover the live router shape and main import forms. Alternate extension orders, external aliases, CommonJS and type-import shapes, some malformed routing tables, uncommon shell edges and diagnostic text were insufficiently distinguished. |
 | `level.ts`, `tests.ts` | Selection tests cover the specified protected paths, line boundary, existing test changes, removed guards and CSS escape examples. Pattern variants, formatting normalization, uncommon test registration shapes, duplicate metadata, CSS syntax and reasons remain incompletely tested. |
 | `mutations.ts`, `selection.ts` | The suite exercises each level, the hosted partition and representative files. It does not exhaust all filename joins, command construction variants or equivalences in the wider Vitest suites. A follow-up mutation probe exercises exact Playwright selection alongside the other counterexamples below. |
-| `report-proof.ts`, `evidence-report.ts` | The original tests rejected partial runs and false evidence at the required level. Several alternate shape and diagnostic branches survived, including overreported skips and the legal elevation path. The follow-up probe adds exact omission counts, extra steps and a valid full run above a Medium minimum. |
+| `report-proof.ts`, `evidence-report.ts` | The original tests rejected partial runs and false evidence at the required level. Several alternate shape and diagnostic branches survived, including overreported skips and the legal elevation path. The follow-up probe adds exact omission counts, extra steps and a valid full run above a Medium minimum. T180 round 2 (`reportFailures` and `describeIssues`) left 4 equivalent mutants: `L46` (`steps: z.array(z.unknown()).catch(["Stryker was here"])`) and `L47` (`journeys: z.array(z.unknown()).catch(["Stryker was here"])`) are rejected by `failedStep`/`failedJourney` object schemas and never reached via `isFailureIssue` when the field is not an array; `L77` (`typeof index !== 'number'` → `false`) indexes an array with a non-number giving `undefined`, which fails all three schemas; `L82` (`section === 'journeys'` → `true`) is unreachable for any other section because `steps` and `journeys` are the only `reportShape` arrays with a `status` field. |
 | `night.ts` | The real Git fixture invokes a separate Node process and cannot measure mutations in the log parser. The follow-up probe runs the same record format in-process. The original cases also left a squash suffix boundary and some failure-summary text mutants. |
 | `policy.ts` | Three mutations changed schema minima to maxima and rejected the real policy fixture during Vitest collection. Stryker classified them as runtime errors. The remaining regex-construction mutant changes its error message. |
 | `publication.ts` | The two anchor mutations distinguish ref strings outside Git's real update format or refuse additional lookalike branch names. The positive publication and protected-ref controls still pass. |
@@ -866,3 +866,56 @@ The remaining mutants stay visible in the original report. They do not decide th
 The focused follow-up exited 0 and killed 144 of 174 tested mutants. Matching file, source position and replacement
 identified 41 kills that had survived or lacked coverage in the original run. The focused JSON is
 `qa/runs/mutation/t153-focused-qa.json`. It covers only the selected source ranges and does not replace the full score.
+
+## T181 replay: last 25 first-parent merges on `origin/main`
+
+Old local selection ran all seven sets on every Large PR (24 of 25 merges). New local selection (`selectedLocalMutations`,
+guard `R422.9` in `qa/src/blast/replay.test.ts`) runs only touched Stryker files (and their own same-stem test), keeping
+the `reading` rule. 21 of 25 merges touched zero Stryker-mutated files (12 touched no mutated files at all; 9 touched
+only `reading`). GitHub still runs all five mutation parts on Large PRs before merge.
+
+| Merge | PR | Level | Changed | Old local selection | New local selection (files / `reading`) |
+|---|---|---|---:|---|---|
+| `ccc50cdb` | #76 | Large | 43 | all 7 sets | `reading` |
+| `7e63e706` | #75 | Large | 28 | all 7 sets | `reading` |
+| `9339a51a` | #74 | Large | 42 | all 7 sets | none |
+| `d3a9b0a3` | #73 | Medium | 3 | none | none |
+| `f31f6ac5` | #72 | Large | 396 | all 7 sets | `reading`, `qa/src/evidence.ts` |
+| `95bfeabd` | #71 | Large | 87 | all 7 sets | `reading` |
+| `53c8cf63` | #70 | Large | 27 | all 7 sets | none |
+| `d063d385` | #69 | Large | 6 | all 7 sets | none |
+| `97b752f8` | #68 | Large | 174 | all 7 sets | `reading` |
+| `745043e1` | #67 | Large | 43 | all 7 sets | none |
+| `59159518` | #66 | Large | 122 | all 7 sets | `reading` |
+| `800d5c3a` | #65 | Large | 23 | all 7 sets | none |
+| `bf1af3ce` | #64 | Large | 114 | all 7 sets | `reading`, `shared/src/choice.ts`, `shared/src/match.ts`, `shared/src/verify.ts` |
+| `13aadf91` | #63 | Large | 35 | all 7 sets | none |
+| `3d4a69e2` | #62 | Large | 145 | all 7 sets | none |
+| `11f35631` | #61 | Large | 234 | all 7 sets | none |
+| `90b0b3bf` | #60 | Large | 105 | all 7 sets | `reading`, `shared/src/verify.ts` |
+| `19ec665d` | #59 | Large | 47 | all 7 sets | `reading` |
+| `01c927c4` | #58 | Large | 18 | all 7 sets | none |
+| `f10958c7` | #53 | Large | 146 | all 7 sets | `reading` |
+| `b91230be` | #57 | Large | 58 | all 7 sets | `reading` |
+| `6b4256df` | #56 | Large | 37 | all 7 sets | none |
+| `800399c8` | #55 | Large | 63 | all 7 sets | `reading` |
+| `4c1a1cd0` | #54 | Large | 95 | all 7 sets | 13 `qa/src/...` files (also edited `qa/stryker.config.json` & `qa/src/mutation-parts.ts`; bootstrap PR before `blast-policy.json` existed) |
+| `85aaaee6` | #51 | Large | 11 | all 7 sets | none |
+
+### T181 fix round 1: mutation survivors on T181-changed lines
+
+Removed unused paths from `qa/src/blast/mutations.ts` (`setCommand`, `covered`, non-`reading` set names in `localMutateCommands`, `SAFE_ARG`, `cmp`, and the unreachable `/node_modules/` check in `strykerTargetFor`), and added guards `R422.10` and `R422.11` in `qa/src/blast/selection.test.ts`.
+`npm run -s mutate:selected -- qa/src/blast/mutations.ts qa/src/blast/selection.ts qa/src/blast/report-proof.ts` (2m54s; `qa/runs/mutation/qa.json`):
+
+- `mutations.ts`: 168 killed, 62 survived, 23 not covered → 160 killed, 32 survived, 1 not covered (2 `RuntimeError`). On T181-changed lines: 0 uncovered, 2 equivalent survivors, 2 `RuntimeError`.
+- `selection.ts`: 76 killed, 6 survived, 0 not covered → 81 killed, 1 survived, 0 not covered. On T181-changed lines: 0 uncovered, 0 survived.
+- `report-proof.ts`: 184 killed, 10 survived, 0 not covered → 180 killed, 14 survived, 0 not covered. On T181-changed lines: 0 uncovered, 3 equivalent survivors.
+
+Remaining non-killed mutants on T181-changed lines:
+
+- `mutations.ts` `L66:51` (`options.deletedPaths ?? []` → `["Stryker was here"]`): equivalent — `"Stryker was here"` is not a listed Stryker path, so `deleted.has(target)` is always `false`.
+- `mutations.ts` `L84:9` (`if (!cfg) continue;` → `false`): equivalent — `STRYKER_CONFIGS.flatMap` reads only `'shared'`, `'backend'` and `'qa'`, never the `undefined` key.
+- `mutations.ts` `L21:27`, `L21:49` (`CONFIG_BY_FILE` builder callbacks → `() => undefined`): `RuntimeError` — throws `TypeError` constructing `new Map([undefined])` at module load.
+- `report-proof.ts` `L22:29` (`{ ...input.blast, level: 'Large' as const, full: true }` → `{}`): equivalent — `review` remains `true` (`undefined !== 'Small'`) and `isAllMutationSets(mutations)` remains `true`, so `isFullMutate` and `recipes` are unchanged.
+- `report-proof.ts` `L22:78` (`full: true` → `false`): equivalent — `isAllMutationSets(mutations)` stays `true`, so `isFullMutate` stays `true`.
+- `report-proof.ts` `L23:33` (`[...ALL_LOCAL_MUTATION_SETS]` → `[]`): equivalent — `blast.full` is `true`, so `isFullMutate` stays `true` and `stepProblems` checks only the default `npm run -s mutate` command.

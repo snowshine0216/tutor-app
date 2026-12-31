@@ -143,4 +143,7 @@ export const CHANGES: readonly Change[] = [
   { from: 'R406.13', to: 'R406.13', reason: 'It used to stop the chat before reading; now it closes the talk and stops the voice before reading.', decision: 'T177 spec (docs/SPEC-remove-followup.md), approved by the parent with this commit' },
   { from: 'R406.19', to: 'R406.19', reason: 'It used to leave a 知识点 by voice or typing; now by a tap, with the same list and 看过 checks.', decision: 'T177 spec (docs/SPEC-remove-followup.md), approved by the parent with this commit' },
   { from: 'R406.20', to: 'R406.20', reason: 'It used to refuse a late follow-up answer; now it checks that going back to the list stops the voice and closes the talk once.', decision: 'T177 spec (docs/SPEC-remove-followup.md), approved by the parent with this commit' },
+  // T180: speed is measured as growth of CPU time, not as elapsed time.
+  { from: 'R244.1', to: 'R244.1', reason: 'It used to allow 1,000 ms of elapsed time for all hard questions together; now the time for each of the five shapes must grow no faster than linear.', decision: 'T180 spec (docs/SPEC-trusted-checks.md, section 1), approved by the parent with this commit' },
+  { from: 'R399.7', to: 'R399.7', reason: 'It used to allow 200 ms of elapsed time, which failed on slower machines; now the time for the same five marks must grow no faster than linear up to 4,000.', decision: 'T180 spec (docs/SPEC-trusted-checks.md, section 1), approved by the parent with this commit' },
 ];

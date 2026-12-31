@@ -10,15 +10,26 @@ export type Journey = {
   end?: string;
   video?: string;
   trace?: string;
+  flaky?: boolean;
+  firstError?: string;
 };
 
 type Attachment = { name?: string; contentType?: string; path?: string };
-type Result = { status?: string; duration?: number; attachments?: Attachment[] };
+type ErrorInfo = { message?: string; value?: string };
+type Result = { status?: string; duration?: number; attachments?: Attachment[]; error?: ErrorInfo; errors?: ErrorInfo[] };
 type Spec = { file?: string; title?: string; tests?: { results?: Result[] }[] };
 type Suite = { specs?: Spec[]; suites?: Suite[] };
 
 const asArray = <T>(x: unknown): T[] => (Array.isArray(x) ? (x as T[]) : []);
 const specsIn = (suite: Suite): Spec[] => [...asArray<Spec>(suite.specs), ...asArray<Suite>(suite.suites).flatMap(specsIn)];
+const stripAnsi = (text: string): string => text.replace(/\x1b\[[0-9;]*m/g, '');
+
+const firstErrorText = (r: Result): string => {
+  const raw = r.error?.message ?? asArray<ErrorInfo>(r.errors).find((e) => e.message)?.message
+    ?? r.error?.value ?? asArray<ErrorInfo>(r.errors).find((e) => e.value)?.value
+    ?? r.status ?? 'failed';
+  return stripAnsi(raw);
+};
 
 const STEP = /^\d+ /;
 
@@ -30,8 +41,19 @@ export const attachedSteps = (json: unknown) =>
         name && STEP.test(name) ? [{ file: spec.file, title: spec.title, name }] : []);
     }));
 
+const flakyMeta = (results: readonly Result[], last: Result): Pick<Journey, 'flaky' | 'firstError'> => {
+  if (last.status !== 'passed') return {};
+  const failed = results.slice(0, -1).find((r) => r.status && r.status !== 'passed');
+  return failed ? { flaky: true, firstError: firstErrorText(failed) } : {};
+};
+
+const stepLinks = (files: readonly Attachment[], runDir: string) =>
+  files.filter((a) => a.contentType === 'image/png' && STEP.test(a.name ?? ''))
+    .map((a) => ({ name: a.name ?? '', path: relative(runDir, a.path ?? '') }));
+
 const journey = (spec: Spec, runDir: string): Journey[] => {
-  const last = asArray<{ results?: Result[] }>(spec.tests).flatMap((t) => asArray<Result>(t.results)).at(-1);
+  const results = asArray<{ results?: Result[] }>(spec.tests).flatMap((t) => asArray<Result>(t.results));
+  const last = results.at(-1);
   if (!last) return [];
   const files = asArray<Attachment>(last.attachments).filter((a) => a.path);
   const link = (key: 'end' | 'video' | 'trace', name: string) => {
@@ -42,10 +64,9 @@ const journey = (spec: Spec, runDir: string): Journey[] => {
     title: spec.title ?? '',
     status: last.status ?? 'unknown',
     durationMs: Math.round(last.duration ?? 0),
-    steps: files.filter((a) => a.contentType === 'image/png' && STEP.test(a.name ?? '')).map((a) => ({ name: a.name ?? '', path: relative(runDir, a.path ?? '') })),
-    ...link('end', 'screenshot'),
-    ...link('video', 'video'),
-    ...link('trace', 'trace'),
+    steps: stepLinks(files, runDir),
+    ...link('end', 'screenshot'), ...link('video', 'video'), ...link('trace', 'trace'),
+    ...flakyMeta(results, last),
   }];
 };
 

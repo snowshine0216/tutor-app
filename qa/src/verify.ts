@@ -6,6 +6,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { readRepoFiles } from './checks/repo-files';
+import { isVerifyFile, missingTestFileProblems } from './missing-tests';
 import { isCode } from './checks/types';
 import { extract } from './guards/extract';
 import { correctionsReport } from './guards/report';
@@ -30,7 +31,7 @@ const git = (root: string, args: string[]) => spawnSync('git', args, { cwd: root
 const root = git(process.cwd(), ['rev-parse', '--show-toplevel']);
 const hosted = process.env.QA_MUTATE_ELSEWHERE === '1';
 const full = parseBlastArgs(process.argv.slice(2));
-const base = process.env.GITHUB_EVENT_NAME === 'pull_request' ? ciBase() : undefined;
+const base = process.env.GITHUB_EVENT_NAME === 'pull_request' || process.env.TUTOR_BASE_SHA ? ciBase() : undefined;
 const sha = git(root, ['rev-parse', 'HEAD']);
 const dirtyBefore = treeStatus(root).trim().length > 0;
 const startedAt = new Date().toISOString();
@@ -65,9 +66,14 @@ const ids = plan.review ? featureIds(readFileSync(join(root, MAP_PATH), 'utf8'))
 const tests = resultFiles.filter(existsSync).flatMap((f) => testRows(JSON.parse(readFileSync(f, 'utf8')), root));
 const read = (p: string) => readFileSync(join(root, p), 'utf8');
 const executions = existsSync(checksFile) ? JSON.parse(readFileSync(checksFile, 'utf8')) : [];
-const proof = correctionsReport(extract(readRepoFiles(root, isCode)), tests, executions);
+const repoFiles = readRepoFiles(root, isVerifyFile);
+const proof = correctionsReport(extract(repoFiles.filter((f) => isCode(f.path))), tests, executions);
 writeNoFollow(join(dir, 'corrections.json'), JSON.stringify(proof, null, 2));
-const problems = [...proof.problems, ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f)];
+const problems = [
+  ...proof.problems,
+  ...missingTestFileProblems(repoFiles.map((f) => f.path), tests),
+  ...resultFiles.filter(f => !existsSync(f)).map(f => 'missing ' + f),
+];
 const recipes = [...plan.recipes];
 const specs = recipes.map((r: { spec: string }) => r.spec);
 const gaps = [
@@ -81,7 +87,7 @@ const steps = ran.map((s): Step => {
   return issues.length ? { ...s, status: 'fail', output: [s.output, ...issues].join('\n') } : s;
 });
 const omitted = plan.steps.filter(s => s.omitted).map(s => s.name);
-const report = buildReport({ sha, dirty, startedAt, steps, journeys, base: plan.base, level: plan.level, reasons: plan.reasons, selection: plan.selection }, omitted);
+const report = buildReport({ sha, dirty, startedAt, steps, journeys, base: plan.base, level: plan.level, ...(full ? { full: true } : {}), reasons: plan.reasons, selection: plan.selection }, omitted);
 resultFiles.forEach((f) => rmSync(f, { force: true }));
 writeNoFollow(join(dir, 'tests.json'), `${JSON.stringify(tests, null, 1)}\n`);
 writeNoFollow(join(dir, 'report.json'), `${JSON.stringify(report, null, 2)}\n`);
