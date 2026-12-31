@@ -5,7 +5,7 @@ import { DEFAULT_KNOWLEDGE_TERM, KNOWLEDGE_TERMS } from '@tutor/shared';
 import type { Topic } from '../api';
 import { blank, EntryForm } from './EntryForm';
 import { TopicRow } from './TopicRow';
-import { Knowledge } from '../pages/Knowledge';
+import { Knowledge, payloadForSave } from '../pages/Knowledge';
 
 const sampleTopic = (overrides: Partial<Topic> = {}): Topic => ({
   id: 1,
@@ -65,5 +65,12 @@ describe('T173 knowledge term UI', () => {
     }
     expect(html).toContain('value="一年级" selected=""');
     expect(html).toContain('清除筛选');
+  });
+
+  it('omits untouched term on edit so newer server terms are preserved, while sending changed or new terms', () => {
+    const edited = { ...blank('english'), id: 7, topic: 'cat', term: '一年级 下半学期' as const, pitfalls: 'abc' };
+    expect(payloadForSave(edited, '一年级 下半学期')).not.toHaveProperty('term');
+    expect(payloadForSave({ ...edited, term: '三年级' }, '一年级 下半学期').term).toBe('三年级');
+    expect(payloadForSave(blank('math'), undefined).term).toBe(DEFAULT_KNOWLEDGE_TERM);
   });
 });
