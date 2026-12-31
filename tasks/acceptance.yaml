@@ -141,3 +141,6 @@ T155: [HIDE:ui, TALK:ui, CARDS:human, H2:human]
 
 # T173 Custom HTML tabs. Parent approved the Settings workflow and feature map update on 2026-12-30.
 T173: [STORE:unit, PAGE:ui, MAP:unit, H1:human]
+
+# T177 Remove the follow-up question and 聊一聊. Criteria from docs/SPEC-remove-followup.md; the parent approved the spec 2026-12-31.
+T177: [GONE:unit, KEEP:ui, HISTORY:unit, SAME:eval, H1:human]

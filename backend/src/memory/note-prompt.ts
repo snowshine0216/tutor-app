@@ -43,6 +43,3 @@ const contextFor = (chosen: readonly ChosenNotes[], n?: number, pack: GradePack 
 
 /** A list of questions (explanations): each item names its own records by its index i. */
 export const explainContext = (chosen: readonly ChosenNotes[], pack: GradePack = GRADE_1) => contextFor(chosen, undefined, pack);
-
-/** A follow-up uses the question number in the reading lesson. */
-export const followupContext = (chosen: ChosenNotes, n: number, pack: GradePack = GRADE_1) => contextFor([chosen], n, pack);

@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { recordTurn } from '../memory/reading';
 import { parseLesson } from '../brain/reading';
-import { collectJudgingRelay, judgingPage } from './reading-judging-fixture';
 import {
   Q1, Q2, Q3, Q4, openRefreshWorld, readLessonId, readReply, reviewQuestion, rowsOf, setDay, summaryOf, type RefreshWorld,
 } from './sheet-refresh-helpers';
@@ -13,20 +12,6 @@ afterEach(async () => { await w?.close(); w = undefined; vi.useRealTimers(); });
 const mathLesson = (id: string, sentence: string, answer: string) => ({
   id, ...parseLesson(readReply([{ sentence, answer }])),
 });
-
-const refreshViaVoice = async (world: RefreshWorld, id: string, sentence: string, answer: string, userText: string) => {
-  const sheet = {
-    subject: 'math',
-    questions: [{ label: '1', kind: 'fill', sentence, options: [], answer, check: { kind: 'arith', expr: '15-7' }, meaning: '算一算', prompt: '等于几？' }],
-  };
-  const page = judgingPage(sheet, id);
-  const { relay, received } = await collectJudgingRelay(world.db, world.voice, page, { at: 1, autoNext: true });
-  try {
-    world.voice.emit().userText?.(userText, true);
-    await new Promise((r) => setTimeout(r, 15));
-    return received;
-  } finally { await relay.onClose(); }
-};
 
 const checkAllRefreshed = async () => {
   const wAll = await openRefreshWorld([
@@ -64,8 +49,7 @@ it('SHEET: reading one, two or all wrong questions again via /api/read/review hi
   await checkAllRefreshed();
 });
 
-const assertVoiceRefreshed = async (wMulti: RefreshWorld, received: Record<string, unknown>[]) => {
-  expect(received.some((m) => m.type === 'mistakeSaved' && m.updated === true)).toBe(true);
+const assertRefreshed = async (wMulti: RefreshWorld) => {
   const multiRows = await rowsOf(wMulti);
   expect([multiRows.total, (await summaryOf(wMulti)).total]).toEqual([4, 4]);
   const q3Row = multiRows.rows.find((r) => r.question === Q3.question);
@@ -75,25 +59,24 @@ const assertVoiceRefreshed = async (wMulti: RefreshWorld, received: Record<strin
 };
 
 const checkMultiActions = async () => {
-  const wMulti = await openRefreshWorld([], { TUTOR_FOLLOWUP_ENABLED: '1' });
+  const wMulti = await openRefreshWorld([]);
   try {
     vi.setSystemTime(setDay(2026, 12, 10));
     await wMulti.post('/api/attempts', { attempts: [Q1, Q2, Q3, Q4] });
-    const ctx = (id: string, sentence: string, answer: string) => ({ lesson: mathLesson(id, sentence, answer), turns: [], recorded: new Map(), solved: new Map() });
+    const ctx = (id: string, sentence: string, answer: string) => ({ lesson: mathLesson(id, sentence, answer), recorded: new Map() });
     const store = { dataDir: '', feature: wMulti.figures };
     vi.setSystemTime(setDay(2026, 12, 11));
-    recordTurn(wMulti.db, store, ctx('r1', Q1.question, Q1.correct), 1, { kind: 'answer', answer: '11', right: false }, new Date());
-    recordTurn(wMulti.db, store, ctx('r2', Q3.question, Q3.correct), 1, { kind: 'answer', answer: '8', right: true }, new Date());
-    recordTurn(wMulti.db, store, ctx('r3', Q3.question, Q3.correct), 1, { kind: 'help' }, new Date());
+    recordTurn(wMulti.db, store, ctx('r1', Q1.question, Q1.correct), 1, new Date());
     vi.setSystemTime(setDay(2026, 12, 12));
-    recordTurn(wMulti.db, store, ctx('r4', Q4.question, Q4.correct), 1, { kind: 'review' }, new Date());
-    await assertVoiceRefreshed(wMulti, await refreshViaVoice(wMulti, 'v1', Q3.question, Q3.correct, '10'));
+    recordTurn(wMulti.db, store, ctx('r4', Q4.question, Q4.correct), 1, new Date());
+    recordTurn(wMulti.db, store, ctx('r5', Q3.question, Q3.correct), 1, new Date());
+    await assertRefreshed(wMulti);
   } finally { await wMulti.close(); }
 };
 
-it('SHEET: reading again handles one-question sheets, wrong/blank/right/help/review by tap and voice, and follow-ups on/off', { meta: { guards: ['R398.2'] } }, async () => {
+it('SHEET: reading again handles one-question sheets and wrong/blank/right/help/review via recordTurn and /api/read/review', { meta: { guards: ['R398.2'] } }, async () => {
   vi.setSystemTime(setDay(2026, 12, 10));
-  w = await openRefreshWorld([readReply([{ sentence: Q1.question, answer: Q1.correct }])], { TUTOR_FOLLOWUP_ENABLED: '0' });
+  w = await openRefreshWorld([readReply([{ sentence: Q1.question, answer: Q1.correct }])]);
   await w.post('/api/attempts', { attempts: [Q1] });
   vi.setSystemTime(setDay(2026, 12, 11));
   await reviewQuestion(w, Q1.question, Q1.correct);

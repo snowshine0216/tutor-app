@@ -41,12 +41,15 @@ export const translationOnly = (s: string) =>
 const oneHint = (s: string) => !leak.test(s) && !/然后|接着|再|最后|接下来|算出|等于/.test(s)
   && (s.match(/[?？]/g) ?? []).length === 1 && /[?？]$/.test(s.trim());
 
+export const checkMathOpening = (reply: string): string[] =>
+  reply.replace(/\s+/g, ' ').trim() !== math ? ['translation'] : [];
+
 export type Turn = { question: string; reply: string };
 export const checkTurns = (turns: readonly Turn[]) => {
   const failures: string[] = [];
   if (turns.length !== script.length || script.some((t,i) => turns[i]?.question !== t.question)) failures.push('turn-order');
   const answers = script.map((_,i) => turns[i]?.reply ?? '');
-  if (answers[0].replace(/\s+/g, ' ').trim() !== math) failures.push('translation');
+  failures.push(...checkMathOpening(answers[0]));
   ['meaning', 'confusion'].forEach((label, i) => {
     if (!translationOnly(answers[i + 1])) failures.push(label);
   });

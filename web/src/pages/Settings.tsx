@@ -98,12 +98,12 @@ const FeesSection = ({ s, saveNum }: { s: S; saveNum: (k: NumKey) => (n: number 
   </>
 );
 
-const VideoDemoSection = ({ checked, followup, onToggle }: { checked: boolean; followup?: boolean; onToggle: (v: boolean) => void }) => (
+const VideoDemoSection = ({ checked, onToggle }: { checked: boolean; onToggle: (v: boolean) => void }) => (
   <>
     <h3>视频小演示</h3>
     <label className="row">
       <input type="checkbox" checked={checked} onChange={(e) => onToggle(e.target.checked)} />
-      打开后，检查作业、练一练和拍照读题的讲解下面会出现“生成 5 秒小演示”（每个约 ¥1.50，480P）{followup ? '，在聊一聊里也可以说“做个小视频”。' : '。'}关着时不会生成任何视频。
+      打开后，检查作业、练一练和拍照读题的讲解下面会出现“生成 5 秒小演示”（每个约 ¥1.50，480P）。关着时不会生成任何视频。
     </label>
   </>
 );
@@ -185,7 +185,7 @@ export const Settings = () => {
       </div>
       <ProfileFields settings={s} grades={data.grades} onSave={save} onError={(field, text) => setStatus((current) => profileFieldStatus(current, field, text))} />
 
-      <VideoDemoSection checked={s.videoDemos} followup={tutor.followup} onToggle={(videoDemos) => save({ videoDemos })} />
+      <VideoDemoSection checked={s.videoDemos} onToggle={(videoDemos) => save({ videoDemos })} />
 
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
 

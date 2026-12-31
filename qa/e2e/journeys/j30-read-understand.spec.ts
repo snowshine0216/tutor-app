@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startFollowupOff } from '../followup-world';
+import { startOwnServer } from '../own-world';
 import { injectMic, MIC_LAUNCH } from './mic';
 import { consoleErrors, step } from './steps';
 import {
@@ -9,12 +9,12 @@ import {
 test.use(MIC_LAUNCH);
 
 const runAt = async (page: Page, width: number, body: (url: string) => Promise<void>, seed?: 'read-understand-voice') => {
-  const world = await startFollowupOff(seed);
+  const world = await startOwnServer(seed);
   try {
     await page.setViewportSize({ width, height: 900 });
     await injectMic(page);
     const errors = consoleErrors(page);
-    expect((await (await page.request.get(world.url + '/api/settings')).json()).features.followup).toBe(false);
+    expect((await (await page.request.get(world.url + '/api/settings')).json()).features).not.toHaveProperty('followup');
     await body(world.url);
     expect(errors).toEqual([]);
     expect(await page.evaluate('document.documentElement.scrollWidth')).toBeLessThanOrEqual(width);

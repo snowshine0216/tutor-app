@@ -15,7 +15,7 @@ const lesson = (id: string, sentence: string, answer: string) => ({
     subject: 'math', questions: [{ sentence, options: [], kind: 'other', answer, meaning: '算', prompt: '几？' }],
   })),
 });
-const ctx = (id: string, sentence: string, answer: string) => ({ lesson: lesson(id, sentence, answer), turns: [], recorded: new Map(), solved: new Map() });
+const ctx = (id: string, sentence: string, answer: string) => ({ lesson: lesson(id, sentence, answer), recorded: new Map() });
 const store = { dataDir: '', feature: OFF };
 const checkRow = (db: Db, id: string) => db.prepare('SELECT ts FROM attempt_checks WHERE attempt_id = ?').get(id) as { ts: number } | undefined;
 
@@ -24,28 +24,28 @@ const checkRefreshAndRepeat = (db: Db) => {
   expect(listAttempts(db, OFF)[0].checkTs).toBeUndefined();
   expect(listAttemptsWithSaved(db, OFF)[0].checkTs).toBeUndefined();
   expect(checkRow(db, 'a1')).toBeUndefined();
-  // First refresh by 答错 stores original check time.
-  recordTurn(db, store, ctx('l1', Q1.question, Q1.correct), 1, { kind: 'answer', answer: '11', right: false }, t(11));
+  // First refresh by 记为待复习题 stores original check time.
+  recordTurn(db, store, ctx('l1', Q1.question, Q1.correct), 1, t(11));
   expect(checkRow(db, 'a1')).toEqual({ ts: t(10).getTime() });
   expect(listAttempts(db, OFF)[0].checkTs).toBe(t(10).getTime());
   expect(listAttemptsWithSaved(db, OFF)[0].checkTs).toBe(t(10).getTime());
   // Second refresh by 记为待复习题 keeps the first check time.
-  recordTurn(db, store, ctx('l2', Q1.question, Q1.correct), 1, { kind: 'review' }, t(12));
+  recordTurn(db, store, ctx('l2', Q1.question, Q1.correct), 1, t(12));
   expect(checkRow(db, 'a1')).toEqual({ ts: t(10).getTime() });
   expect(listAttempts(db, OFF)[0].ts).toBe(t(12).getTime());
 };
 
 const checkTouchDate = (db: Db) => {
   const page = ctx('lt', '2 + 2 =', '4');
-  recordTurn(db, store, page, 1, { kind: 'help', solved: '4' }, t(2));
   const touchId = 'reading-lt-1';
+  saveAttempts(db, [toAttempt({ source: 'homework', subject: 'math', skill: '拍照读题', question: '2 + 2 =', student: '4', correct: '4', right: true, err: 'help' }, t(2), touchId)]);
   expect(checkRow(db, touchId)).toBeUndefined();
   expect(listAttempts(db, OFF).find((r) => r.id === touchId)?.right).toBe(true);
-  recordTurn(db, store, page, 1, { kind: 'review' }, t(8));
+  recordTurn(db, store, page, 1, t(8));
   expect(checkRow(db, touchId)).toEqual({ ts: t(2).getTime() });
   expect(listAttempts(db, OFF).find((r) => r.id === touchId)?.ts).toBe(t(8).getTime());
   // Refreshing a touchDate row (fail_count still 1) keeps the original check time via INSERT OR IGNORE.
-  recordTurn(db, store, ctx('lt2', '2 + 2 =', '4'), 1, { kind: 'answer', answer: '5', right: false }, t(9));
+  recordTurn(db, store, ctx('lt2', '2 + 2 =', '4'), 1, t(9));
   expect(checkRow(db, touchId)).toEqual({ ts: t(2).getTime() });
 };
 
@@ -55,7 +55,7 @@ const checkOlderAndTouchDate = () => {
     saveAttempts(db, [toAttempt({ ...Q1, question: '3 + 4 =', correct: '7', student: '6' }, t(1), 'old1')]);
     saveAttempts(db, [toAttempt(Q2, t(5), 'new-ok')]);
     // Refreshing a row of an older check stores the older check ts, and stays visible because its new ts >= 5.
-    recordTurn(db, store, ctx('lo', '3 + 4 =', '7'), 1, { kind: 'review' }, t(6));
+    recordTurn(db, store, ctx('lo', '3 + 4 =', '7'), 1, t(6));
     expect(checkRow(db, 'old1')).toEqual({ ts: t(1).getTime() });
     expect(latestHomework(listAttempts(db, OFF)).map((r) => r.id).sort()).toEqual(['new-ok', 'old1']);
     checkTouchDate(db);
@@ -65,7 +65,7 @@ const checkOlderAndTouchDate = () => {
 const checkPreStep21AndCascadeAndRollback = (db: Db) => {
   // Pre-step-21 row (fail_count > 1, no attempt_checks line): refreshing stores nothing.
   saveAttempts(db, [{ ...toAttempt({ ...Q1, question: '6 + 6 =', correct: '12', student: '11' }, t(9), 'pre'), failCount: 2 }]);
-  recordTurn(db, store, ctx('lp', '6 + 6 =', '12'), 1, { kind: 'answer', answer: '10', right: false }, t(15));
+  recordTurn(db, store, ctx('lp', '6 + 6 =', '12'), 1, t(15));
   expect(checkRow(db, 'pre')).toBeUndefined();
   // Delete cascades.
   db.prepare('DELETE FROM attempts WHERE id = ?').run('a1');
@@ -73,7 +73,7 @@ const checkPreStep21AndCascadeAndRollback = (db: Db) => {
   // Rolled back transaction leaves no attempt_checks row.
   saveAttempts(db, [toAttempt({ ...Q1, question: '1 + 1 =', correct: '2', student: '3' }, t(3), 'rb')]);
   db.exec('CREATE TRIGGER fail_rb BEFORE UPDATE ON attempts WHEN NEW.id = \'rb\' BEGIN SELECT RAISE(ABORT, \'boom\'); END');
-  expect(() => recordTurn(db, store, ctx('lr', '1 + 1 =', '2'), 1, { kind: 'review' }, t(16))).toThrow('boom');
+  expect(() => recordTurn(db, store, ctx('lr', '1 + 1 =', '2'), 1, t(16))).toThrow('boom');
   expect(checkRow(db, 'rb')).toBeUndefined();
   db.exec('DROP TRIGGER fail_rb');
 };

@@ -4,7 +4,6 @@ import type { Lesson, LessonQuestion } from '@tutor/shared';
 import type { ReadingFigure, ReadingMistake } from '../api';
 import { ReadButton } from './ReadButton';
 import { Remember, RememberReview } from './Remember';
-import type { Via } from './useNavIntent';
 import { labelOf, printedEnglish, spokenQuestion, type ReadStep } from './steps';
 
 // F4 (D48): one knowledge box: read as printed, then explained, before the question.
@@ -23,15 +22,15 @@ const position = (q: LessonQuestion, at: number, of: number) =>
   `第 ${at} / ${of} 题${labelOf(q) === String(at) ? '' : ` · 纸上第 ${labelOf(q)} 题`}`;
 
 // D67: the question on screen, with every option open (not folded away).
-export const QuestionCard = ({ q, at, of, subject, completion, headingRef }: {
-  q: LessonQuestion; at: number; of: number; subject: Lesson['subject']; completion?: () => (() => void) | undefined;
+export const QuestionCard = ({ q, at, of, subject, headingRef }: {
+  q: LessonQuestion; at: number; of: number; subject: Lesson['subject'];
   headingRef?: RefObject<HTMLHeadingElement | null>;
 }) => {
   const english = printedEnglish(q, subject);
   return <section className="question-card">
     <h3 ref={headingRef} tabIndex={-1}>题目原文　<small>{position(q, at, of)}</small></h3>
     <p className="original" lang={english ? 'en' : undefined}>{q.sentence}</p>
-    <ReadButton primary entry text={spokenQuestion(q, subject)} english={english} completion={completion}>
+    <ReadButton primary text={spokenQuestion(q, subject)} english={english}>
       读题目和选项
     </ReadButton>
     {q.options.length > 0 && <div className="choices-read" aria-label="选项">
@@ -49,13 +48,9 @@ export const forwardLabel = (step: ReadStep, after: ReadStep | undefined): strin
   return null;
 };
 
-type TogglesProps = { autoMode?: boolean; videoEnabled: boolean; videoBusy: boolean; onAuto: (on: boolean) => void; onVideo: (on: boolean) => void };
-export const Toggles = ({ autoMode, videoEnabled, videoBusy, onAuto, onVideo }: TogglesProps) => (
+type TogglesProps = { videoEnabled: boolean; videoBusy: boolean; onVideo: (on: boolean) => void };
+export const Toggles = ({ videoEnabled, videoBusy, onVideo }: TogglesProps) => (
   <div className="read-toggles">
-    {autoMode !== undefined && <label className="toggle-pill">
-      <input type="checkbox" checked={autoMode} onChange={(e) => onAuto(e.target.checked)} />
-      <span>自动模式：读完自动语音追问并切下一题</span>
-    </label>}
     <label className="toggle-pill">
       <input type="checkbox" checked={videoEnabled} disabled={videoBusy} onChange={(e) => onVideo(e.target.checked)} />
       <span>开启视频讲解</span>
@@ -65,7 +60,7 @@ export const Toggles = ({ autoMode, videoEnabled, videoBusy, onAuto, onVideo }: 
 
 type StepProps = {
   step: ReadStep; index: number; points: number; current: LessonQuestion; subject: Lesson['subject']; busy: boolean;
-  forward: string | null; next: number; onBack: () => void; onGo: (i: number, via?: Via) => void; onExplain: () => void;
+  forward: string | null; next: number; onBack: () => void; onGo: (i: number) => void; onExplain: () => void;
   onUnderstand?: () => void;
 };
 export const StepPanel = ({ step, index, points, current, subject, busy, forward, next, onBack, onGo, onUnderstand }: StepProps) => {
@@ -79,7 +74,7 @@ export const StepPanel = ({ step, index, points, current, subject, busy, forward
       {busy && <span role="status">正在准备，请稍等…</span>}
       {index > 0 && <button className="btn" disabled={busy} onClick={onBack}>上一步</button>}
       {forward && <button className="btn pri" disabled={busy} onClick={() => onGo(index + 1)}>{forward}</button>}
-      {next >= 0 && <button className="btn pri" disabled={busy} onClick={() => onGo(next, 'next')}>下一题</button>}
+      {next >= 0 && <button className="btn pri" disabled={busy} onClick={() => onGo(next)}>下一题</button>}
     </div>
   </div>;
 };

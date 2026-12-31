@@ -22,7 +22,7 @@ Run `npm run verify:e2e -- --grep 'J15 '` on the isolated fake server. Each acti
 
 ## Gotchas
 
-Shared tests cover the screenshot's blank matching question, question-shaped answer keys, actual wrong answers and incomplete multi-step homework. Voice runner tests cover a question-only photo followed by a help request and session flush. J11 covers typed and direct voice follow-up from the photo reader; help and misses belong in the mistake history, while a first correct answer adds no row.
+Shared tests cover the screenshot's blank matching question, question-shaped answer keys, actual wrong answers and incomplete multi-step homework.
 
 ### First miss before leaving practice (B12)
 

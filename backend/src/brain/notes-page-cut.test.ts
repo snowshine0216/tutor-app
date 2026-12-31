@@ -2,10 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fakeProvider } from './fake';
 import { gradePhoto } from './grade';
 import type { GradeReply } from './parse';
-import { askLesson, readLesson } from './reading';
-import { newSheet, sheetForVoice, sheetOpener, sheetText } from '../voice/tools/sheet';
-import { makeTools } from '../voice/tools/runner';
-import type { KeyedLesson } from './reading-parse';
+import { notesOnlyReply, readLesson } from './reading';
 
 // Review of T143: a page that has questions is never presented as a page without them.
 const points = [{ text: 'Key Points 1: Hello', explain: '用来打招呼。' }];
@@ -32,9 +29,9 @@ describe('a retry that only finds the notes', () => {
       const provider = fakeProvider([first, notes]);
       const lesson = await readLesson(deps(provider), image, '');
       expect(lesson).toMatchObject({ questions: [], points, skipped: ['19'] });
-      const out = await askLesson(deps(provider), { lesson, turns: [] }, '有题目吗？', async () => '');
-      expect(out.reply).toMatch(/没读清楚/);
-      expect(out.reply).not.toMatch(/没有题目/);
+      const out = notesOnlyReply(lesson);
+      expect(out).toMatch(/没读清楚/);
+      expect(out).not.toMatch(/没有题目/);
       expect(provider.calls).toHaveLength(2);
     }
   });
@@ -97,32 +94,6 @@ describe('a retry that finds other questions', () => {
   });
 });
 
-describe('a notes page with a question cut off by the photo edge', () => {
-  const sheetData = (subject: 'english' | 'chinese') =>
-    ({ worksheetId: 'w-cut', subject, title: 'Key Points', items: [], points, skipped: ['第3题右边没拍全'] });
-
-  it('tells her a question was cut off and never says there are none', { meta: { guards: ['R358.19'] } }, () => {
-    for (const subject of ['english', 'chinese'] as const) {
-      const sheet = newSheet(sheetData(subject));
-      for (const said of [sheetForVoice(sheet).next, sheetText(sheet).next, sheetOpener(sheet)]) {
-        expect(said).toMatch(/cut off|没拍全/);
-        expect(said).not.toMatch(/and no questions|with no questions|没有题目/);
-      }
-      expect(sheetForVoice(sheet).skipped).toEqual(['第3题右边没拍全']);
-      expect(sheetText(sheet)).toMatchObject({ skipped: ['第3题右边没拍全'] });
-    }
-  });
-
-  it('sends the cut-off question to the Talk page', { meta: { guards: ['R358.20'] } }, () => {
-    const shown: object[] = [];
-    const unused = async () => { throw new Error('unused'); };
-    const learner = () => ({ total: 0, accuracy: null, days14: 0, weakest: '', bySkill: [], historySkills: [], errors: [], recentMistakes: [], reviewFirst: [] });
-    const tools = makeTools({ askBrowser: unused, practice: unused, learner, save: () => {}, show: (m) => shown.push(m) });
-    expect(tools.newPhoto({ ok: true, sheet: sheetData('english') })).not.toHaveProperty('error');
-    expect(shown).toContainEqual(expect.objectContaining({ view: 'sheet', skipped: ['第3题右边没拍全'] }));
-  });
-});
-
 describe('checking a notes page twice', () => {
   const store = () => {
     const kept = new Map<string, GradeReply>();
@@ -144,12 +115,4 @@ describe('checking a notes page twice', () => {
   it('ignores blank cut-off notes, so a whole notes page never asks for a new photo', { meta: { guards: ['R358.25'] } }, async () => {
     expect((await twice([null, '  '])).first.skipped).toEqual([]);
   });
-});
-
-it('answers a question about a notes-only lesson without a model call', { meta: { guards: ['R358.21'] } }, async () => {
-  const provider = fakeProvider([]);
-  const lesson: KeyedLesson = { id: 'n1', subject: 'english', points, questions: [] };
-  const out = await askLesson(deps(provider), { lesson, turns: [] }, 'What is this?', async () => '');
-  expect(out.reply).toMatch(/only key points and no questions/);
-  expect(provider.calls).toHaveLength(0);
 });

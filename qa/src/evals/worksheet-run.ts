@@ -6,7 +6,7 @@ import { parseEnv } from 'node:util';
 import { loadConfig } from '../../../backend/src/config';
 import { pickBrain, DEFAULT_BRAIN } from '../../../backend/src/brain/defaults';
 import { gradePhoto } from '../../../backend/src/brain/grade';
-import { askLesson, readLesson } from '../../../backend/src/brain/reading';
+import { readLesson } from '../../../backend/src/brain/reading';
 import { fakeProvider } from '../../../backend/src/brain/fake';
 import type { BrainDeps } from '../../../backend/src/brain/call';
 import { estimateCny, liveRefusal, withinBudget } from './budget';
@@ -56,15 +56,11 @@ const image = (name: 'expressions.png' | 'matching.jpg') => ({
 const math = await gradePhoto(deps('math'), { image: image('expressions.png'), subject: 'auto' });
 const english = await gradePhoto(deps('english'), { image: image('matching.jpg'), subject: 'auto' });
 const lesson = await readLesson(deps('lesson'), image('matching.jpg'), '第1大题 Match the word');
-const { reply } = await askLesson(deps('lesson'), { lesson, turns: [] }, '右边从上数第二个选项的字母和英文原文是什么？', async () => '');
-const meaning = await askLesson(deps('followup'), { lesson, turns: [{ question: '第二个选项是什么？', reply }] }, '这里的 build 是什么意思？', async () => '');
 const failures = {
-  vocabulary: /搭|建|造/.test(meaning.reply) && !/blocks|应该连/i.test(meaning.reply) && /[?？]/.test(meaning.reply) ? [] : ['hint or turn'],
   expressions: expressionFailures(math.items), endpoints: matchFailures(english.items),
   choices: optionFailures(english.rightOptions ?? []), reading: optionFailures(lesson.questions[0].options),
-  followup: /\bh\b/i.test(reply) && reply.includes('toys you can build with') && !/blocks|积木|应该连/i.test(reply) && /[?？]/.test(reply) ? [] : ['missing option or turn'],
 };
-const report = { mode, failures, costCny: spent - start, totalCny: spent, model: provider?.model, reply };
+const report = { mode, failures, costCny: spent - start, totalCny: spent, model: provider?.model };
 writeFileSync(dir + mode + '-report.json', JSON.stringify(report, null, 2));
 console.log(report);
 if (Object.values(failures).some(xs => xs.length)) process.exitCode = 1;

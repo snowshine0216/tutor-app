@@ -9,8 +9,7 @@
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json",
     "test:live": "tsx --env-file-if-exists=../.env scripts/live-smoke.ts",
-    "voice:spike": "tsx --env-file-if-exists=../.env scripts/voice-spike.ts",
-    "voice:relay": "tsx scripts/relay-smoke.ts"
+    "voice:spike": "tsx --env-file-if-exists=../.env scripts/voice-spike.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

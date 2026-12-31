@@ -24,17 +24,12 @@ vi.mock('./useReadAlong', () => ({
   makeGo: () => vi.fn(),
   nextTarget: () => -1,
   useReadState: () => ({
-    tutor: { followup: false, speech: { state: 'idle' } },
+    tutor: { speech: { state: 'idle' } },
     steps, index: state.index, step: steps[state.index], current: lesson.questions[steps[state.index].kind === 'point' ? 0 : (steps[state.index] as { q: number }).q],
-    autoMode: false, videoEnabled: false, videoBusy: false, toggleAuto: vi.fn(), toggleVideo: vi.fn(),
-    slot: undefined, figureRef: undefined, figureWait: '', savedMistakes: {}, handleMistakeSaved: vi.fn(), orderedNs: [1, 2],
+    videoEnabled: false, videoBusy: false, toggleVideo: vi.fn(),
+    slot: undefined, figureRef: undefined, figureWait: '', savedMistakes: {}, handleMistakeSaved: vi.fn(),
   }),
-  useReadVoice: () => ({
-    chat: { activity: 'idle', tools: {} },
-    owner: { stop: vi.fn(), claim: vi.fn() },
-    onQuestionReadComplete: () => undefined,
-    move,
-  }),
+  useReadVoice: () => ({ move }),
 }));
 
 import { ReadAlong } from './ReadAlong';
@@ -50,12 +45,11 @@ const findEl = (node: unknown, pred: (el: Node) => boolean): Node | undefined =>
   return children.map(c => findEl(c, pred)).find(Boolean);
 };
 
-// Unwrap ReadAlong -> Provider -> ReadView -> Step -> StepPanel so the real onBack handler runs.
+// Unwrap ReadAlong -> QuestionsView -> ReadView -> Step -> StepPanel so the real onBack handler runs.
 const stepPanelAt = (index: number) => {
   state.index = index;
   const root = ReadAlong({ lesson }) as Node;
-  const questions = (root.type as (p: unknown) => Node)(root.props);
-  const view = questions.props.children as Node;
+  const view = (root.type as (p: unknown) => Node)(root.props);
   const rendered = (view.type as (p: unknown) => Node)(view.props);
   const stepNode = findEl(rendered, el => typeof el.type === 'function' && el.type.name === 'Step')!;
   const panel = (stepNode.type as (p: unknown) => Node)(stepNode.props);

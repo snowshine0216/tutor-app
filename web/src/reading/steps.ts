@@ -51,13 +51,3 @@ export const printedEnglish = (q: LessonQuestion, subject?: Lesson['subject']) =
 /** What is read aloud when a question opens: the printed question, then every option in printed order. */
 export const spokenQuestion = (q: LessonQuestion, _subject?: Lesson['subject']): string =>
   [q.sentence, ...q.options.map(ended)].join(' ');
-
-const spokenLabel = (label: string, english: boolean): string => {
-  const part = partOf(label);
-  if (part) return english ? `Question ${part[1]}, part ${part[2]}.` : `第 ${part[1]} 题第 ${part[2]} 小题。`;
-  return english ? `Question ${label}.` : `第 ${label} 题。`;
-};
-
-/** D70: what the voice tutor says on 下一题 while the chat is live: the question's paper number (D71), then the question and its options. */
-export const voiceNext = (q: LessonQuestion, english: boolean, subject?: Lesson['subject']): string =>
-  `${spokenLabel(labelOf(q), english)}${english ? ' ' : ''}${spokenQuestion(q, subject)}`;

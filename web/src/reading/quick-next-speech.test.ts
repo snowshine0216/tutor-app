@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Lesson, LessonQuestion } from '@tutor/shared';
 import { makeReader, type ReadResponse } from '../voice/reader';
-import { afterQuestion } from './auto-conversation';
-import { createGate } from './listen-gate';
 import { readSteps, spokenQuestion } from './steps';
 
 const hook = vi.hoisted(() => {
@@ -52,30 +50,22 @@ const renderTutor = (): Tutor => {
   return (TutorProvider({ children: null }) as { props: { value: Tutor } }).props.value;
 };
 
-const makeVoice = (steps: ReturnType<typeof readSteps>, s: { index: number; step: ReturnType<typeof readSteps>[number]; current: LessonQuestion }, phase: 'idle' | 'live') => {
-  const gate = createGate(true);
-  const active = { q: s.current };
-  const started: number[] = [];
-  const chat = { phase, activity: 'idle', say: vi.fn(), stop: vi.fn(), start: vi.fn() };
-  const nav = { move: vi.fn(), go: vi.fn() };
-  const v = {
-    chat, nav,
-    move: (i: number) => { nav.move(); s.index = i; s.step = steps[i]; if (steps[i].kind === 'question') { s.current = lesson.questions[steps[i].q]; active.q = s.current; } },
-    stopChatBeforeRead: () => { gate.drop(); return false; },
-    onQuestionReadComplete: (target: LessonQuestion) => afterQuestion(target, true, () => ({ question: active.q, enabled: true, idle: chat.phase === 'idle', start: () => { started.push(active.q.n); } }), gate),
-  };
-  return { v, chat, started };
-};
-
-const makeHarness = (phase: 'idle' | 'live' = 'idle') => {
+const makeHarness = () => {
   const steps = readSteps(lesson);
-  const s = { steps, index: 0, step: steps[0], current: lesson.questions[0], autoMode: true, tutor: renderTutor() };
-  const { v, chat, started } = makeVoice(steps, s, phase);
-  const go = (i: number, via?: 'forward' | 'next') => {
-    s.tutor = renderTutor();
-    makeGo(lesson, s as unknown as ReadState, v as unknown as ReadVoice)(i, via);
+  const s = { steps, index: 0, step: steps[0], current: lesson.questions[0], tutor: renderTutor() };
+  const v = {
+    move: (i: number) => {
+      s.tutor.stopSpeech();
+      s.index = i;
+      s.step = steps[i];
+      if (steps[i].kind === 'question') s.current = lesson.questions[steps[i].q];
+    },
   };
-  return { v, chat, started, go, tutorNow: renderTutor };
+  const go = (i: number) => {
+    s.tutor = renderTutor();
+    makeGo(lesson, s as unknown as ReadState, v as unknown as ReadVoice)(i);
+  };
+  return { v, go, tutorNow: renderTutor };
 };
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -90,8 +80,7 @@ const verifyReplaced = async (h: ReturnType<typeof makeHarness>, firstLabel: str
   expect(hook.plays).toHaveLength(0);
   hook.fetches[1].resolve({ kind: 'blob', blob: new Blob([secondLabel]) });
   await flush();
-  hook.plays[0].onEnd();
-  expect(h.started).toEqual([2]);
+  expect(hook.plays).toHaveLength(1);
 };
 
 beforeEach(() => {
@@ -100,29 +89,25 @@ beforeEach(() => {
 });
 
 describe('quick navigation while reading aloud is loading (real TutorProvider + makeReader)', () => {
-  it('stops question 1 when 下一题 taps question 2 during loading and hands mic only to question 2', { meta: { guards: ['R406.25'] } }, async () => {
+  it('stops question 1 when 下一题 taps question 2 during loading and reads only question 2', { meta: { guards: ['R406.25'] } }, async () => {
     const h = makeHarness();
-    h.go(1, 'forward');
-    h.go(2, 'next');
+    h.go(1);
+    h.go(2);
     await verifyReplaced(h, spokenQuestion(lesson.questions[0], 'english'), spokenQuestion(lesson.questions[1], 'english'));
   });
 
-  it('handles 学会了，看题目 followed by quick 下一题, and keeps live voice chat unchanged', async () => {
+  it('handles 学会了，看题目 followed by quick 下一题', async () => {
     const h = makeHarness();
     h.go(1);
-    h.go(2, 'next');
+    h.go(2);
     await verifyReplaced(h, spokenQuestion(lesson.questions[0], 'english'), spokenQuestion(lesson.questions[1], 'english'));
-    hook.states = []; hook.refs = []; hook.fetches = []; hook.plays = [];
-    const live = makeHarness('live');
-    live.go(2, 'next');
-    expect([live.chat.say.mock.calls.length, hook.fetches.length]).toEqual([1, 0]);
   });
 
   it('cancels an old loading reading when 上一步 is followed quickly by 下一题', async () => {
     const h = makeHarness();
-    h.go(2, 'next');
+    h.go(2);
     h.v.move(1);
-    h.go(2, 'next');
+    h.go(2);
     await verifyReplaced(h, spokenQuestion(lesson.questions[1], 'english'), spokenQuestion(lesson.questions[1], 'english'));
   });
 });

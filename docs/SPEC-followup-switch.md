@@ -1,3 +1,5 @@
+> Replaced by T177 (the follow-up question and 聊一聊 were removed).
+
 # SPEC: one switch for follow-up questions (T145)
 
 Part of [finish the worksheet first](../tasks/plan-finish-first.md). The parent agreed on 2026-12-27.

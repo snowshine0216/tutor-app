@@ -10,7 +10,6 @@ import { openDb, type Db } from '../store/db';
 import { testConfig } from '../test-config';
 import { recentUsage } from '../usage/ledger';
 import { fakeVoice } from '../voice/fake-provider';
-import { summaryForVoice } from '../voice/tools/summary';
 import { lesson } from './learning-support';
 
 const STEM = '把 12 个苹果平均给 3 个小朋友，每人分到几个苹果？';
@@ -54,7 +53,10 @@ it('counts repeated and parallel explain requests once per question and reading'
   expect((await w.app.inject('/api/explained')).json().total).toBe(2);
 });
 
-const learner = (db: Db) => summaryForVoice(summarize(listAttempts(db, ON), new Date()));
+const learner = (db: Db) => {
+  const s = summarize(listAttempts(db, ON), new Date());
+  return { total: s.total, accuracy: s.accuracy, reviewFirst: s.reviewFirst, recentMistakes: s.recentMistakes.slice(0, 5) };
+};
 const attemptStats = (db: Db) => db.prepare('SELECT * FROM attempt_stats').all();
 
 it('keeps attempts, accuracy, skills and the voice learner text apart from explanations', { meta: { guards: ['R363.2'] } }, async () => {
@@ -95,21 +97,19 @@ it('rejects expired readings, absent questions and notes-only pages like review'
   await errorAt(w, 'unknown', 0, 400, 'bad_request');
 });
 
-it('saves only server-owned question text with follow-up on or off and calls no provider', { meta: { guards: ['R363.6'] } }, async () => {
-  for (const enabled of ['1', '0']) {
-    const w = await world([page([STEM])], { TUTOR_FOLLOWUP_ENABLED: enabled });
-    const id = await w.read();
-    const usage = recentUsage(w.db, 20);
-    w.brainFor.mockClear();
-    const res = await w.post('/api/read/explained', { id, n: 1, question: 'forged' });
-    expect(res.json()).toEqual({ saved: true, count: 1 });
-    const rows = (await w.app.inject('/api/explained')).json().rows;
-    expect(rows).toEqual([expect.objectContaining({ question: STEM, subject: 'math' })]);
-    expect(JSON.stringify(w.db.prepare('SELECT * FROM explained_questions').all())).not.toMatch(/secret-key|forged/);
-    expect(w.brainFor).not.toHaveBeenCalled();
-    expect(w.voice).not.toHaveBeenCalled();
-    expect(recentUsage(w.db, 20)).toEqual(usage);
-  }
+it('saves only server-owned question text and calls no provider', { meta: { guards: ['R363.6'] } }, async () => {
+  const w = await world([page([STEM])]);
+  const id = await w.read();
+  const usage = recentUsage(w.db, 20);
+  w.brainFor.mockClear();
+  const res = await w.post('/api/read/explained', { id, n: 1, question: 'forged' });
+  expect(res.json()).toEqual({ saved: true, count: 1 });
+  const rows = (await w.app.inject('/api/explained')).json().rows;
+  expect(rows).toEqual([expect.objectContaining({ question: STEM, subject: 'math' })]);
+  expect(JSON.stringify(w.db.prepare('SELECT * FROM explained_questions').all())).not.toMatch(/secret-key|forged/);
+  expect(w.brainFor).not.toHaveBeenCalled();
+  expect(w.voice).not.toHaveBeenCalled();
+  expect(recentUsage(w.db, 20)).toEqual(usage);
 });
 
 it('rejects the old reading after restart and counts a new recognition once', { meta: { guards: ['R363.7'] } }, async () => {

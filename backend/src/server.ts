@@ -34,11 +34,15 @@ import { tryLinkPhotos } from './photos/link';
 
 const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 
-export type ServerOptions = { serveWeb?: boolean; logger?: FastifyServerOptions['logger']; tracing?: TracingLoopOptions } & SweepOptions;
+export type ServerOptions = { serveWeb?: boolean; webRoot?: string; logger?: FastifyServerOptions['logger']; tracing?: TracingLoopOptions } & SweepOptions;
 
-const registerWeb = async (app: FastifyInstance) => {
-  if (!existsSync(WEB_DIST)) return;
-  await app.register(fastifyStatic, { root: WEB_DIST });
+const registerWeb = async (app: FastifyInstance, root = WEB_DIST) => {
+  if (!existsSync(root)) return;
+  await app.register(fastifyStatic, { root });
+  // Without this the page's catch-all route accepts any socket address and closes it at once.
+  app.addHook('onRequest', async (req, reply) => {
+    if (req.url.startsWith('/ws/') && req.routeOptions.url === '/*') return reply.code(404).send({ error: 'not found' });
+  });
   app.setNotFoundHandler((req, reply) =>
     req.url.startsWith('/api') ? reply.code(404).send({ error: 'not found' }) : reply.sendFile('index.html'),
   );
@@ -75,8 +79,8 @@ export const buildServer = async (input: AppDeps, opts: ServerOptions = {}): Pro
   deps.figures.routes(app, deps); // off: POST /api/figures and /api/attempts/:id/figure are plain 404s
   const video = videoService(deps);
   videoRoutes(app, deps, undefined, video);
-  voiceRoutes(app, deps, readingRoutes(app, deps), video);
-  if (opts.serveWeb) await registerWeb(app);
+  readingRoutes(app, deps); voiceRoutes(app, deps);
+  if (opts.serveWeb) await registerWeb(app, opts.webRoot);
   const stop = deps.figures.sweep(deps.db, deps.config.dataDir, opts);
   app.addHook('onClose', async () => { stop(); stopTracing(); });
   return app;

@@ -12,7 +12,7 @@ import { settingsBrainFor } from '../../backend/src/settings/brain';
 import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainProviderId } from '../../backend/src/brain/types';
 import { imageSize, scriptedBrain, sha256Of, type ScriptedReply } from './fake-brain';
-import { scriptedVoice } from './fake-voice-script';
+import { fakeVoice } from '../../backend/src/voice/fake-provider';
 import { loadReplies, PLACEHOLDER_KEYS } from './server';
 import { png, REPLIES } from './figure-sheets';
 
@@ -25,12 +25,12 @@ const [port, dataDir] = [Number(process.argv[2]), process.argv[3]];
 if (!port || !dataDir) throw new Error('usage: tsx e2e/figure-server.ts <port> <dataDir>');
 assertScratchDataDir(dataDir, [tmpdir()], LIVE_DATA_DIR); // never the live data folder
 // FIGURES_ENABLED comes from the spawning world (figure-world.ts sets it explicitly, on or off); unset means off, as in production.
-const config = { ...loadConfig({ ...PLACEHOLDER_KEYS, TUTOR_FOLLOWUP_ENABLED: '1', FIGURES_ENABLED: process.env.FIGURES_ENABLED }), dataDir };
+const config = { ...loadConfig({ ...PLACEHOLDER_KEYS, FIGURES_ENABLED: process.env.FIGURES_ENABLED }), dataDir };
 const db = openDb(join(dataDir, 'tutor.sqlite'));
 const brainOf = (id: BrainProviderId) => scriptedBrain([...REPLIES.map(photoReply), ...loadReplies(undefined, id)], id);
 const brains = { qwen: brainOf('qwen'), deepseek: brainOf('deepseek') };
 const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
-const app = await buildServer({ config, db, brainFor: settingsBrainFor(db, pickBrain), pickBrain, voice: () => scriptedVoice() }, { serveWeb: true });
+const app = await buildServer({ config, db, brainFor: settingsBrainFor(db, pickBrain), pickBrain, voice: () => fakeVoice().provider }, { serveWeb: true });
 await app.listen({ port, host: '127.0.0.1' });
 // A browser's keep-alive connection would hold a graceful close open: drop them first so the database always closes.
 const stop = async () => { app.server.closeAllConnections(); await app.close(); db.close(); process.exit(0); };

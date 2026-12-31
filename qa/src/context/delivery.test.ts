@@ -11,7 +11,7 @@ const world = defaultDeps(ROOT).load();
 const mk = (over: Partial<Deps> = {}): Deps => ({ ...defaultDeps(ROOT), load: () => world, cacheDir: mkdtempSync(join(tmpdir(), 'ctx2-')), ...over });
 const ev = (tool_name: string, file: string, session_id = 'S') =>
   JSON.stringify({ tool_name, session_id, tool_input: { file_path: join(ROOT, file) } });
-const READ = 'web/src/reading/ReadButton.tsx';
+const READ = 'web/src/reading/Remember.tsx';
 /** The hook with the real guard and the real resolver edge, bound to these deps. */
 const handleEvent = async (raw: string, env: Env, d: Deps) => {
   const result = await handle(raw, env, async () => (u: Event, e: Env) => contextOutcome(u, e, d));
@@ -33,8 +33,8 @@ describe('CTX2 pre-write context delivery', () => {
     const d = mk();
     const first = reasonOf((await handleEvent(ev('Edit', READ), {}, d)).stdout);
     expect(first.permissionDecision).toBe('deny');
-    expect(first.permissionDecisionReason).toContain('reading.next.listen');
-    expect(first.permissionDecisionReason).toContain('j11-auto-mode');
+    expect(first.permissionDecisionReason).toContain('reading.receipt.source');
+    expect(first.permissionDecisionReason).toContain('j11-review-receipt');
     expect(first.permissionDecisionReason.split('\n').length).toBeLessThanOrEqual(40);
     expect(await handleEvent(ev('Edit', READ), {}, d)).toEqual({ stdout: '', stderr: '' });
     expect(reasonOf((await handleEvent(ev('Edit', READ, 'S2'), {}, d)).stdout).permissionDecision).toBe('deny');
@@ -57,7 +57,7 @@ describe('CTX2 pre-write context delivery', () => {
     const root = tmpRoot();
     const d = mk({ root });
     writeFileSync(join(root, READ), 'one');
-    expect((await handleEvent(editIn(root), {}, d)).stdout).toContain('reading.next.listen');
+    expect((await handleEvent(editIn(root), {}, d)).stdout).toContain('reading.receipt.source');
     writeFileSync(join(root, READ), 'two');
     expect((await handleEvent(editIn(root), {}, d)).stdout).toBe('');
     writeFileSync(join(root, READ), 'three');
@@ -86,7 +86,7 @@ describe('CTX2 pre-write context delivery', () => {
   it('delivers per target: a new target in the same session is delivered, the old one stays quiet', async () => {
     const d = mk();
     await handleEvent(ev('Edit', READ), {}, d);
-    expect((await handleEvent(ev('Edit', 'web/src/reading/Remember.tsx'), {}, d)).stdout).toContain('j11-first-answer');
+    expect((await handleEvent(ev('Edit', 'backend/src/memory/question.ts'), {}, d)).stdout).toContain('j9-dashboard');
     expect((await handleEvent(ev('Edit', READ), {}, d)).stdout).toBe('');
   });
 
@@ -129,7 +129,7 @@ describe('CTX2 pre-write context delivery', () => {
     });
     const a = run(READ);
     expect(a.status).toBe(0);
-    expect(a.stdout).toContain('reading.next.listen');
+    expect(a.stdout).toContain('reading.receipt.source');
     expect(run('.env').stdout).toContain('[G7]');
   }, 30000);
 });

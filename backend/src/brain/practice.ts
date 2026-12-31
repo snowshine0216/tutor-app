@@ -8,7 +8,7 @@ import { parsePractice } from './parse';
 import type { ImageInput } from './types';
 import { withPhotoPrompt } from './worksheet-photos';
 
-export type PracticeSet = { setId: string; subject: Subject; skill: string; items: PracticeItem[]; tip: Tip | null; model: string };
+type PracticeSet = { setId: string; subject: Subject; skill: string; items: PracticeItem[]; tip: Tip | null; model: string };
 
 const difficultyIssues = (items: readonly PracticeItem[], src: PracticeSource): string[] => {
   if (!src.difficulty || src.difficulty === 'progressive') return [];

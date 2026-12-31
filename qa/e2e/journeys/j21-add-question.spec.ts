@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startFollowupOff } from '../followup-world';
+import { startOwnServer } from '../own-world';
 import { keepUnloadAndSavingLock } from './j21-lock';
 import { lostEditAndAddPhoto } from './j21-lost-answers';
 import { slowPhotoReadLock } from './j21-reading';
@@ -122,7 +122,7 @@ const ERR_LOST = [
 const ERR_CANCEL_LOCK = ['HTTP 502 /api/attempts/added', expect.stringMatching(/^console: Failed to load resource:.*502/), expect.stringMatching(/^HTTP 404 \/api\/attempts\/[^/]+$/), expect.stringMatching(/^console: Failed to load resource:.*404/)];
 
 const runJourney = async (page: Page, width: number, runSteps: (log: ReturnType<typeof makeErrorLog>) => Promise<void>) => {
-  const world = await startFollowupOff();
+  const world = await startOwnServer();
   try {
     await page.setViewportSize({ width, height: 844 });
     const log = makeErrorLog(page);

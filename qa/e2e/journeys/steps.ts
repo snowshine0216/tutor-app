@@ -64,13 +64,3 @@ export const figuresOffResponse = async (page: Page, path: string, action: () =>
   await action();
   expect((await (await response).json()).features).toEqual({ figures: false });
 };
-
-export const voiceSheet = async (page: Page, name: string) => {
-  const settings: string[] = [];
-  const track = (r: import('@playwright/test').Request) => { if (r.url().endsWith('/api/settings')) settings.push(r.url()); };
-  page.on('request', track);
-  await pickPhoto(page, name);
-  await expect(page.locator('.talk-panel h3')).toHaveText('加法练习');
-  page.off('request', track);
-  expect(settings).toEqual([]);
-};

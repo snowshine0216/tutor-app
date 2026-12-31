@@ -16,7 +16,7 @@
 
 ## Driving it with Playwright
 
-- Run `QA_PORT=8897 npm run -s verify:e2e -- j30-read-understand`. J30 starts its own fake server with follow-up off. The voice case uses a private server whose fake recognition returns the child's lines in order.
+- Run `QA_PORT=8897 npm run -s verify:e2e -- j30-read-understand`. J30 starts its own fake server. The voice case uses a private server whose fake recognition returns the child's lines in order.
 - At 1280 and 390 pixels, open `read-math-en.png` and finish by voice, then open `sheet-7.png` and finish by typing and tapping.
 
 ## Gotchas

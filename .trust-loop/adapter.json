@@ -60,95 +60,6 @@
       ]
     },
     {
-      "id": "voice.relay",
-      "paths": [
-        "backend/src/voice/relay.ts",
-        "backend/src/voice/relay-state.ts",
-        "backend/src/voice/doubao.ts",
-        "backend/src/voice/qwen.ts",
-        "backend/src/voice/types.ts"
-      ],
-      "boundaries": [
-        "concurrency",
-        "external-integration",
-        "typed"
-      ],
-      "behaviors": [
-        {
-          "id": "voice.cancel.adapter",
-          "class": "unit",
-          "assertions": [
-            "keeps the new turn deadline when a cancelled reply leaks another audio frame",
-            "lets fresh audio settle a turn after cancellation only after its start marker"
-          ]
-        },
-        {
-          "id": "voice.cancel.replay",
-          "class": "replay",
-          "assertions": [
-            "executes every registered voice fixture against the current relay reducer",
-            "replays a real cancelled relay timeout from disk and disables capture without disrupting recovery"
-          ]
-        }
-      ],
-      "model": {
-        "id": "voice-relay-model",
-        "invariant": "cancelled or retired generations never forward stale audio or suppress an active eight-second response timeout",
-        "symbols": [
-          "initialRelayState",
-          "isLiveGeneration",
-          "transitionRelay"
-        ],
-        "events": [
-          "audioStarted",
-          "cancel",
-          "close",
-          "interrupt",
-          "open",
-          "output",
-          "timeout",
-          "turn"
-        ],
-        "files": [
-          "backend/src/voice/relay-state.ts"
-        ],
-        "reviewed": {
-          "revision": "26287e628a8b9004fee9a9e349a641de2903cd45",
-          "events": [
-            "audioStarted",
-            "cancel",
-            "close",
-            "interrupt",
-            "open",
-            "output",
-            "timeout",
-            "turn"
-          ],
-          "files": {
-            "backend/src/voice/relay-state.ts": "0cad100aa0eea693a2926fc8b073c15b3f7567f3bcd79571ec2a3bfc0c032df8"
-          }
-        }
-      }
-    },
-    {
-      "id": "voice.recovery",
-      "paths": [
-        "qa/e2e/journeys/j18-talk-stall.spec.ts"
-      ],
-      "checks": [
-        "browser"
-      ],
-      "behaviors": [
-        {
-          "id": "voice.recovery.browser",
-          "class": "browser",
-          "assertions": [
-            "J18 talk stall: a chat that goes silent after her line says so, reconnects about the same photo, and counts it once"
-          ]
-        }
-      ]
-    },
-    {
       "id": "memory.reading",
       "paths": [
         "backend/src/memory/**"
@@ -207,10 +118,6 @@
     {
       "from": "shared.verify",
       "to": "brain.practice"
-    },
-    {
-      "from": "voice.relay",
-      "to": "voice.recovery"
     }
   ],
   "cases": {
@@ -226,18 +133,6 @@
       "assertions": [
         "parseGrade rejects a reply whose items is not a list",
         "extractJson throws on truncated JSON"
-      ]
-    },
-    "voice.relay.valid": {
-      "class": "unit",
-      "assertions": [
-        "lets fresh audio settle a turn after cancellation only after its start marker"
-      ]
-    },
-    "voice.relay.invalid": {
-      "class": "unit",
-      "assertions": [
-        "keeps the new turn deadline when a cancelled reply leaks another audio frame"
       ]
     }
   },

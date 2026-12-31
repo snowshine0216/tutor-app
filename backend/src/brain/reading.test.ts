@@ -1,8 +1,5 @@
-import { readingKit } from '../voice/tools/reading';
-import { OFF } from '../figures/feature';
 import { describe, expect, it } from 'vitest';
-import { askJudgingLesson as askLesson, parseLesson, publicLesson, readPrompt, verdictRule, type KeyedLesson } from './reading';
-import { fakeProvider } from './fake';
+import { parseLesson, publicLesson, readPrompt, type KeyedLesson } from './reading';
 
 const q = (n: number, more: object = {}) => ({
   n, sentence: `My father's father is my ___. (${n})`, options: ['sister', 'grandfather', 'uncle'],
@@ -118,70 +115,6 @@ describe('readPrompt (D66)', () => {
   });
 });
 
-describe('verdictRule (D69: concise <=2-sentence interactive explanations)', () => {
-  const options = ['sister', 'grandfather', 'uncle'];
-  it('right: praise and say why it fits in <=2 short sentences', () => {
-    const r = verdictRule({ answer: 'grandfather', right: true, correct: 'grandfather' }, options, false);
-    expect(r).toMatch(/答对了[^\n]*为什么/);
-    expect(r).toContain('不超过两句');
-    expect(r).not.toContain('每个选项');
-  });
-  it('wrong: explains one short point (<=2 sentences) and checks understanding before remaining options', { meta: { guards: ['R90.1'] } }, () => {
-    const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, false);
-    expect(r).toMatch(/“uncle”[^\n]*不对[^\n]*“grandfather”[^\n]*对/);
-    expect(r).toContain('最多说两句短句');
-    expect(r).toMatch(/每个选项[^\n]*sister \/ grandfather \/ uncle[^\n]*逐个讲/);
-  });
-  it('an English question is explained in simple English, one point at a time, asking Do you understand?', () => {
-    const r = verdictRule({ answer: 'uncle', right: false, correct: 'grandfather' }, options, true);
-    expect(r).toMatch(/简单的英语[^\n]*Do you understand\?[^\n]*听不懂[^\n]*中文/);
-  });
-});
-
-describe('askLesson (D69: the text follow-up checks her answer by code)', () => {
-  const keyed = { id: 'r1', ...parseLesson(reply({ questions: [q(1), q(2, { sentence: "This is my father's sister. She is my ___.", options: ['aunt', 'uncle', 'cousin'], answer: 'aunt' })] })) };
-  const ask = async (question: string, n?: number) => {
-    const provider = fakeProvider(['{"reply":"Yes! Shall we do the next one?"}']);
-    await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: keyed, turns: [] }, question, async () => '', n);
-    return provider.calls[0].prompt;
-  };
-  it('her answer gets the verdict from code, and the prompt never holds the answer key otherwise', { meta: { guards: ['R73.2'] } }, async () => {
-    const p = await ask('Is that correct to select grandfather?', 1);
-    expect(p).toContain('代码已经核对');
-    expect(p).toContain('"right":true');
-    expect(await ask('uncle 对吗？', 2)).toMatch(/“uncle”[^\n]*不对[^\n]*“aunt”/);
-  });
-  it('a help question gets no verdict and no answer key', async () => {
-    const p = await ask('what does uncle mean?', 1);
-    expect(p).not.toContain('代码已经核对');
-    expect(p).not.toContain('"answer"');
-    expect(p).toMatch(/不要告诉她选哪一个/);
-  });
-  it('an English page is explained in simple English first', async () => {
-    expect(await ask('what does uncle mean?', 1)).toMatch(/英语题[^\n]*简单的英语[^\n]*听不懂[^\n]*中文/);
-  });
-});
-
-it('R79 translates English math without a hint before an explicit method request', { meta: { guards: ['R79.1', 'R82.2'] } }, async () => {
-  const provider = fakeProvider(['{"reply":"先看看原来有几张？"}']);
-  const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
-  const meaning = '汤姆有八张卡片，给了妹妹两张，还剩几张？';
-  const lesson = { id:'m', ...parseLesson(JSON.stringify({subject:'math', questions:[
-    q(1,{sentence:'Tom has 8 cards. He gives away 2. How many remain?',meaning,options:[],check:{kind:'arith',expr:'8-2'}}),
-  ]})) };
-  for (const question of ['什么意思？','I don’t understand','8 是什么意思？']) {
-    expect(await askLesson(deps,{lesson, turns:[]},question,async () => '')).toEqual({reply:meaning});
-  }
-  const question = '怎么做？';
-  const { reply } = await askLesson(deps, {lesson, turns:[]}, question, async () => '');
-  expect(reply).toContain('画');
-  expect(reply).not.toMatch(/减|划掉|还剩/);
-  const next = await askLesson(deps, {lesson, turns:[{question, reply}]}, '下一步呢？', async () => '');
-  expect(next.reply).toContain('划掉');
-  expect(next.reply).not.toMatch(/数一数|还剩|6/);
-  expect(provider.calls).toHaveLength(0);
-});
-
 describe('constrained English fill-in parsing and public stripping', () => {
   it('keeps validated keys for Q5/Q13/Q14/Q15/Q17 English fills and strips answerSpec from publicLesson', { meta: { guards: ['R123.6'] } }, () => {
     const l = parseLesson(JSON.stringify({
@@ -210,59 +143,9 @@ describe('constrained English fill-in parsing and public stripping', () => {
     expect(pub).not.toContain('"evidence"');
     expect(pub).not.toContain('"accepted"');
   });
-
-  it('checks English fill-in answers in askLesson without leaking speculative marks on ambiguous/negated speech', async () => {
-    const l = { id: 'f1', ...parseLesson(JSON.stringify({
-      subject: 'english',
-      points: [],
-      questions: [
-        { label: '15', kind: 'fill', sentence: 'Look and complete: sou___', options: [], meaning: '补全单词', prompt: '少了哪个字母？', answer: 'p', accepted: ['soup'], evidence: 'soup' },
-      ],
-    })) };
-    const ask = async (question: string) => {
-      const provider = fakeProvider(['{"reply":"Got it! Do you want to check?"}']);
-      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record: () => undefined }, { lesson: l, turns: [] }, question, async () => '', 1);
-      return { reply: result.reply, prompt: provider.calls[0]?.prompt ?? '' };
-    };
-    expect((await ask('P 对吗？')).reply).toContain('is right!');
-    expect((await ask('S O U P')).reply).toContain('is right!');
-    expect((await ask('b 对吗？')).prompt).toContain('"right":false');
-    const neg = await ask('not p'); // a phrase in a missing-letter blank: the server asks, no model call, no verdict
-    expect(neg).toEqual({ reply: 'Which letter is missing? Just tell me the letter.', prompt: '' });
-  });
-
-  it('F8: accepts a final completion statement without a question mark on the last question (including rotated order) and ends single-question math without inviting a next question', { meta: { guards: ['R133.1'] } }, async () => {
-    const two = { id: 'two', ...parseLesson(JSON.stringify({
-      subject: 'english',
-      questions: [
-        q(1, { answer: 'grandfather' }),
-        q(2, { sentence: 'Which one is a pet?', options: ['cat', 'apple'], answer: 'cat' }),
-      ],
-    })) };
-    const provider = fakeProvider(['{"reply":"Great job! You finished all the questions!"}']);
-    const deps = { provider, effort: 'off' as const, now: () => new Date(), record: () => undefined };
-    const res = await askLesson(deps, { lesson: two, turns: [] }, 'cat', async () => '', 2);
-    expect(res.reply).toBe('Great job, "cat" is right! You finished all the questions!');
-    expect(provider.calls).toHaveLength(0);
-
-    // Rotated order [2, 1]: Q1 is last, so it also accepts a final statement without '?'
-    const rotProvider = fakeProvider(['{"reply":"Well done! All finished!"}']);
-    const rotRes = await askLesson({ ...deps, provider: rotProvider }, { lesson: two, turns: [] }, 'grandfather', async () => '', 1, [2, 1]);
-    expect(rotRes.reply).toBe('Great job, "grandfather" is right! You finished all the questions!');
-    expect(rotProvider.calls).toHaveLength(0);
-
-    // Single-question math right answer must NOT invite another question
-    const singleMath = { id: 'm1', ...parseLesson(JSON.stringify({
-      subject: 'math',
-      questions: [{ sentence: '8 + 5 = ___', options: [], meaning: '八加五', prompt: '等于几？', answer: '13', check: { kind: 'arith', expr: '8+5' } }],
-    })) };
-    const mathRes = await askLesson(deps, { lesson: singleMath, turns: [] }, '13', async () => '', 1);
-    expect(mathRes.reply).toContain('答对');
-    expect(mathRes.reply).not.toMatch(/下一题/);
-  });
 });
 
-describe('F1/F2 validated answer evidence across entry points', () => {
+describe('F1/F2 validated answer evidence', () => {
   const page = (sentence: string, answer: string, accepted: string[] = []): KeyedLesson => ({ id: 'evidence-test', ...parseLesson(JSON.stringify({
     subject: 'english', questions: [
       { sentence, answer, accepted, kind: 'fill', meaning: '练习', prompt: '试试？', options: [] },
@@ -270,48 +153,16 @@ describe('F1/F2 validated answer evidence across entry points', () => {
     ],
   })) });
 
-  it('judges the complete two-word reply through text, voice and answer tools while keeping keys private', { meta: { guards: ['R138.8'] } }, async () => {
-    const lesson = page('Do you like dumplings? Yes, ____', 'I do', ['Yes, I do.']);
-    expect(lesson.questions[0].answerSpec?.kind).toBe('english-fill');
-    for (const said of ['I do', 'Yes, I do.']) {
-      const provider = fakeProvider(['{"reply":"Not quite! Try again?"}']);
-      const result = await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
-      expect(result.reply).toContain('is right! Shall we do the next one?');
-      expect(provider.calls).toHaveLength(0);
-      expect(readingKit(lesson, { judgeAnswers: true }).resolveTurn(said, 1, '')).toMatchObject({ kind: 'reply', speak: expect.stringMatching(/right|correct|good|great/i) });
-      const [checked] = await readingKit(lesson, { judgeAnswers: true }).run([{ name: 'check_answer', callId: 'two-word', args: { n: 1, answer: said } }]);
-      expect(checked.output).toMatchObject({ checked: true, right: true });
+  it('discards contradictory dialogue and passage keys before storage', { meta: { guards: ['R138.9'] } }, () => {
+    for (const [sentence, key] of [
+      ['Do you like apples? Yes, I ____.', 'does'],
+      ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple'],
+      ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges'],
+      ['Lucy puts on her coat. What does Lucy do? ____', 'puts'],
+      ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.'],
+      ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.'],
+    ]) {
+      expect(page(sentence, key).questions[0].answer).toBe('');
     }
-    expect(JSON.stringify(publicLesson(lesson))).not.toMatch(/answerSpec|accepted|I do/);
-  });
-
-  it('discards contradictory dialogue and passage keys before text, voice, tools or storage can mark a false miss', { meta: { guards: ['R138.9'] } }, async () => {
-    const { recordTurn } = await import('../memory/reading');
-    const { listAttempts } = await import('../memory/attempts');
-    const { openDb } = await import('../store/db');
-    const db = openDb(':memory:');
-    try {
-      for (const [sentence, key, said] of [
-        ['Do you like apples? Yes, I ____.', 'does', 'Do'],
-        ['Mia likes oranges. Leo likes apples. What fruit does Mia like? ____', 'apple', 'Orange'],
-        ['Mia likes apples, not oranges. What fruit does Mia like? ____', 'oranges', 'apples'],
-        ['Lucy puts on her coat. What does Lucy do? ____', 'puts', 'put on her coat'],
-        ['Lucy washes her hands before dinner and brushes her teeth after dinner. What does Lucy do after dinner? ____', 'She washes her hands.', 'brush her teeth'],
-        ['Lucy washes her hands and brushes her teeth. What does Lucy do? ____', 'She washes her hands.', 'wash her hands'],
-      ]) {
-        const lesson = page(sentence, key);
-        expect(lesson.questions[0].answer).toBe('');
-        const provider = fakeProvider(['{"reply":"Let us read that part together. What do you see?"}']);
-        await askLesson({ provider, effort: 'off', now: () => new Date(), record() {} }, { lesson, turns: [] }, said, async () => '', 1);
-        expect(provider.calls[0].prompt).not.toContain('代码已经核对');
-        const kit = readingKit(lesson, { judgeAnswers: true, onAnswer: (n, _, verdict) => { recordTurn(db, { feature: OFF, dataDir: '' }, { lesson, turns: [] }, n, { kind: 'answer', ...verdict }); } });
-        const reply = kit.resolveTurn(said, 1, '');
-        if (reply.kind === 'reply') expect(reply.speak).not.toMatch(/Not quite|Great job|right answer/);
-        const [checked] = await kit.run([{ name: 'check_answer', callId: 'bad-key', args: { n: 1, answer: said } }]);
-        expect(checked.output).toMatchObject({ checked: false });
-
-      }
-      expect(listAttempts(db, OFF)).toEqual([]);
-    } finally { db.close(); }
   });
 });

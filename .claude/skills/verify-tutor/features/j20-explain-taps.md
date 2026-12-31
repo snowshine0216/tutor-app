@@ -18,7 +18,7 @@ Opening 帮我读懂 in 拍照读题 counts the question once per photo reading.
 
 ## Driving it with Playwright
 
-`QA_PORT=8797 npm run verify:e2e -- --grep J20` runs both the 1280 px and 390 px cases. Each uses a private fake instance with follow-up off, `sheet-7.png` and a scripted English worksheet. The reload step starts a second private instance seeded with 21 explained questions and 21 answer records.
+`QA_PORT=8797 npm run verify:e2e -- --grep J20` runs both the 1280 px and 390 px cases. Each uses a private fake instance, `sheet-7.png` and a scripted English worksheet. The reload step starts a second private instance seeded with 21 explained questions and 21 answer records.
 
 - At 1280 px, check `3 count-one-1280` and `5 count-two-same-accuracy-1280` for the counts, `6 practice-1280` for practice, `7 delete-1280` for the empty text after deletion, and `8 pages-survive-reload-1280` for both page numbers after reload.
 - At 390 px, check `3 count-one-390` and `5 count-two-same-accuracy-390` for the counts, `6 practice-390` for practice, `7 delete-390` for the empty text after deletion, and `8 pages-survive-reload-390` for both page numbers after reload.

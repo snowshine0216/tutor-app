@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { startFollowupOff } from '../followup-world';
+import { startOwnServer } from '../own-world';
 import { injectMic, MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
 
@@ -68,7 +68,7 @@ const showCountAndAccuracy = async (page: Page, url: string, before: Kpis) => {
 };
 
 const keepBothPagesOnReload = async (page: Page) => {
-  const world = await startFollowupOff('explanation-pages');
+  const world = await startOwnServer('explanation-pages');
   try {
     await page.goto(world.url + '/parent/dashboard');
     const history = page.getByRole('heading', { name: '答题记录' }).locator('..').getByRole('navigation', { name: '翻页' }).first();
@@ -84,7 +84,7 @@ const keepBothPagesOnReload = async (page: Page) => {
 };
 
 const runAt = async (page: Page, width: number, run: (url: string, before: Kpis) => Promise<void>) => {
-  const world = await startFollowupOff();
+  const world = await startOwnServer();
   try {
     await page.setViewportSize({ width, height: 844 });
     await injectMic(page);

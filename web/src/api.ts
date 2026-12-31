@@ -61,7 +61,7 @@ export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
 export type SettingsResponse = {
   settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[];
   grades?: import('@tutor/shared').GradeOption[];
-  features?: { figures: boolean; followup?: boolean };
+  features?: { figures: boolean };
 };
 export const getSettings = () => call<SettingsResponse>('/api/settings');
 export const putSettings = (patch: Partial<Settings>) =>
@@ -173,7 +173,7 @@ export const getKnowledge = (query: Readonly<Record<string, string>> = {}) =>
 export const setKnowledgeLink = (attemptId: string, knowledgeId: number, linked: boolean) =>
   post('/api/knowledge/link', { attemptId, knowledgeId, linked });
 export const saveKnowledge = (entry: Knowledge, suggested = false) => post<Entry>('/api/knowledge', { ...entry, suggested });
-export type ReadingMistake = { status?: 'help' | 'review' | 'wrong' | 'resolved'; saved: true; updated: boolean; failCount: number; n: number; question: string };
+export type ReadingMistake = { status: 'review'; saved: true; updated: boolean; failCount: number; n: number; question: string };
 const postPhoto = async <T>(path: string, body: unknown, outer?: AbortSignal): Promise<T> => {
   const { signal, clear } = timedSignal(PHOTO_CLIENT_MS, outer);
   try { return await post<T>(path, body, signal); }
@@ -183,8 +183,6 @@ export const readPhoto = (photo: import('./photo').Photo, focus: string, signal?
   postPhoto<Lesson & FeatureResponse>('/api/read', { image: photo.base64, mime: photo.mime, focus }, signal);
 // A reading save names its question's figure: a staged ref, or { missing: true } for a known visual question without one.
 export type ReadingFigure = string | { missing: true };
-export const askReading = (id: string, question: string, n?: number, order?: readonly number[], figure?: ReadingFigure, auto?: boolean) =>
-  post<{ reply: string; nextN?: number }>('/api/read/ask', { id, question, n, ...(auto ? { auto } : {}), ...(order && order.length > 1 ? { order } : {}), ...(figure ? { figure } : {}) }); // n: the question on screen (D69)
 
 export type SavedPrompt = { id: string; name: string; prompt: string; subject: SheetSubject | ''; updated: number };
 export const getSavedPrompts = () => call<{ prompts: SavedPrompt[] }>('/api/prompts');

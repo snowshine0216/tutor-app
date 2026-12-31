@@ -11,7 +11,7 @@ import { testConfig } from '../test-config';
 const makeWorld = async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'tutor-t157-parts-'));
   const db = openDb(':memory:');
-  const app = await buildServer({ db, config: testConfig({ dataDir, TUTOR_FOLLOWUP_ENABLED: '1' }), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = await buildServer({ db, config: testConfig({ dataDir }), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
   return { app, close: async () => { await app.close(); db.close(); rmSync(dataDir, { recursive: true, force: true }); } };
 };
 type World = Awaited<ReturnType<typeof makeWorld>>;

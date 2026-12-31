@@ -2,14 +2,13 @@ import { randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { resolveProfile } from '@tutor/shared';
 import { afterEach, describe, expect, it } from 'vitest';
 import { buildServer } from '../server';
 import { migrate, openDb, type Db } from '../store/db';
-import { saveAttempts, toAttempt } from '../memory/attempts';
+import { listAttempts, saveAttempts, toAttempt } from '../memory/attempts';
+import { summarize } from '../memory/summary';
 import { saveKnowledge } from '../memory/knowledge';
 import { testConfig } from '../test-config';
-import { voiceTools } from './voice';
 import { OFF } from '../figures/feature';
 import { fakeProvider } from '../brain/fake';
 import { b64, jpeg } from '../figures/test-images';
@@ -21,7 +20,7 @@ const makeWorld = async () => {
   const dataDir = mkdtempSync(join(tmpdir(), 'tutor-t157-'));
   tempDirs.push(dataDir);
   const db = openDb(':memory:');
-  const config = testConfig({ dataDir, TUTOR_FOLLOWUP_ENABLED: '1' });
+  const config = testConfig({ dataDir });
   const app = await buildServer({ db, config, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
   return { db, app, config, close: async () => { await app.close(); db.close(); } };
 };
@@ -90,11 +89,11 @@ const checkFiltersAndIsolation = async (w: World) => {
     toAttempt({ source: 'practice', subject: 'math', skill: '凑十法', question: '7+4=', student: '11', correct: '11', right: true, err: '' }, new Date('2026-12-21'), 'pr1'),
   ]);
   const [bSum, bKnow] = [(await w.app.inject('/api/summary')).json(), (await w.app.inject('/api/knowledge')).json()];
-  const tools = voiceTools({ db: w.db, config: w.config, figures: OFF, brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) }, {} as never, resolveProfile());
-  const bVoice = tools.learner();
+  const learner = () => summarize(listAttempts(w.db, OFF), new Date());
+  const bLearner = learner();
   const saved = basePayload({ kind: 'saved', question: '6+7=', correct: '', topics: [t.id] });
   expect((await postAdded(w, saved)).statusCode).toBe(200);
-  expect([(await w.app.inject('/api/summary')).json(), (await w.app.inject('/api/knowledge')).json(), tools.learner()]).toEqual([bSum, bKnow, bVoice]);
+  expect([(await w.app.inject('/api/summary')).json(), (await w.app.inject('/api/knowledge')).json(), learner()]).toEqual([bSum, bKnow, bLearner]);
   await checkFilterResults(w, saved.id, t.id);
 };
 
@@ -124,7 +123,7 @@ const makePracticeWorld = async () => {
     q_en: '', answer: String(9 + l), check: { kind: 'arith', expr: `9+${l}` }, choices: [], hint_zh: '想想看', hint_en: '',
   }));
   const provider = fakeProvider([JSON.stringify({ tip: { zh: '先算', examples: ['3 + 5 = 8'], mistake: '别粗心' }, items })]);
-  const app = await buildServer({ db, config: testConfig({ dataDir, TUTOR_FOLLOWUP_ENABLED: '1' }), brainFor: () => ({ provider, effort: 'off' as const }), pickBrain: () => ({ provider, effort: 'off' as const }) });
+  const app = await buildServer({ db, config: testConfig({ dataDir }), brainFor: () => ({ provider, effort: 'off' as const }), pickBrain: () => ({ provider, effort: 'off' as const }) });
   return { db, app, provider, close: async () => { await app.close(); db.close(); } };
 };
 

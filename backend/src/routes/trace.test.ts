@@ -121,23 +121,35 @@ describe('trace API (调用记录)', () => {
       expect(h.stored().length).toBeGreaterThanOrEqual(2);
     } finally { await h.app.close(); }
   });
-  it('DOWN: a voice chat runs and ends normally while Phoenix hangs, and its row arrives later', async () => {
-    const { fakeVoice } = await import('../voice/fake-provider');
-    const h = await downHarness(graded, () => fakeVoice().provider);
+const readUnderstandJson = JSON.stringify({
+  subject: 'math',
+  questions: [{ sentence: 'There are 13 birds. 5 fly away. How many are left?', meaning: '有13只鸟飞走5只还剩几只？', prompt: '你能试试吗？', check: { kind: 'arith', expr: '13-5' }, answer: '8', keywords: [{ word: 'fly away', meaning: '飞走' }] }],
+});
+
+const openUnderstandVoice = async (app: Awaited<ReturnType<typeof downHarness>>['app']) => {
+  const lesson = (await app.inject({ method: 'POST', url: '/api/read', payload: { image: 'photo' } })).json();
+  const start = (await app.inject({ method: 'POST', url: '/api/read/understand/start', payload: { id: lesson.id, n: 1 } })).json();
+  const msgs: Array<Record<string, unknown>> = [];
+  const ws = await app.injectWS(`/ws/read-understand?id=${lesson.id}&n=1&session=${start.session}`, { headers: { host: 'localhost:8787' } }, {
+    onInit: (w) => w.on('message', (d, isBin) => { if (!isBin) msgs.push(JSON.parse(d.toString())); }),
+  });
+  await waitFor(() => msgs.some((m) => m.type === 'ready'));
+  return ws;
+};
+
+  it('DOWN: a read-understand voice session runs and ends normally while Phoenix hangs, and its row arrives later', async () => {
+    const { fakeVoice, FAKE_USAGE } = await import('../voice/fake-provider');
+    const fv = fakeVoice();
+    const h = await downHarness(readUnderstandJson, () => fv.provider);
     try {
       await h.triggerHang();
-      const msgs: Array<Record<string, unknown>> = [];
-      const ws = await h.app.injectWS('/ws/voice', { headers: { host: 'localhost:8787' } }, {
-        onInit: (w) => w.on('message', (d, isBin) => { if (!isBin) msgs.push(JSON.parse(d.toString())); }),
-      });
-      await waitFor(() => msgs.some((m) => m.type === 'ready'));
+      const ws = await openUnderstandVoice(h.app);
       expect(h.inFlight()).toBeGreaterThan(0);
-      ws.send(JSON.stringify({ type: 'say', text: '你好' }));
-      await waitFor(() => msgs.some((m) => m.type === 'audioDone'));
+      fv.emit().usage?.(FAKE_USAGE);
       ws.terminate();
       h.recover();
-      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0 && h.stored().some((s) => s.name === 'voice'));
-      expect(h.stored().some((s) => s.name === 'voice')).toBe(true);
+      await waitFor(async () => (await h.app.inject({ url: '/api/trace/status' })).json().waiting === 0 && h.stored().some((s) => s.name === 'read-understand'));
+      expect(h.stored().some((s) => s.name === 'read-understand')).toBe(true);
     } finally { await h.app.close(); }
   });
 });

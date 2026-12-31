@@ -22,7 +22,7 @@ export const plan = JSON.stringify({ noteFits: false, noteId: null, steps: [
 ], closingQuestion: '你是先从哪个数里减的？' });
 
 export const world = async (replies = [plan], sheet = grade, voice?: ReturnType<typeof fakeVoice>) => {
-  const config = testConfig({ TUTOR_FOLLOWUP_ENABLED: undefined });
+  const config = testConfig({});
   const db = openDb(':memory:');
   const provider = fakeProvider([sheet, ...replies]);
   const brainFor = () => ({ provider, effort: 'off' as const });

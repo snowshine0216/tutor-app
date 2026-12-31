@@ -1,5 +1,5 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test';
-import { startFollowupOff } from '../followup-world';
+import { startOwnServer } from '../own-world';
 import { finishByVoice, interruptByVoice, openVoiceCheck } from './check-voice-journey';
 import { MIC_LAUNCH } from './mic';
 import { consoleErrors, pickPhoto, step } from './steps';
@@ -104,19 +104,19 @@ test.use(MIC_LAUNCH);
 type Talks = { typed: (url: string) => Promise<void>; spoken: (url: string) => Promise<void> };
 
 const runAt = async (page: Page, width: number, { typed, spoken }: Talks) => {
-  const world = await startFollowupOff();
+  const world = await startOwnServer();
   try {
     await page.setViewportSize({ width, height: 900 });
     const errors = consoleErrors(page);
-    expect((await (await page.request.get(world.url + '/api/settings')).json()).features.followup).toBe(false);
+    expect((await (await page.request.get(world.url + '/api/settings')).json()).features).not.toHaveProperty('followup');
     await typed(world.url);
     expect(errors).toEqual([]);
   } finally { await world.close(); }
-  const voice = await startFollowupOff('check-talk-voice');
+  const voice = await startOwnServer('check-talk-voice');
   try { await spoken(voice.url); } finally { await voice.close(); }
 };
 
-test('J28 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt(page, 1280, {
+test('J28 teaching talk at 1280px', ({ page }, info) => runAt(page, 1280, {
   typed: async (url) => {
     await step(page, info, 1, 'hidden-before-talk-1280', () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 2, 'preparing-and-read-aloud-1280', () => hearOpening(page));
@@ -133,7 +133,7 @@ test('J28 teaching talk with follow-up off at 1280px', ({ page }, info) => runAt
   },
 }));
 
-test('J28 teaching talk with follow-up off at 390px', ({ page }, info) => runAt(page, 390, {
+test('J28 teaching talk at 390px', ({ page }, info) => runAt(page, 390, {
   typed: async (url) => {
     await step(page, info, 1, 'hidden-before-talk-390', () => childCheck(page, url, 'talk-math.png'));
     await step(page, info, 2, 'preparing-and-read-aloud-390', () => hearOpening(page));

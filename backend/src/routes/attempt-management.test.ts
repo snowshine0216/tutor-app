@@ -1,6 +1,5 @@
-import { judgingPage, judgingText } from './reading-judging-fixture';
 import { setup as readingSetup, done } from './learning-support';
-import { lesson } from '../memory/reading-fixture';
+import { lesson, seedAttempt } from '../memory/reading-fixture';
 import { expect, it } from 'vitest';
 import { buildServer } from '../server';
 import { testConfig } from '../test-config';
@@ -10,7 +9,7 @@ import { saveAttempts, toAttempt } from '../memory/attempts';
 const base = { source: 'homework' as const, subject: 'math' as const, skill: '加法', question: '8 + 5 =', student: '12', correct: '13', right: false, err: 'careless' };
 const setup = async () => {
   const db = openDb(':memory:');
-  const app = await buildServer({ db, config: testConfig({ TUTOR_FOLLOWUP_ENABLED: '1' }), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
+  const app = await buildServer({ db, config: testConfig({}), brainFor: () => ({ missing: 'X' }), pickBrain: () => ({ missing: 'X' }) });
   saveAttempts(db, [toAttempt(base, new Date('2026-12-10'), 'old'), toAttempt(base, new Date('2026-12-11'), 'new')]);
   return { db, app };
 };
@@ -81,22 +80,19 @@ it('parent edits set and clear manual provenance and new reviews start marked', 
   } finally { await app.close(); db.close(); }
 });
 
-it('keeps the parent classification after review and a wrong answer in a new lesson', { meta: { guards: ['R226.1'] } }, async () => {
-  const replies = [JSON.stringify(lesson), '{"reply":"Try again?"}'];
-  const { app, db, post, provider } = await readingSetup([...replies, ...replies]);
+// Note: the wrong-answer refresh recorder is gone after T177; keep the parent classification check on review/PATCH.
+it('keeps the parent classification after review and clearing attempt_reviews', { meta: { guards: ['R226.1'] } }, async () => {
+  const { app, db, post } = await readingSetup([JSON.stringify(lesson), JSON.stringify(lesson)]);
   try {
     const read = async () => (await post('/api/read', { image: 'photo' })).json().id;
-    const wrong = async (id: string) => (await judgingText(
-      { provider, effort: 'off', now: () => new Date(), record() {} }, db, '', judgingPage(lesson, id), 1, 'uncle')).mistake;
     const rows = async () => (await app.inject('/api/attempts')).json().rows;
     const id = await read();
-    expect(await wrong(id)).toMatchObject({ status: 'wrong' });
+    seedAttempt(db, { id: `reading-${id}-1`, lessonId: id, student: 'uncle', right: false, err: 'wrong' });
     expect((await post('/api/read/review', { id, n: 1 })).json().mistake.status).toBe('review');
     const [row] = await rows();
     const patch = await app.inject({ method: 'PATCH', url: '/api/attempts/' + row.id, payload: { ...row, err: '审题' } });
     expect(patch.statusCode).toBe(200);
     expect(db.prepare('SELECT * FROM attempt_reviews').all()).toEqual([]);
-    expect(await wrong(await read())).toMatchObject({ status: 'wrong', updated: true, failCount: 2 });
     expect((await rows())[0].err).toBe('审题');
   } finally { await done(app, db); }
 });

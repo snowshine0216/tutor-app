@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { getVideo, pendingVideo, startVideo, videoAvailable, videoMessage, type VideoAvailability, type VideoTask } from './video';
-import { useFollowupOn } from '../tutor';
 import './video.css';
 
-type Props = { topic: string; started?: VideoTask; initialAvailability?: VideoAvailability; enabledOverride?: boolean; paused?: boolean };
+type Props = { topic: string; initialAvailability?: VideoAvailability; enabledOverride?: boolean; paused?: boolean };
 
 export const pauseVideoOnHide = (paused: boolean | undefined, el: HTMLVideoElement | null) => {
   if (paused) el?.pause();
@@ -27,21 +26,21 @@ const useVideoAvailability = (initial?: VideoAvailability) => {
   return { availability, error, setError };
 };
 
-const VideoStatus = ({ task }: { task: VideoTask }) => <p role="status">{videoMessage(task, useFollowupOn())}</p>;
+const VideoStatus = ({ task }: { task: VideoTask }) => <p role="status">{videoMessage(task)}</p>;
 
-// B2: the priced button exists only while the parent's 视频小演示 toggle is on; a clip the voice tutor started is always shown.
-export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride, paused }: Props) => {
+// B2: the priced button exists only while the parent's 视频小演示 toggle is on.
+export const VideoHelp = ({ topic, initialAvailability, enabledOverride, paused }: Props) => {
   const { availability, error, setError } = useVideoAvailability(initialAvailability);
-  const [task, setTask] = useState<VideoTask | null>(started ?? null);
+  const [task, setTask] = useState<VideoTask | null>(null);
   const [busy, setBusy] = useState(false);
   const [poll, setPoll] = useState(0);
   const generation = useRef(0);
   const videoRef = usePauseVideo(paused);
   useEffect(() => {
     generation.current += 1;
-    setTask(started ?? null); setBusy(false); setError('');
+    setTask(null); setBusy(false); setError('');
     return () => { generation.current += 1; };
-  }, [topic, started]);
+  }, [topic]);
   useEffect(() => {
     if (!task || !pendingVideo(task)) return;
     let active = true;
@@ -62,10 +61,10 @@ export const VideoHelp = ({ topic, started, initialAvailability, enabledOverride
   if (!task && !enabled) return null;
   return (
     <aside className="video-help" aria-label="可选的小演示">
-      {!started && <button className="btn sm" disabled={!topic.trim() || !availability?.available || busy || Boolean(task && pendingVideo(task))}
-        onClick={() => void make()}>生成 5 秒小演示 · 约 ¥{(availability?.estimateCny ?? 1.5).toFixed(2)}</button>}
-      {!started && <p className="note">请家长一起点。最低清晰度 480P，生成需要等一会儿。</p>}
-      {availability && !availability.available && !started && <details>
+      <button className="btn sm" disabled={!topic.trim() || !availability?.available || busy || Boolean(task && pendingVideo(task))}
+        onClick={() => void make()}>生成 5 秒小演示 · 约 ¥{(availability?.estimateCny ?? 1.5).toFixed(2)}</button>
+      <p className="note">请家长一起点。最低清晰度 480P，生成需要等一会儿。</p>
+      {availability && !availability.available && <details>
         <summary>给家长的设置说明</summary>
         <p className="note">在服务器的 .env 中配置 {availability.missing}，再重新启动服务。视频使用北京的百炼业务空间。</p>
       </details>}

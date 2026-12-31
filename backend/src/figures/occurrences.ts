@@ -41,7 +41,3 @@ export const requireOccurrence = (db: Db, scope: string, occ: number): KnownOccu
 export const requireQuestion = (known: KnownOccurrence, question: string): void => {
   if (!known.keys.includes(qkeyOf(question))) throw new FigureError('figure_occurrence_mismatch');
 };
-
-// The server's own record of whether the occurrence is a diagram or an unplaced figure (never taken from a browser payload).
-export const isVisualOccurrence = (db: Db, scope: string, occ: number): boolean =>
-  db.prepare('SELECT 1 AS x FROM figure_occurrence_meta WHERE scope=? AND occ=? AND visual=1').get(scope, occ) !== undefined;

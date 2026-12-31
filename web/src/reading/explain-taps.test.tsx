@@ -71,7 +71,7 @@ it('opens 帮我读懂 immediately during a pending request, then silently ignor
   tap(question, '帮我读懂');
   expect(fetch).toHaveBeenCalledTimes(1);
   tap(question, '下一题');
-  expect(go).toHaveBeenLastCalledWith(2, 'next');
+  expect(go).toHaveBeenLastCalledWith(2);
   await Promise.resolve();
   tap(question, '帮我读懂');
   expect(fetch).toHaveBeenCalledTimes(2);

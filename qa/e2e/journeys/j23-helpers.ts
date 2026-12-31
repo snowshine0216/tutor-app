@@ -1,7 +1,13 @@
 import { expect, type Page } from '@playwright/test';
 import { injectMic } from './mic';
-import { mark, nonChatPlaybacksSince } from './next-listen';
 import { consoleErrors } from './steps';
+
+type RawPlayback = { start: number; end: number | null; webAudio?: boolean; chat?: boolean };
+const readPlaybacks = (page: Page): Promise<RawPlayback[]> =>
+  page.evaluate('window.__qaMic.playbacks') as Promise<RawPlayback[]>;
+const playbackMark = async (page: Page): Promise<number> => (await readPlaybacks(page)).length;
+const playbacksSince = async (page: Page, from: number): Promise<RawPlayback[]> =>
+  (await readPlaybacks(page)).slice(from).filter((p) => !p.chat);
 
 const LONG = 'Look carefully at the big colourful classroom picture and choose the best sentence for the blank space in the story.';
 
@@ -94,26 +100,14 @@ const holdSpeakFor = async (page: Page, needle: string) => {
 
 export const backStopsAudio = async (page: Page) => {
   const held = await holdSpeakFor(page, 'Read the sign');
-  const from = await mark(page);
+  const from = await playbackMark(page);
   await list(page).getByRole('button', { name: /第 9 题/ }).click();
   await held.seen;
   await button(page, '上一步').click();
   await expect(page.locator('.question-card .original')).toHaveText('Who is reading a book in the library?');
   held.release();
   await page.waitForTimeout(400);
-  expect(await nonChatPlaybacksSince(page, from)).toEqual([]);
+  expect(await playbacksSince(page, from)).toEqual([]);
   await page.unroute('**/api/speak');
   await button(page, '回到题目列表').click();
-};
-
-export const askFollowUp24 = async (page: Page) => {
-  await list(page).getByRole('button', { name: /第 24 题/ }).click();
-  await expect(page.locator('.question-card .original')).toHaveText('Read each word on the last question carefully.');
-  const askRes = page.waitForResponse((r) => new URL(r.url()).pathname === '/api/read/ask');
-  await page.getByLabel('继续提问').fill('each 是什么意思？');
-  await button(page, '提问').click();
-  const res = await askRes;
-  expect(res.status()).toBe(200);
-  expect(res.request().postDataJSON().order).toHaveLength(24);
-  await expect(page.getByText('each 是每一个。你能指指每一个单词吗？')).toBeVisible();
 };

@@ -1,5 +1,5 @@
-import { judgingPage } from '../routes/reading-judging-fixture';
-import { judgePhotoText } from './test-helpers';
+import { readingPage as judgingPage } from '../routes/reading-test-helper';
+import { reviewPhoto, seedRightPhoto } from './test-helpers';
 // T127: the parent's picture choice belongs to the photo and the question, on 拍照读题 as on 检查 (P4).
 import { afterEach, describe, expect, it } from 'vitest';
 import { b64, jpeg } from '../figures/test-images';
@@ -22,34 +22,36 @@ const call = async (method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: st
   (await w!.app.inject({ method, url, ...(payload ? { payload } : {}) })).json();
 const first = async () => ((await call('GET', '/api/attempts?size=100')).rows as Row[])[0];
 const later = () => new Promise((r) => setTimeout(r, 5));
-const readAnd = async (...said: string[]) => {
+const readAndReview = async () => {
   await later();
-  const { id } = await call('POST', '/api/read', { image: page, mime: 'image/jpeg' });
-  const context = judgingPage(lesson, id);
-  for (const question of said) await judgePhotoText(w!, context, question);
+  reviewPhoto(w!, judgingPage(lesson, (await call('POST', '/api/read', { image: page, mime: 'image/jpeg' })).id));
   return first();
 };
-const helpThenRight = ["I don't understand", 'yes'];
+const readRightWithHelp = async () => {
+  await later();
+  seedRightPhoto(w!, (await call('POST', '/api/read', { image: page, mime: 'image/jpeg' })).id, 'Pick one:', 'yes', 'yes');
+  return first();
+};
 const removeOn = (row: Row) => call('DELETE', `/api/attempts/${row.id}/photo`);
 const uploadOn = async (row: Row) => (await call('PUT', `/api/attempts/${row.id}/photo`, { image: own, mime: 'image/jpeg' })).photo.url as string;
-const open = async () => { w = await openPhotoWorld([lesson, reply, reply, lesson, reply, reply]); };
+const open = async () => { w = await openPhotoWorld([lesson, lesson]); };
 
 describe('KEEP: a second reading of the same photo', () => {
   it('KEEP: a removal on a row the app marked right survives a new mistake on the same photo', { meta: { guards: ['R321.19'] } }, async () => {
     await open();
-    const row = await readAnd(...helpThenRight);
+    const row = await readRightWithHelp();
     expect(row).toMatchObject({ right: true, photo: { url: pageUrl } });
     await removeOn(row);
-    const next = await readAnd('no');
+    const next = await readAndReview();
     expect(next.id).not.toBe(row.id);
     expect(next.photo).toBeUndefined();
   });
 
   it('KEEP: an upload on a row the app marked right survives a new mistake on the same photo', { meta: { guards: ['R321.20'] } }, async () => {
     await open();
-    const row = await readAnd(...helpThenRight);
+    const row = await readRightWithHelp();
     const url = await uploadOn(row);
-    const next = await readAnd('no');
+    const next = await readAndReview();
     expect(next.id).not.toBe(row.id);
     expect(next.photo).toEqual({ url });
   });
@@ -62,22 +64,22 @@ describe('KEEP: a second reading of the same photo', () => {
     'KEEP: a second reading of the same photo KEEP: a removal survives a second reading after the parent corrects the subject',
   ] } }, async (_, change) => {
     await open();
-    const row = await readAnd('no');
+    const row = await readAndReview();
     await removeOn(row);
     await call('PATCH', `/api/attempts/${row.id}`, { ...row, ...change });
-    const next = await readAnd('no');
+    const next = await readAndReview();
     expect(next.id).not.toBe(row.id);
     expect(next.photo).toBeUndefined();
   });
 
   it('KEEP: a removal survives clearing the call records and a restart before the second reading', { meta: { guards: ['R321.22'] } }, async () => {
     await open();
-    await removeOn(await readAnd(...helpThenRight));
+    await removeOn(await readRightWithHelp());
     await call('DELETE', '/api/trace');
     const dir = w!.dataDir;
     await w!.close();
     w = await openPhotoWorld([lesson, reply], dir);
-    const next = await readAnd('no');
+    const next = await readAndReview();
     expect(next).toMatchObject({ right: false });
     expect(next.photo).toBeUndefined();
   });
@@ -86,7 +88,7 @@ describe('KEEP: a second reading of the same photo', () => {
 describe('KEEP: the same photo in 拍照读题 and 检查', () => {
   it('KEEP: a removal on a 拍照读题 row survives checking the same photo in 检查', { meta: { guards: ['R321.23'] } }, async () => {
     await open();
-    const row = await readAnd('no');
+    const row = await readAndReview();
     await removeOn(row);
     await later();
     await call('POST', '/api/attempts', { attempts: [attemptOf({ subject: 'english', worksheetId: hash.slice(0, 16), question: 'Pick one:' })] });
@@ -96,7 +98,7 @@ describe('KEEP: the same photo in 拍照读题 and 检查', () => {
 
   it('LINK: another question on the same photo still gets the page', { meta: { guards: ['R321.24'] } }, async () => {
     await open();
-    await removeOn(await readAnd('no'));
+    await removeOn(await readAndReview());
     await later();
     await call('POST', '/api/attempts', { attempts: [attemptOf({ subject: 'english', worksheetId: hash.slice(0, 16), question: 'What colour is the sky?' })] });
     expect((await first()).photo).toEqual({ url: pageUrl });
@@ -119,11 +121,11 @@ describe('KEEP and LINK: an older row the app uses again for a new mistake', () 
     'KEEP and LINK: an older row the app uses again for a new mistake KEEP: the upload on the shown row also counts for the hidden older row',
   ] } }, async (_, change, hasPhoto) => {
     await open();
-    const old = await readAnd('no');
+    const old = await readAndReview();
     const shown = await checked(true);
     expect(shown.id).not.toBe(old.id);
     const url = await change(shown);
-    const next = await readAnd('no');
+    const next = await readAndReview();
     expect(next).toMatchObject({ id: old.id, right: false });
     expect(next.photo).toEqual(hasPhoto ? { url } : undefined);
   });
@@ -135,7 +137,7 @@ describe('KEEP and LINK: an older row the app uses again for a new mistake', () 
     expect(old.photo).toBeUndefined();
     await later();
     const { id } = await call('POST', '/api/read', { image: page2, mime: 'image/jpeg' });
-    await judgePhotoText(w!, judgingPage(lesson, id), 'no');
+    reviewPhoto(w!, judgingPage(lesson, id));
     expect(await first()).toMatchObject({ id: old.id, photo: { url: `/api/photos/${hashOf(page2)}.jpg` } });
   });
 });
@@ -147,7 +149,7 @@ const check = async (question: string, right: boolean) => {
 };
 const shownAgain = async (before: typeof removeOn | undefined, change: typeof removeOn | typeof uploadOn, clear = false) => {
   await open();
-  const old = await readAnd('no');
+  const old = await readAndReview();
   if (before) await before(old);
   const url = await change(await check('Pick one:', true));
   if (clear) await call('DELETE', '/api/trace');
@@ -176,7 +178,7 @@ describe('KEEP and LINK: practice rows and similar questions', () => {
   it('LINK: a 练一练 row that 拍照读题 uses again gets the page, and other practice rows get none', { meta: { guards: ['R321.28'] } }, async () => {
     w = await openPhotoWorld([lesson, reply]);
     await call('POST', '/api/attempts', { attempts: ['Pick one:', 'Pick two:'].map((question) => attemptOf({ source: 'practice', subject: 'english', question, err: 'wrong' })) });
-    await readAnd('no');
+    await readAndReview();
     const rows = (await call('GET', '/api/attempts?size=100')).rows as Row[];
     expect(rows.map((r) => [r.question, r.source, r.photo?.url]).toSorted()).toEqual([['Pick one:', 'practice', pageUrl], ['Pick two:', 'practice', undefined]]);
   });

@@ -1,4 +1,4 @@
-import { isVisual, READ_PAGE_LIMIT } from '@tutor/shared';
+import { isVisual } from '@tutor/shared';
 import type { KeyedQuestion } from '../brain/reading';
 import type { Db } from '../store/db';
 import { latestStaged, removeFiles, resolveBinding, type Resolved } from './store';
@@ -8,18 +8,12 @@ import { figureRoutes } from '../routes/figures';
 import { recordOccurrences } from './occurrences';
 import { revokeAndPrune, SAME_ITEM } from './revoke';
 import { startSweeper } from './sweep';
-import { resolveAll, voiceSave } from './bind';
+import { resolveAll } from './bind';
 import { healRows } from './integrity';
 
-const followup = z.object({
-  id: z.string(), question: z.string().trim().min(1).max(300),
-  n: z.number().int().positive().optional(),
-  auto: z.boolean().optional(),
-  order: z.array(z.number().int().positive()).max(READ_PAGE_LIMIT).optional(),
-});
-const review = followup.pick({ id: true, n: true }).required();
+const review = z.object({ id: z.string(), n: z.number().int().positive() });
 const binding = { figure: z.union([z.string().min(1).max(80), z.object({ missing: z.literal(true) }).strict()]).optional() };
-const schemas = { followup: followup.extend(binding), review: review.extend(binding) };
+const schemas = { review: review.extend(binding) };
 
 const attemptQuery = (columns: string, joins: string, includeSaved = false) =>
   `SELECT attempts.*, o.question AS original_question, o.subject AS original_subject,
@@ -57,14 +51,13 @@ export const ON = {
   attemptQuery: attemptQuery(ON_COLUMNS, ON_JOINS),
   attemptQueryWithSaved: attemptQuery(ON_COLUMNS, ON_JOINS, true),
   routes: figureRoutes, sweep: startSweeper, record: recordOccurrences, resolve: resolveAll, heal: healRows,
-  save: (db: Db) => voiceSave(db, true),
   reading: figureFor, removeFiles,
   revoke: (db: Db, ids: string[]): string[] => revokeAndPrune(db, ids, SAME_ITEM),
 };
 
 // With no figure join, latestHomework masks deleted items by text alone. No crop SQL is executed.
 const unchanged: typeof healRows = (_db, _dir, rows) => [...rows];
-const plain: { [K in keyof typeof schemas]: z.ZodType<z.output<typeof schemas[K]>> } = { followup, review };
+const plain: { [K in keyof typeof schemas]: z.ZodType<z.output<typeof schemas[K]>> } = { review };
 
 export const OFF = {
   enabled: false, schemas: plain, sameItemSql: null,
@@ -72,7 +65,6 @@ export const OFF = {
   attemptQueryWithSaved: attemptQuery('', '', true),
   routes: () => {}, sweep: () => () => {}, record: () => {}, resolve: () => [], revoke: () => [],
   heal: unchanged, reading: () => undefined, removeFiles: () => {},
-  save: (db: Db) => voiceSave(db, false),
 };
 
 export type FigureFeature = typeof ON | typeof OFF;

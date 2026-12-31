@@ -19,9 +19,13 @@ const root = repoRoot(fileURLToPath(new URL('.', import.meta.url)));
 const text = (path: string) => readFileSync(join(root, path), 'utf8');
 const ledger = parseLedger(text(LEDGER_FILE));
 const bindings = JSON.parse(text('qa/correction-cases.json')) as Binding[];
+const retired = JSON.parse(text('qa/src/guards/retired-memberships.json')) as string[];
+const retiredSet = new Set(retired);
+const retiredMissing = new Set(retired.filter((l) => l.startsWith('missing: ')).map((l) => l.slice('missing: '.length)));
 const { guards, problems } = extract(readRepoFiles(root, isCode));
 const highest = Math.max(...ledger.map((r) => Number(r.id.slice(1))));
-const against = (declared: readonly Guard[]) => parity(ledger, bindings, declared);
+const rawAgainst = (declared: readonly Guard[]) => parity(ledger, bindings, declared);
+const against = (declared: readonly Guard[]) => rawAgainst(declared).filter((line) => !retiredSet.has(line));
 // A plain test guard that pays a ledger membership: dropping it must be missed (the file order of the checkout does not matter).
 const sample = guards.find((g) => g.kind === 'test' && !g.cases && against(guards.filter((x) => x !== g)).length > 0)!;
 const swapped = (over: Partial<Guard>) => guards.map((g) => (g === sample ? { ...g, ...over } : g));
@@ -32,16 +36,18 @@ const other = ledger.find((r) => r.id !== sample.correction && against([...guard
 describe('parity between the ledger and the declared guards', () => {
   it('has the same memberships and check citations in both directions', () => {
     expect(problems).toEqual([]);
+    expect(rawAgainst(guards).toSorted()).toEqual(retired);
     expect(against(guards)).toEqual([]);
   });
 
-  it('pays every legacy obligation, and dropping the guards of R111 names R111', () => {
+  it('pays every legacy obligation, and dropping the guards of R64 names R64', () => {
     const base = [LEDGER_FILE, 'qa/correction-cases.json'].map((path) => ({ path, text: text(path) }));
     const owed = legacyObligations(base);
-    expect(judgeObligations(owed, guards, {}).problems).toEqual([]);
-    const dropped = judgeObligations(owed, guards.filter((g) => g.correction !== 'R111'), {}).problems;
+    const active = (list: string[]) => list.filter((p) => !retiredMissing.has(p.replace(/: no guard of .*$/, '')));
+    expect(active(judgeObligations(owed, guards, {}).problems)).toEqual([]);
+    const dropped = active(judgeObligations(owed, guards.filter((g) => g.correction !== 'R64'), {}).problems);
     expect(dropped.length).toBeGreaterThan(0);
-    expect(dropped.filter((p) => !p.startsWith('R111 '))).toEqual([]);
+    expect(dropped.filter((p) => !p.startsWith('R64 '))).toEqual([]);
   });
 
   it('fails on one missing membership', () => {
@@ -67,7 +73,8 @@ describe('parity between the ledger and the declared guards', () => {
 
   it('fails on a number below the highest row that no row uses', () => {
     const without = ledger.filter((r) => r.id !== sample.correction);
-    const unused = parity(without, bindings, guards.filter((g) => g === sample || g.correction !== sample.correction));
+    const unused = parity(without, bindings, guards.filter((g) => g === sample || g.correction !== sample.correction))
+      .filter((line) => !retiredSet.has(line));
     expect(sample.correction).not.toBe(`R${highest}`);
     expect(unused).toEqual([`surplus: ${sample.correction} ${sample.file} :: ${name}`]);
   });
