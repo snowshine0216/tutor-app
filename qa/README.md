@@ -18,10 +18,11 @@ Keep private worksheets, databases and credentials out of commits. Keep external
 npm run verify      # repo checks → typecheck → test → mutate → build → journeys; writes qa/runs/<time>-<sha>/report.{json,md}
 ```
 
-J3 uses Poppler (`pdfinfo` and `pdftotext`, installed with `brew install poppler`) to verify both A4 pages and their contents.
+J3 uses Poppler (`pdfinfo` and `pdftotext`, installed with `brew install poppler` on macOS or `apt-get install poppler-utils` on Linux) to verify both A4 pages and their contents.
 The journeys (J1–J13) run on the fake-mode server in installed Chrome. Their screenshots, videos and traces go
 into the run's `e2e/` folder, and `report.md` links them per journey. Full verification picks a free port. Standalone journeys use port 8788 by default.
 Check C6 fails when a nav tab or an `/api` / `/ws` route is missing from `.claude/skills/verify-tutor/features/README.md`.
+Check C11 fails when a test compares elapsed wall-clock time (`Date.now()` / `performance.now()` or a local alias subtracted and compared); use `shared/src/test-growth.ts` (CPU time), fake timers, or the test timeout instead.
 
 The [verification map](../.claude/skills/verify-tutor/features/README.md) is the source for
 [feature-map.yaml](feature-map.yaml). Run `npm run feature-map` after changing journey entries, Playwright steps
