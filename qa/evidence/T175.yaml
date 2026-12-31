@@ -1,5 +1,5 @@
 task: T175
-since: 97b752f87a434a0e233704395395bcac2473dd44
+since: f31f6ac5b7f2abc703bc7c45e139f6441b993135
 acs:
   - id: ASR
     text: 'Final recognized speech in /ws/check-talk is stored once in usage.meta.turns on teach-asr rows (flushed on close if no trailing usage event arrives), exports as non-empty input.value + metadata.turns in Phoenix spans, never stores audio or partial/unheard text, and keeps replay refused.'
