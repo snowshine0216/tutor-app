@@ -1,5 +1,5 @@
 task: T179
-since: ccc50cdbc61ef6afc0977307cad7b3fea7d9df19
+since: db4252f961ed8660993caccd78bbbd29b471e7dd
 acs:
   - id: BACKFILL
     text: 'Opening a pre-T179 DB backfills grade and semester accurately from existing term values (both whole-grade and semester rows), keeps term synced on writes, preserves custom values across rollback/re-migration, and keeps trigger inserts defaulting to 一年级 + 上半学期.'
