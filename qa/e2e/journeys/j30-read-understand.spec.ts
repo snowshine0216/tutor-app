@@ -4,8 +4,9 @@ import { injectMic, MIC_LAUNCH } from './mic';
 import { installSafariAudioGate } from './sleep-audio';
 import { consoleErrors, step } from './steps';
 import {
-  checkUnderstandPtt, checkUnderstandSleepTouch, ENGLISH_MEANING, finishEnglishByTap, finishMathByVoice,
-  openEnglish, openMath, proveAudioGateBlocksPointerDown, seeSpokenChat, watchHold,
+  checkFailureAndRetry, checkUnderstandPtt, checkUnderstandSleepTouch, checkWordListFold,
+  ENGLISH_MEANING, finishEnglishByTyping, finishMathByVoice, openEnglish, openMath,
+  proveAudioGateBlocksPointerDown, seeSpokenChat, watchHold,
 } from './j30-read-understand';
 
 test.use(MIC_LAUNCH);
@@ -34,12 +35,14 @@ test('J30 read understand at 1280px', async ({ page }, info) => {
   await runAt(page, 1280, async (url) => {
     const hold = watchHold(page);
     await step(page, info, 3, 'english-open-1280', () => openEnglish(page, url));
-    await step(page, info, 4, 'english-tap-1280', () => finishEnglishByTap(page, hold));
-    await step(page, info, 5, 'held-until-end-1280', async () => {
+    await step(page, info, 4, 'english-typed-1280', () => finishEnglishByTyping(page, hold));
+    await step(page, info, 5, 'whole-meaning-1280', async () => {
       await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
       await expect(page.getByRole('region', { name: '帮我读懂' })).toBeVisible();
     });
   });
+  await runAt(page, 1280, (url) => step(page, info, 8, 'retry-1280', () => checkFailureAndRetry(page, url)));
+  await runAt(page, 1280, (url) => step(page, info, 9, 'word-list-1280', () => checkWordListFold(page, url)));
 });
 
 test('J30 read understand at 390px', async ({ page }, info) => {
@@ -52,11 +55,13 @@ test('J30 read understand at 390px', async ({ page }, info) => {
   await runAt(page, 390, async (url) => {
     const hold = watchHold(page);
     await step(page, info, 3, 'english-open-390', () => openEnglish(page, url));
-    await step(page, info, 4, 'english-tap-390', () => finishEnglishByTap(page, hold));
-    await step(page, info, 5, 'held-until-end-390', async () => {
+    await step(page, info, 4, 'english-typed-390', () => finishEnglishByTyping(page, hold));
+    await step(page, info, 5, 'whole-meaning-390', async () => {
       await expect(page.locator('.understand-meaning')).toContainText(ENGLISH_MEANING);
     });
   });
+  await runAt(page, 390, (url) => step(page, info, 8, 'retry-390', () => checkFailureAndRetry(page, url)));
+  await runAt(page, 390, (url) => step(page, info, 9, 'word-list-390', () => checkWordListFold(page, url)));
 });
 
 test('J30 push-to-talk in 帮我读懂 at 1280px and 390px', async ({ page }, info) => {
@@ -72,8 +77,8 @@ test('J30 SLEEP real finger hold with audio asleep on pointerdown', async ({ bro
     await injectMic(page);
     await installSafariAudioGate(page);
     const errors = consoleErrors(page);
-    await step(page, info, 8, 'sleep-gate-blocks-pointerdown', () => proveAudioGateBlocksPointerDown(page, world.url));
-    await step(page, info, 9, 'sleep-touch-hold', () => checkUnderstandSleepTouch(page, () => openMath(page, world.url)));
+    await step(page, info, 10, 'sleep-gate-blocks-pointerdown', () => proveAudioGateBlocksPointerDown(page, world.url));
+    await step(page, info, 11, 'sleep-touch-hold', () => checkUnderstandSleepTouch(page, () => openMath(page, world.url)));
     expect(errors).toEqual([]);
   } finally {
     await ctx.close();

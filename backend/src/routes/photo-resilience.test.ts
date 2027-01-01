@@ -131,7 +131,7 @@ it('G1: reads a mixed fifteen-question worksheet with one model call', { meta: {
     expect(questions[2].options).toEqual(['12', '13', '14']);
     expect(questions[3].options).toHaveLength(30);
     expect(questions[4].keywords).toEqual([
-      { word: 'a'.repeat(60), meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' },
+      { word: 'a'.repeat(60), meaning: 'b'.repeat(100) }, { word: 'one', meaning: '一' }, { word: 'two', meaning: '二' }, { word: 'three', meaning: '三' }, { word: 'four', meaning: '四' },
     ]);
     expect(points.map((box: { explain: string }) => box.explain.length)).toEqual(Array(8).fill(500));
     expect(provider.calls).toHaveLength(1);

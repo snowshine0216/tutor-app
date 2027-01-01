@@ -71,7 +71,7 @@ describe('understand eval replay and spend (REPLAY, SPEND)', () => {
     const out = await runAll(loaded.sheets, flaky, noPicture);
     expect(out.sheets).toHaveLength(6);
     expect(out.photo[0]!.found).toBe(0);
-    expect(out.talks.filter((t) => !t.talk.ended).map((t) => t.item.id)).toEqual(loaded.sheets[0]!.cases.map((c) => c.id));
+    expect(out.talks.filter((t) => t.talk.childTurns === 0).map((t) => t.item.id)).toEqual(loaded.sheets[0]!.cases.map((c) => c.id));
   });
 
   it('refuses live spend without ALLOW_SPEND=1 or budget and charges missing usage at the worst case', { meta: { guards: ['R403.12'] } }, async () => {

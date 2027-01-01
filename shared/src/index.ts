@@ -25,16 +25,18 @@ export * from './photo-timing';
 export * from './teach';
 export * from './understand/words';
 export * from './understand/parts';
-export {
-  startUnderstand, stepUnderstand,
-} from './understand/engine';
-export { safeLine, lineLeaks, explainLeaks } from './understand/leak';
+export { longestSafePart, safeReplyPart } from './understand/safe-part';
+export { buildOpening, safeOpeningWords, languageOf, INVITATION_ZH, INVITATION_EN } from './understand/opening';
+export { asksWholeMeaning, isDontUnderstand, containsWholeMeaning, ensureWholeMeaning } from './understand/whole-meaning';
+export { checkUnderstandReply, SAFE_FALLBACK_LINE, SAFE_FALLBACK_ZH, SAFE_FALLBACK_EN, safeFallbackLine, type ReplyCheckResult } from './understand/reply-check';
+export { stripOptionLetter } from './understand/answer-forms';
+export { hasWrongSum } from './understand/sum-check';
+export { lineLanguage, asksMeaningInChinese } from './understand/language';
 export { photoLeaks } from './understand/photo-leak';
-export { tapPieces } from './understand/engine-steps';
 export type {
-  UnderstandItem, UnderstandEvent, UnderstandState, UnderstandOutput, UnderstandEffect, CompareResult, UnderstandStep,
+  UnderstandItem, UnderstandEvent, UnderstandState, UnderstandMessage, UnderstandLanguage,
 } from './understand/types';
-export { UNDERSTAND_SILENCE_MS } from './understand/types';
+export { UNDERSTAND_SILENCE_MS, MAX_HER_TURNS, STOP_LINE, REST_LINE } from './understand/types';
 export type { UnderstandTurn, UnderstandReply, UnderstandTalkEvent } from './understand-talk';
 
 export * from './check-edits';

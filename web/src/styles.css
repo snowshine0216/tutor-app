@@ -224,3 +224,5 @@ div.items{display:grid;gap:10px}
 .talk-mic{min-width:7rem;color:var(--soft);font-size:14px}
 .talk-forgotten{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .talk-forgotten .btn{min-height:44px}
+.understand-words-box{margin-top:4px;font-size:14px;color:var(--soft)}
+.understand-words-box>summary{cursor:pointer;padding:4px 0}

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { resolveProfile } from '@tutor/shared';
 import { parseLesson, publicLesson, readPrompt } from './reading';
 
 const oldMath = JSON.stringify({
@@ -35,10 +36,32 @@ const rich = JSON.stringify({
 });
 
 describe('photo call key words and parts', () => {
-  it('asks the photo call for key words with Chinese and the meaning in parts', { meta: { guards: ['R400.10'] } }, () => {
+  it('asks the photo call for every word above the profile grade with phrase and single-word guidance', { meta: { guards: ['R400.10'] } }, () => {
     const prompt = readPrompt('');
     expect(prompt).toMatch(/keywords|关键词|key words/i);
+    expect(prompt).toMatch(/一年级/);
+    expect(prompt).toContain('2-digit number');
+    expect(prompt).toContain('digit');
+    expect(prompt).toMatch(/20/);
     expect(prompt).toMatch(/parts|分成|who|什么人/i);
+    const withNote = readPrompt('', false, resolveProfile({ learnerNote: '认识 cat 和 dog' }));
+    expect(withNote).toBe(prompt); // photo reading never sees the parent's note (R364.4)
+  });
+
+  it('keeps more than five key words and never drops a question when too many are returned', () => {
+    const words = Array.from({ length: 24 }, (_, i) => `word${i}`);
+    const reply = JSON.stringify({
+      subject: 'english',
+      questions: [{
+        sentence: words.join(' '),
+        meaning: '测试长关键词。',
+        prompt: '你来试试？',
+        keywords: words.map((word) => ({ word, meaning: '词' })),
+      }],
+    });
+    const lesson = parseLesson(reply);
+    expect(lesson.questions).toHaveLength(1);
+    expect(lesson.questions[0].keywords).toHaveLength(20);
   });
 
   it('an old recording without key words or parts still parses into a usable lesson', { meta: { guards: ['R400.11'] } }, () => {

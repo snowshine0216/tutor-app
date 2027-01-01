@@ -1,5 +1,7 @@
 # SPEC: 拍照读题 helps her understand, it does not translate (T151)
 
+> Replaced in part by [SPEC-voice-and-chat.md](SPEC-voice-and-chat.md) (T190 free answers, key words, whole meaning on request, no fixed steps).
+
 **Status: approved by the parent on 2026-12-27.** Part of the finish-first plan. Built after T149, which it shares its engine with. Checked against `origin/main` `e5860633`.
 
 ## 1. What is wrong today

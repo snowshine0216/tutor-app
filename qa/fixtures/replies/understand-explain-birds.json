@@ -1,7 +1,0 @@
-{
-  "promptIncludes": [
-    "解释这个词在这道题里的意思",
-    "\"birds\""
-  ],
-  "reply": { "line": "birds 是小鸟。" }
-}

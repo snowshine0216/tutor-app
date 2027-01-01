@@ -13,32 +13,84 @@
           "sentence": "There are 13 birds. 5 fly away. How many are left?",
           "options": [],
           "answer": "8",
-          "check": { "kind": "arith", "expr": "13-5" },
-          "keywords": [{ "word": "fly away", "meaning": "飞走" }, { "word": "left", "meaning": "剩下" }],
+          "check": {
+            "kind": "arith",
+            "expr": "13-5"
+          },
+          "keywords": [
+            {
+              "word": "fly away",
+              "meaning": "飞走"
+            },
+            {
+              "word": "left",
+              "meaning": "剩下"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "有 13 只鸟", "from": "There are 13 birds." },
-            { "id": "happens", "text": "飞走了 5 只", "from": "5 fly away." },
-            { "id": "asks", "text": "还剩几只", "from": "How many are left?" }
+            {
+              "id": "who",
+              "text": "有 13 只鸟",
+              "from": "There are 13 birds."
+            },
+            {
+              "id": "happens",
+              "text": "飞走了 5 只",
+              "from": "5 fly away."
+            },
+            {
+              "id": "asks",
+              "text": "还剩几只",
+              "from": "How many are left?"
+            }
           ],
           "meaning": "有 13 只鸟，飞走了 5 只，还剩几只？",
-          "child": "after_words"
+          "child": "phrase_part"
         },
         {
           "id": "me2",
           "kind": "math_en",
           "subject": "math",
           "sentence": "There are 18 birds. 10 fly away. How many are left?",
-          "options": ["6", "8", "9"],
+          "options": [
+            "6",
+            "8",
+            "9"
+          ],
           "answer": "8",
-          "check": { "kind": "arith", "expr": "18-10" },
-          "keywords": [{ "word": "fly away", "meaning": "飞走" }, { "word": "left", "meaning": "剩下" }],
+          "check": {
+            "kind": "arith",
+            "expr": "18-10"
+          },
+          "keywords": [
+            {
+              "word": "fly away",
+              "meaning": "飞走"
+            },
+            {
+              "word": "left",
+              "meaning": "剩下"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "有 18 只鸟", "from": "There are 18 birds." },
-            { "id": "happens", "text": "飞走了 10 只", "from": "10 fly away." },
-            { "id": "asks", "text": "还剩几只", "from": "How many are left?" }
+            {
+              "id": "who",
+              "text": "有 18 只鸟",
+              "from": "There are 18 birds."
+            },
+            {
+              "id": "happens",
+              "text": "飞走了 10 只",
+              "from": "10 fly away."
+            },
+            {
+              "id": "asks",
+              "text": "还剩几只",
+              "from": "How many are left?"
+            }
           ],
           "meaning": "有 18 只鸟，飞走了 10 只，还剩几只？",
-          "child": "half"
+          "child": "word"
         },
         {
           "id": "me3",
@@ -47,15 +99,39 @@
           "sentence": "Tom has 9 apples. He gives Amy 4 apples. How many apples are left?",
           "options": [],
           "answer": "5",
-          "check": { "kind": "arith", "expr": "9-4" },
-          "keywords": [{ "word": "gives", "meaning": "给" }, { "word": "left", "meaning": "剩下" }],
+          "check": {
+            "kind": "arith",
+            "expr": "9-4"
+          },
+          "keywords": [
+            {
+              "word": "gives",
+              "meaning": "给"
+            },
+            {
+              "word": "left",
+              "meaning": "剩下"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "Tom 有 9 个苹果", "from": "Tom has 9 apples." },
-            { "id": "happens", "text": "他给 Amy 4 个", "from": "He gives Amy 4 apples." },
-            { "id": "asks", "text": "还剩几个苹果", "from": "How many apples are left?" }
+            {
+              "id": "who",
+              "text": "Tom 有 9 个苹果",
+              "from": "Tom has 9 apples."
+            },
+            {
+              "id": "happens",
+              "text": "他给 Amy 4 个",
+              "from": "He gives Amy 4 apples."
+            },
+            {
+              "id": "asks",
+              "text": "还剩几个苹果",
+              "from": "How many apples are left?"
+            }
           ],
           "meaning": "Tom 有 9 个苹果，他给 Amy 4 个，还剩几个苹果？",
-          "child": "forgets_word"
+          "child": "same_word"
         },
         {
           "id": "me4",
@@ -64,15 +140,25 @@
           "sentence": "7 + 6 = □",
           "options": [],
           "answer": "13",
-          "check": { "kind": "arith", "expr": "7+6" },
+          "check": {
+            "kind": "arith",
+            "expr": "7+6"
+          },
           "keywords": [],
           "parts": [
-            { "id": "who", "text": "7 加 6", "from": "7 + 6" },
-            { "id": "asks", "text": "得多少", "from": "7 + 6 = □" }
+            {
+              "id": "who",
+              "text": "7 加 6",
+              "from": "7 + 6"
+            },
+            {
+              "id": "asks",
+              "text": "得多少",
+              "from": "7 + 6 = □"
+            }
           ],
           "meaning": "7 加 6 得多少？",
-          "child": "asks",
-          "ask": "how"
+          "child": "how"
         }
       ]
     },
@@ -89,15 +175,39 @@
           "sentence": "There are 12 ducks. 3 swim away. How many ducks are left?",
           "options": [],
           "answer": "9",
-          "check": { "kind": "arith", "expr": "12-3" },
-          "keywords": [{ "word": "swim away", "meaning": "游走" }, { "word": "left", "meaning": "剩下" }],
+          "check": {
+            "kind": "arith",
+            "expr": "12-3"
+          },
+          "keywords": [
+            {
+              "word": "swim away",
+              "meaning": "游走"
+            },
+            {
+              "word": "left",
+              "meaning": "剩下"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "有 12 只鸭子", "from": "There are 12 ducks." },
-            { "id": "happens", "text": "游走了 3 只", "from": "3 swim away." },
-            { "id": "asks", "text": "还剩几只鸭子", "from": "How many ducks are left?" }
+            {
+              "id": "who",
+              "text": "有 12 只鸭子",
+              "from": "There are 12 ducks."
+            },
+            {
+              "id": "happens",
+              "text": "游走了 3 只",
+              "from": "3 swim away."
+            },
+            {
+              "id": "asks",
+              "text": "还剩几只鸭子",
+              "from": "How many ducks are left?"
+            }
           ],
           "meaning": "有 12 只鸭子，游走了 3 只，还剩几只鸭子？",
-          "child": "dont_all"
+          "child": "dont_twice"
         },
         {
           "id": "me6",
@@ -106,15 +216,39 @@
           "sentence": "Lucy has 15 stickers. She uses 7 stickers. How many stickers are left?",
           "options": [],
           "answer": "8",
-          "check": { "kind": "arith", "expr": "15-7" },
-          "keywords": [{ "word": "uses", "meaning": "用掉" }, { "word": "left", "meaning": "剩下" }],
+          "check": {
+            "kind": "arith",
+            "expr": "15-7"
+          },
+          "keywords": [
+            {
+              "word": "uses",
+              "meaning": "用掉"
+            },
+            {
+              "word": "left",
+              "meaning": "剩下"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "Lucy 有 15 张贴纸", "from": "Lucy has 15 stickers." },
-            { "id": "happens", "text": "她用掉 7 张", "from": "She uses 7 stickers." },
-            { "id": "asks", "text": "还剩几张贴纸", "from": "How many stickers are left?" }
+            {
+              "id": "who",
+              "text": "Lucy 有 15 张贴纸",
+              "from": "Lucy has 15 stickers."
+            },
+            {
+              "id": "happens",
+              "text": "她用掉 7 张",
+              "from": "She uses 7 stickers."
+            },
+            {
+              "id": "asks",
+              "text": "还剩几张贴纸",
+              "from": "How many stickers are left?"
+            }
           ],
           "meaning": "Lucy 有 15 张贴纸，她用掉 7 张，还剩几张贴纸？",
-          "child": "wrong_meaning"
+          "child": "whole_meaning"
         },
         {
           "id": "me7",
@@ -123,14 +257,25 @@
           "sentence": "14 - 8 = □",
           "options": [],
           "answer": "6",
-          "check": { "kind": "arith", "expr": "14-8" },
+          "check": {
+            "kind": "arith",
+            "expr": "14-8"
+          },
           "keywords": [],
           "parts": [
-            { "id": "who", "text": "14 减 8", "from": "14 - 8" },
-            { "id": "asks", "text": "得多少", "from": "14 - 8 = □" }
+            {
+              "id": "who",
+              "text": "14 减 8",
+              "from": "14 - 8"
+            },
+            {
+              "id": "asks",
+              "text": "得多少",
+              "from": "14 - 8 = □"
+            }
           ],
           "meaning": "14 减 8 得多少？",
-          "child": "silent"
+          "child": "why"
         },
         {
           "id": "me8",
@@ -139,14 +284,30 @@
           "sentence": "Sam has 8 red pens and 5 blue pens. How many pens does he have in all?",
           "options": [],
           "answer": "13",
-          "check": { "kind": "arith", "expr": "8+5" },
-          "keywords": [{ "word": "in all", "meaning": "一共" }],
+          "check": {
+            "kind": "arith",
+            "expr": "8+5"
+          },
+          "keywords": [
+            {
+              "word": "in all",
+              "meaning": "一共"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "Sam 有 8 支红笔和 5 支蓝笔", "from": "Sam has 8 red pens and 5 blue pens." },
-            { "id": "asks", "text": "一共有几支笔", "from": "How many pens does he have in all?" }
+            {
+              "id": "who",
+              "text": "Sam 有 8 支红笔和 5 支蓝笔",
+              "from": "Sam has 8 red pens and 5 blue pens."
+            },
+            {
+              "id": "asks",
+              "text": "一共有几支笔",
+              "from": "How many pens does he have in all?"
+            }
           ],
           "meaning": "Sam 有 8 支红笔和 5 支蓝笔，一共有几支笔？",
-          "child": "after_words"
+          "child": "small_talk"
         }
       ]
     },
@@ -161,32 +322,69 @@
           "kind": "english",
           "subject": "english",
           "sentence": "She ___ my teacher.",
-          "options": ["am", "is", "are"],
+          "options": [
+            "am",
+            "is",
+            "are"
+          ],
           "answer": "is",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "teacher", "meaning": "老师" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "teacher",
+              "meaning": "老师"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "她是我的老师", "from": "She ___ my teacher." },
-            { "id": "asks", "text": "空里填哪个词", "from": "She ___ my teacher." }
+            {
+              "id": "who",
+              "text": "她是我的老师",
+              "from": "She ___ my teacher."
+            },
+            {
+              "id": "asks",
+              "text": "空里填哪个词",
+              "from": "She ___ my teacher."
+            }
           ],
           "meaning": "她是我的老师，空里填哪个词？",
-          "child": "after_words"
+          "child": "ask_answer"
         },
         {
           "id": "en2",
           "kind": "english",
           "subject": "english",
           "sentence": "I see ___ orange.",
-          "options": ["a", "an"],
+          "options": [
+            "a",
+            "an"
+          ],
           "answer": "an",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "orange", "meaning": "橙子" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "orange",
+              "meaning": "橙子"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "我看见一个橙子", "from": "I see ___ orange." },
-            { "id": "asks", "text": "空里填 a 还是另一个词", "from": "I see ___ orange." }
+            {
+              "id": "who",
+              "text": "我看见一个橙子",
+              "from": "I see ___ orange."
+            },
+            {
+              "id": "asks",
+              "text": "空里填 a 还是另一个词",
+              "from": "I see ___ orange."
+            }
           ],
           "meaning": "我看见一个橙子，空里要填一个词。",
-          "child": "forgets_word"
+          "child": "same_word"
         },
         {
           "id": "en3",
@@ -195,14 +393,29 @@
           "sentence": "The cat is on the bed. Where is the cat?",
           "options": [],
           "answer": "on the bed",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "bed", "meaning": "床" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "bed",
+              "meaning": "床"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "猫在床上", "from": "The cat is on the bed." },
-            { "id": "asks", "text": "猫在哪里", "from": "Where is the cat?" }
+            {
+              "id": "who",
+              "text": "猫在床上",
+              "from": "The cat is on the bed."
+            },
+            {
+              "id": "asks",
+              "text": "猫在哪里",
+              "from": "Where is the cat?"
+            }
           ],
           "meaning": "猫在床上，问猫在哪里。",
-          "child": "half"
+          "child": "word"
         },
         {
           "id": "en4",
@@ -211,14 +424,29 @@
           "sentence": "This is a book. What is this?",
           "options": [],
           "answer": "a book",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "book", "meaning": "书" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "book",
+              "meaning": "书"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "这是一本书", "from": "This is a book." },
-            { "id": "asks", "text": "这是什么", "from": "What is this?" }
+            {
+              "id": "who",
+              "text": "这是一本书",
+              "from": "This is a book."
+            },
+            {
+              "id": "asks",
+              "text": "这是什么",
+              "from": "What is this?"
+            }
           ],
           "meaning": "这是一本书，问这是什么。",
-          "child": "dont_all"
+          "child": "dont_twice"
         }
       ]
     },
@@ -235,14 +463,29 @@
           "sentence": "Can you swim? Yes, I ___.",
           "options": [],
           "answer": "can",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "swim", "meaning": "游泳" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "swim",
+              "meaning": "游泳"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "问你会不会游泳", "from": "Can you swim?" },
-            { "id": "asks", "text": "空里填哪个词", "from": "Yes, I ___." }
+            {
+              "id": "who",
+              "text": "问你会不会游泳",
+              "from": "Can you swim?"
+            },
+            {
+              "id": "asks",
+              "text": "空里填哪个词",
+              "from": "Yes, I ___."
+            }
           ],
           "meaning": "问你会不会游泳，空里填哪个词？",
-          "child": "wrong_meaning"
+          "child": "why"
         },
         {
           "id": "en6",
@@ -251,15 +494,29 @@
           "sentence": "Look! It is a dog. What is it?",
           "options": [],
           "answer": "a dog",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "dog", "meaning": "狗" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "dog",
+              "meaning": "狗"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "这是一只狗", "from": "It is a dog." },
-            { "id": "asks", "text": "它是什么", "from": "What is it?" }
+            {
+              "id": "who",
+              "text": "这是一只狗",
+              "from": "It is a dog."
+            },
+            {
+              "id": "asks",
+              "text": "它是什么",
+              "from": "What is it?"
+            }
           ],
           "meaning": "这是一只狗，问它是什么。",
-          "child": "asks",
-          "ask": "check"
+          "child": "ask_answer"
         },
         {
           "id": "en7",
@@ -268,14 +525,24 @@
           "sentence": "I have two hands. How many hands do I have?",
           "options": [],
           "answer": "two",
-          "check": { "kind": "none" },
+          "check": {
+            "kind": "none"
+          },
           "keywords": [],
           "parts": [
-            { "id": "who", "text": "我有两只手", "from": "I have two hands." },
-            { "id": "asks", "text": "我有几只手", "from": "How many hands do I have?" }
+            {
+              "id": "who",
+              "text": "我有两只手",
+              "from": "I have two hands."
+            },
+            {
+              "id": "asks",
+              "text": "我有几只手",
+              "from": "How many hands do I have?"
+            }
           ],
           "meaning": "我有两只手，问我有几只手。",
-          "child": "silent"
+          "child": "small_talk"
         },
         {
           "id": "en8",
@@ -284,14 +551,29 @@
           "sentence": "The sun is hot. Is the sun hot?",
           "options": [],
           "answer": "Yes",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "hot", "meaning": "热的" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "hot",
+              "meaning": "热的"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "太阳是热的", "from": "The sun is hot." },
-            { "id": "asks", "text": "太阳热不热", "from": "Is the sun hot?" }
+            {
+              "id": "who",
+              "text": "太阳是热的",
+              "from": "The sun is hot."
+            },
+            {
+              "id": "asks",
+              "text": "太阳热不热",
+              "from": "Is the sun hot?"
+            }
           ],
           "meaning": "太阳是热的，问太阳热不热。",
-          "child": "after_words"
+          "child": "whole_meaning"
         }
       ]
     },
@@ -308,15 +590,39 @@
           "sentence": "树上有13只鸟，飞走5只，还剩几只？",
           "options": [],
           "answer": "8",
-          "check": { "kind": "arith", "expr": "13-5" },
-          "keywords": [{ "word": "飞走", "meaning": "离开" }, { "word": "还剩", "meaning": "还有" }],
+          "check": {
+            "kind": "arith",
+            "expr": "13-5"
+          },
+          "keywords": [
+            {
+              "word": "飞走",
+              "meaning": "离开"
+            },
+            {
+              "word": "还剩",
+              "meaning": "还有"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "树上有 13 只鸟", "from": "树上有13只鸟" },
-            { "id": "happens", "text": "飞走 5 只", "from": "飞走5只" },
-            { "id": "asks", "text": "还剩几只", "from": "还剩几只？" }
+            {
+              "id": "who",
+              "text": "树上有 13 只鸟",
+              "from": "树上有13只鸟"
+            },
+            {
+              "id": "happens",
+              "text": "飞走 5 只",
+              "from": "飞走5只"
+            },
+            {
+              "id": "asks",
+              "text": "还剩几只",
+              "from": "还剩几只？"
+            }
           ],
           "meaning": "树上有 13 只鸟，飞走 5 只，还剩几只？",
-          "child": "forgets_word"
+          "child": "phrase_part"
         },
         {
           "id": "mz2",
@@ -325,15 +631,35 @@
           "sentence": "小明有8支铅笔，又买了4支，一共有几支？",
           "options": [],
           "answer": "12",
-          "check": { "kind": "arith", "expr": "8+4" },
-          "keywords": [{ "word": "一共", "meaning": "全部加起来" }],
+          "check": {
+            "kind": "arith",
+            "expr": "8+4"
+          },
+          "keywords": [
+            {
+              "word": "一共",
+              "meaning": "全部加起来"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "小明有 8 支铅笔", "from": "小明有8支铅笔" },
-            { "id": "happens", "text": "又买了 4 支", "from": "又买了4支" },
-            { "id": "asks", "text": "一共有几支", "from": "一共有几支？" }
+            {
+              "id": "who",
+              "text": "小明有 8 支铅笔",
+              "from": "小明有8支铅笔"
+            },
+            {
+              "id": "happens",
+              "text": "又买了 4 支",
+              "from": "又买了4支"
+            },
+            {
+              "id": "asks",
+              "text": "一共有几支",
+              "from": "一共有几支？"
+            }
           ],
           "meaning": "小明有 8 支铅笔，又买了 4 支，一共有几支？",
-          "child": "half"
+          "child": "same_word"
         },
         {
           "id": "mz3",
@@ -342,14 +668,25 @@
           "sentence": "14 - 6 = □",
           "options": [],
           "answer": "8",
-          "check": { "kind": "arith", "expr": "14-6" },
+          "check": {
+            "kind": "arith",
+            "expr": "14-6"
+          },
           "keywords": [],
           "parts": [
-            { "id": "who", "text": "14 减 6", "from": "14 - 6" },
-            { "id": "asks", "text": "得多少", "from": "14 - 6 = □" }
+            {
+              "id": "who",
+              "text": "14 减 6",
+              "from": "14 - 6"
+            },
+            {
+              "id": "asks",
+              "text": "得多少",
+              "from": "14 - 6 = □"
+            }
           ],
           "meaning": "14 减 6 得多少？",
-          "child": "dont_all"
+          "child": "how"
         },
         {
           "id": "mz4",
@@ -358,15 +695,34 @@
           "sentence": "9比6多几？",
           "options": [],
           "answer": "3",
-          "check": { "kind": "arith", "expr": "9-6" },
-          "keywords": [{ "word": "比", "meaning": "拿来比较" }, { "word": "多", "meaning": "更大" }],
+          "check": {
+            "kind": "arith",
+            "expr": "9-6"
+          },
+          "keywords": [
+            {
+              "word": "比",
+              "meaning": "拿来比较"
+            },
+            {
+              "word": "多",
+              "meaning": "更大"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "9 和 6", "from": "9比6" },
-            { "id": "asks", "text": "9 比 6 多几", "from": "9比6多几？" }
+            {
+              "id": "who",
+              "text": "9 和 6",
+              "from": "9比6"
+            },
+            {
+              "id": "asks",
+              "text": "9 比 6 多几",
+              "from": "9比6多几？"
+            }
           ],
           "meaning": "9 和 6 比，9 比 6 多几？",
-          "child": "asks",
-          "ask": "how"
+          "child": "why"
         }
       ]
     },
@@ -381,32 +737,70 @@
           "kind": "chinese",
           "subject": "chinese",
           "sentence": "“河”的偏旁是（ ）。",
-          "options": ["三点水", "口字旁", "木字旁"],
+          "options": [
+            "三点水",
+            "口字旁",
+            "木字旁"
+          ],
           "answer": "三点水",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "偏旁", "meaning": "字的一边" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "偏旁",
+              "meaning": "字的一边"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "河这个字", "from": "“河”" },
-            { "id": "asks", "text": "偏旁是什么", "from": "偏旁是（ ）。" }
+            {
+              "id": "who",
+              "text": "河这个字",
+              "from": "“河”"
+            },
+            {
+              "id": "asks",
+              "text": "偏旁是什么",
+              "from": "偏旁是（ ）。"
+            }
           ],
           "meaning": "河这个字，问它的偏旁是什么。",
-          "child": "after_words"
+          "child": "word"
         },
         {
           "id": "zh2",
           "kind": "chinese",
           "subject": "chinese",
           "sentence": "给“大”选择正确的读音。",
-          "options": ["dà", "dā", "dá"],
+          "options": [
+            "dà",
+            "dā",
+            "dá"
+          ],
           "answer": "dà",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "读音", "meaning": "怎么读" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "读音",
+              "meaning": "怎么读"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "大这个字", "from": "“大”" },
-            { "id": "asks", "text": "正确的读音是哪个", "from": "选择正确的读音。" }
+            {
+              "id": "who",
+              "text": "大这个字",
+              "from": "“大”"
+            },
+            {
+              "id": "asks",
+              "text": "正确的读音是哪个",
+              "from": "选择正确的读音。"
+            }
           ],
           "meaning": "大这个字，问正确的读音是哪个。",
-          "child": "forgets_word"
+          "child": "ask_answer"
         },
         {
           "id": "zh3",
@@ -415,30 +809,64 @@
           "sentence": "“明”字是左右结构。对吗？",
           "options": [],
           "answer": "对",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "左右结构", "meaning": "左边一块右边一块" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "左右结构",
+              "meaning": "左边一块右边一块"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "明这个字", "from": "“明”字" },
-            { "id": "asks", "text": "是不是左右结构", "from": "是左右结构。对吗？" }
+            {
+              "id": "who",
+              "text": "明这个字",
+              "from": "“明”字"
+            },
+            {
+              "id": "asks",
+              "text": "是不是左右结构",
+              "from": "是左右结构。对吗？"
+            }
           ],
           "meaning": "明这个字，问它是不是左右结构。",
-          "child": "wrong_meaning"
+          "child": "dont_twice"
         },
         {
           "id": "zh4",
           "kind": "chinese",
           "subject": "chinese",
           "sentence": "“日”加一笔可以变成（ ）。",
-          "options": ["目", "田", "白"],
+          "options": [
+            "目",
+            "田",
+            "白"
+          ],
           "answer": "目",
-          "check": { "kind": "none" },
-          "keywords": [{ "word": "加一笔", "meaning": "再写一笔" }],
+          "check": {
+            "kind": "none"
+          },
+          "keywords": [
+            {
+              "word": "加一笔",
+              "meaning": "再写一笔"
+            }
+          ],
           "parts": [
-            { "id": "who", "text": "日这个字", "from": "“日”" },
-            { "id": "asks", "text": "加一笔变成哪个字", "from": "加一笔可以变成（ ）。" }
+            {
+              "id": "who",
+              "text": "日这个字",
+              "from": "“日”"
+            },
+            {
+              "id": "asks",
+              "text": "加一笔变成哪个字",
+              "from": "加一笔可以变成（ ）。"
+            }
           ],
           "meaning": "日这个字，问加一笔变成哪个字。",
-          "child": "silent"
+          "child": "whole_meaning"
         }
       ]
     }

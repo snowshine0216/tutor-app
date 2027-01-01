@@ -9,11 +9,12 @@ import { understandRecognitionRoute } from './understand-recognition';
 const id = z.string().uuid();
 const ref = z.object({ id, n: z.number().int().positive(), session: id.optional() });
 const event = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('child'), text: z.string().trim().min(1).max(500) }),
+  z.object({ type: z.literal('child'), text: z.string().trim().min(1).max(500), id: id.optional() }),
   z.object({ type: z.literal('tap'), part: z.string().trim().min(1).max(200) }),
   z.object({ type: z.literal('silence'), elapsedMs: z.number().int().min(0).max(60_000) }),
   z.object({ type: z.literal('repeat') }),
-  z.object({ type: z.literal('dont_understand') }),
+  z.object({ type: z.literal('retry') }),
+  z.object({ type: z.literal('dont_understand'), id: id.optional() }),
   z.object({ type: z.literal('stop') }),
 ]);
 

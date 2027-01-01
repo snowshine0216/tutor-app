@@ -1,13 +1,13 @@
-import { buildEnglishFillSpec, keepKeyWords, meaningParts, optionIndex, plausible, READ_PAGE_LIMIT, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
+import { buildEnglishFillSpec, keepKeyWords, MAX_KEY_WORDS, meaningParts, optionIndex, plausible, READ_PAGE_LIMIT, truthOf, type Lesson, type LessonQuestion, type ReadingAnswerSpec, type Subject } from '@tutor/shared';
 import { z } from 'zod';
 import { mathSubject } from './math-reading';
 import { extractJson, figureField, subjectField } from './parse';
 import { fieldsOf, repairPoints, repairTeaching, withQuestionList } from './reading-fields';
 import type { ReportPhotoReply } from './photo-call';
-import { withoutTrailingChoices } from './trailing-choices';
+import { withShortAnswer } from './short-answer';
+import { withoutListedChoices } from './trailing-choices';
 
 const line = (max: number) => z.string().trim().min(1).max(max);
-const PAGE_LIMIT = READ_PAGE_LIMIT;
 
 // D66: arith / compare let the calculator set a maths answer; anything else is checked as text.
 const check = z.union([
@@ -27,7 +27,7 @@ const numbering = z.object({
 const question = numbering.extend({
   sentence: line(400), meaning: line(400), prompt: line(100),
   kind: z.enum(KINDS).catch('other').default('other'),
-  keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(5).default([]),
+  keywords: z.array(z.object({ word: line(60), meaning: line(100) })).max(MAX_KEY_WORDS).default([]),
   parts: z.unknown().optional(),
   options: z.array(line(180)).max(30).default([]),
   answer: z.preprocess((v) => (typeof v === 'string' || typeof v === 'number' ? String(v) : ''), z.string().trim().max(180)).catch(''), // no key, never a failed read
@@ -47,7 +47,8 @@ const page = z.object({
 
 type Check = z.infer<typeof check>;
 type Kind = typeof KINDS[number];
-export type KeyedQuestion = LessonQuestion & { answer: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
+// unsureAnswer: what the photo call answered when that is not sure enough to mark with. It only keeps the answer from being told.
+export type KeyedQuestion = LessonQuestion & { answer: string; unsureAnswer?: string; check: Check; kind?: Kind; answerSpec?: ReadingAnswerSpec };
 // source: sha-256 of the uploaded photo bytes (server side): the stable identity of a worksheet across recognitions.
 export type KeyedLesson = Omit<Lesson, 'questions'> & { questions: KeyedQuestion[]; source?: string };
 
@@ -122,23 +123,23 @@ const readQuestion = (value: unknown, repair: () => void) => question.safeParse(
 
 const scanLabels = (questions: unknown[], inventory?: string[]) => {
   const labels = questions.map(explicitLabel);
-  const aligned = inventory && labels.length >= Math.min(PAGE_LIMIT, inventory.length)
+  const aligned = inventory && labels.length >= Math.min(READ_PAGE_LIMIT, inventory.length)
     && labels.every((label, i) => label === undefined || label === inventory[i]);
   return labels.map((label, i) => label
     ?? (aligned && !readQuestion(questions[i], () => {}).success ? inventory[i] : undefined) ?? String(i + 1));
 };
 
 const pagePositions = (labels: string[], overflow?: string[]) => {
-  if (!overflow || overflow.length <= PAGE_LIMIT) return labels.slice(0, PAGE_LIMIT).map((_, i) => i);
+  if (!overflow || overflow.length <= READ_PAGE_LIMIT) return labels.slice(0, READ_PAGE_LIMIT).map((_, i) => i);
   const slots = Map.groupBy(labels.keys(), i => labels[i]);
-  return overflow.slice(0, PAGE_LIMIT).flatMap(label => {
+  return overflow.slice(0, READ_PAGE_LIMIT).flatMap(label => {
     const i = slots.get(label)?.shift();
     return i === undefined ? [] : [i];
   });
 };
 
 const disagrees = (inventory: string[], extracted: string[]) =>
-  extracted.length < Math.min(PAGE_LIMIT, inventory.length)
+  extracted.length < Math.min(READ_PAGE_LIMIT, inventory.length)
   || extracted.some((label, i) => label !== inventory[i]);
 
 // Use counts so a duplicate label never masks a different missing question.
@@ -157,11 +158,12 @@ export const missing = (inventory: string[], kept: string[]) => {
 const UNMARKED: Answer = { answer: '', answerSpec: { kind: 'unresolved' } };
 
 const toQuestion = (read: ParsedQuestion, n: number, label: string, subject: Subject, figures: boolean): KeyedQuestion => {
-  const q = read.kind === 'choose' ? { ...read, sentence: withoutTrailingChoices(read.sentence, read.options) } : read;
+  const q = withShortAnswer(withoutListedChoices(read));
   const { accepted: _acc, evidence: _ev, figure, parts, ...rest } = q;
   const keyed = q.kind === 'choose' && !q.options.length ? UNMARKED : specOf(subject, q);
-  const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer });
-  return { ...rest, keywords, parts: meaningParts(parts, q.meaning, q.sentence, q.options), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
+  const unsure = keyed.answer ? '' : q.answer.trim();
+  const keywords = keepKeyWords({ sentence: q.sentence, options: q.options, keywords: q.keywords, answer: keyed.answer || unsure });
+  return { ...rest, ...(unsure ? { unsureAnswer: unsure } : {}), keywords, parts: meaningParts(parts, q.meaning, q.sentence, q.options), ...(figures && figure ? { figure } : {}), n, label, ...keyed };
 };
 
 const readQuestions = (values: unknown[], labels: string[], positions: number[], repair: () => void) =>

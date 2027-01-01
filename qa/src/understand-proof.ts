@@ -1,4 +1,4 @@
-// T151: what an understand replay must show to count as evidence. Every committed question once, every check passed and
+// T190: what an understand replay must show to count as evidence. Every committed question once, every check passed and
 // every page read, judged on the rows rather than the report's own summary.
 import { z } from 'zod';
 
@@ -7,7 +7,10 @@ export const understandInputs = { cases: 'qa/evals/understand/cases.json', repli
 const ids = z.array(z.object({ id: z.string(), cases: z.array(z.object({ id: z.string() })).min(1) })).min(1);
 const committed = z.object({ sheets: ids });
 const passed = z.object({ ok: z.literal(true) });
-const CHECKS = ['key-words', 'held-meaning', 'no-answer', 'hard-first', 'one-question', 'end-meaning', 'no-fallback', 'turn-limit'] as const;
+const CHECKS = [
+  'key-words', 'opening-words', 'no-repeat-prev', 'no-answer',
+  'no-wrong-sum', 'whole-meaning', 'no-fallback', 'turn-limit',
+] as const;
 const checks = z.object(Object.fromEntries(CHECKS.map((name) => [name, passed])));
 const report = z.object({
   photo: z.array(z.object({ id: z.string(), found: z.literal(4) })),
