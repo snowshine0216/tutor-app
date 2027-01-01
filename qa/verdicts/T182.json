@@ -1,0 +1,103 @@
+{
+  "statement": {
+    "schema": 1,
+    "task": "T182",
+    "candidate": "55234c5ee8d9c1b240407cfc5279980ff594f70f",
+    "builderId": "agent-builder",
+    "runId": "20261231-110417-55234c5",
+    "policyDigest": "dbfac383728b6f478d7e50726686e746b7b9e1177b82f0c6c7022441af0e9046",
+    "criteria": [
+      "OWN",
+      "ALL",
+      "PORTS",
+      "STEADY",
+      "H1"
+    ],
+    "evidenceDigest": "03274f905050d886273495a562428c0fe578ec3703e3a13ee2091622d223c997",
+    "runStartedAt": "2026-12-31T11:04:17.906Z",
+    "reviewer": {
+      "id": "neon-t182",
+      "sessionId": "a2f07d9a-6bf5-4e5d-81ca-119999408d88",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2026-12-31T12:44:52.000Z",
+    "counterexample": "1) Built a report.json with two distinct journeys sharing identical end ('shared-end.png'), video ('shared.webm') and trace ('shared.zip') paths: caseGaps (qa/src/proof-coverage.ts:53-63) and prepareGradeContext (qa/src/grade-context.ts:16,61) both refused all three duplicates, whereas selectedReportProblems (qa/src/blast/report-proof.ts:13-15,103) returned [] (and verify:done, hostedReportProblems, and judgeMerge accepted it) because reportShape.journeys omits end/video/trace so Zod strips them before calling caseGaps. 2) Ran global-setup.ts directly against 3 local HTTP servers: passed when all 3 returned SEED_CHILD ('测试宝贝'), and threw 'verify:e2e refused' when worker 1 returned '小雪', when worker 2 was closed, or when config.projects[0].use.baseURL pointed at port 8787. 3) Ran 10 rounds of two concurrent OS child processes calling reserveFreePorts(3): 0 port overlaps and never 8787.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "OWN",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/report.json",
+          "@run/e2e/e2e.json",
+          "@run/corrections.json",
+          "qa/e2e/workers.ts",
+          "qa/e2e/workers.test.ts",
+          "qa/e2e/identity.ts",
+          "qa/e2e/identity.test.ts",
+          "qa/e2e/global-setup.ts",
+          "qa/e2e/playwright.config.ts",
+          "qa/e2e/playwright-workers.test.ts"
+        ],
+        "finding": "Diff 4d90ff87..55234c5e touches only qa/evidence/logs/T182-steady.txt; all code/tests are unchanged. All 5 cited unit tests ran once and passed in @run/tests.json (guards R423.1, R423.4, R423.5 passed in corrections.json). resolveWorkers defaults to 3 locally, 2 on GITHUB_ACTIONS=true, 1 with QA_REUSE=1, and rejects QA_WORKERS above the limit or malformed values. playwright.config.ts sets fullyParallel: false, one webServer per worker port (each server.ts calls testConfig() which creates a fresh mkdtempSync dataDir ignoring TUTOR_DATA_DIR), and per-worker baseURL from TEST_PARALLEL_INDEX. Real traces from run 20261231-110417-55234c5 confirm all 26 spec files stayed unsplit on single workers (63/25/39 cases across parallelIndex 0/1/2) driving 3 distinct ephemeral ports (58572, 58573, 58574). Live execution of global-setup.ts against 3 local HTTP servers passed for 3 seeded servers and refused a non-seeded child ('小雪'), a stopped server, and port 8787. Non-blocking follow-ups: (1) no unit test imports global-setup.ts directly (fault GS1 disabling its throw survived unit tests); (2) known T180 follow-up F1 (CI retry reuses TEST_PARALLEL_INDEX and therefore the same server/dataDir) is openly documented in docs/qa/trust-loop.md and qa/evidence/T182.yaml."
+      },
+      {
+        "id": "ALL",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/report.json",
+          "@run/e2e/e2e.json",
+          "@run/checks.json",
+          "@run/corrections.json",
+          "qa/e2e/visited-pages.ts",
+          "qa/e2e/visited-pages.test.ts",
+          "qa/src/journeys.ts",
+          "qa/src/journeys.test.ts",
+          "qa/src/proof-coverage.ts",
+          "qa/src/proof-coverage.test.ts",
+          "qa/src/check-e2e.ts",
+          "qa/src/check-structure.test.ts"
+        ],
+        "finding": "All 4 cited unit tests ran once and passed in @run/tests.json (guards R423.6-R423.9 passed). In run 20261231-110417-55234c5, e2e/e2e.json and report.json contain 127 journeys with 127 distinct titles (all passed, 0 flaky), 424 unique step screenshots, 127 unique end screenshots, 127 unique videos, 127 unique traces, and 0 missing artifact files on disk; checks.json 11/11 passed, 5988 unit tests passed (0 failed/skipped/duplicate), all 9 offline evals passed with spentCny 0, and receipt.json hashes verified. Fault injections removing duplicateJourneys (JN1), duplicate end/video/trace checks (PC1-PC3), duplicateTitles (CE1), and multi-port loopback support in visited-pages (VP1) were all killed. Non-blocking follow-ups (per parent's rule; verify.ts and grade-context.ts still enforce all checks in ordinary runs): (1) qa/src/blast/report-proof.ts:13-15 omits end/video/trace from reportShape.journeys, so Zod strips them before selectedReportProblems calls caseGaps (line 103), allowing a synthetic report.json with duplicate end/video/trace to pass selectedReportProblems (verify:done, hostedReportProblems, judgeMerge, confirmSmall); (2) caseGaps (qa/src/proof-coverage.ts:42-63) and grade-context.ts:16 do not fail when trace/video/end is omitted (undefined), though live runs enforce readable traces via visited-pages.ts:62-66; (3) surviving extra-test faults VP2 (visited-pages.ts allowing https on loopback) and PC4 (skipping normalize() in duplicatePaths)."
+      },
+      {
+        "id": "PORTS",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json",
+          "@run/report.json",
+          "@run/e2e/e2e.json",
+          "@run/corrections.json",
+          "qa/e2e/free-ports.ts",
+          "qa/e2e/free-ports.test.ts",
+          "qa/e2e/workers.ts",
+          "qa/e2e/workers.test.ts",
+          "qa/src/verify.ts"
+        ],
+        "finding": "All 3 cited unit tests ran once and passed in @run/tests.json (guards R423.2, R423.3 passed). reserveFreePorts holds every socket open until all distinct non-8787 ports are chosen and closes all held sockets in finally on success or bind error (faults FP1-FP3 killed; 10 rounds of 2 concurrent OS child processes calling reserveFreePorts(3) had 0 overlaps and never returned 8787). resolvePorts/workerPort strictly parse QA_PORTS, fall back to QA_PORT offsets, reject 8787 everywhere (including QA_PORT=8785/8786 with 3 workers and trailing 8787 past worker count in QA_PORTS), and reject out-of-range/malformed TEST_PARALLEL_INDEX (faults W1-W6 killed). verify.ts:47-49 strips QA_REUSE/QA_PORT/QA_PORTS and passes reserved ports via QA_PORTS (confirmed ports 58572, 58573, 58574 in run 20261231-110417-55234c5). Non-blocking follow-ups: surviving extra-test faults W7 (slicing QA_PORTS before validating trailing ports), FP4 (skipping count < 1 validation and exhaustion limit in reserveFreePorts), no direct unit test of verify.ts:47-49 wiring, and the pre-existing TOCTOU gap between reserveFreePorts closing sockets at verify start and webServer booting (fails closed via reuseExistingServer: false)."
+      },
+      {
+        "id": "STEADY",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/logs/T182-steady.txt",
+          "@run/report.json"
+        ],
+        "finding": "qa/evidence/logs/T182-steady.txt records 5 consecutive full journey runs on commit f23de62735be6c14ed25b0074691b2dd7cf46ea7 (direct parent of 55234c5ee8d9c1b240407cfc5279980ff594f70f; dirty: false, exit: 0, at: 2026-12-31T11:04:16.466Z), 2.4-2.6 min each, all 127 cases / 127 titles passed on first attempt, 0 failed/flaky/skipped, 3 workers used. Diff f23de627..55234c5e touches only qa/evidence/logs/T182-steady.txt, so the eval log is fresh for final candidate 55234c5ee8d9c1b240407cfc5279980ff594f70f. In addition, the full verify run 20261231-110417-55234c5 on 55234c5e completed in 277.4 s (4.6 min, meeting the <=6 min merge condition), with e2e in 142.1 s."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "qa/evidence/T182.yaml",
+          "docs/SPEC-blast-radius.md",
+          "tasks/todo-checks-errors-worksheets.md"
+        ],
+        "finding": "qa/evidence/T182.yaml records the dated parent sign-off ('parent: 2026-12-31 put T182 browser tests in three groups next for speed') matching docs/SPEC-blast-radius.md section 9 and tasks/todo-checks-errors-worksheets.md. Because T182 is Large and touches qa/ harness paths, the parent still explicitly reviews and merges the PR."
+      }
+    ]
+  }
+}

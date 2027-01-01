@@ -156,6 +156,9 @@ T180: [CLOCK:unit, LINUX:unit, SAY:unit, FLAKY:unit, NIGHT:unit, H1:human]
 # T181 A local check in ten minutes. Criteria from docs/SPEC-blast-radius.md section 8; the parent put it first 2026-12-31.
 T181: [FILES:unit, HOSTED:unit, PROOF:unit, FULL:unit, REPLAY:unit, H1:human]
 
+# T182 Browser tests in three groups. Criteria from docs/SPEC-blast-radius.md section 9; the parent put speed first 2026-12-31.
+T182: [OWN:unit, ALL:unit, PORTS:unit, STEADY:eval, H1:human]
+
 # T184 Every failure says what happened and what to do. Criteria from docs/SPEC-error-messages.md; the parent accepted the plan and the mockup 2026-12-31.
 T184: [REASON:unit, BODY:unit, TEXT:unit, DOWN:unit, CHECK:unit, PAGE:ui, H1:human]
 

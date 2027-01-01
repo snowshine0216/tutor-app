@@ -1,11 +1,16 @@
-// I/O edge: before any journey, ask the server who it is and stop the run unless it is the seeded fake instance (T57).
+// I/O edge: before any journey, ask every worker server who it is and stop the run unless all are seeded fake instances (T57, T182).
 import type { FullConfig } from '@playwright/test';
-import { fakeInstanceProblem } from './identity';
+import { checkServers } from './identity';
+import { e2eConfig } from './workers';
+
+const configPorts = (config: FullConfig): number[] =>
+  (config.projects ?? []).flatMap((project) => {
+    const base = project.use?.baseURL;
+    return base ? [Number(new URL(base).port)] : [];
+  });
 
 export default async (config: FullConfig) => {
-  const base = config.projects[0]?.use.baseURL ?? '';
-  const port = Number(new URL(base).port);
-  const reply = await fetch(`${base}/api/settings`).then((r) => r.json()).catch(() => null);
-  const problem = fakeInstanceProblem(port, reply);
-  if (problem) throw new Error(`verify:e2e refused: ${problem}`);
+  const ports = [...new Set([...e2eConfig(process.env).ports, ...configPorts(config)])];
+  const problems = await checkServers(ports, (port) => fetch(`http://127.0.0.1:${port}/api/settings`).then((r) => r.json()));
+  if (problems.length) throw new Error(`verify:e2e refused: ${problems.join('; ')}`);
 };

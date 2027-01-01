@@ -39,12 +39,26 @@ const recipeGaps = (recipe: Recipe, cases: Journey[]): string[] => {
   ];
 };
 
+const duplicatePaths = (label: string, paths: readonly (string | undefined)[]): string[] => {
+  const seen = new Set<string>();
+  return paths.flatMap((path) => {
+    if (!path) return [];
+    const key = normalize(path);
+    if (seen.has(key)) return [`duplicate ${label} ${path}`];
+    seen.add(key);
+    return [];
+  });
+};
+
 export const caseGaps = (recipes: Recipe[], results: Journey[], readArtifact: ReadScreenshot): string[] => {
   const titles = recipes.flatMap(r => r.cases);
   return [
     ...(sameSet(titles, results.map(r => r.title)) ? [] : ['Playwright cases differ from the feature map']),
     ...recipes.flatMap(recipe => recipeGaps(recipe, results.filter(row => recipe.cases.includes(row.title)))),
     ...screenshotGaps(results, readArtifact),
+    ...duplicatePaths('end screenshot', results.map(r => r.end)),
+    ...duplicatePaths('video', results.map(r => r.video)),
+    ...duplicatePaths('trace', results.map(r => r.trace)),
   ];
 };
 

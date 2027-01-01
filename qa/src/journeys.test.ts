@@ -55,6 +55,14 @@ describe('P2 review #2: journeyGaps — verify passes only if every journey pass
     expect(journeyGaps([row('J1 check')], ['J1', 'J4'])).toEqual(['J4 is in the verification map but did not run']);
     expect(journeyGaps([], ['J1'])).toEqual(['J1 is in the verification map but did not run']);
   });
+  it('fails when a journey is missing, failed, or listed twice', { meta: { guards: ['R423.7'] } }, () => {
+    expect(journeyGaps([row('J1 check'), row('J1 check')], ['J1'])).toEqual(['J1 check listed 2 times']);
+    expect(journeyGaps([row('J1 check', 'failed'), row('J1 check'), row('J2 extra')], ['J1', 'J3'])).toEqual([
+      'J1 check: failed',
+      'J1 check listed 2 times',
+      'J3 is in the verification map but did not run',
+    ]);
+  });
 });
 
 describe('featureIds', () => {

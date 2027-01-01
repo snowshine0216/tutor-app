@@ -100,6 +100,10 @@ describe('checks:verify validates the structure of the native artifacts', () => 
       incomplete({ report: withJourneys([J1, 'passed']) }, /e2e\/e2e\.json journeys do not match report\.journeys/);
     });
 
+    it('is INCOMPLETE when e2e.json and report.journeys list the same journey twice', { meta: { guards: ['R423.9'] } }, () => {
+      incomplete({ report: withJourneys([J1, 'passed'], [J1, 'passed']), e2e: playwright([J1, 'passed'], [J1, 'passed']) }, /duplicate.*J1 check/);
+    });
+
     it('is INCOMPLETE when one project of a spec failed behind a passing project', { meta: { guards: ['R178.1'] } }, () => {
       const test = (projectName: string, status: string, results = [{ status }]) => ({ projectName, expectedStatus: 'passed', status: status === 'passed' ? 'expected' : 'unexpected', results });
       const spec = (...tests: object[]) => ({ suites: [{ title: 'j.spec.ts', specs: [{ title: J1, tests }] }] });

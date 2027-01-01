@@ -81,8 +81,15 @@ export const featureIds = (map: string): string[] => map.split('\n').reduce<{ in
   return id ? { ...acc, ids: [...acc.ids, id] } : acc;
 }, { inside: false, ids: [] }).ids;
 
-/** Why the e2e step cannot count as passed: a journey that did not pass, or a mapped journey that did not run. */
+const duplicateJourneys = (journeys: readonly Journey[]): string[] => {
+  const counts = new Map<string, number>();
+  for (const j of journeys) counts.set(j.title, (counts.get(j.title) ?? 0) + 1);
+  return [...counts].filter(([, n]) => n > 1).map(([title, n]) => `${title} listed ${n} times`);
+};
+
+/** Why the e2e step cannot count as passed: a journey that did not pass, was listed twice, or a mapped journey that did not run. */
 export const journeyGaps = (journeys: readonly Journey[], ids: readonly string[]): string[] => [
   ...journeys.filter((j) => j.status !== 'passed').map((j) => `${j.title}: ${j.status}`),
+  ...duplicateJourneys(journeys),
   ...ids.filter((id) => !journeys.some((j) => j.title.startsWith(`${id} `))).map((id) => `${id} is in the verification map but did not run`),
 ];
