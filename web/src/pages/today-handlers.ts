@@ -4,14 +4,16 @@ import type { Task } from '../today/api';
 import type { Expand } from '../today/render-task';
 import type { ParentTasks } from '../today/useParentTasks';
 import type { useToday } from '../today/useToday';
+import { taskSectionKey } from '../today/useSectionCollapse';
 import { taskKey } from '../today/writes';
 
 type View = ReturnType<typeof useToday>;
 type DiaryView = ReturnType<typeof useDiary>;
 type TodayView = ReturnType<typeof useTodayView>;
 type DayEntry = { day: string; base: Task };
+type EnsureExpanded = (key: string) => void;
 
-const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
+const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView, ensureExpanded?: EnsureExpanded) => ({
   openParent: (notice: Parameters<ParentTasks['openNotice']>[0]) => {
     if (store.snapshot().savingNoticeKeys?.has(notice.key)) return;
     if (parent.openEditorKey === notice.key) { cal.showDay(); return; }
@@ -25,13 +27,14 @@ const navigation = ({ state, store }: View, diary: DiaryView, parent: ParentTask
     cal.showDay();
     store.select(entry.day);
     diary.store.select(entry.day);
+    ensureExpanded?.(taskSectionKey(entry.base));
     expand((prev) => ({ ...prev, [taskKey(entry.day, entry.base.id)]: true }));
   },
   viewDiary: cal.onSelectDay,
 });
 
-export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView) => ({
-  ...navigation(view, diary, parent, expand, cal),
+export const unsavedHandlers = (view: View, diary: DiaryView, parent: ParentTasks, expand: Expand, cal: TodayView, ensureExpanded?: EnsureExpanded) => ({
+  ...navigation(view, diary, parent, expand, cal, ensureExpanded),
   dismissParent: (key: string) => {
     if (view.store.snapshot().savingNoticeKeys?.has(key)) return;
     view.store.dismissParentNotice(key); parent.dismissOpen(key);
