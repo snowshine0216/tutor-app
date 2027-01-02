@@ -1,6 +1,6 @@
 import { expect } from '@playwright/test';
 import { shortDayLabel } from '../../../web/src/today/days';
-import { add, button, card, mark, note, noteBox, open, saved } from './j24-child';
+import { add, button, card, expandDone, mark, note, noteBox, open, saved } from './j24-child';
 import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j24-parent';
 
 const banner = (page: Run['page']) => page.locator('.today-unsaved');
@@ -21,6 +21,8 @@ const recordDays = async (run: Run, offsets: readonly number[]) => {
   for (const offset of offsets) {
     await select(run, offset);
     await mark(run.page, run.title).click();
+    await expandDone(run.page);
+    await open(run.page, run.title);
     await noteBox(run.page, run.title).fill(`保留${offset}`);
     await noteBox(run.page, run.title).blur();
     await saved(run.page, run.title);
@@ -30,6 +32,7 @@ const recordDays = async (run: Run, offsets: readonly number[]) => {
 const verifyDaysKept = async (run: Run, offsets: readonly number[]) => {
   for (const offset of offsets) {
     await select(run, offset);
+    await expandDone(run.page);
     await expect(mark(run.page, run.title, true)).toBeVisible();
     if (!(await noteBox(run.page, run.title).isVisible())) await open(run.page, run.title);
     await expect(noteBox(run.page, run.title)).toHaveValue(`保留${offset}`);
@@ -107,14 +110,19 @@ export const reopenLeftParentForm = async (run: Run) => {
   await expect(banner(page)).toHaveCount(0);
 };
 
+const recordAndLeave = async (run: Run) => {
+  const { page } = run;
+  await mark(page, run.title).click(); await expandDone(page); await open(page, run.title);
+  await card(page, run.title).getByRole('button', { name: '20 分钟', exact: true }).click();
+  await card(page, run.title).getByRole('button', { name: '🤔 有点难' }).click();
+};
+
 export const goneRecordWhileAway = async (run: Run) => {
   const { page } = run;
   const id = await add(page, run.title, 'none', run.day);
   await page.goto('/today');
   const gate = await holdRoute(page, `/api/tasks/${id}/days/${run.day}`, 'PUT');
-  await mark(page, run.title).click();
-  await card(page, run.title).getByRole('button', { name: '20 分钟', exact: true }).click();
-  await card(page, run.title).getByRole('button', { name: '🤔 有点难' }).click();
+  await recordAndLeave(run);
   await expect.poll(gate.arrived).toBe(true);
   await select(run, 1);
   gate.release();

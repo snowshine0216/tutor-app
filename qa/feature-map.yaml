@@ -882,8 +882,11 @@ journeys:
       - T177.KEEP
   - id: J24
     title: Today
-    result: opens 今天, saves task records and retries failed saves, and lets parents add, edit and delete one-off
-      and repeating tasks while preserving earlier records.
+    result: opens 今天, sorts active tasks alphabetically by default (`zh-CN` natural), supports drag-and-drop and
+      keyboard sorting within and across active sections, groups completed tasks into a collapsed `已完成`
+      section at the bottom, lets parents add, rename, and delete custom sections (returning tasks to `待完成`
+      without losing records), saves task records and retries failed saves, and lets parents add, edit and
+      delete one-off and repeating tasks while preserving earlier records.
     subFeatures:
       - j24-day-view
       - j24-record-task
@@ -894,14 +897,18 @@ journeys:
       - j24-parent-delete
       - j24-parent-retry
       - j24-parent-refresh
+      - j24-sections-sort
       - j24-unsaved-notices
     routes:
       - /today
       - /check
       - /api/tasks
+      - /api/tasks/order
       - /api/tasks/:id/days/:day
       - /api/tasks/:id
       - /api/tasks/:id/delete
+      - /api/task-sections
+      - /api/task-sections/:id
     guide: .claude/skills/verify-tutor/features/j24-today.md
     spec: qa/e2e/journeys/j24-today.spec.ts
     cases:
@@ -930,6 +937,7 @@ journeys:
       - J24 shows 正在保存… across tabs and restores "b" on failure
       - J24 keeps reverted title on reopened lost-answer notice when switching notices
       - J24 handles 601 minutes on split or gone tasks and covered failed notes
+      - J24 sorts alphabetically, drags within and across sections, collapses done, and manages custom sections
     steps:
       - 1 open-today-820
       - 2 record-task-820
@@ -1013,6 +1021,14 @@ journeys:
       - 2 minutes-gone-dismiss-390
       - 3 failed-note-covered-by-form-1280
       - 3 failed-note-covered-by-form-390
+      - 1 sections-alpha-order-1280
+      - 1 sections-alpha-order-390
+      - 2 sections-done-collapse-undo-1280
+      - 2 sections-done-collapse-undo-390
+      - 3 sections-custom-crud-1280
+      - 3 sections-custom-crud-390
+      - 4 sections-drag-persist-1280
+      - 4 sections-drag-persist-390
     caseSteps:
       J24 saves done, time, difficulty and note through reload and undo:
         - 1 open-today-820
@@ -1121,9 +1137,20 @@ journeys:
         - 2 minutes-gone-dismiss-390
         - 3 failed-note-covered-by-form-1280
         - 3 failed-note-covered-by-form-390
+      J24 sorts alphabetically, drags within and across sections, collapses done, and manages custom sections:
+        - 1 sections-alpha-order-1280
+        - 1 sections-alpha-order-390
+        - 2 sections-done-collapse-undo-1280
+        - 2 sections-done-collapse-undo-390
+        - 3 sections-custom-crud-1280
+        - 3 sections-custom-crud-390
+        - 4 sections-drag-persist-1280
+        - 4 sections-drag-persist-390
     acIds:
       - T162.DO
       - T162.EDIT
+      - T192.GROUP
+      - T192.PAGE
   - id: J25
     title: Worksheet photos
     result: adds finished worksheet photos to a task day, zooms thumbnails, confirms removal with distinct
@@ -1943,10 +1970,3 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
-  - routes:
-      - /api/task-sections
-      - /api/task-sections/:id
-      - /api/tasks/order
-    reason: T192 Phase 1 backend routes for custom task sections and drag-and-drop ordering; UI and J24 steps land
-      in Phases 2–3. Route and store tests cover CRUD, validation, repeat splits, and concurrent deletion
-      safety.

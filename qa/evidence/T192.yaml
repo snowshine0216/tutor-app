@@ -1,0 +1,88 @@
+task: T192
+since: 7858d76086ed5849336cf914702087619aa946ec
+acs:
+  - id: SORT
+    text: 'Default alphabetical ordering (zh-CN natural) within active sections and 已完成, with strict weak ordering when combined with manualOrder.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/task-layout.test.ts :: sorts Chinese pinyin, English case-insensitive, and natural numbers'
+      - 'test: shared/src/task-layout.test.ts :: tie-breaks collator-equal titles by raw title then id'
+      - 'test: shared/src/task-layout.test.ts :: puts manualOrder ascending ahead of null tasks sorted alphabetically'
+      - 'test: shared/src/task-layout.test.ts :: satisfies strict weak ordering over randomized inputs'
+      - 'test: web/src/today/sections-ui.test.tsx :: orders WeekCell tasks via groupTasksForDay'
+  - id: DRAG
+    text: 'Pure reorder computation, PUT /api/tasks/order persistence (within and across sections, concurrent-delete safe), and frontend optimistic/rollback handling.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/task-layout.test.ts :: reorders within a section and clamps targetIndex'
+      - 'test: shared/src/task-layout.test.ts :: moves an active task into another or empty custom section'
+      - 'test: shared/src/task-layout.test.ts :: rejects unknown, done, or missing target section'
+      - 'test: shared/src/task-layout.test.ts :: applies dense manualOrder and sectionId without mutating unrelated tasks'
+      - 'test: backend/src/tasks/sections-store.test.ts :: reorders atomically, validates movedId/sectionId, ignores concurrently deleted siblings, and sorts range output'
+      - 'test: backend/src/routes/task-sections.test.ts :: persists PUT /api/tasks/order atomically and handles concurrent sibling deletion'
+      - 'test: backend/src/routes/task-sections.test.ts :: rejects malformed, empty, duplicate, oversized, or missing order payloads'
+      - 'test: web/src/today/sections-store.test.ts :: loads sections from week response and reorders optimistically across loaded weeks'
+      - 'test: web/src/today/sections-store.test.ts :: rolls back loaded weeks and sets orderError when putTaskOrder fails'
+      - 'test: web/src/today/drag.test.tsx :: computes intra-section and empty custom section drop targets from bounding rects'
+      - 'test: web/src/today/drag.test.tsx :: computes keyboard ArrowUp/ArrowDown moves within the task section'
+      - 'test: web/src/today/drag.test.tsx :: renders drag handle on active cards and omits it on done cards'
+      - 'test: web/src/today/drag.test.tsx :: disables drag handle when locked or editing'
+  - id: GROUP
+    text: 'Marking done moves any task to collapsed 已完成; sections expand/collapse cleanly; unchecking restores original section; 去看看 expands collapsed section.'
+    kind: ui
+    evidence:
+      - 'journey: J24 :: 1 sections-alpha-order-1280'
+      - 'journey: J24 :: 1 sections-alpha-order-390'
+      - 'journey: J24 :: 2 sections-done-collapse-undo-1280'
+      - 'journey: J24 :: 2 sections-done-collapse-undo-390'
+      - 'journey: J24 :: 3 sections-custom-crud-1280'
+      - 'journey: J24 :: 3 sections-custom-crud-390'
+  - id: SECTIONS
+    text: 'Additive Migration 24 rollback safety, section CRUD & validation, deleting a section returns tasks to 待完成 without losing records, and repeat splits preserve section/order.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/task-layout.test.ts :: accepts trimmed 1..30 char non-reserved names'
+      - 'test: shared/src/task-layout.test.ts :: rejects empty, whitespace, >30 chars, and reserved names'
+      - 'test: shared/src/task-layout.test.ts :: groups active tasks by section, preserves empty custom sections, and puts orphan sectionIds in todo'
+      - 'test: shared/src/task-layout.test.ts :: groups done tasks alphabetically across sections and restores original section/order when unchecked'
+      - 'test: backend/src/tasks/sections-store.test.ts :: creates task_sections and task_series_layout without altering task_series or task_days and re-runs cleanly'
+      - 'test: backend/src/tasks/sections-store.test.ts :: creates, lists, renames, and supports idempotent clientId'
+      - 'test: backend/src/tasks/sections-store.test.ts :: rejects reserved, invalid, duplicate names, and missing ids'
+      - 'test: backend/src/tasks/sections-store.test.ts :: deletes a section returning tasks to default alphabetical without losing records or photos'
+      - 'test: backend/src/tasks/sections-store.test.ts :: validates sectionId on create and includes it in idempotency fingerprint'
+      - 'test: backend/src/tasks/sections-store.test.ts :: inherits sectionId and manualOrder on day and onward split when sectionId is omitted'
+      - 'test: backend/src/tasks/sections-store.test.ts :: resets manualOrder when moving section via edit and leaves prior split occurrences untouched'
+      - 'test: backend/src/routes/task-sections.test.ts :: creates, lists, renames, deletes sections and preserves task records'
+      - 'test: backend/src/routes/task-sections.test.ts :: rejects reserved, >30 char, empty, invalid UUID, duplicate, and extra-field payloads without logging names'
+      - 'test: backend/src/routes/task-sections.test.ts :: validates sectionId on POST/PATCH and inherits/updates layout across repeat splits'
+      - 'test: web/src/today/sections-store.test.ts :: creates, renames, handles duplicate error, and deletes section resetting tasks to default'
+      - 'test: web/src/today/sections-store.test.ts :: binds defaultSectionId, tracks dirtiness, and includes sectionId on POST/PATCH only when needed'
+      - 'test: web/src/today/sections-ui.test.tsx :: defaults active sections expanded, done collapsed, and resets on day change'
+      - 'test: web/src/today/sections-ui.test.tsx :: computes section key for uncheck restoration and GoTo expansion'
+      - 'test: web/src/today/sections-ui.test.tsx :: renders header toggle, count, drop target attribute, and empty message for active sections'
+      - 'test: web/src/today/sections-ui.test.tsx :: omits body when collapsed and omits drop target on done section'
+      - 'test: web/src/today/sections-ui.test.tsx :: validates custom section names client-side and renders add button in SectionManager'
+      - 'test: web/src/today/sections-ui.test.tsx :: renders 分区 select in ParentFields'
+  - id: PAGE
+    text: 'Playwright J24 (1280 px & 390 px) proves alphabetical default, drag-and-drop reorder within & across sections across reload & repeating days, done grouping/collapse/undo, and custom section create/rename/delete + section-scoped task creation.'
+    kind: ui
+    evidence:
+      - 'journey: J24 :: 1 sections-alpha-order-1280'
+      - 'journey: J24 :: 1 sections-alpha-order-390'
+      - 'journey: J24 :: 2 sections-done-collapse-undo-1280'
+      - 'journey: J24 :: 2 sections-done-collapse-undo-390'
+      - 'journey: J24 :: 3 sections-custom-crud-1280'
+      - 'journey: J24 :: 3 sections-custom-crud-390'
+      - 'journey: J24 :: 4 sections-drag-persist-1280'
+      - 'journey: J24 :: 4 sections-drag-persist-390'
+  - id: MAP
+    text: '.claude/skills/verify-tutor/features/j24-today.md, README.md, and generated qa/feature-map.yaml match J24 (feature-map.test.ts and C6 pass).'
+    kind: unit
+    evidence:
+      - 'test: qa/src/feature-map.test.ts :: each journey has a complete four-section guide'
+      - 'test: qa/src/feature-map.test.ts :: the generated feature YAML matches the guides and all Playwright journeys'
+  - id: H1
+    text: 'Parent approval of behaviours, spec, plan, and UX (docs/SPEC-today-sections-sort.md).'
+    kind: human
+    evidence:
+      - 'parent: 2027-01-02 approved SPEC-today-sections-sort.md and all 4 behavioural decisions (shared collapsed 已完成 at bottom, marking done keeps 已完成 collapsed, anytime global drag-and-drop within & across active sections, custom section management behind 家长：添加和修改) in session'

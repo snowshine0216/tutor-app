@@ -104,6 +104,7 @@ const Tasks = ({
   const missingPhoto = missingPhotoFor(view, diary, parent, day);
   const { tasks, rows } = taskRows(view.state, parent, day);
   const load = weeks[mondayOf(day)]?.load ?? 'loading';
+  const showGroups = load === 'ready' || rows.length > 0 || Boolean(parent.editor) || parent.enabled;
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
@@ -111,7 +112,7 @@ const Tasks = ({
     <ParentTools view={view} parent={parent} />
     {orderError && <p className="today-save-status today-save-failed" role="alert">{orderError}</p>}
     {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
-    {load === 'ready' && <GroupedTasks view={view} rows={rows} parent={parent} expanded={expanded} expand={expand}
+    {showGroups && <GroupedTasks view={view} rows={rows} parent={parent} expanded={expanded} expand={expand}
       collapse={collapse} check={check} dictation={dictation} />}
   </TaskSection>;
 };

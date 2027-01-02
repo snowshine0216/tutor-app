@@ -7,8 +7,9 @@ import { deleteOneOffKeepsLater, failedOtherDayBanner, goneNoteWhileAway, goneRe
 import { hiddenParentRefusedNextDay, imeChosenSaved, reopenEditNotice, switchFormKeepsText } from './j24-review2';
 import { revertReopenedNotice, runningNoticeAcrossTab } from './j24-notice-running';
 import { runJ24Followups } from './j24-followup';
+import { runJ24Sections } from './j24-sections';
 import { runLostAddAnswerRetry, runRevertFieldAfterLostEdit, runTwoDevicesNoteMerge } from './j24-sync';
-import { add, button, card, checkCalendar, counts, daily, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
+import { add, button, card, checkCalendar, counts, daily, expandDone, hideWithNote, isolatedDay, mark, monday, nextWeek, noHorizontalScroll, note, noteBox, oneOff, open, record, reloadRecord, retryNote, retryTitle, saved, switchAway, tabTitle, travel, undo } from './j24-child';
 test.use({ timezoneId: 'Asia/Singapore' });
 test.beforeEach(async ({ page }) => {
   await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
@@ -34,10 +35,8 @@ test('J24 visits last week and next week with separate daily records', async ({ 
   await add(page, travel, 'daily', '2026-12-21', '2027-01-04');
   await page.goto('/today');
   await step(page, info, 1, 'start-daily-record', async () => {
-    await mark(page, travel).click();
-    await noteBox(page, travel).fill(note);
-    await noteBox(page, travel).blur();
-    await saved(page, travel);
+    await mark(page, travel).click(); await expandDone(page); await open(page, travel);
+    await noteBox(page, travel).fill(note); await noteBox(page, travel).blur(); await saved(page, travel);
   });
   const bubble = await page.locator('.bubble').innerText();
   await step(page, info, 2, 'last-week', async () => {
@@ -196,3 +195,4 @@ test('J24 sends a reverted title after a lost edit answer', async ({ page }, inf
 test('J24 shows 正在保存… across tabs and restores "b" on failure', ({ page }, info) => atParentWidths(page, 64, (run) => viewportStep(page, info, 1, 'running-notice-across-tab', () => runningNoticeAcrossTab(run)), [500, 500]));
 test('J24 keeps reverted title on reopened lost-answer notice when switching notices', ({ page }, info) => atParentWidths(page, 76, (run) => viewportStep(page, info, 1, 'revert-reopened-notice', () => revertReopenedNotice(run)), [500]));
 test('J24 handles 601 minutes on split or gone tasks and covered failed notes', ({ page }, info) => runJ24Followups(page, info));
+test('J24 sorts alphabetically, drags within and across sections, collapses done, and manages custom sections', ({ page }, info) => runJ24Sections(page, info));

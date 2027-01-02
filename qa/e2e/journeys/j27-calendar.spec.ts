@@ -62,7 +62,8 @@ const tapMonthDay = async (page: Page) => {
 const runSync390 = async (page: Page, info: TestInfo) => {
   await step(page, info, 1, 'mark-done-390', async () => {
     await button(page, '标记完成：J27 跳绳').click();
-    await button(page, '30 分钟').click();
+    await page.locator('.today-section-toggle').filter({ hasText: '已完成' }).click();
+    await button(page, '记一记：J27 跳绳').click(); await button(page, '30 分钟').click();
     await expect(page.getByRole('article').filter({ hasText: 'J27 跳绳' }).getByRole('status')).toHaveText('已保存');
     await noSideScroll(page);
   });

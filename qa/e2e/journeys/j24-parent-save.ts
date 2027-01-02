@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { add, button, mark, note, noteBox, open, saved } from './j24-child';
+import { add, button, expandDone, mark, note, noteBox, open, saved } from './j24-child';
 import { at, choose, confirmSave, field, form, openEdit, parent, select, type Run } from './j24-parent';
 
 const refuseNextPost = async (page: Run['page']) => {
@@ -61,6 +61,7 @@ const startRename = async (run: Run) => {
   const id = await add(page, run.title, 'daily', run.day, at(run, 6));
   await page.goto('/today');
   await mark(page, run.title).click();
+  await expandDone(page);
   await saved(page, run.title);
   await select(run, 2);
   await open(page, run.title);
