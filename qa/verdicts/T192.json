@@ -1,0 +1,111 @@
+{
+  "statement": {
+    "task": "T192",
+    "candidate": "1519c6aafcfcdae22a6e0bc1a37ca84c8a17a13b",
+    "builderId": "gemini-helium-high",
+    "runId": "20270102-073124-1519c6a",
+    "policyDigest": "e1524aa42eb27a4789c1ed7e9444a71e972abb3f931f526f505073c20bc14afc",
+    "criteria": [
+      "SORT",
+      "DRAG",
+      "GROUP",
+      "SECTIONS",
+      "PAGE",
+      "MAP",
+      "H1"
+    ],
+    "evidenceDigest": "c1f19152b548def25ce92553d97d43366f32ad9342de42c11c1961b937f186dd",
+    "runStartedAt": "2027-01-02T07:31:24.463Z",
+    "schema": 1,
+    "reviewer": {
+      "id": "codex-gpt-6.3-astra-t192",
+      "sessionId": "01a2d556-3b8a-7640-a72b-80a0ecc9418a",
+      "freshContext": true,
+      "readOnly": true
+    },
+    "issuedAt": "2027-01-02T07:44:31.455Z",
+    "counterexample": "I held the response to saving 20 分钟 on Alpha, moved Alpha with ArrowDown into 晨读 and waited for order HTTP 200. Releasing the old response displayed 待完成. Reload restored 晨读. The delayed reply affected the displayed layout only.",
+    "unresolvedRisks": [],
+    "results": [
+      {
+        "id": "SORT",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — six SORT references in qa/evidence/T192.yaml:4-13",
+          "shared/src/task-layout.ts:33-66,88-101",
+          "web/src/calendar/totals.ts:10-14",
+          "@run/e2e/e2e.json — J24 sections-alpha-order at both widths"
+        ],
+        "finding": "Natural collation, raw title and ID ties, manual precedence, Done ordering and Week rendering passed. Empty groups showed 待完成(0) and 晨读(0). Chrome showed 口算2, 口算10, Alpha, Alpha, Zebra. Numeric, manual, Done and Week faults each failed tests."
+      },
+      {
+        "id": "DRAG",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — 24 DRAG references in qa/evidence/T192.yaml:14-41",
+          "backend/src/tasks/sections-store.ts:94-106",
+          "web/src/today/store-layout.ts:126-152",
+          "qa/e2e/journeys/j24-sections.ts:136-151"
+        ],
+        "finding": "Both move types persisted. Stale sibling, transaction rollback, queued failures and stale GET checks passed. A forced 500 on ArrowDown restored Alpha, Beta with 排序没保存，请重试。. Chrome touch moved Zebra to empty 晨读. Follow-ups: (1) Hold the completed 20 分钟 PUT response for Alpha, ArrowDown into 晨读, wait for order 200, release the old response. The card changed 晨读 → 待完成 → 晨读 on reload. web/src/today/store.ts:75 and store-state.ts:55 replace newer layout. (2) At 1280×1300 release Beta at x=2, y=806 above Alpha midpoint outside the section starting at x=121.19. A PUT persisted Beta, Alpha after reload because web/src/today/useTaskDrag.ts:54-59 checks only y. (3) Move the last handle 6 px within its own slot. One PUT sets manual order and adding 背诵 then puts it after Zebra (useTaskDrag.ts:122-124, shared/src/task-layout.ts:118-120). The 6→5 px mutant survived all seven drag tests (drag.test.tsx:119-120 uses 3 px). My touch probe saw one PUT at 5 px on the mutant versus zero on the candidate. (4) Direct PUT /api/tasks/order with a valid custom sectionId and orderedIds containing one default task, omitting movedId, returned 200 with orderedIds [] at backend/src/tasks/sections-store.ts:103. The UI sends movedId and the filter protects siblings moved elsewhere."
+      },
+      {
+        "id": "GROUP",
+        "status": "MET",
+        "evidence": [
+          "@run/report.json and @run/e2e/e2e.json — six GROUP steps in qa/evidence/T192.yaml:42-51",
+          "web/src/pages/today-sections.tsx:130-149",
+          "qa/e2e/journeys/j24-sections.ts:51-76,96-106"
+        ],
+        "finding": "Marking a second task reclosed 已完成. Undo reopened the original collapsed custom section. After a forced 503 on completion, 去看看 expanded 已完成 and exposed 取消完成：Alpha. Follow-up for the separate 打开 action: collapse 待完成, add Read 2 in 晨读, tap 改好了 then 打开. 晨读 expanded but the form was hidden in 待完成. Expanding it recovered Read 2 with 晨读 selected. web/src/pages/today-handlers.ts:17-29 expands the draft selection while web/src/today/useParentTasks.ts:130-133 omits editor.sectionId and web/src/pages/today-sections.tsx:45-51 defaults the form to 待完成."
+      },
+      {
+        "id": "SECTIONS",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — 27 SECTIONS references in qa/evidence/T192.yaml:52-82",
+          "backend/src/store/migrations-extra.ts:38-51",
+          "backend/src/tasks/sections-store.test.ts:26-132",
+          "backend/src/tasks/store.ts:94-103,122-138"
+        ],
+        "finding": "The first 23 SQL strings matched the base exactly. Opening a temporary database with base, candidate, base, candidate produced versions 23,24,23,24 with no foreign key errors. Read 10, note 中英, done=1 and the section with rank 0 survived rollback and upgrade. CRUD, photos, validation and both split scopes passed. Follow-up: edit Alpha, choose 晨读, delete that destination from device two (200), then save. The form said 这个任务这天已经没有了。 and disabled 保存 although GET still returned Alpha and Beta. A missing section at backend/src/tasks/store.ts:130 is treated as a missing task at web/src/today/parent-review.ts:24-25 and ParentForm.tsx:38."
+      },
+      {
+        "id": "PAGE",
+        "status": "MET",
+        "evidence": [
+          "@run/receipt.json",
+          "@run/report.json",
+          "@run/e2e/e2e.json — J24 sorts alphabetically, drags within and across sections, collapses done, and manages custom sections",
+          "qa/e2e/journeys/j24-today.spec.ts:198",
+          "qa/e2e/journeys/j24-sections.ts:169-186"
+        ],
+        "finding": "One passed execution, retry 0. Each of eight steps ran once with PNG widths 1280 or 390 as named. Both deletion checks run after step 4. Independent Chrome rerun passed. Removing second-check collapse, order persistence or scoped add failed lines 53, 146 and 93 respectively. The clean Large report matched candidate, base and start time. All five receipt hashes matched. Six selected steps passed. Mutation was explicitly skipped per blast, so the full mutation suite is unproven."
+      },
+      {
+        "id": "MAP",
+        "status": "MET",
+        "evidence": [
+          "@run/tests.json — qa/src/feature-map.test.ts:10-28",
+          "@run/checks.json — C5, C6, C10",
+          "@run/corrections.json",
+          ".claude/skills/verify-tutor/features/README.md:63",
+          ".claude/skills/verify-tutor/features/j24-today.md:17,23-30",
+          "qa/feature-map.yaml:885-911,1024-1031"
+        ],
+        "finding": "Guide, README, routes, generated map and J24 matched. Both cited tests passed once, stale YAML failed, all 2104 guard groups passed and earlier assertions were retained. Minor guide correction: line 30 says the clock is 28 December 2026. Running J24 sections uses 2028-11-06 and 2028-11-13 at qa/e2e/journeys/j24-sections.ts:184-185. The 1280 drag screenshot shows 11月7日 after advancing a day."
+      },
+      {
+        "id": "H1",
+        "status": "MET",
+        "evidence": [
+          "docs/SPEC-today-sections-sort.md:3",
+          "tasks/plan-today-sections-sort.md:3",
+          "tasks/acceptance.yaml:175-176",
+          "qa/evidence/T192.yaml:101-105"
+        ],
+        "finding": "The dated approval records agree on the parent’s “yes go ahead” for the spec, plan and four UX decisions on 2027-01-02. This is documentary evidence of design approval. I did not independently authenticate the original conversation."
+      }
+    ]
+  }
+}

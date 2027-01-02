@@ -1,6 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { stopIfRecordingTask, type useDictationControl } from '../dictation/useDictation';
-import type { Task } from './api';
+import type { Task, TaskSection } from './api';
 import { mondayOf } from './days';
 import { canEditTask, editTaskButtonId } from './parent-review';
 import { ParentForm } from './ParentForm';
@@ -9,8 +9,16 @@ import { TaskCard } from './TaskCard';
 import { hasSavingNotice } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 import type { usePhotoCheck } from './usePhotoCheck';
+import type { DragHandleState } from './useTaskDrag';
 import type { useToday } from './useToday';
 import { taskKey } from './writes';
+
+export type RenderTaskOpts = {
+  sections?: readonly TaskSection[];
+  onCheck?: (task: Task) => void;
+  onUncheck?: (task: Task) => void;
+  bindDrag?: (task: Task) => DragHandleState;
+};
 
 type View = ReturnType<typeof useToday>;
 type Dictation = ReturnType<typeof useDictationControl>;
@@ -34,24 +42,34 @@ const editControl = (state: TodaySnapshot, task: Task, parent: ParentTasks, dict
   open: () => { stopIfRecordingTask(dictation, state.day, task.id); parent.open(state.day, task); },
 });
 
+const dragFor = (state: TodaySnapshot, task: Task, goneNote: boolean, opts?: RenderTaskOpts) => {
+  const raw = opts?.bindDrag?.(task);
+  if (!raw) return undefined;
+  return { ...raw, disabled: raw.disabled || Boolean(state.lockedIds?.has(task.id)) || goneNote };
+};
+
+const cardActions = (
+  store: View['store'], day: string, task: Task, open: boolean, expand: Expand, dictation: Dictation, opts?: RenderTaskOpts,
+) => {
+  const key = taskKey(day, task.id);
+  const write = store.actions(day, task);
+  const toggle = () => { store.cancelCheck(); if (open) { write.close(); stopIfRecordingTask(dictation, day, task.id); } expand((prev) => ({ ...prev, [key]: !open })); };
+  const set: typeof write.set = (patch) => { if (patch.done === true) opts?.onCheck?.(task); if (patch.done === false) opts?.onUncheck?.(task); write.set(patch); };
+  return { ...write, toggle, set };
+};
+
 export const renderTask = (
   { state, store }: View, expanded: Expanded, expand: Expand, task: Task,
-  parent: ParentTasks, check: ReturnType<typeof usePhotoCheck>, dictation: Dictation,
+  parent: ParentTasks, check: ReturnType<typeof usePhotoCheck>, dictation: Dictation, opts?: RenderTaskOpts,
 ) => {
   const key = taskKey(state.day, task.id);
   if (parent.editor?.day === state.day && parent.editor.task?.id === task.id) {
-    return <ParentForm key={parent.editor.openId} day={state.day} task={parent.editor.task} parent={parent} />;
+    return <ParentForm key={parent.editor.openId} day={state.day} task={parent.editor.task} parent={parent} sections={opts?.sections} />;
   }
   const entry = state.entries[key];
   const open = expanded[key] ?? entry?.status === 'gone-note';
-  const write = store.actions(state.day, task);
-  const toggle = () => {
-    store.cancelCheck();
-    if (open) { write.close(); stopIfRecordingTask(dictation, state.day, task.id); }
-    expand((prev) => ({ ...prev, [key]: !open }));
-  };
-  const set: typeof write.set = (patch) => { if (patch.done) expand((prev) => ({ ...prev, [key]: true })); write.set(patch); };
   const edit = parent.enabled && entry?.status !== 'gone-note' ? editControl(state, task, parent, dictation) : undefined;
   return <TaskCard key={key} task={task} entry={entry} open={open} photo={photoControls(state, store, check, task, key)}
-    actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)} edit={edit} />;
+    actions={cardActions(store, state.day, task, open, expand, dictation, opts)} locked={state.lockedIds?.has(task.id)}
+    edit={edit} drag={dragFor(state, task, entry?.status === 'gone-note', opts)} />;
 };

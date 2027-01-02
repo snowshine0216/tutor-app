@@ -49,8 +49,16 @@ export const checkCalendar = async (page: Page, { today, tomorrow }: Awaited<Ret
   await expect(page.getByText(`今天有 ${today.all} 件事，已经做完 ${today.done} 件。`)).toBeVisible();
 };
 
+export const expandSection = async (page: Page, name: string) => {
+  const toggle = page.locator('.today-section-toggle').filter({ hasText: name }).first();
+  if ((await toggle.getAttribute('aria-expanded')) === 'false') await toggle.click();
+};
+export const expandDone = (page: Page) => expandSection(page, '已完成');
+
 export const record = async (page: Page, tally: { all: number; done: number }) => {
   await mark(page, oneOff).click();
+  await expandDone(page);
+  await open(page, oneOff);
   const detail = card(page, oneOff);
   await detail.getByRole('button', { name: '20 分钟', exact: true }).click();
   await detail.getByRole('button', { name: '🤔 有点难' }).click();
@@ -62,6 +70,7 @@ export const record = async (page: Page, tally: { all: number; done: number }) =
 
 export const reloadRecord = async (page: Page, done: boolean) => {
   await page.reload();
+  if (done) await expandDone(page);
   await expectRecord(page, oneOff, done);
   await noHorizontalScroll(page);
 };
@@ -90,6 +99,7 @@ export const nextWeek = async (page: Page, bubble: string) => {
   await expect(page.getByRole('heading', { name: '1月4日 星期一' })).toBeVisible();
   await isolatedDay(page, travel, bubble);
   await button(page, '回到今天').click();
+  await expandDone(page);
   await expect(mark(page, travel, true)).toBeVisible();
 };
 

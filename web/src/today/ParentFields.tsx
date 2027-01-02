@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type Ref } from 'react';
-import type { Task } from './api';
+import type { Task, TaskSection } from './api';
 import { weekdayIndex, weekdayNames } from './days';
 import type { FormDraft, FormErrors } from './form';
 import { subjects } from './view';
@@ -33,7 +33,18 @@ const StartDate = ({ day, draft, task, update, errors }: FieldProps & { day?: st
   </Field>;
 };
 
-export const MainFields = ({ day, draft, errors, update, task, focus }: FieldProps & { day?: string; focus: Ref<HTMLInputElement> }) => (
+const SectionSelect = ({ sections, draft, update }: { sections?: readonly TaskSection[]; draft: FormDraft; update: FieldProps['update'] }) => {
+  if (!sections) return null;
+  return <Field name="分区">{(id) => <select id={id} value={draft.sectionId ?? ''}
+    onChange={(e) => update({ sectionId: e.target.value || null })}>
+    <option value="">待完成（默认）</option>
+    {sections.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+  </select>}</Field>;
+};
+
+export const MainFields = ({ day, draft, errors, update, task, focus, sections }: FieldProps & {
+  day?: string; focus: Ref<HTMLInputElement>; sections?: readonly TaskSection[];
+}) => (
   <>
     <Field name="任务" error={errors.title}>{(id) =>
       <input id={id} {...errorProps(id, errors.title)} ref={focus} required maxLength={60}
@@ -48,6 +59,7 @@ export const MainFields = ({ day, draft, errors, update, task, focus }: FieldPro
         onChange={(e) => update({ subject: e.target.value as Task['subject'] })}>
         {Object.entries(subjects).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
       </select>}</Field>
+      <SectionSelect sections={sections} draft={draft} update={update} />
       <StartDate day={day} draft={draft} task={task} update={update} errors={errors} />
     </div>
   </>

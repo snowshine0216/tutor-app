@@ -90,10 +90,10 @@ const sortedDays = (days: readonly number[]) => [...days].sort((a, b) => a - b).
 export const sameFormDraft = (a: FormDraft, b: FormDraft): boolean =>
   a.title === b.title && a.detail === b.detail && a.subject === b.subject
   && a.startDay === b.startDay && a.repeat === b.repeat && a.endDay === b.endDay
-  && a.scope === b.scope && sortedDays(a.weekdays) === sortedDays(b.weekdays);
+  && a.scope === b.scope && (a.sectionId ?? null) === (b.sectionId ?? null) && sortedDays(a.weekdays) === sortedDays(b.weekdays);
 
-export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean =>
-  !sameFormDraft(draft, formFor(day, task));
+export const isFormDirty = (draft: FormDraft, day: string, task?: Task, defaultSectionId: string | null = null): boolean =>
+  !sameFormDraft(draft, formFor(day, task, defaultSectionId));
 
 const goneItem = (record: GoneRecord): UnsavedItem => ({
   kind: 'gone-record',
@@ -132,10 +132,8 @@ const mergeParentNotices = (stored: readonly ParentNotice[] | undefined, open?: 
 };
 
 export const unsavedItems = (
-  state: TodaySnapshot,
-  diaryEntries?: Readonly<Record<string, DiaryDayState>>,
-  editing?: EditingTask,
-  openParent?: ParentNotice,
+  state: TodaySnapshot, diaryEntries?: Readonly<Record<string, DiaryDayState>>,
+  editing?: EditingTask, openParent?: ParentNotice, hiddenIds?: ReadonlySet<string>,
 ): UnsavedItem[] => [
   ...mergeParentNotices(state.parentNotices, openParent).map((notice): UnsavedItem => {
     const saving = state.savingNoticeKeys?.has(notice.key) === true;
@@ -145,10 +143,11 @@ export const unsavedItems = (
   ...(state.goneRecords ?? []).map(goneItem),
   ...Object.values(state.entries).flatMap((entry) => {
     const gone = isEntryTaskGone(state, entry);
-    const cardHidden = entry.day !== state.day || state.dayShown === false || (editing?.day === entry.day && editing.id === entry.base.id);
+    const covered = (editing?.day === entry.day && editing.id === entry.base.id) || (entry.day === state.day && hiddenIds?.has(entry.base.id) === true);
+    const cardHidden = entry.day !== state.day || state.dayShown === false || covered;
     return entryItem(entry, cardHidden, gone);
   }),
-  ...photoUnsavedItems(state, editing),
+  ...photoUnsavedItems(state, editing, hiddenIds),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
 ];
 

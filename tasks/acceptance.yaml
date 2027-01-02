@@ -171,3 +171,6 @@ T174: [SIGN:unit, QUOTA:unit, SETTINGS:unit, STORE:unit, PAGE:ui, H1:human]
 
 # T179 Split knowledge grade and semester selector/filter (delta on T178). Criteria from docs/SPEC-knowledge-grade-semester-split.md; approved by the parent 2026-12-31.
 T179: [BACKFILL:unit, SAVE:unit, FILTER:unit, PAGE:ui, MAP:unit, H1:human]
+
+# T192 Today tasks: alphabetical default, drag-and-drop sort, Done grouping & custom sections. Criteria from docs/SPEC-today-sections-sort.md; approved by the parent 2027-01-02.
+T192: [SORT:unit, DRAG:unit, GROUP:ui, SECTIONS:unit, PAGE:ui, MAP:unit, H1:human]

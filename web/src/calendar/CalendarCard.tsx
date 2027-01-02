@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
+import type { TaskSection } from '../today/api';
 import { dayLabel, monthDay, weekdayIndex, weekdayNames } from '../today/days';
 import type { Load } from '../today/store';
 import { doneCount } from '../today/view';
 import {
   calendarTitle, monthKey, rangeDays, ZOOM_LABEL, ZOOMS, zoomStep, type CalendarZoom,
 } from './dates';
-import { computeTotals, dayAriaLabel, formatTotals, shouldFocusHeading, type DayInfo, type RangeStatus } from './totals';
+import { computeTotals, dayAriaLabel, formatTotals, orderWeekTasks, shouldFocusHeading, type DayInfo, type RangeStatus } from './totals';
 import './calendar.css';
 
 type Props = {
@@ -19,6 +20,7 @@ type Props = {
   onShift: (delta: -1 | 1) => void;
   onSelectDay: (day: string) => void;
   onRetry: () => void;
+  sections?: readonly TaskSection[];
 };
 
 type CellProps = {
@@ -53,15 +55,15 @@ const DayStripCell = ({ data, today, selected, load, onSelect }: CellProps) => {
   </button>;
 };
 
-const TaskLines = ({ tasks }: { tasks: DayInfo['tasks'] }) => <>
-  {tasks.map((task) => (
+const TaskLines = ({ tasks, sections }: { tasks: DayInfo['tasks']; sections?: readonly TaskSection[] }) => <>
+  {orderWeekTasks(tasks, sections).map((task) => (
     <span key={task.id} className={`cal-line${task.done ? ' cal-line-done' : ''}`}>
       {task.done ? '✓' : '○'} {task.title}
     </span>
   ))}
 </>;
 
-const WeekCell = ({ data, today, load, onSelect }: CellProps) => {
+const WeekCell = ({ data, today, load, onSelect, sections }: CellProps & { sections?: readonly TaskSection[] }) => {
   const count = doneCount(data.tasks);
   const total = data.tasks.length;
   const full = data.day <= today && total > 0 && count === total;
@@ -72,7 +74,7 @@ const WeekCell = ({ data, today, load, onSelect }: CellProps) => {
     <small className={ready && full ? 'today-full' : undefined}>
       {!ready ? '·' : total > 0 ? cellCountText(count, total, data.day > today) : '没有任务'}
     </small>
-    {ready && <TaskLines tasks={data.tasks} />}
+    {ready && <TaskLines tasks={data.tasks} sections={sections} />}
     {ready && data.hasDiary && <span className="cal-di">📔 {data.diaryText}</span>}
   </button>;
 };
@@ -126,7 +128,7 @@ const CalendarFooter = ({ status, totals, onRetry }: {
   </>;
 };
 
-const GridCell = (props: CellProps & { zoom: CalendarZoom }) => {
+const GridCell = (props: CellProps & { zoom: CalendarZoom; sections?: readonly TaskSection[] }) => {
   if (props.zoom === 'week') return <WeekCell {...props} />;
   if (props.zoom === 'month') return <MonthCell {...props} />;
   return <DayStripCell {...props} />;
@@ -149,7 +151,7 @@ const CalendarGrid = (props: Props & { days: string[] }) => (
       <GridCell key={date} zoom={props.zoom} data={props.info(date)} today={props.today}
         selected={props.zoom === 'day' && date === props.day}
         out={props.zoom === 'month' && monthKey(date) !== monthKey(props.day)}
-        load={props.weekStatus(date)} onSelect={() => props.onSelectDay(date)} />
+        load={props.weekStatus(date)} sections={props.sections} onSelect={() => props.onSelectDay(date)} />
     ))}
   </div>
 );

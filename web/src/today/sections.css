@@ -1,0 +1,88 @@
+/* Collapsible sections, custom section manager, and drag-and-drop handles (T192). */
+.today-section {
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: var(--bg);
+  min-width: 0;
+}
+.today-section-done { border-style: dashed; opacity: .92; }
+.today-section-drop-active { border-color: var(--blue); box-shadow: 0 0 0 2px color-mix(in srgb, var(--blue) 28%, transparent); }
+.today-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.today-section-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  font: 700 18px/1.2 "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
+  cursor: pointer;
+}
+.today-section-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
+.today-section-chevron { font-size: 15px; color: var(--soft); }
+.today-section-count { font-size: 15px; color: var(--soft); font-weight: 600; }
+.today-section-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.today-section-body { display: grid; gap: 2px; min-width: 0; }
+.today-section-empty { padding: 8px 4px; margin: 4px 0 0; }
+.today-section-manager { display: grid; gap: 8px; width: 100%; }
+.today-section-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 2px solid var(--blue);
+  border-radius: 14px;
+  background: var(--card);
+}
+.today-section-input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 11px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+}
+.today-section-confirm { margin-top: 8px; background: var(--card); }
+.today-task-head-drag { grid-template-columns: auto auto minmax(0, 1fr) auto; }
+.today-drag-handle {
+  touch-action: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--soft);
+  font-size: 18px;
+  line-height: 1;
+  cursor: grab;
+}
+.today-drag-handle:active { cursor: grabbing; background: var(--bg); border-color: var(--line); }
+.today-task-dragging { opacity: .65; border-color: var(--blue); box-shadow: 0 8px 20px rgba(0, 0, 0, .12); }
+
+@media (max-width: 600px) {
+  .today-section { padding: 8px; }
+  .today-task-head-drag { grid-template-columns: auto auto minmax(0, 1fr); gap: 6px; }
+}

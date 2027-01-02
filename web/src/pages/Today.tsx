@@ -5,12 +5,13 @@ import { CalendarCard } from '../calendar/CalendarCard';
 import { dayInfoFor, weekLoadFor } from '../calendar/totals';
 import { useTodayView } from '../calendar/useTodayView';
 import { mondayOf } from '../today/days';
-import { addTaskButtonId, returnFocusId } from '../today/parent-review';
-import { ParentForm } from '../today/ParentForm';
+import { returnFocusId } from '../today/parent-review';
 import { useParentTasks, type ParentTasks } from '../today/useParentTasks';
-import { renderTask, type Expand, type Expanded } from '../today/render-task';
+import type { Expand, Expanded } from '../today/render-task';
+import { SectionManager } from '../today/SectionManager';
 import { TaskSection } from '../today/TaskSection';
 import { usePhotoCheck } from '../today/usePhotoCheck';
+import { taskSectionKey, useSectionCollapse } from '../today/useSectionCollapse';
 import { UnsavedNotice } from '../today/UnsavedNotice';
 import { unsavedItems } from '../today/unsaved';
 import type { TodaySnapshot } from '../today/store';
@@ -24,7 +25,9 @@ import type { DictationTarget } from '../dictation/store-types';
 import { activeTasks, dayTasks, missingPhotoNotice, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import { unsavedHandlers } from './today-handlers';
+import { collapsedTaskIds, GroupedTasks } from './today-sections';
 import '../today/today.css';
+import '../today/sections.css';
 
 type View = ReturnType<typeof useToday>;
 type DiaryView = ReturnType<typeof useDiary>;
@@ -71,13 +74,11 @@ const useReturnFocus = (state: TodaySnapshot, parent: ParentTasks) => {
   }, [state, parent]);
 };
 
-const ParentTools = ({ day, parent }: { day: string; parent: ParentTasks }) => (
+const ParentTools = ({ view, parent }: { view: View; parent: ParentTasks }) => (
   <>
     {parent.enabled && <div className="today-parent-tools">
-      <button type="button" className="today-button today-primary" id={addTaskButtonId} disabled={parent.busy}
-        onClick={() => parent.open(day)}>＋ 添加任务</button>
+      <SectionManager onCreate={view.store.createSection} disabled={parent.busy} />
     </div>}
-    {parent.editor?.day === day && !parent.editor.task && <ParentForm key={parent.editor.openId} day={day} parent={parent} />}
     {!parent.editor && <p className="today-parent-status" role="status">{parent.feedback?.text}</p>}
   </>
 );
@@ -88,35 +89,54 @@ const taskRows = (state: TodaySnapshot, parent: ParentTasks, day: string) => {
   return { tasks, rows: editing && !tasks.some((task) => task.id === editing.id) ? [...tasks, editing] : tasks };
 };
 
-const Tasks = ({
-  view, diary, parent, expanded, expand,
-}: { view: View; diary: DiaryView; parent: ParentTasks; expanded: Expanded; expand: Expand }) => {
-  const check = usePhotoCheck(view.store);
-  const dictation = useDictationControl();
-  const { day, today, goneNotice, weeks } = view.state;
+const missingPhotoFor = (view: View, diary: DiaryView, parent: ParentTasks, day: string) => {
   const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
   const items = unsavedItems(view.state, diary.state.entries, editing);
-  const missingPhoto = items.some((i) => i.kind === 'photo' && i.day === day && !i.canRetry) ? undefined : missingPhotoNotice(view.state, day);
+  return items.some((i) => i.kind === 'photo' && i.day === day && !i.canRetry) ? undefined : missingPhotoNotice(view.state, day);
+};
+
+const Tasks = ({
+  view, diary, parent, expanded, expand, collapse,
+}: { view: View; diary: DiaryView; parent: ParentTasks; expanded: Expanded; expand: Expand; collapse: ReturnType<typeof useSectionCollapse> }) => {
+  const check = usePhotoCheck(view.store);
+  const dictation = useDictationControl();
+  const { day, today, goneNotice, weeks, orderError } = view.state;
+  const missingPhoto = missingPhotoFor(view, diary, parent, day);
   const { tasks, rows } = taskRows(view.state, parent, day);
+  const load = weeks[mondayOf(day)]?.load ?? 'loading';
+  const showGroups = load === 'ready' || rows.length > 0 || Boolean(parent.editor) || parent.enabled;
   const toggle = <button type="button" className="today-button" aria-pressed={parent.enabled}
     disabled={parent.busy} onClick={parent.toggle}>{parent.enabled ? '改好了' : '家长：添加和修改'}</button>;
   return <TaskSection isToday={day === today} tasks={activeTasks(view.state, day, tasks)} gone={goneNotice === day}
-    controls={toggle} load={weeks[mondayOf(day)]?.load ?? 'loading'} retry={view.store.retryLoad}>
-    <ParentTools day={day} parent={parent} />
+    controls={toggle} load={load} retry={view.store.retryLoad} hideEmpty>
+    <ParentTools view={view} parent={parent} />
+    {orderError && <p className="today-save-status today-save-failed" role="alert">{orderError}</p>}
     {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
-    {rows.map((task) => renderTask(view, expanded, expand, task, parent, check, dictation))}
+    {showGroups && <GroupedTasks view={view} rows={rows} load={load} parent={parent} expanded={expanded} expand={expand}
+      collapse={collapse} check={check} dictation={dictation} />}
   </TaskSection>;
 };
 
 const Calendar = ({ view, diary, cal }: { view: View; diary: DiaryView; cal: TodayView }) => (
-  <CalendarCard day={view.state.day} today={view.state.today} zoom={cal.zoom} info={(d) => dayInfoFor(view.state, diary.state, d)}
+  <CalendarCard day={view.state.day} today={view.state.today} zoom={cal.zoom} sections={view.state.sections}
+    info={(d) => dayInfoFor(view.state, diary.state, d)}
     loadStatus={cal.load.status} weekStatus={(d) => weekLoadFor(view.state, diary.state, d)}
     onZoom={cal.onZoom} onShift={cal.onShift} onSelectDay={cal.onSelectDay} onRetry={cal.onRetry} />
 );
 
-const goToVoice = (cal: TodayView, expand: Expand) => (target: DictationTarget) => {
+const goToVoice = (view: View, cal: TodayView, expand: Expand, collapse: ReturnType<typeof useSectionCollapse>) => (target: DictationTarget) => {
   cal.onSelectDay(target.day);
-  if (target.kind === 'note') expand((prev) => ({ ...prev, [taskKey(target.day, target.taskId)]: true }));
+  if (target.kind !== 'note') return;
+  const hit = dayTasks(view.store.snapshot(), target.day).find((t) => t.id === target.taskId);
+  if (hit) collapse.expandOnDay(target.day, taskSectionKey(hit));
+  expand((prev) => ({ ...prev, [taskKey(target.day, target.taskId)]: true }));
+};
+
+const todayUnsaved = (view: View, diary: DiaryView, parent: ParentTasks, cal: TodayView, collapse: ReturnType<typeof useSectionCollapse>) => {
+  const { day } = view.state;
+  const hiddenIds = collapsedTaskIds(dayTasks(view.state, day), view.state.sections ?? [], collapse.isCollapsed);
+  const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
+  return unsavedItems(view.state, diary.state.entries, editing, cal.zoom !== 'day' ? parent.currentNotice() : undefined, hiddenIds);
 };
 
 const TodayBody = ({ view, diary, parent, expanded, expand }: {
@@ -124,16 +144,17 @@ const TodayBody = ({ view, diary, parent, expanded, expand }: {
 }) => {
   const { day, today } = view.state;
   const cal = useTodayView(view, diary, parent);
-  const handlers = unsavedHandlers(view, diary, parent, expand, cal);
+  const collapse = useSectionCollapse(day);
+  const handlers = unsavedHandlers(view, diary, parent, expand, cal, collapse.expandOnDay);
   const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
-  const items = unsavedItems(view.state, diary.state.entries, editing, cal.zoom !== 'day' ? parent.currentNotice() : undefined);
-  return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(cal, expand)}>
+  const items = todayUnsaved(view, diary, parent, cal, collapse);
+  return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(view, cal, expand, collapse)}>
     <div className="today-page" onInputCapture={() => view.store.cancelCheck()}>
       <Calendar view={view} diary={diary} cal={cal} />
       <ActiveVoiceBanner day={day} dayShown={cal.zoom === 'day'} expanded={expanded} editingTaskId={editing?.id} />
       <UnsavedNotice items={items} handlers={handlers} />
       <div className="today-day-content" hidden={cal.zoom !== 'day'}>
-        <Tasks view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} />
+        <Tasks view={view} diary={diary} parent={parent} expanded={expanded} expand={expand} collapse={collapse} />
         <DiarySection day={day} today={today} diary={diary} voice={<DiaryVoice day={day} />} />
       </div>
     </div>

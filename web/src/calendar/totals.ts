@@ -1,10 +1,17 @@
+import { groupTasksForDay } from '@tutor/shared';
 import type { DiaryDayState } from '../diary/logic';
 import type { DiarySnapshot } from '../diary/store';
-import type { Task } from '../today/api';
+import type { Task, TaskSection } from '../today/api';
 import { dayLabel, mondayOf } from '../today/days';
 import type { Load, TodaySnapshot } from '../today/store-state';
 import { activeTasks, doneCount } from '../today/view';
 import { countedDays, weeksForDays, type CalendarZoom } from './dates';
+
+export const orderWeekTasks = (tasks: readonly Task[], sections: readonly TaskSection[] = []): Task[] => {
+  const normalized = tasks.map((t) => ({ ...t, sectionId: t.sectionId ?? null, manualOrder: t.manualOrder ?? null }));
+  const { todo, custom, done } = groupTasksForDay(normalized, sections);
+  return [...todo.tasks, ...custom.flatMap((g) => g.tasks), ...done.tasks];
+};
 
 export type DayInfo = { day: string; tasks: readonly Task[]; hasDiary: boolean; diaryText: string };
 export type RangeStatus = Load;

@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { addDays, dayLabel } from '../../../web/src/today/days';
-import { add, button, card, mark, monday, noHorizontalScroll, note, noteBox, open, saved } from './j24-child';
+import { add, button, card, expandDone, mark, monday, noHorizontalScroll, note, noteBox, open, saved } from './j24-child';
 import { consoleErrors } from './steps';
 
 export type Run = { page: Page; day: string; title: string; second: string };
@@ -83,6 +83,8 @@ const makeMondayRecord = async (run: Run) => {
   await add(page, name, 'daily', day, at(run, 6));
   await page.goto('/today');
   await mark(page, name).click();
+  await expandDone(page);
+  await open(page, name);
   await noteBox(page, name).fill(note);
   await noteBox(page, name).blur();
   await saved(page, name);
@@ -90,6 +92,7 @@ const makeMondayRecord = async (run: Run) => {
 
 const checkMonday = async (run: Run) => {
   await select(run, 0);
+  await expandDone(run.page);
   await expect(mark(run.page, run.title, true)).toBeVisible();
   if (!(await noteBox(run.page, run.title).isVisible())) await open(run.page, run.title);
   await expect(noteBox(run.page, run.title)).toHaveValue(note);

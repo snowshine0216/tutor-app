@@ -1,12 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { Task } from './api';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import type { Task, TaskSection } from './api';
 import { buildDelete, buildRequest, formFor, type FormDraft, type FormErrors } from './form';
 import { MainFields, ScheduleFields, ScopeFields } from './ParentFields';
 import { sentFormKeys } from './parent-idempotency';
 import { isFormDirty } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 
-type Props = { day: string; task?: Task; parent: ParentTasks };
+type Props = { day: string; task?: Task; parent: ParentTasks; sections?: readonly TaskSection[] };
 
 const DeletePrompt = ({ task, confirm, cancel }: {
   task: Task; confirm: (scope: FormDraft['scope']) => void; cancel: () => void;
@@ -49,10 +49,26 @@ const useSyncDraft = (parent: ParentTasks, dirty: boolean, draft: FormDraft) => 
   useEffect(() => { parent.reportDraft(draft); }, [draft, parent.reportDraft]);
 };
 
-const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
-  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task));
+export const initialFormDraft = (day: string, task: Task | undefined, parent: ParentTasks, sections?: readonly TaskSection[]): FormDraft => {
+  const saved = parent.currentDraftFor?.(parent.editor?.openId ?? -1) ?? parent.editor?.draft ?? formFor(day, task, parent.editor?.sectionId ?? null);
+  const missing = saved.sectionId !== null && sections !== undefined && !sections.some((s) => s.id === saved.sectionId);
+  return missing ? { ...saved, sectionId: null } : saved;
+};
+
+const useSanitizeSection = (draft: FormDraft, setDraft: Dispatch<SetStateAction<FormDraft>>, sections?: readonly TaskSection[]) => {
+  useEffect(() => {
+    if (draft.sectionId !== null && sections && !sections.some((s) => s.id === draft.sectionId)) {
+      setDraft((old) => ({ ...old, sectionId: null }));
+    }
+  }, [sections, draft.sectionId, setDraft]);
+};
+
+const useDraft = (day: string, task: Task | undefined, parent: ParentTasks, sections?: readonly TaskSection[]) => {
+  const defaultSection = parent.editor?.sectionId ?? null;
+  const [draft, setDraft] = useState(() => initialFormDraft(day, task, parent, sections));
   const [errors, setErrors] = useState<FormErrors>({});
-  useSyncDraft(parent, isFormDirty(draft, day, task), draft);
+  useSanitizeSection(draft, setDraft, sections);
+  useSyncDraft(parent, isFormDirty(draft, day, task, defaultSection), draft);
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
     if (parent.busy || parent.feedback?.missing) return;
@@ -78,7 +94,7 @@ const useTitleFocus = () => {
 
 export const ParentForm = (props: Props) => {
   const { day, task, parent } = props;
-  const { save, ...fields } = useDraft(day, task, parent);
+  const { save, ...fields } = useDraft(day, task, parent, props.sections);
   const [deleting, prompt] = useState(false);
   const focus = useTitleFocus();
   const title = task ? '修改任务' : '添加任务';
@@ -87,7 +103,7 @@ export const ParentForm = (props: Props) => {
     onSubmit={(event) => { event.preventDefault(); if (!deleting) save(); }}>
     <h3>{title}</h3>
     <fieldset className="today-parent-controls" disabled={parent.busy}>
-      <MainFields {...fields} day={day} task={task} focus={focus} />
+      <MainFields {...fields} day={day} task={task} focus={focus} sections={props.sections} />
       {(!scoped || fields.draft.scope === 'onward') && <ScheduleFields {...fields} />}
       {scoped && <ScopeFields {...fields} />}
       <Actions {...props} deleting={deleting} prompt={prompt} draft={fields.draft} />
