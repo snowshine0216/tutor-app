@@ -1943,3 +1943,10 @@ notDriven:
       - /api/trace/image/:name
       - /api/trace/:id/replay
     reason: 调用记录 detail, its photo, and 重放.
+  - routes:
+      - /api/task-sections
+      - /api/task-sections/:id
+      - /api/tasks/order
+    reason: T192 Phase 1 backend routes for custom task sections and drag-and-drop ordering; UI and J24 steps land
+      in Phases 2–3. Route and store tests cover CRUD, validation, repeat splits, and concurrent deletion
+      safety.

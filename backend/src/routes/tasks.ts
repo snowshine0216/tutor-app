@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { ServerDeps } from '../figures/feature';
 import { removePhotosSafe } from '../photos/store';
 import { taskPhotoRoutes } from './task-photos';
+import { taskSectionRoutes } from './task-sections';
 import {
   MAX_TASK_DAY,
   TASK_DIFFICULTIES,
@@ -43,6 +44,7 @@ const createSchema = z.object({
   weekdays: weekdaysSchema.default([]),
   startDay: taskDaySchema,
   endDay: taskDaySchema.nullable().optional(),
+  sectionId: uuidSchema.nullable().optional(),
 }).strict().refine((b) => isValidRule({
   repeat: b.repeat,
   weekdays: weekdaysToMask(b.weekdays),
@@ -61,6 +63,7 @@ const patchSchema = z.object({
   weekdays: weekdaysSchema.optional(),
   startDay: taskDaySchema.optional(),
   endDay: taskDaySchema.nullable().optional(),
+  sectionId: uuidSchema.nullable().optional(),
 }).strict().refine((b) => Object.keys(b).some((k) => k !== 'day' && k !== 'scope' && k !== 'newId'));
 
 const deleteSchema = z.object({ day: daySchema, scope: z.enum(['day', 'onward']) }).strict();
@@ -95,6 +98,7 @@ const toTaskPatch = (b: z.infer<typeof patchSchema>) => ({
   ...(b.weekdays !== undefined ? { weekdays: weekdaysToMask(b.weekdays) } : {}),
   ...(b.startDay !== undefined ? { startDay: b.startDay } : {}),
   ...(b.endDay !== undefined ? { endDay: b.endDay } : {}),
+  ...(b.sectionId !== undefined ? { sectionId: b.sectionId } : {}),
 });
 
 const registerReadCreate = (app: FastifyInstance, deps: ServerDeps) => {
@@ -110,6 +114,7 @@ const registerReadCreate = (app: FastifyInstance, deps: ServerDeps) => {
     return sendOutcome(reply, createTaskSeries(deps.db, {
       title: b.title, subject: b.subject, detail: b.detail,
       repeat: b.repeat, weekdays: weekdaysToMask(b.weekdays), startDay: b.startDay, endDay: b.endDay ?? null,
+      ...(b.sectionId !== undefined ? { sectionId: b.sectionId } : {}),
     }, b.id));
   });
 };
@@ -143,4 +148,5 @@ export const taskRoutes = (app: FastifyInstance, deps: ServerDeps) => {
   registerReadCreate(app, deps);
   registerMutate(app, deps);
   taskPhotoRoutes(app, deps);
+  taskSectionRoutes(app, deps);
 };

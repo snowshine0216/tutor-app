@@ -91,3 +91,4 @@ These routes lack a browser journey. Each entry explains which behavior still ne
 - `/api/speak/cache`: no page calls it (read-aloud cache stats and clear, for the parent at the terminal).
 - `/api/trace`: the list (GET) is not used by a page; `DELETE /api/trace` is clicked in J9's Phoenix sync test.
 - `/api/trace/:id`, `/api/trace/image/:name`, `/api/trace/:id/replay`: 调用记录 detail, its photo, and 重放.
+- `/api/task-sections`, `/api/task-sections/:id`, `/api/tasks/order`: T192 Phase 1 backend routes for custom task sections and drag-and-drop ordering; UI and J24 steps land in Phases 2–3. Route and store tests cover CRUD, validation, repeat splits, and concurrent deletion safety.
