@@ -3,6 +3,8 @@ import { computeKeyReorder, computeReorder, type ReorderPlan } from '@tutor/shar
 import type { Task, TaskSection } from './api';
 
 const DRAG_THRESHOLD_PX = 6;
+const EDGE_PX = 64;
+const MAX_SCROLL_PX = 16;
 type DropTarget = { sectionId: string | null; index: number };
 export type DragHandleState = {
   disabled: boolean;
@@ -14,13 +16,27 @@ export type DragHandleState = {
   onKeyDown: (e: ReactKeyboardEvent<HTMLButtonElement>) => void;
 };
 
-type ActiveDrag = { id: string; pointerId: number; startX: number; startY: number; active: boolean; target: DropTarget | null };
+type ActiveDrag = {
+  id: string; pointerId: number; startX: number; startY: number;
+  clientX: number; clientY: number; active: boolean; target: DropTarget | null;
+};
+type DragRefs = { active: { current: ActiveDrag | null }; raf: { current: number | null } };
+type DragSetters = { setDraggingId: (id: string | null) => void; setDropTarget: (t: DropTarget | null) => void };
 type Options = {
   tasks: readonly Task[];
   sections: readonly TaskSection[];
   disabled: boolean;
   onReorder: (plan: ReorderPlan) => void;
   onKeyMove?: (plan: ReorderPlan) => void;
+};
+
+export const edgeScrollDelta = (clientY: number, viewportHeight: number): number => {
+  if (viewportHeight <= 0) return 0;
+  if (clientY < EDGE_PX) return -Math.ceil(((EDGE_PX - Math.max(0, clientY)) / EDGE_PX) * MAX_SCROLL_PX);
+  if (clientY > viewportHeight - EDGE_PX) {
+    return Math.ceil(((Math.min(viewportHeight, clientY) - (viewportHeight - EDGE_PX)) / EDGE_PX) * MAX_SCROLL_PX);
+  }
+  return 0;
 };
 
 const toLayout = (tasks: readonly Task[]) =>
@@ -63,17 +79,39 @@ const useEscapeCancel = (draggingId: string | null, reset: () => void) => {
   }, [draggingId]);
 };
 
-const handlePointerMove = (
-  e: ReactPointerEvent<HTMLButtonElement>, ref: { current: ActiveDrag | null },
-  setDraggingId: (id: string | null) => void, setDropTarget: (t: DropTarget | null) => void,
-) => {
-  const cur = ref.current;
+const stopAutoScroll = (refs: DragRefs) => {
+  if (refs.raf.current !== null && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(refs.raf.current);
+  refs.raf.current = null;
+};
+
+const stepAutoScroll = (refs: DragRefs, setters: DragSetters) => {
+  refs.raf.current = null;
+  const cur = refs.active.current;
+  if (!cur?.active || typeof window === 'undefined') return;
+  const delta = edgeScrollDelta(cur.clientY, window.innerHeight);
+  if (delta === 0) return;
+  window.scrollBy?.(0, delta);
+  const target = findDropTarget(cur.clientX, cur.clientY, cur.id);
+  refs.active.current = { ...cur, target };
+  setters.setDropTarget(target);
+  refs.raf.current = requestAnimationFrame(() => stepAutoScroll(refs, setters));
+};
+
+const ensureAutoScroll = (refs: DragRefs, setters: DragSetters, clientY: number) => {
+  if (typeof window === 'undefined' || typeof requestAnimationFrame !== 'function') return;
+  if (edgeScrollDelta(clientY, window.innerHeight) === 0) { stopAutoScroll(refs); return; }
+  if (refs.raf.current === null) refs.raf.current = requestAnimationFrame(() => stepAutoScroll(refs, setters));
+};
+
+const handlePointerMove = (e: ReactPointerEvent<HTMLButtonElement>, refs: DragRefs, setters: DragSetters) => {
+  const cur = refs.active.current;
   if (!cur || cur.pointerId !== e.pointerId) return;
   const crossed = cur.active || Math.hypot(e.clientX - cur.startX, e.clientY - cur.startY) >= DRAG_THRESHOLD_PX;
   if (!crossed) return;
   const target = findDropTarget(e.clientX, e.clientY, cur.id);
-  ref.current = { ...cur, active: true, target };
-  setDraggingId(cur.id); setDropTarget(target);
+  refs.active.current = { ...cur, clientX: e.clientX, clientY: e.clientY, active: true, target };
+  setters.setDraggingId(cur.id); setters.setDropTarget(target);
+  ensureAutoScroll(refs, setters, e.clientY);
 };
 
 const handlePointerUp = (
@@ -89,18 +127,17 @@ const handlePointerUp = (
 };
 
 const makeHandleBinder = (
-  ref: { current: ActiveDrag | null }, draggingId: string | null, opts: Options,
-  setDraggingId: (id: string | null) => void, setDropTarget: (t: DropTarget | null) => void,
+  refs: DragRefs, draggingId: string | null, opts: Options, setters: DragSetters,
   reset: () => void, moveByKey: (id: string, delta: -1 | 1) => void,
 ) => (task: Task): DragHandleState => ({
   disabled: opts.disabled, dragging: draggingId === task.id,
   onPointerDown: (e) => {
     if (!shouldStartPointer(e, opts.disabled)) return;
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    ref.current = { id: task.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, active: false, target: null };
+    refs.active.current = { id: task.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY, clientX: e.clientX, clientY: e.clientY, active: false, target: null };
   },
-  onPointerMove: (e) => handlePointerMove(e, ref, setDraggingId, setDropTarget),
-  onPointerUp: (e) => handlePointerUp(e, ref, opts, reset),
+  onPointerMove: (e) => handlePointerMove(e, refs, setters),
+  onPointerUp: (e) => handlePointerUp(e, refs.active, opts, reset),
   onPointerCancel: reset,
   onKeyDown: (e) => {
     if (e.key === 'ArrowUp') { e.preventDefault(); moveByKey(task.id, -1); }
@@ -115,20 +152,25 @@ const focusMovedHandle = (id: string) => {
   });
 };
 
+const runKeyMove = (opts: Options, taskId: string, delta: -1 | 1) => {
+  if (opts.disabled) return;
+  const plan = computeKeyMove(opts.tasks, opts.sections, taskId, delta);
+  if (!plan) return;
+  opts.onKeyMove?.(plan);
+  opts.onReorder(plan);
+  focusMovedHandle(plan.movedId);
+};
+
 export const useTaskDrag = (opts: Options) => {
-  const ref = useRef<ActiveDrag | null>(null);
+  const active = useRef<ActiveDrag | null>(null);
+  const raf = useRef<number | null>(null);
+  const refs: DragRefs = { active, raf };
   const [draggingId, setDraggingId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<DropTarget | null>(null);
-  const reset = () => { ref.current = null; setDraggingId(null); setDropTarget(null); };
+  const reset = () => { stopAutoScroll(refs); active.current = null; setDraggingId(null); setDropTarget(null); };
   useEscapeCancel(draggingId, reset);
-  const moveByKey = (taskId: string, delta: -1 | 1) => {
-    if (opts.disabled) return;
-    const plan = computeKeyMove(opts.tasks, opts.sections, taskId, delta);
-    if (!plan) return;
-    opts.onKeyMove?.(plan);
-    opts.onReorder(plan);
-    focusMovedHandle(plan.movedId);
-  };
-  const bindHandle = makeHandleBinder(ref, draggingId, opts, setDraggingId, setDropTarget, reset, moveByKey);
+  useEffect(() => () => stopAutoScroll(refs), []);
+  const moveByKey = (taskId: string, delta: -1 | 1) => runKeyMove(opts, taskId, delta);
+  const bindHandle = makeHandleBinder(refs, draggingId, opts, { setDraggingId, setDropTarget }, reset, moveByKey);
   return { draggingId, dropTarget, bindHandle, moveByKey };
 };

@@ -14,7 +14,7 @@ import { sessionWriteMeta, type MetaProvider } from './write-meta';
 import { createWrites, type Entries } from './writes';
 
 export type { Load, TodaySnapshot };
-type Request = { epoch: number; week: number; sectionsVersion: number };
+type Request = { epoch: number; week: number; version: { sections: number; order: number } };
 type LayoutCtrl = ReturnType<typeof createSectionActions>;
 type Reader = ReturnType<typeof stateBox> & {
   get: typeof getWeek; requests: Map<string, Request>; watched: Set<string>;
@@ -34,15 +34,15 @@ function complete(reader: Reader, week: string, request: Request, data?: Week) {
   if (disposition === 'reload' || request.week !== weekEpochOf(reader.weekEpochs, week)) { load(reader, week); return; }
   reader.requests.delete(week);
   if (data) bumpWeek(reader.loadedWeeks, week);
-  const nextData = data ? reader.layout.applyLoadedWeek(data) : undefined;
+  const nextData = data ? reader.layout.applyLoadedWeek(data, request.version.order) : undefined;
   const result: WeekState = nextData ? { load: 'ready', data: nextData, overlapsSave: overlapsSave(state.entries, week) } : { ...state.weeks[week], load: 'failed' };
-  const freshSections = data?.sections && request.sectionsVersion === reader.layout.layoutVersion() ? { sections: data.sections } : {};
+  const freshSections = data?.sections && request.version.sections === reader.layout.version().sections ? { sections: data.sections } : {};
   reader.publish({ weeks: { ...state.weeks, [week]: result }, entries: nextData ? recoveredEntries(state.entries, nextData) : state.entries, ...freshSections });
 }
 
 function load(reader: Reader, week: string) {
   const { epoch, weeks } = reader.snapshot();
-  const request = { epoch, week: weekEpochOf(reader.weekEpochs, week), sectionsVersion: reader.layout.layoutVersion() };
+  const request = { epoch, week: weekEpochOf(reader.weekEpochs, week), version: reader.layout.version() };
   reader.requests.set(week, request);
   reader.publish({ weeks: { ...weeks, [week]: { ...weeks[week], load: 'loading' } } });
   void reader.get(week, addDays(week, 6)).then((d) => complete(reader, week, request, d), () => complete(reader, week, request));

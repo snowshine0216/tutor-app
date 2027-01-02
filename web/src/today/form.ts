@@ -60,12 +60,11 @@ const scheduleErrors = (start: string, { repeat, weekdays, endDay }: Schedule): 
   return {};
 };
 
-const addTask = (draft: FormDraft, text: TextFields, schedule: Schedule): Result => {
+const addTask = (draft: FormDraft, text: TextFields, schedule: Schedule, force: readonly string[]): Result => {
   const errors = { ...textErrors(text), ...scheduleErrors(draft.startDay, schedule) };
   if (Object.keys(errors).length) return { errors };
-  return { request: { method: 'POST', url: '/api/tasks', payload: {
-    ...text, ...schedule, startDay: draft.startDay, ...(draft.sectionId !== null ? { sectionId: draft.sectionId } : {}),
-  } } };
+  const sectionField = draft.sectionId !== null || force.includes('sectionId') ? { sectionId: draft.sectionId } : {};
+  return { request: { method: 'POST', url: '/api/tasks', payload: { ...text, ...schedule, startDay: draft.startDay, ...sectionField } } };
 };
 
 const hasAny = (keys: readonly string[], targets: readonly string[]) => targets.some((k) => keys.includes(k));
@@ -96,7 +95,7 @@ const editTask = (draft: FormDraft, day: string, task: Task, text: TextFields, s
 export const buildRequest = (draft: FormDraft, day: string, task?: Task, forceKeys: readonly string[] = []): Result => {
   const text = { title: draft.title.trim(), detail: draft.detail, subject: draft.subject };
   const schedule = normalizeSchedule(draft);
-  return task ? editTask(draft, day, task, text, schedule, forceKeys) : addTask(draft, text, schedule);
+  return task ? editTask(draft, day, task, text, schedule, forceKeys) : addTask(draft, text, schedule, forceKeys);
 };
 
 export const buildDelete = (task: Task, day: string, scope: Scope): FormRequest => ({

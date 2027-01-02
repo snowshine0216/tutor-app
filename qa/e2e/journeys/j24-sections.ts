@@ -7,14 +7,28 @@ const section = (page: Page, name: string) => page.locator('section.today-sectio
 const secToggle = (page: Page, name: string) => section(page, name).locator('.today-section-toggle');
 const titlesIn = (page: Page, name: string) => section(page, name).locator('article h3').allInnerTexts();
 
+const moveOntoTarget = async (page: Page, target: ReturnType<Page['locator']>, yFrac: number) => {
+  const vh = page.viewportSize()?.height ?? 844;
+  for (let i = 0; i < 4; i += 1) {
+    const t = await target.boundingBox();
+    if (!t) throw new Error('missing target bounding box');
+    const aimY = t.y + t.height * yFrac;
+    const clampedY = Math.min(Math.max(aimY, 20), vh - 20);
+    await page.mouse.move(t.x + t.width / 2, clampedY, { steps: 8 });
+    if (aimY >= 64 && aimY <= vh - 64) return;
+    await page.waitForTimeout(250);
+  }
+  const end = await target.boundingBox();
+  if (end) await page.mouse.move(end.x + end.width / 2, end.y + end.height * yFrac, { steps: 4 });
+};
+
 const pointerDrag = async (page: Page, handle: ReturnType<Page['locator']>, target: ReturnType<Page['locator']>, yFrac = 0.2) => {
   await handle.scrollIntoViewIfNeeded();
   const h = await handle.boundingBox();
-  const t = await target.boundingBox();
-  if (!h || !t) throw new Error('missing drag bounding box');
+  if (!h) throw new Error('missing drag bounding box');
   await page.mouse.move(h.x + h.width / 2, h.y + h.height / 2);
   await page.mouse.down();
-  await page.mouse.move(t.x + t.width / 2, t.y + t.height * yFrac, { steps: 12 });
+  await moveOntoTarget(page, target, yFrac);
   await page.mouse.up();
 };
 
@@ -79,6 +93,18 @@ const addTaskInSection = async (page: Page, secName: string, taskName: string, e
   await expect(section(page, secName).getByRole('heading', { name: taskName })).toBeVisible();
 };
 
+const verifySectionDoneUncheck = async (page: Page, secName: string, taskName: string) => {
+  await mark(page, taskName).click();
+  await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'false');
+  await secToggle(page, secName).click();
+  await expect(secToggle(page, secName)).toHaveAttribute('aria-expanded', 'false');
+  await expandDone(page);
+  await expect(section(page, '已完成').getByRole('heading', { name: taskName })).toBeVisible();
+  await mark(page, taskName, true).click();
+  await expect(secToggle(page, secName)).toHaveAttribute('aria-expanded', 'true');
+  await expect(section(page, secName).getByRole('heading', { name: taskName })).toBeVisible();
+};
+
 const checkCustomCrud = async (page: Page, day: string, tag: string) => {
   const c1 = `${tag}晨读`;
   const c2 = `${tag}晚练`;
@@ -88,12 +114,7 @@ const checkCustomCrud = async (page: Page, day: string, tag: string) => {
   await createSectionUi(page, c1);
   await createSectionUi(page, c2);
   await addTaskInSection(page, c1, taskName, addDays(day, 1));
-  await mark(page, taskName).click();
-  await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'false');
-  await expandDone(page);
-  await expect(section(page, '已完成').getByRole('heading', { name: taskName })).toBeVisible();
-  await mark(page, taskName, true).click();
-  await expect(section(page, c1).getByRole('heading', { name: taskName })).toBeVisible();
+  await verifySectionDoneUncheck(page, c1, taskName);
   await renameAndReload(page, day, c1, renamed, taskName);
 };
 

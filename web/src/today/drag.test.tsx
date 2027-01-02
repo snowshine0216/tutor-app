@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { Task, TaskSection } from './api';
 import { task } from './fixtures.test-helper';
 import { TaskCard } from './TaskCard';
-import { computeKeyMove, findDropTarget, useTaskDrag } from './useTaskDrag';
+import { computeKeyMove, edgeScrollDelta, findDropTarget } from './useTaskDrag';
 
 const noop = () => undefined;
 const actions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
@@ -50,6 +50,19 @@ describe('drag hit testing and keyboard reorder', () => {
   });
 });
 
+const mockDragEnv = () => {
+  vi.resetModules();
+  vi.doMock('react', async () => {
+    const actual = await vi.importActual<typeof import('react')>('react');
+    return { ...actual, useRef: <T,>(v: T) => ({ current: v }), useState: <T,>(v: T) => [v, vi.fn()] as const, useEffect: vi.fn() };
+  });
+  const origDoc = globalThis.document;
+  const origRaf = globalThis.requestAnimationFrame;
+  globalThis.document = fakeRoot([{ id: 'default', top: 0, height: 200, cards: [{ id: 'a', top: 20, height: 60 }, { id: 'b', top: 100, height: 60 }] }]) as unknown as Document;
+  globalThis.requestAnimationFrame = () => 1;
+  return () => { globalThis.document = origDoc; globalThis.requestAnimationFrame = origRaf; vi.doUnmock('react'); vi.resetModules(); };
+};
+
 describe('TaskCard drag handle visibility and disabled state', () => {
   const drag = (disabled = false) => ({
     disabled, dragging: false,
@@ -73,13 +86,7 @@ describe('TaskCard drag handle visibility and disabled state', () => {
   });
 
   it('starts pointer drag on touch input and commits reorder on drop', async () => {
-    vi.resetModules();
-    vi.doMock('react', async () => {
-      const actual = await vi.importActual<typeof import('react')>('react');
-      return { ...actual, useRef: <T,>(v: T) => ({ current: v }), useState: <T,>(v: T) => [v, vi.fn()] as const, useEffect: vi.fn() };
-    });
-    const origDoc = globalThis.document;
-    globalThis.document = fakeRoot([{ id: 'default', top: 0, height: 200, cards: [{ id: 'a', top: 20, height: 60 }, { id: 'b', top: 100, height: 60 }] }]) as unknown as Document;
+    const cleanup = mockDragEnv();
     const onReorder = vi.fn();
     try {
       const { useTaskDrag: hook } = await import('./useTaskDrag');
@@ -88,7 +95,33 @@ describe('TaskCard drag handle visibility and disabled state', () => {
       handle.onPointerMove({ pointerId: 1, clientX: 50, clientY: 150 } as never);
       handle.onPointerUp({ pointerId: 1, clientX: 50, clientY: 150 } as never);
       expect(onReorder).toHaveBeenCalledWith({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'a' });
-    } finally { globalThis.document = origDoc; vi.doUnmock('react'); vi.resetModules(); }
-    expect(useTaskDrag).toBeTypeOf('function');
+    } finally { cleanup(); }
+  });
+
+  it('computes viewport edge auto-scroll deltas for top, bottom, and middle zones', () => {
+    expect(edgeScrollDelta(0, 800)).toBeLessThan(0);
+    expect(edgeScrollDelta(32, 800)).toBeLessThan(0);
+    expect(edgeScrollDelta(400, 800)).toBe(0);
+    expect(edgeScrollDelta(768, 800)).toBeGreaterThan(0);
+    expect(edgeScrollDelta(800, 800)).toBeGreaterThan(0);
+    expect(edgeScrollDelta(10, 0)).toBe(0);
+  });
+
+  it('ignores pointer movement below threshold and triggers reorder on ArrowUp keydown', async () => {
+    const cleanup = mockDragEnv();
+    const onReorder = vi.fn();
+    const preventDefault = vi.fn();
+    try {
+      const { useTaskDrag: hook } = await import('./useTaskDrag');
+      const dragApi = hook({ tasks: [mkTask('a', 'A'), mkTask('b', 'B')], sections: [], disabled: false, onReorder });
+      const handleA = dragApi.bindHandle(mkTask('a', 'A'));
+      handleA.onPointerDown({ pointerType: 'mouse', button: 0, pointerId: 2, clientX: 50, clientY: 30, currentTarget: { setPointerCapture: vi.fn() } } as never);
+      handleA.onPointerMove({ pointerId: 2, clientX: 50, clientY: 33 } as never);
+      handleA.onPointerUp({ pointerId: 2, clientX: 50, clientY: 33 } as never);
+      expect(onReorder).not.toHaveBeenCalled();
+      dragApi.bindHandle(mkTask('b', 'B')).onKeyDown({ key: 'ArrowUp', preventDefault } as never);
+      expect(preventDefault).toHaveBeenCalledTimes(1);
+      expect(onReorder).toHaveBeenCalledWith({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'b' });
+    } finally { cleanup(); }
   });
 });

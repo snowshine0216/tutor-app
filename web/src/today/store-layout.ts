@@ -11,9 +11,12 @@ type PendingOrder = { seq: number; sectionId: string | null; orderedIds: readonl
 type LayoutState = {
   confirmed: Map<string, Layout>;
   lastSeq: Map<string, number>;
+  taskOrderVer: Map<string, number>;
   pending: PendingOrder[];
   seq: number;
+  orderVersion: number;
   sectionsVersion: number;
+  tail: Promise<void>;
 };
 
 const ORDER_ERROR = '排序没保存，请重试。';
@@ -42,18 +45,24 @@ const recomputeWeeks = (weeks: Weeks, ls: LayoutState): Weeks =>
 const allTasksInWeeks = (weeks: Weeks): Task[] =>
   Object.values(weeks).flatMap((w) => w.data?.days.flatMap((d) => d.tasks) ?? []);
 
-const clearSectionConfirmed = (confirmed: Map<string, Layout>, weeks: Weeks, sectionId: string) => {
-  confirmed.forEach((v, id) => { if (v.sectionId === sectionId) confirmed.set(id, { sectionId: null, manualOrder: null }); });
-  allTasksInWeeks(weeks).forEach((t) => {
-    if (t.sectionId === sectionId) confirmed.set(t.id, { sectionId: null, manualOrder: null });
-  });
+const markCleared = (ls: LayoutState, id: string) => {
+  ls.confirmed.set(id, { sectionId: null, manualOrder: null });
+  ls.taskOrderVer.set(id, ls.orderVersion);
 };
 
-const syncConfirmedFromWeek = (ls: LayoutState, data: Week): Week => {
+const clearSectionConfirmed = (ls: LayoutState, weeks: Weeks, sectionId: string) => {
+  ls.orderVersion += 1;
+  ls.confirmed.forEach((v, id) => { if (v.sectionId === sectionId) markCleared(ls, id); });
+  allTasksInWeeks(weeks).forEach((t) => { if (t.sectionId === sectionId) markCleared(ls, t.id); });
+};
+
+const syncConfirmedFromWeek = (ls: LayoutState, data: Week, reqOrderVersion: number): Week => {
+  let keptConfirmed = false;
   data.days.forEach((d) => d.tasks.forEach((t) => {
+    if ((ls.taskOrderVer.get(t.id) ?? 0) > reqOrderVersion) { keptConfirmed = true; return; }
     ls.confirmed.set(t.id, { sectionId: t.sectionId ?? null, manualOrder: t.manualOrder ?? null });
   }));
-  if (!ls.pending.length) return data;
+  if (!ls.pending.length && !keptConfirmed) return data;
   return { ...data, days: data.days.map((d) => ({ ...d, tasks: mapTasks(d.tasks, ls) })) };
 };
 
@@ -91,7 +100,7 @@ const runDelete = async (box: Box, ls: LayoutState, api: SectionApi, id: string)
     await api.deleteSection(id);
     ls.sectionsVersion += 1;
     const state = box.snapshot();
-    clearSectionConfirmed(ls.confirmed, state.weeks, id);
+    clearSectionConfirmed(ls, state.weeks, id);
     ls.pending = ls.pending.filter((op) => op.sectionId !== id);
     box.publish({ sections: (state.sections ?? []).filter((s) => s.id !== id), weeks: recomputeWeeks(state.weeks, ls) });
     return { ok: true };
@@ -105,20 +114,19 @@ const seedConfirmedFromWeeks = (confirmed: Map<string, Layout>, weeks: Weeks) =>
 };
 
 const applyReply = (ls: LayoutState, seq: number, sectionId: string | null, orderedIds: readonly string[]) => {
+  ls.orderVersion += 1;
   orderedIds.forEach((id, idx) => {
     if (seq < (ls.lastSeq.get(id) ?? 0)) return;
     ls.lastSeq.set(id, seq);
+    ls.taskOrderVer.set(id, ls.orderVersion);
     ls.confirmed.set(id, { sectionId, manualOrder: idx });
   });
 };
 
-const runReorder = async (
-  box: Box, ls: LayoutState, api: SectionApi, sectionId: string | null, orderedIds: readonly string[], movedId?: string,
+const sendReorderStep = async (
+  box: Box, ls: LayoutState, api: SectionApi, seq: number,
+  sectionId: string | null, orderedIds: readonly string[], movedId?: string,
 ) => {
-  const seq = (ls.seq += 1);
-  seedConfirmedFromWeeks(ls.confirmed, box.snapshot().weeks);
-  ls.pending = [...ls.pending, { seq, sectionId, orderedIds }];
-  box.publish({ weeks: recomputeWeeks(box.snapshot().weeks, ls), orderError: undefined });
   try {
     const reply = await api.putTaskOrder(sectionId, orderedIds, movedId);
     applyReply(ls, seq, reply.sectionId, reply.orderedIds);
@@ -130,11 +138,27 @@ const runReorder = async (
   }
 };
 
+const runReorder = (
+  box: Box, ls: LayoutState, api: SectionApi, sectionId: string | null, orderedIds: readonly string[], movedId?: string,
+) => {
+  const seq = (ls.seq += 1);
+  seedConfirmedFromWeeks(ls.confirmed, box.snapshot().weeks);
+  ls.pending = [...ls.pending, { seq, sectionId, orderedIds }];
+  box.publish({ weeks: recomputeWeeks(box.snapshot().weeks, ls), orderError: undefined });
+  const run = () => sendReorderStep(box, ls, api, seq, sectionId, orderedIds, movedId);
+  const next = ls.tail.then(run, run);
+  ls.tail = next;
+  return next;
+};
+
 export const createSectionActions = (box: Box, api: SectionApi = defaultSectionApi) => {
-  const ls: LayoutState = { confirmed: new Map(), lastSeq: new Map(), pending: [], seq: 0, sectionsVersion: 0 };
+  const ls: LayoutState = {
+    confirmed: new Map(), lastSeq: new Map(), taskOrderVer: new Map(), pending: [],
+    seq: 0, orderVersion: 0, sectionsVersion: 0, tail: Promise.resolve(),
+  };
   return {
-    layoutVersion: () => ls.sectionsVersion,
-    applyLoadedWeek: (data: Week) => syncConfirmedFromWeek(ls, data),
+    version: () => ({ sections: ls.sectionsVersion, order: ls.orderVersion }),
+    applyLoadedWeek: (data: Week, reqOrderVersion: number) => syncConfirmedFromWeek(ls, data, reqOrderVersion),
     actions: {
       reorderTasks: (sectionId: string | null, orderedIds: readonly string[], movedId?: string) =>
         runReorder(box, ls, api, sectionId, orderedIds, movedId),

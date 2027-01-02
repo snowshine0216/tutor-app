@@ -95,8 +95,10 @@ describe('TodayStore sections and optimistic reorder', () => {
     const p1 = store.reorderTasks('s1', ['a'], 'a');
     expect(store.snapshot().weeks[day]?.data?.days[0].tasks.find((t) => t.id === 'a')?.sectionId).toBe('s1');
     const p2 = store.reorderTasks(null, ['c', 'b'], 'c');
-    d1.reject(new Error('fail1')); d2.reject(new Error('fail2'));
-    await Promise.all([p1, p2]);
+    d1.reject(new Error('fail1'));
+    await p1;
+    d2.reject(new Error('fail2'));
+    await p2;
     expect(store.snapshot().orderError).toBe('排序没保存，请重试。');
     expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
       .toEqual([['a', null, 0], ['b', null, 1], ['c', null, 2]]);
@@ -115,14 +117,14 @@ describe('TodayStore sections and optimistic reorder', () => {
     dGet.resolve(mkWeek(day, base, [sec1])); await waitTick();
     expect(store.snapshot().sections?.map((s) => s.id)).toEqual(['s1', 's2']);
     const p1 = store.reorderTasks('s1', ['a'], 'a');
-    await store.reorderTasks(null, ['c', 'b'], 'c');
-    d1.reject(new Error('fail1')); await p1;
+    const p2 = store.reorderTasks(null, ['c', 'b'], 'c');
+    d1.reject(new Error('fail1')); await Promise.all([p1, p2]);
     expect(store.snapshot().orderError).toBe('排序没保存，请重试。');
     expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
       .toEqual([['a', null, 0], ['b', null, 1], ['c', null, 0]]);
   });
 
-  it('keeps Move 2 order when slower Move 1 resolves after Move 2', async () => {
+  it('serializes putTaskOrder calls so Move 2 waits until Move 1 settles (B2)', async () => {
     const d1 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
     const d2 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
     const base = [mkTask('a', 'A', { manualOrder: 0 }), mkTask('b', 'B', { manualOrder: 1 })];
@@ -131,12 +133,29 @@ describe('TodayStore sections and optimistic reorder', () => {
     store.show(day); await waitTick();
     const p1 = store.reorderTasks(null, ['b', 'a'], 'b');
     const p2 = store.reorderTasks(null, ['a', 'b'], 'a');
-    d2.resolve({ sectionId: null, orderedIds: ['a', 'b'] });
-    await p2;
+    await waitTick();
+    expect(putTaskOrder).toHaveBeenCalledTimes(1);
     d1.resolve({ sectionId: null, orderedIds: ['b', 'a'] });
     await p1;
-    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.manualOrder]))
-      .toEqual([['a', 0], ['b', 1]]);
+    expect(putTaskOrder).toHaveBeenCalledTimes(2);
+    d2.resolve({ sectionId: null, orderedIds: ['a', 'b'] });
+    await p2;
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.manualOrder])).toEqual([['a', 0], ['b', 1]]);
+  });
+
+  it('ignores stale GET task layout started before a confirmed reorder (N1)', async () => {
+    const dGet = deferred<Week>();
+    const base = [mkTask('a', 'A', { manualOrder: 0 }), mkTask('b', 'B', { manualOrder: 1 })];
+    const putTaskOrder = vi.fn().mockResolvedValue({ sectionId: 's1', orderedIds: ['b'] });
+    const store = createTodayStore({
+      get: vi.fn().mockResolvedValueOnce(mkWeek(day, base)).mockReturnValueOnce(dGet.promise),
+      put: async () => { throw new Error('unused'); },
+      sections: { postSection: vi.fn(), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder },
+    }, day);
+    store.show(day); await waitTick(); store.refresh();
+    await store.reorderTasks('s1', ['b'], 'b');
+    dGet.resolve(mkWeek(day, base)); await waitTick();
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.find((t) => t.id === 'b')).toMatchObject({ sectionId: 's1', manualOrder: 0 });
   });
 });
 
@@ -147,6 +166,9 @@ describe('form sectionId support', () => {
     expect(isFormDirty(draft, day, undefined, 's1')).toBe(false);
     expect(isFormDirty({ ...draft, sectionId: 's2' }, day, undefined, 's1')).toBe(true);
     expect(buildRequest({ ...draft, title: '读课文' }, day)).toMatchObject({ request: { method: 'POST', payload: { sectionId: 's1' } } });
+    expect(buildRequest({ ...draft, title: '读课文', sectionId: null }, day, undefined, ['sectionId'])).toMatchObject({
+      request: { method: 'POST', payload: { sectionId: null } },
+    });
     const existing = mkTask('a', '读课文', { sectionId: 's1' });
     expect(buildRequest(formFor(day, existing), day, existing)).toEqual({});
     expect(buildRequest({ ...formFor(day, existing), sectionId: 's2' }, day, existing)).toEqual({

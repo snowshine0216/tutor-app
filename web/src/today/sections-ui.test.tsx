@@ -86,16 +86,15 @@ describe('SectionGroup and SectionManager markup', () => {
   });
 
   it('orders WeekCell tasks via groupTasksForDay', () => {
-    const tasks = [mkTask('d1', '已做', { done: true }), mkTask('a1', '口算10'), mkTask('a2', '口算2'), mkTask('c1', '朗读', { sectionId: 's1' })];
+    const tasks = [mkTask('d1', '已做', { done: true }), mkTask('z1', 'Zebra'), mkTask('a1', 'Alpha', { sectionId: 's1' })];
     const grouped = groupTasksForDay(tasks.map((t) => ({ ...t, sectionId: t.sectionId ?? null, manualOrder: t.manualOrder ?? null })), [sec1]);
     expect([...grouped.todo.tasks, ...grouped.custom.flatMap((c) => c.tasks), ...grouped.done.tasks].map((t) => t.id))
-      .toEqual(['a2', 'a1', 'c1', 'd1']);
+      .toEqual(['z1', 'a1', 'd1']);
     const calHtml = renderToStaticMarkup(<CalendarCard day={day} today={day} zoom="week" sections={[sec1]}
       info={(d) => ({ day: d, tasks: d === day ? tasks : [], hasDiary: false, diaryText: '' })}
       loadStatus="ready" weekStatus={() => 'ready'} onZoom={noop} onShift={noop} onSelectDay={noop} onRetry={noop} />);
-    expect(calHtml.indexOf('口算2')).toBeLessThan(calHtml.indexOf('口算10'));
-    expect(calHtml.indexOf('口算10')).toBeLessThan(calHtml.indexOf('朗读'));
-    expect(calHtml.indexOf('朗读')).toBeLessThan(calHtml.indexOf('已做'));
+    expect(calHtml.indexOf('Zebra')).toBeLessThan(calHtml.indexOf('Alpha'));
+    expect(calHtml.indexOf('Alpha')).toBeLessThan(calHtml.indexOf('已做'));
   });
 
   it('keeps open editor mounted hidden when collapsed (B1) and surfaces failed saves in collapsed sections (B2)', () => {
@@ -153,7 +152,7 @@ describe('SectionGroup and SectionManager markup', () => {
     expect(isDragDisabled({ busy: false, editor: undefined })).toBe(false);
   });
 
-  it('expands collapsed 已完成 when unsavedHandlers.viewEntry navigates to a done task', () => {
+  it('expands collapsed section when viewEntry or openParent navigates to a notice', () => {
     const calls: [string, string][] = [];
     const doneTask = mkTask('d', '已做', { done: true });
     const view = {
@@ -161,9 +160,12 @@ describe('SectionGroup and SectionManager markup', () => {
       store: { snapshot: () => ({ day: '2026-12-29', today: day, entries: {}, weeks: { [day]: { load: 'ready', data: { days: [{ day, tasks: [doneTask] }] } } }, epoch: 0, visible: true }), select: noop },
     } as unknown as Parameters<typeof unsavedHandlers>[0];
     const diary = { store: { select: noop, retry: noop } } as unknown as Parameters<typeof unsavedHandlers>[1];
-    const parent = { busy: false, dirty: false, leaveDay: noop, leaveForm: noop } as unknown as ParentTasks;
+    const parent = { busy: false, dirty: false, leaveDay: noop, leaveForm: noop, openNotice: noop } as unknown as ParentTasks;
     const cal = { showDay: noop, onSelectDay: noop } as unknown as Parameters<typeof unsavedHandlers>[4];
-    unsavedHandlers(view, diary, parent, noop, cal, (d, k) => calls.push([d, k])).viewEntry({ day, base: { ...doneTask, done: false } });
-    expect(calls).toEqual([[day, 'done']]);
+    const h = unsavedHandlers(view, diary, parent, noop, cal, (d, k) => calls.push([d, k]));
+    h.viewEntry({ day, base: { ...doneTask, done: false } });
+    h.openParent({ key: 'k1', day, title: '已做', deleting: false, missing: false, blocked: false, task: doneTask, draft: formFor(day, doneTask) });
+    h.openParent({ key: 'k2', day, title: '新任务', deleting: false, missing: false, blocked: false, draft: formFor(day, undefined, 's1') });
+    expect(calls).toEqual([[day, 'done'], [day, 'done'], [day, 's1']]);
   });
 });

@@ -60,6 +60,7 @@ const openAdd = (parent: ParentTasks, collapse: Collapse, day: string, sectionId
 };
 
 export const isDragDisabled = (parent: Pick<ParentTasks, 'busy' | 'editor'>) => parent.busy || Boolean(parent.editor);
+const toggleSection = (props: Props, key: string) => { props.view.store.cancelCheck(); props.collapse.toggle(key); };
 
 const useGroupDrag = (view: View, rows: readonly Task[], sections: readonly TaskSection[], parent: ParentTasks, collapse: Collapse) =>
   useTaskDrag({
@@ -86,7 +87,7 @@ const CustomSections = ({ props, custom, sections, drag, opts }: {
   const key = sectionKeyOf(sec.id);
   const { day } = props.view.state;
   return <SectionGroup key={sec.id} kind="custom" section={sec} title={sec.name} count={group.tasks.length}
-    collapsed={props.collapse.isCollapsed(key)} onToggle={() => props.collapse.toggle(key)}
+    collapsed={props.collapse.isCollapsed(key)} onToggle={() => toggleSection(props, key)}
     parent={props.parent} day={day} isDropTarget={drag.draggingId !== null && drag.dropTarget?.sectionId === sec.id}
     emptyLabel="这个分区这天没有任务。" keptOpen={keptFormFor(props.parent, day, sec.id, group.tasks, sections)}
     onAdd={() => openAdd(props.parent, props.collapse, day, sec.id)}
@@ -107,7 +108,7 @@ const TodoSection = ({ props, todo, sections, customCount, doneCount, drag, opts
   const { parent, collapse, view } = props;
   const { day } = view.state;
   return <SectionGroup kind="todo" title={todo.name} count={todo.tasks.length}
-    collapsed={collapse.isCollapsed('default')} onToggle={() => collapse.toggle('default')}
+    collapsed={collapse.isCollapsed('default')} onToggle={() => toggleSection(props, 'default')}
     parent={parent} day={day} isDropTarget={drag.draggingId !== null && drag.dropTarget?.sectionId === null}
     emptyLabel={customCount || doneCount ? '待完成的任务都空啦。' : '这天没有任务。'}
     keptOpen={keptFormFor(parent, day, null, todo.tasks, sections)}
@@ -122,7 +123,7 @@ const DoneSection = ({ props, done, sections, onUncheck }: {
   sections: readonly TaskSection[];
   onUncheck: RenderTaskOpts['onUncheck'];
 }) => done.tasks.length > 0 ? <SectionGroup kind="done" title={done.name} count={done.tasks.length}
-  collapsed={props.collapse.isCollapsed('done')} onToggle={() => props.collapse.toggle('done')}
+  collapsed={props.collapse.isCollapsed('done')} onToggle={() => toggleSection(props, 'done')}
   keptOpen={keptFormFor(props.parent, props.view.state.day, undefined, done.tasks, sections)}>
   {renderCards(props, done.tasks, { sections, onUncheck })}
 </SectionGroup> : null;
