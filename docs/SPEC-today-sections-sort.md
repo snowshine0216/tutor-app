@@ -1,6 +1,6 @@
 # Spec Delta: Today Tasks — Alphabetical Default, Drag-and-Drop Sort, Done Grouping & Custom Sections (T192)
 
-Status: approved by the parent on 2027-01-02 (confirmed all 4 behavioural decisions: shared collapsed `已完成` at bottom, marking done keeps `已完成` collapsed, anytime global drag-and-drop within & across active sections, custom section management behind `家长：添加和修改`; Gemini Helium High implements, Codex `gpt-6.3-astra` reviews).
+Status: approved by the parent on 2027-01-02 (approved both `docs/SPEC-today-sections-sort.md` and `tasks/plan-today-sections-sort.md` with `"yes go ahead"`, confirming all 4 behavioural decisions: shared collapsed `已完成` at bottom, marking done keeps `已完成` collapsed, anytime global drag-and-drop within & across active sections, custom section management behind `家长：添加和修改`; Gemini Helium High implements, Codex `gpt-6.3-astra` reviews).
 Plan: [plan-today-sections-sort.md](../tasks/plan-today-sections-sort.md). Tasks: [todo-today-sections-sort.md](../tasks/todo-today-sections-sort.md).
 Evolves: [SPEC-today-and-worksheets.md](SPEC-today-and-worksheets.md) §D (Today tab tasks).
 

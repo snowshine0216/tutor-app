@@ -121,6 +121,23 @@ describe('TodayStore sections and optimistic reorder', () => {
     expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
       .toEqual([['a', null, 0], ['b', null, 1], ['c', null, 0]]);
   });
+
+  it('keeps Move 2 order when slower Move 1 resolves after Move 2', async () => {
+    const d1 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
+    const d2 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
+    const base = [mkTask('a', 'A', { manualOrder: 0 }), mkTask('b', 'B', { manualOrder: 1 })];
+    const putTaskOrder = vi.fn().mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+    const store = makeStore({ [day]: mkWeek(day, base) }, { postSection: vi.fn(), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder });
+    store.show(day); await waitTick();
+    const p1 = store.reorderTasks(null, ['b', 'a'], 'b');
+    const p2 = store.reorderTasks(null, ['a', 'b'], 'a');
+    d2.resolve({ sectionId: null, orderedIds: ['a', 'b'] });
+    await p2;
+    d1.resolve({ sectionId: null, orderedIds: ['b', 'a'] });
+    await p1;
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.manualOrder]))
+      .toEqual([['a', 0], ['b', 1]]);
+  });
 });
 
 describe('form sectionId support', () => {

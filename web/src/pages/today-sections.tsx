@@ -57,11 +57,13 @@ const openAdd = (parent: ParentTasks, collapse: Collapse, day: string, sectionId
   parent.open(day, undefined, sectionId);
 };
 
+export const isDragDisabled = (parent: Pick<ParentTasks, 'busy' | 'editor'>) => parent.busy || Boolean(parent.editor);
+
 const useGroupDrag = (view: View, rows: readonly Task[], sections: readonly TaskSection[], parent: ParentTasks, collapse: Collapse) =>
   useTaskDrag({
     tasks: rows,
     sections,
-    disabled: parent.busy || Boolean(parent.editor),
+    disabled: isDragDisabled(parent),
     onReorder: (plan) => void view.store.reorderTasks(plan.sectionId, plan.orderedIds, plan.movedId),
     onKeyMove: (plan) => collapse.ensureExpanded(sectionKeyOf(plan.sectionId)),
   });
@@ -131,7 +133,10 @@ export const GroupedTasks = (props: Props) => {
   useEffect(() => { collapse.clearDoneIfEmpty(doneEmpty); }, [doneEmpty]);
   const drag = useGroupDrag(view, rows, sections, parent, collapse);
   const opts: RenderTaskOpts = {
-    sections, onUncheck: (task) => collapse.ensureExpanded(sectionKeyOf(task.sectionId)), bindDrag: drag.bindHandle,
+    sections,
+    onCheck: () => collapse.collapseDone(),
+    onUncheck: (task) => collapse.ensureExpanded(sectionKeyOf(task.sectionId)),
+    bindDrag: drag.bindHandle,
   };
   return <>
     <TodoSection props={props} todo={todo} sections={sections} customCount={custom.length} doneCount={done.tasks.length} drag={drag} opts={opts} />

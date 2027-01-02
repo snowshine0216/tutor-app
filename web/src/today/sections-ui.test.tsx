@@ -12,7 +12,9 @@ import { begin, edit, entryFor, failed } from './saving';
 import { unsavedItems } from './unsaved';
 import { taskKey } from './writes';
 import { CalendarCard } from '../calendar/CalendarCard';
-import { keptFormFor } from '../pages/today-sections';
+import { unsavedHandlers } from '../pages/today-handlers';
+import { isDragDisabled, keptFormFor } from '../pages/today-sections';
+import { initialFormDraft } from './ParentForm';
 import type { ParentTasks } from './useParentTasks';
 
 const noop = () => undefined;
@@ -136,5 +138,29 @@ describe('SectionGroup and SectionManager markup', () => {
     };
     expect(unsavedItems(snap, undefined, undefined, undefined, new Set(['d'])).map((i) => i.kind)).toEqual(['photo']);
     expect(unsavedItems(snap)).toEqual([]);
+  });
+
+  it('preserves modified ParentForm draft when its custom section is deleted and locks drag while editing', () => {
+    const edited = { ...formFor(day, mkTask('b', 'Beta', { sectionId: 's1' })), title: 'Edited 原稿', sectionId: 's1' };
+    const parent = { editor: { day, task: mkTask('b', 'Beta', { sectionId: 's1' }), openId: 7, clientId: 'c7' }, busy: false, enabled: true, currentDraftFor: (id: number) => (id === 7 ? edited : undefined) } as unknown as ParentTasks;
+    const restored = initialFormDraft(day, parent.editor?.task, parent, []);
+    expect(restored.title).toBe('Edited 原稿');
+    expect(restored.sectionId).toBeNull();
+    expect(isDragDisabled({ busy: false, editor: parent.editor })).toBe(true);
+    expect(isDragDisabled({ busy: false, editor: undefined })).toBe(false);
+  });
+
+  it('expands collapsed 已完成 when unsavedHandlers.viewEntry navigates to a done task', () => {
+    const calls: [string, string][] = [];
+    const doneTask = mkTask('d', '已做', { done: true });
+    const view = {
+      state: { day: '2026-12-29', today: day, entries: {}, weeks: {}, epoch: 0, visible: true },
+      store: { snapshot: () => ({ day: '2026-12-29', today: day, entries: {}, weeks: { [day]: { load: 'ready', data: { days: [{ day, tasks: [doneTask] }] } } }, epoch: 0, visible: true }), select: noop },
+    } as unknown as Parameters<typeof unsavedHandlers>[0];
+    const diary = { store: { select: noop, retry: noop } } as unknown as Parameters<typeof unsavedHandlers>[1];
+    const parent = { busy: false, dirty: false, leaveDay: noop, leaveForm: noop } as unknown as ParentTasks;
+    const cal = { showDay: noop, onSelectDay: noop } as unknown as Parameters<typeof unsavedHandlers>[4];
+    unsavedHandlers(view, diary, parent, noop, cal, (d, k) => calls.push([d, k])).viewEntry({ day, base: { ...doneTask, done: false } });
+    expect(calls).toEqual([[day, 'done']]);
   });
 });

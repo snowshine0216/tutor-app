@@ -155,6 +155,7 @@ const activeSubmitted = (view: ReturnType<typeof useParentPosition>) => {
 
 const parentNoticeOps = (store: Store, view: ReturnType<typeof useParentPosition>, running: { current: boolean }) => ({
   openEditorKey: view.editor ? editorKey(view.editor) : undefined,
+  currentDraftFor: (openId: number) => view.draftRef.current?.openId === openId ? view.draftRef.current.draft : undefined,
   currentSubmitted: () => activeSubmitted(view),
   currentNotice: () => {
     const active = view.editorRef.current ?? view.editor;

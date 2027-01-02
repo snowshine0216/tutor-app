@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Task, TaskSection } from './api';
 import { task } from './fixtures.test-helper';
 import { TaskCard } from './TaskCard';
-import { computeKeyMove, findDropTarget } from './useTaskDrag';
+import { computeKeyMove, findDropTarget, useTaskDrag } from './useTaskDrag';
 
 const noop = () => undefined;
 const actions = { toggle: noop, set: noop, type: noop, compose: noop, flush: noop, close: noop, retry: noop };
@@ -70,5 +70,25 @@ describe('TaskCard drag handle visibility and disabled state', () => {
     const html = renderToStaticMarkup(<TaskCard task={mkTask('a', '口算练习')} actions={actions} open={false} drag={drag(true)} />);
     expect(html).toContain('class="today-drag-handle"');
     expect(html).toMatch(/disabled=""/);
+  });
+
+  it('starts pointer drag on touch input and commits reorder on drop', async () => {
+    vi.resetModules();
+    vi.doMock('react', async () => {
+      const actual = await vi.importActual<typeof import('react')>('react');
+      return { ...actual, useRef: <T,>(v: T) => ({ current: v }), useState: <T,>(v: T) => [v, vi.fn()] as const, useEffect: vi.fn() };
+    });
+    const origDoc = globalThis.document;
+    globalThis.document = fakeRoot([{ id: 'default', top: 0, height: 200, cards: [{ id: 'a', top: 20, height: 60 }, { id: 'b', top: 100, height: 60 }] }]) as unknown as Document;
+    const onReorder = vi.fn();
+    try {
+      const { useTaskDrag: hook } = await import('./useTaskDrag');
+      const handle = hook({ tasks: [mkTask('a', 'A'), mkTask('b', 'B')], sections: [], disabled: false, onReorder }).bindHandle(mkTask('a', 'A'));
+      handle.onPointerDown({ pointerType: 'touch', button: 0, pointerId: 1, clientX: 50, clientY: 30, currentTarget: { setPointerCapture: vi.fn() } } as never);
+      handle.onPointerMove({ pointerId: 1, clientX: 50, clientY: 150 } as never);
+      handle.onPointerUp({ pointerId: 1, clientX: 50, clientY: 150 } as never);
+      expect(onReorder).toHaveBeenCalledWith({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'a' });
+    } finally { globalThis.document = origDoc; vi.doUnmock('react'); vi.resetModules(); }
+    expect(useTaskDrag).toBeTypeOf('function');
   });
 });

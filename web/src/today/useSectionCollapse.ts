@@ -39,5 +39,6 @@ export const useSectionCollapse = (day: string) => {
     ensureExpanded: (key: string) => setState((prev) => withExpandedOnDay(prev, day, key)),
     expandOnDay: (targetDay: string, key: string) => setState((prev) => withExpandedOnDay(prev, targetDay, key)),
     clearDoneIfEmpty: (empty: boolean) => setState((prev) => withDoneCleared(prev, day, empty)),
+    collapseDone: () => setState((prev) => withDoneCleared(prev, day, true)),
   };
 };

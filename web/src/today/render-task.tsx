@@ -15,6 +15,7 @@ import { taskKey } from './writes';
 
 export type RenderTaskOpts = {
   sections?: readonly TaskSection[];
+  onCheck?: (task: Task) => void;
   onUncheck?: (task: Task) => void;
   bindDrag?: (task: Task) => DragHandleState;
 };
@@ -47,6 +48,16 @@ const dragFor = (state: TodaySnapshot, task: Task, goneNote: boolean, opts?: Ren
   return { ...raw, disabled: raw.disabled || Boolean(state.lockedIds?.has(task.id)) || goneNote };
 };
 
+const cardActions = (
+  store: View['store'], day: string, task: Task, open: boolean, expand: Expand, dictation: Dictation, opts?: RenderTaskOpts,
+) => {
+  const key = taskKey(day, task.id);
+  const write = store.actions(day, task);
+  const toggle = () => { store.cancelCheck(); if (open) { write.close(); stopIfRecordingTask(dictation, day, task.id); } expand((prev) => ({ ...prev, [key]: !open })); };
+  const set: typeof write.set = (patch) => { if (patch.done === true) opts?.onCheck?.(task); if (patch.done === false) opts?.onUncheck?.(task); write.set(patch); };
+  return { ...write, toggle, set };
+};
+
 export const renderTask = (
   { state, store }: View, expanded: Expanded, expand: Expand, task: Task,
   parent: ParentTasks, check: ReturnType<typeof usePhotoCheck>, dictation: Dictation, opts?: RenderTaskOpts,
@@ -57,15 +68,8 @@ export const renderTask = (
   }
   const entry = state.entries[key];
   const open = expanded[key] ?? entry?.status === 'gone-note';
-  const write = store.actions(state.day, task);
-  const toggle = () => {
-    store.cancelCheck();
-    if (open) { write.close(); stopIfRecordingTask(dictation, state.day, task.id); }
-    expand((prev) => ({ ...prev, [key]: !open }));
-  };
-  const set: typeof write.set = (patch) => { if (patch.done === false) opts?.onUncheck?.(task); write.set(patch); };
   const edit = parent.enabled && entry?.status !== 'gone-note' ? editControl(state, task, parent, dictation) : undefined;
   return <TaskCard key={key} task={task} entry={entry} open={open} photo={photoControls(state, store, check, task, key)}
-    actions={{ ...write, toggle, set }} locked={state.lockedIds?.has(task.id)} edit={edit}
-    drag={dragFor(state, task, entry?.status === 'gone-note', opts)} />;
+    actions={cardActions(store, state.day, task, open, expand, dictation, opts)} locked={state.lockedIds?.has(task.id)}
+    edit={edit} drag={dragFor(state, task, entry?.status === 'gone-note', opts)} />;
 };

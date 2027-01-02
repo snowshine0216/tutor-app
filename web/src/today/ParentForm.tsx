@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import type { Task, TaskSection } from './api';
 import { buildDelete, buildRequest, formFor, type FormDraft, type FormErrors } from './form';
 import { MainFields, ScheduleFields, ScopeFields } from './ParentFields';
@@ -49,10 +49,25 @@ const useSyncDraft = (parent: ParentTasks, dirty: boolean, draft: FormDraft) => 
   useEffect(() => { parent.reportDraft(draft); }, [draft, parent.reportDraft]);
 };
 
-const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
+export const initialFormDraft = (day: string, task: Task | undefined, parent: ParentTasks, sections?: readonly TaskSection[]): FormDraft => {
+  const saved = parent.currentDraftFor?.(parent.editor?.openId ?? -1) ?? parent.editor?.draft ?? formFor(day, task, parent.editor?.sectionId ?? null);
+  const missing = saved.sectionId !== null && sections !== undefined && !sections.some((s) => s.id === saved.sectionId);
+  return missing ? { ...saved, sectionId: null } : saved;
+};
+
+const useSanitizeSection = (draft: FormDraft, setDraft: Dispatch<SetStateAction<FormDraft>>, sections?: readonly TaskSection[]) => {
+  useEffect(() => {
+    if (draft.sectionId !== null && sections && !sections.some((s) => s.id === draft.sectionId)) {
+      setDraft((old) => ({ ...old, sectionId: null }));
+    }
+  }, [sections, draft.sectionId, setDraft]);
+};
+
+const useDraft = (day: string, task: Task | undefined, parent: ParentTasks, sections?: readonly TaskSection[]) => {
   const defaultSection = parent.editor?.sectionId ?? null;
-  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task, defaultSection));
+  const [draft, setDraft] = useState(() => initialFormDraft(day, task, parent, sections));
   const [errors, setErrors] = useState<FormErrors>({});
+  useSanitizeSection(draft, setDraft, sections);
   useSyncDraft(parent, isFormDirty(draft, day, task, defaultSection), draft);
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
@@ -79,7 +94,7 @@ const useTitleFocus = () => {
 
 export const ParentForm = (props: Props) => {
   const { day, task, parent } = props;
-  const { save, ...fields } = useDraft(day, task, parent);
+  const { save, ...fields } = useDraft(day, task, parent, props.sections);
   const [deleting, prompt] = useState(false);
   const focus = useTitleFocus();
   const title = task ? '修改任务' : '添加任务';

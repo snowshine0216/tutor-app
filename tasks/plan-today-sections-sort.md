@@ -1,5 +1,6 @@
 # Implementation Plan: Today Tasks — Alphabetical Default, Drag-and-Drop Sort, Done Grouping & Custom Sections (T192)
 
+Status: approved by the parent on 2027-01-02 (`"yes go ahead"` after reviewing `docs/SPEC-today-sections-sort.md` and this plan).
 Source spec: [SPEC-today-sections-sort.md](../docs/SPEC-today-sections-sort.md) (approved 2027-01-02).
 Tasks: [todo-today-sections-sort.md](todo-today-sections-sort.md).
 

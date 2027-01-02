@@ -34,6 +34,14 @@ const checkAlphaOrder = async (page: Page, day: string, tag: string) => {
   ]);
 };
 
+const verifySecondDoneCollapses = async (page: Page, second: string) => {
+  await mark(page, second).click();
+  await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'false');
+  await expect(secToggle(page, '已完成')).toContainText('(2)');
+  await expandDone(page);
+  await mark(page, second, true).click();
+};
+
 const checkDoneCollapseUndo = async (page: Page, tag: string) => {
   const first = `${tag}口算2`;
   await mark(page, first).click();
@@ -44,6 +52,7 @@ const checkDoneCollapseUndo = async (page: Page, tag: string) => {
   await secToggle(page, '待完成').click();
   await expandDone(page);
   await expect(section(page, '已完成').getByRole('heading', { name: first })).toBeVisible();
+  await verifySecondDoneCollapses(page, `${tag}口算10`);
   await page.reload();
   await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'false');
   await expandDone(page);
