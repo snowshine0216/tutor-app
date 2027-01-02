@@ -67,13 +67,13 @@ const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 export const stripExternalFonts = (html: string): string =>
   html.replace(/<link\b[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*/gi, '');
 
-export const offlineWebRoot = (dataDir: string): string | undefined => {
-  if (!existsSync(WEB_DIST)) return undefined;
+export const offlineWebRoot = (dataDir: string, sourceDir = WEB_DIST): string | undefined => {
+  if (!existsSync(sourceDir)) return undefined;
   const webRoot = join(dataDir, 'web');
   rmSync(webRoot, { recursive: true, force: true });
   mkdirSync(webRoot, { recursive: true });
-  for (const entry of readdirSync(WEB_DIST)) {
-    const src = join(WEB_DIST, entry);
+  for (const entry of readdirSync(sourceDir)) {
+    const src = join(sourceDir, entry);
     const dst = join(webRoot, entry);
     if (entry === 'index.html') writeFileSync(dst, stripExternalFonts(readFileSync(src, 'utf8')));
     else symlinkSync(src, dst);
@@ -81,7 +81,7 @@ export const offlineWebRoot = (dataDir: string): string | undefined => {
   return webRoot;
 };
 
-export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider; fakeR2?: boolean } = {}): Promise<FakeServer> => {
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider; fakeR2?: boolean; webSourceDir?: string } = {}): Promise<FakeServer> => {
   const r2 = o.fakeR2 ? await startFakeR2() : undefined;
   const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...r2EnvOf(r2), ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
@@ -92,7 +92,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer(
     { config, db, brainFor, pickBrain, voice: o.voice ?? (() => fakeVoice().provider), speech: o.speech ?? (() => scriptedSpeech()), videoFetch: scriptedVideoFetch },
-    { serveWeb: true, webRoot: offlineWebRoot(config.dataDir), tracing: o.tracing },
+    { serveWeb: true, webRoot: offlineWebRoot(config.dataDir, o.webSourceDir), tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
   const close = async () => { await app.close(); await r2?.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
