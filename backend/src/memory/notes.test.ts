@@ -4,7 +4,7 @@ import * as rank from './note-rank';
 import { chooseForItems, chooseNotes } from './notes';
 
 const note = (id: number, topic: string, text: string, more: Partial<Entry> = {}): Entry =>
-  ({ id, subject: 'math', topic, note: text, pitfalls: '', state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0, ...more });
+  ({ id, subject: 'math', topic, note: text, pitfalls: '', state: 'learned', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '', updated: 0, ...more });
 const notes = [
   note(1, '凑十法', '看大数，分小数，先凑成十。9 + 4 = 13'),
   note(2, '破十法', '个位不够减，先用 10 减。13 − 9 = 4'),

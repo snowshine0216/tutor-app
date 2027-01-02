@@ -36,7 +36,7 @@ const caseSchema = z.object({
 const fileSchema = z.object({ notes: z.array(noteSchema), cases: z.array(caseSchema) });
 
 const toEntry = (n: z.infer<typeof noteSchema>): Entry => ({
-  ...n, pitfalls: n.pitfalls ?? '', term: '一年级 上半学期', learnedOn: '2026-12-01', updated: 1,
+  ...n, pitfalls: n.pitfalls ?? '', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', updated: 1,
 });
 
 const toItem = (c: TeachCaseSpec): TeachItem => ({

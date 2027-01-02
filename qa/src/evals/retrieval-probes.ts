@@ -7,7 +7,7 @@ import { notePicker } from '../../../backend/src/brain/pick';
 import { chooseForItems, chooseNotes } from '../../../backend/src/memory/notes';
 
 const entry = (id: number, topic: string, note: string): Entry =>
-  ({ id, subject: 'math', topic, note, pitfalls: '', state: 'learned', term: '一年级 上半学期', learnedOn: '', updated: 0 });
+  ({ id, subject: 'math', topic, note, pitfalls: '', state: 'learned', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '', updated: 0 });
 // The keyword search finds note 1 for the question and neither of the others.
 const NOTES = [entry(1, '凑十法', '看大数，分小数，先凑成十'), entry(2, '认识钟表', '分针指十二是几时'), entry(3, '量词', '一只鸟')];
 const QUESTION = { question: '8 + 5 =', skill: '进位加法' };

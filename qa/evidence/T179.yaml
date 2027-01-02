@@ -1,0 +1,41 @@
+task: T179
+since: a0525e2c7e08e7bb28ff4e631e65b8230625d89d
+acs:
+  - id: BACKFILL
+    text: 'Opening a pre-T179 DB backfills grade and semester accurately from existing term values (both whole-grade and semester rows), keeps term synced on writes, preserves custom values across rollback/re-migration, and keeps trigger inserts defaulting to 一年级 + 上半学期.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/knowledge-grade-semester.test.ts :: BACKFILL: migrates pre-T179 DB rows from term to grade+semester, defaults trigger inserts, and reconciles rollback writes'
+  - id: SAVE
+    text: 'POST /api/knowledge saves valid grade and semester (including '''' for 全部), defaults omitted values on create to 一年级/上半学期, preserves untouched grade/semester independently on edit and suggested: true, keeps term synced, and rejects invalid/conflicting values with 400 bad_request.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/knowledge-grade-semester.test.ts :: SAVE: saves valid grade/semester, defaults omitted on create, preserves independently on edit/suggested, rejects conflicts'
+  - id: FILTER
+    text: 'GET /api/knowledge filters by grade alone (matching whole-grade + both semesters), by semester alone (exact semester only, excluding whole-grade ''''), and by grade + semester combined with subject/state/learnedOn/q/id/pagination (plus legacy term), rejecting invalid params with 400 bad_request.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/learning.test.ts :: defines Grades 1-6, semesters, and 18 ordered unique canonical terms'
+      - 'test: shared/src/learning.test.ts :: defaults to 一年级 + 上半学期 (一年级 上半学期)'
+      - 'test: shared/src/learning.test.ts :: round-trips formatKnowledgeTerm and splitKnowledgeTerm for all 18 canonical terms'
+      - 'test: shared/src/learning.test.ts :: matches whole grade plus both semesters for grades and exact tag for semesters'
+      - 'test: backend/src/routes/knowledge-grade-semester.test.ts :: FILTER: filters grade alone, semester alone exact, combined, legacy term, pagination, and rejects invalid params'
+      - 'test: backend/src/routes/knowledge-grade-semester.test.ts :: FILTER: matches every generated row across all 6 grades, 2 exact semesters, and 18 legacy terms'
+  - id: PAGE
+    text: '知识库 (1280 px & 390 px) renders separate 年级 and 学期 selects in the editor (defaulting to 一年级 + 上半学期, supporting 全部/上半学期/下半学期) and separate 筛选年级 and 筛选学期 filters in 复习清单 that filter, clear, and reload cleanly (extended J16 passes).'
+    kind: ui
+    evidence:
+      - 'journey: J16 :: 1 term-default-and-create'
+      - 'journey: J16 :: 2 term-edit-quick-learned-and-reload'
+      - 'journey: J16 :: 3 term-filter-clear-and-phone'
+  - id: MAP
+    text: 'Feature guides (j16-notebook.md, README.md) and generated qa/feature-map.yaml match the updated J16 journey (qa/src/feature-map.test.ts passes).'
+    kind: unit
+    evidence:
+      - 'test: qa/src/feature-map.test.ts :: each journey has a complete four-section guide'
+      - 'test: qa/src/feature-map.test.ts :: the generated feature YAML matches the guides and all Playwright journeys'
+  - id: H1
+    text: 'Parent approved the two-part 年级 + 学期 split workflow and spec (docs/SPEC-knowledge-grade-semester-split.md).'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-31 approved SPEC-knowledge-grade-semester-split.md and the two-part 年级+学期 split workflow (全部 label, exact-semester filter, feature map & tests) in session'

@@ -111,7 +111,7 @@ export const entriesForSheet = (notes: readonly ExplainNoteDef[], sheet: Explain
   const allowed = new Set(sheet.noteIds);
   return notes.filter((n) => allowed.has(n.id)).map((n) => ({
     id: n.id, subject: n.subject, topic: n.topic, state: n.state,
-    note: n.note, pitfalls: n.pitfalls, learnedOn: '', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
+    note: n.note, pitfalls: n.pitfalls, learnedOn: '', grade: '一年级', semester: '上半学期', term: DEFAULT_KNOWLEDGE_TERM, updated: 0,
   }));
 };
 

@@ -3,7 +3,7 @@ import type { Entry } from '@tutor/shared';
 import { fakeProvider } from './fake';
 import { makeWorksheet, worksheetIntro } from './worksheet';
 
-const entries: Entry[] = [1, 2, 3].map(id => ({ id, subject: 'math', topic: `知识点${id}`, note: `熟悉方法${id}`, pitfalls: `易错点${id}`, term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 }));
+const entries: Entry[] = [1, 2, 3].map(id => ({ id, subject: 'math', topic: `知识点${id}`, note: `熟悉方法${id}`, pitfalls: `易错点${id}`, grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 }));
 const replies = entries.map(({ id }) => JSON.stringify({ items: [1, 2, 3, 4].map(n => ({
   level: 5 + n % 2, q_zh: `${n}+${id}=?`, q_en: '', answer: String(n + id), choices: [], check: { kind: 'arith', expr: `${n}+${id}` },
 })) }));
@@ -93,8 +93,8 @@ it('T69 (R54): familiar methods are used by default in the prompt, as in the int
 
 it('R94: English worksheet coordinates diversity and no-options across topics and keeps intro Chinese-free', { meta: { guards: ['R94.6'] } }, async () => {
   const enEntries: Entry[] = [
-    { id: 10, subject: 'english', topic: 'Food – orange, bread, dumplings', note: 'I like bread. 我喜欢面包。', pitfalls: 'dumplings 容易漏写 s', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
-    { id: 11, subject: 'english', topic: 'My toys – car, robot, doll', note: 'This is a car.', pitfalls: 'car 和 cat 分不清', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 10, subject: 'english', topic: 'Food – orange, bread, dumplings', note: 'I like bread. 我喜欢面包。', pitfalls: 'dumplings 容易漏写 s', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 11, subject: 'english', topic: 'My toys – car, robot, doll', note: 'This is a car.', pitfalls: 'car 和 cat 分不清', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
   ];
   const req = '1. no more Chinese in the worksheet 2. Diversify the questions, to include 1) filling blanks - with or without options provided 2) dialogue - without or without options provided 3) Reading 4) spelling';
   const batch1 = JSON.stringify({ items: [
@@ -121,8 +121,8 @@ it('R94: English worksheet coordinates diversity and no-options across topics an
 
 it('R94: whole-sheet repair runs when multi-topic batches miss a requested question type across the full sheet', async () => {
   const enEntries: Entry[] = [
-    { id: 10, subject: 'english', topic: 'Food – bread, salad', note: '', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
-    { id: 11, subject: 'english', topic: 'My toys – car, robot', note: '', pitfalls: '', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 10, subject: 'english', topic: 'Food – bread, salad', note: '', pitfalls: '', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
+    { id: 11, subject: 'english', topic: 'My toys – car, robot', note: '', pitfalls: '', grade: '一年级', semester: '上半学期', term: '一年级 上半学期', learnedOn: '2026-12-01', state: 'learned', updated: 1 },
   ];
   const req = 'no Chinese; include fill-in-the-blank (with or without options), dialogue, reading, spelling';
   const batch1 = JSON.stringify({ items: [

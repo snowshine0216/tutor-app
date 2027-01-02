@@ -781,9 +781,10 @@ journeys:
     acIds: []
   - id: J16
     title: Knowledge worksheets
-    result: backfills long notes, tags topics by grade and semester with `筛选年级学期` (exact semester or whole grade),
-      corrects historical associations and generates a multi-topic worksheet. Checks safe Key Points in
-      preview and PDF after multi-selection.
+    result: backfills long notes, tags topics with separate `年级` and `学期` (`全部`, `上半学期`, `下半学期`) selects and
+      filters with `筛选年级` (whole grade) and `筛选学期` (exact semester, excluding whole-grade `全部`), corrects
+      historical associations and generates a multi-topic worksheet. Checks safe Key Points in preview and PDF
+      after multi-selection.
     subFeatures:
       - j16-lesson
       - j16-links
@@ -833,6 +834,7 @@ journeys:
     acIds:
       - T105.W1
       - T178.PAGE
+      - T179.PAGE
   - id: J19
     title: Finish the worksheet first
     result: reads a photo to the end with the question list, 下一题, 上一步, reading aloud, 帮我读懂 opening, 记为待复习题 saved,

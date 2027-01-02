@@ -1,14 +1,19 @@
 import { useLayoutEffect, useRef } from 'react';
 import {
-  DEFAULT_KNOWLEDGE_TERM, KNOWLEDGE_TERMS, LEARNING_STATES, NOTE_LIMITS, SUBJECT_LABELS, SUBJECTS,
-  type Knowledge, type KnowledgeTerm,
+  DEFAULT_KNOWLEDGE_GRADE, DEFAULT_KNOWLEDGE_SEMESTER, KNOWLEDGE_GRADES, KNOWLEDGE_SEMESTER_VALUES,
+  LEARNING_STATES, NOTE_LIMITS, SUBJECT_LABELS, SUBJECTS,
+  type Knowledge, type KnowledgeGrade, type KnowledgeSemester,
 } from '@tutor/shared';
 import { stateLabels } from '../reading/knowledge';
 
 export const blank = (subject: Knowledge['subject'] = 'math'): Knowledge => {
   const d = new Date();
   const learnedOn = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-  return { subject, learnedOn, term: DEFAULT_KNOWLEDGE_TERM, topic: '', state: 'learned', note: '', pitfalls: '' };
+  return {
+    subject, learnedOn,
+    grade: DEFAULT_KNOWLEDGE_GRADE, semester: DEFAULT_KNOWLEDGE_SEMESTER,
+    topic: '', state: 'learned', note: '', pitfalls: '',
+  };
 };
 
 const fields = {
@@ -42,8 +47,10 @@ export const EntryForm = ({ draft, set, save, cancel, busy }: Props) => (
     <div className="lesson-meta">
       <label>科目<select value={draft.subject} onChange={e => set({ ...draft, subject: e.target.value as Knowledge['subject'] })}>
         {SUBJECTS.map(s => <option key={s} value={s}>{SUBJECT_LABELS[s][0]}</option>)}</select></label>
-      <label>年级学期<select value={draft.term ?? DEFAULT_KNOWLEDGE_TERM} onChange={e => set({ ...draft, term: e.target.value as KnowledgeTerm })}>
-        {KNOWLEDGE_TERMS.map(t => <option key={t} value={t}>{t}</option>)}</select></label>
+      <label>年级<select value={draft.grade ?? DEFAULT_KNOWLEDGE_GRADE} onChange={e => set({ ...draft, grade: e.target.value as KnowledgeGrade })}>
+        {KNOWLEDGE_GRADES.map(g => <option key={g} value={g}>{g}</option>)}</select></label>
+      <label>学期<select value={draft.semester ?? DEFAULT_KNOWLEDGE_SEMESTER} onChange={e => set({ ...draft, semester: e.target.value as KnowledgeSemester })}>
+        {KNOWLEDGE_SEMESTER_VALUES.map(s => <option key={s || 'all'} value={s}>{s || '全部'}</option>)}</select></label>
       <label>学习日期<input type="date" value={draft.learnedOn} required onChange={e => set({ ...draft, learnedOn: e.target.value })} /></label>
       <label>掌握情况<select value={draft.state} onChange={e => set({ ...draft, state: e.target.value as Knowledge['state'] })}>
         {LEARNING_STATES.map(s => <option key={s} value={s}>{stateLabels[s]}</option>)}</select></label>

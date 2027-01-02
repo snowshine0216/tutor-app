@@ -168,3 +168,6 @@ T189: [HOLD:unit, SLEEP:ui, QUIET:unit, PANEL:ui, IPAD:human]
 
 # T174 Diary photos and videos via private Cloudflare R2 with parent-adjustable limits. Criteria from docs/SPEC-diary-media-r2.md; approved by the parent 2026-12-30.
 T174: [SIGN:unit, QUOTA:unit, SETTINGS:unit, STORE:unit, PAGE:ui, H1:human]
+
+# T179 Split knowledge grade and semester selector/filter (delta on T178). Criteria from docs/SPEC-knowledge-grade-semester-split.md; approved by the parent 2026-12-31.
+T179: [BACKFILL:unit, SAVE:unit, FILTER:unit, PAGE:ui, MAP:unit, H1:human]
