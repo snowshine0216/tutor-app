@@ -42,9 +42,10 @@ export const collapsedTaskIds = (
   return hidden;
 };
 
-const keptFormFor = (parent: ParentTasks, day: string, sectionId: string | null, tasks: readonly Task[], sections: readonly TaskSection[]) => {
+export const keptFormFor = (parent: ParentTasks, day: string, sectionId: string | null | undefined, tasks: readonly Task[], sections: readonly TaskSection[]) => {
   if (parent.editor?.day !== day) return null;
   if (!parent.editor.task) {
+    if (sectionId === undefined) return null;
     return (parent.editor.sectionId ?? null) === sectionId ? <ParentForm key={parent.editor.openId} day={day} parent={parent} sections={sections} /> : null;
   }
   const hit = tasks.some((t) => t.id === parent.editor?.task?.id);
@@ -118,7 +119,7 @@ const DoneSection = ({ props, done, sections, onUncheck }: {
   onUncheck: RenderTaskOpts['onUncheck'];
 }) => done.tasks.length > 0 ? <SectionGroup kind="done" title={done.name} count={done.tasks.length}
   collapsed={props.collapse.isCollapsed('done')} onToggle={() => props.collapse.toggle('done')}
-  keptOpen={keptFormFor(props.parent, props.view.state.day, null, done.tasks, sections)}>
+  keptOpen={keptFormFor(props.parent, props.view.state.day, undefined, done.tasks, sections)}>
   {renderCards(props, done.tasks, { sections, onUncheck })}
 </SectionGroup> : null;
 

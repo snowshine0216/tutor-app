@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { Task } from './api';
 
 type CollapseState = { day: string; map: Readonly<Record<string, boolean>> };
@@ -28,6 +28,7 @@ export const withDoneCleared = (prev: CollapseState, day: string, empty: boolean
 
 export const useSectionCollapse = (day: string) => {
   const [state, setState] = useState<CollapseState>({ day, map: {} });
+  useEffect(() => { setState((prev) => (prev.day === day ? prev : { day, map: {} })); }, [day]);
   const current = nextCollapseMap(state, day);
   return {
     isCollapsed: (key: string) => isSectionCollapsed(current.map, key),

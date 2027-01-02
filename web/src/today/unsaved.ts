@@ -147,7 +147,7 @@ export const unsavedItems = (
     const cardHidden = entry.day !== state.day || state.dayShown === false || covered;
     return entryItem(entry, cardHidden, gone);
   }),
-  ...photoUnsavedItems(state, editing),
+  ...photoUnsavedItems(state, editing, hiddenIds),
   ...diaryUnsavedItems(diaryEntries, state.dayShown === false ? '' : state.day),
 ];
 

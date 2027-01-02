@@ -12,6 +12,8 @@ import { begin, edit, entryFor, failed } from './saving';
 import { unsavedItems } from './unsaved';
 import { taskKey } from './writes';
 import { CalendarCard } from '../calendar/CalendarCard';
+import { keptFormFor } from '../pages/today-sections';
+import type { ParentTasks } from './useParentTasks';
 
 const noop = () => undefined;
 const sec1: TaskSection = { id: 's1', name: '晨读', sort: 1 };
@@ -116,7 +118,23 @@ describe('SectionGroup and SectionManager markup', () => {
     const opened = withExpandedOnDay({ day: '2026-12-29', map: { s1: true } }, day, 'done');
     expect(opened.day).toBe(day);
     expect(isSectionCollapsed(opened.map, 'done')).toBe(false);
+    const onNext = nextCollapseMap(opened, '2026-12-29');
+    expect(isSectionCollapsed(nextCollapseMap(onNext, day).map, 'done')).toBe(true);
     const cleared = withDoneCleared(opened, day, true);
     expect(isSectionCollapsed(cleared.map, 'done')).toBe(true);
+  });
+
+  it('never renders an add-mode ParentForm in DoneSection and surfaces held photos in collapsed sections', () => {
+    const fakeParent = { editor: { day, sectionId: null, openId: 1, clientId: 'c1' }, busy: false, enabled: true } as unknown as ParentTasks;
+    expect(keptFormFor(fakeParent, day, undefined, [mkTask('d', '已做', { done: true })], [sec1])).toBeNull();
+    expect(keptFormFor(fakeParent, day, null, [], [sec1])).not.toBeNull();
+    const editParent = { ...fakeParent, editor: { day, task: mkTask('d', '已做', { done: true }), openId: 2, clientId: 'c2' } } as unknown as ParentTasks;
+    expect(keptFormFor(editParent, day, undefined, [mkTask('d', '已做', { done: true })], [sec1])).not.toBeNull();
+    const snap = {
+      day, today: day, entries: {}, weeks: { [day]: { load: 'ready' as const, data: { days: [{ day, tasks: [mkTask('d', '已做', { done: true })] }] } } },
+      epoch: 0, visible: true, heldPhotos: { [`${day}/d`]: { title: '已做', photo: { base64: 'x', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,x' }, message: '没传上去' } },
+    };
+    expect(unsavedItems(snap, undefined, undefined, undefined, new Set(['d'])).map((i) => i.kind)).toEqual(['photo']);
+    expect(unsavedItems(snap)).toEqual([]);
   });
 });
