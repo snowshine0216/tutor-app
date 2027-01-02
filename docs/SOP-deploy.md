@@ -456,3 +456,35 @@ ssh -n root@<server-ip> 'journalctl -u tutor-offsite-db -u tutor-offsite-photos 
    ```bash
    rm -rf "$photos_dir"
    ```
+
+## 14. Diary photos & videos bucket (Cloudflare R2, T174)
+
+Diary media uses a **separate private R2 bucket** from the T130 offsite backup bucket (`OFFSITE_*`). Do **not** enable 30-day Object Lock on the diary media bucket — diary items must be immediately deletable.
+
+1. In Cloudflare Dashboard → R2, create a private bucket (for example `tutor-diary-media`). Keep public access **off**.
+2. Create an R2 API token scoped **only** to this bucket with **Object Read & Write** permission.
+3. Add this CORS policy to the bucket (replace `https://<TUTOR_PUBLIC_HOST>` with your real origin; add `http://127.0.0.1:5173` only if testing locally):
+   ```json
+   [
+     {
+       "AllowedOrigins": ["https://<TUTOR_PUBLIC_HOST>"],
+       "AllowedMethods": ["GET", "PUT", "HEAD", "DELETE", "OPTIONS"],
+       "AllowedHeaders": ["content-type", "range"],
+       "ExposeHeaders": ["ETag", "Content-Length", "Content-Range", "Accept-Ranges"],
+       "MaxAgeSeconds": 3600
+     }
+   ]
+   ```
+4. Set all four variables in `/etc/tutor/tutor.env` (leaving all four unset keeps diary media disabled cleanly):
+   ```dotenv
+   DIARY_MEDIA_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com
+   DIARY_MEDIA_BUCKET=tutor-diary-media
+   DIARY_MEDIA_KEY_ID=<key-id>
+   DIARY_MEDIA_KEY_SECRET=<key-secret>
+   ```
+5. Restart Tutor when she is not in a live voice chat:
+   ```bash
+   ssh -n root@<server-ip> 'systemctl restart tutor'
+   ```
+   Verify `diaryMedia.enabled` is `true` in `GET /api/settings` on the loopback port.
+6. Per-day limits (default: 10 photos, 5 videos, 150 MB per video) can be adjusted anytime in `设置 → 日记照片与视频`. Setting photos or videos to `0` disables new uploads while keeping existing items viewable and deletable.

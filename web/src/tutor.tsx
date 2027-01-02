@@ -15,17 +15,24 @@ export type Tutor = {
   clearBubble: (expected: string) => void;
   say: (text: string, opts?: SayOpts) => void; stopSpeech: () => void; think: (on: boolean) => void; talk: (on: boolean) => void;
   pushToTalk: boolean; // default true before settings resolve so UI never flashes always-on mode
+  diaryMedia: boolean | undefined; // undefined while the initial settings request is pending
   applySettings: (s: Partial<Settings>) => void; // hot reload after the parent saves Settings
 };
 
 const TutorCtx = createContext<Tutor | null>(null);
 
 const useInitialSettings = (applySettings: Tutor['applySettings']) => {
+  const [diaryMedia, setDiaryMedia] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     let active = true;
-    void getSettings().then(({ settings }) => { if (active) applySettings(settings); }).catch(() => undefined);
+    void getSettings().then(({ settings, diaryMedia: dm }) => {
+      if (!active) return;
+      applySettings(settings);
+      setDiaryMedia(dm?.enabled === true);
+    }).catch(() => { if (active) setDiaryMedia(false); });
     return () => { active = false; };
   }, [applySettings]);
+  return diaryMedia;
 };
 
 type Prefs = { lang: Lang; tutorName: string; childName: string; readAloud: ReadAloud; grade: string; pushToTalk: boolean };
@@ -53,7 +60,7 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
 
   const preparing = useRef(false);
   const applySettings = useCallback((s: Partial<Settings>) => setPrefs((prev) => mergePrefs(prev, s)), []);
-  useInitialSettings(applySettings);
+  const diaryMedia = useInitialSettings(applySettings);
 
   const hello = greeting(prefs);
 
@@ -83,10 +90,11 @@ export const TutorProvider = ({ children }: { children: ReactNode }) => {
   const think = useCallback((on: boolean) => setMood(on ? 'think' : 'idle'), []);
   const talk = useCallback((on: boolean) => setMood(on ? 'talk' : 'idle'), []);
 
-  const value = useMemo<Tutor>(() => ({ ...prefs, bubble: bubble || hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings }), [prefs, bubble, hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings]);
+  const value = useMemo<Tutor>(() => ({ ...prefs, diaryMedia, bubble: bubble || hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings }), [prefs, diaryMedia, bubble, hello, mood, speech, say, clearBubble, stopSpeech, think, talk, applySettings]);
   return <TutorCtx.Provider value={value}>{children}</TutorCtx.Provider>;
 };
 
+export const useDiaryMediaOn = () => useContext(TutorCtx)?.diaryMedia === true;
 export const useTutor = (): Tutor => {
   const v = useContext(TutorCtx);
   if (!v) throw new Error('useTutor outside TutorProvider');

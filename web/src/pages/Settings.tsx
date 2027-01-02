@@ -4,6 +4,7 @@ import { getSettings, putSettings, type Settings as S, type SettingsResponse } f
 import { useTutor } from '../tutor';
 import { CacheSection } from '../settings/CacheSection';
 import { PushToTalkSection } from '../settings/PushToTalkSection';
+import { DiaryMediaSection } from '../settings/DiaryMediaSection';
 import { OffsiteSection } from '../settings/OffsiteSection';
 import { HtmlTabsSection } from '../settings/HtmlTabsSection';
 import { BrainSlot } from '../settings/BrainSlot';
@@ -188,10 +189,9 @@ export const Settings = () => {
 
       <PushToTalkSection checked={s.pushToTalk} onToggle={(pushToTalk) => save({ pushToTalk })} />
       <VideoDemoSection checked={s.videoDemos} onToggle={(videoDemos) => save({ videoDemos })} />
+      <DiaryMediaSection settings={s} onSave={save} onError={(text) => setStatus({ kind: 'error', text })} />
       <CacheSection enabled={s.cacheGrading} onToggle={(cacheGrading) => save({ cacheGrading })} />
-
-      <FeesSection s={s} saveNum={saveNum} />
-      <ExtraSections />
+      <FeesSection s={s} saveNum={saveNum} /><ExtraSections />
     </section>
   );
 };

@@ -189,4 +189,10 @@ export const MIGRATIONS: readonly string[] = [
      filename TEXT NOT NULL,
      html TEXT NOT NULL
    );`,
+  // 23: T174 diary photos & videos metadata stored in private R2. Rollback-safe CREATE TABLE IF NOT EXISTS.
+  `CREATE TABLE IF NOT EXISTS diary_media (
+     id TEXT PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('photo', 'video')),
+     status TEXT NOT NULL CHECK(status IN ('pending', 'ready', 'deleting', 'cancelled')), mime TEXT NOT NULL,
+     object_key TEXT NOT NULL, thumb_key TEXT, bytes INTEGER NOT NULL CHECK(bytes >= 1), duration_sec REAL, created INTEGER NOT NULL);
+   CREATE INDEX IF NOT EXISTS diary_media_day ON diary_media (day, status, created);`,
 ];

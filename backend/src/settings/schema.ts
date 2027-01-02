@@ -1,7 +1,8 @@
 // Parent settings (SPEC §4.3): schema, defaults, validated patching. Pure.
 import { z } from 'zod';
 import {
-  AGE_MAX, AGE_MIN, charCount, DEFAULT_LEARNER_PROFILE, GRADE_PACKS, LEARNER_NOTE_MAX, TEXTBOOK_FORBIDDEN, TEXTBOOK_MAX, type GradePack,
+  AGE_MAX, AGE_MIN, charCount, DEFAULT_LEARNER_PROFILE, DIARY_PHOTO_LIMIT, DIARY_VIDEO_LIMIT, DIARY_VIDEO_MB_LIMIT,
+  GRADE_PACKS, LEARNER_NOTE_MAX, TEXTBOOK_FORBIDDEN, TEXTBOOK_MAX, type GradePack,
 } from '@tutor/shared';
 import { DEFAULT_BRAIN } from '../brain/defaults';
 
@@ -36,22 +37,29 @@ const textbookField = z.string().trim()
 const learnerNoteField = z.string().trim()
   .refine((s) => charCount(s) <= LEARNER_NOTE_MAX, { message: `老师要知道的事最多 ${LEARNER_NOTE_MAX} 个字` });
 
-const fieldsFor = (packs: readonly GradePack[]) => ({
+const STATIC_FIELDS = {
   grading: brainChoice,
   practice: brainChoice,
   voice: z.enum(VOICE_IDS),
   speed: z.number().int().min(-50).max(100),
   childName: z.string().trim().max(20),
   tutorName: z.string().trim().min(1).max(20),
-  grade: gradeField(packs),
-  age: z.number().int().min(AGE_MIN).max(AGE_MAX),
-  textbook: textbookField,
-  learnerNote: learnerNoteField,
   uiLang: z.enum(['zh', 'en']),
   dailyLimitMin: z.number().int().min(0).max(600),
   fxRate: z.number().gt(0).max(100),
   monthlyBudgetCny: z.number().min(0).max(100000),
   cacheGrading: z.boolean(), videoDemos: z.boolean(), readAloud: z.enum(['doubao', 'browser']), pushToTalk: z.boolean(), // 缓存 / 视频小演示 / 朗读 / 按住说话
+  diaryMaxPhotos: z.number().int().min(DIARY_PHOTO_LIMIT.min).max(DIARY_PHOTO_LIMIT.max),
+  diaryMaxVideos: z.number().int().min(DIARY_VIDEO_LIMIT.min).max(DIARY_VIDEO_LIMIT.max),
+  diaryMaxVideoMb: z.number().int().min(DIARY_VIDEO_MB_LIMIT.min).max(DIARY_VIDEO_MB_LIMIT.max),
+};
+
+const fieldsFor = (packs: readonly GradePack[]) => ({
+  ...STATIC_FIELDS,
+  grade: gradeField(packs),
+  age: z.number().int().min(AGE_MIN).max(AGE_MAX),
+  textbook: textbookField,
+  learnerNote: learnerNoteField,
 });
 
 const FIELDS = fieldsFor(GRADE_PACKS);
@@ -66,6 +74,9 @@ export const DEFAULT_SETTINGS: Settings = {
   ...DEFAULT_LEARNER_PROFILE,
   uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
   cacheGrading: false, readAloud: 'doubao', videoDemos: false, pushToTalk: true,
+  diaryMaxPhotos: DIARY_PHOTO_LIMIT.default,
+  diaryMaxVideos: DIARY_VIDEO_LIMIT.default,
+  diaryMaxVideoMb: DIARY_VIDEO_MB_LIMIT.default,
 };
 
 export type PatchResult = { ok: true; settings: Settings } | { ok: false; fields: Record<string, string> };

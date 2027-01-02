@@ -3,6 +3,7 @@ import { mondayOf } from '../today/days';
 import {
   diaryCanRetry, diaryMaxLength, diaryStatusMessage, type DiaryDayState,
 } from './logic';
+import { DiaryMedia } from './DiaryMedia';
 import type { useDiary } from './useDiary';
 import './diary.css';
 
@@ -70,6 +71,7 @@ export const DiarySection = ({ day, today, diary, voice }: Props) => {
     {entry?.mergedNotice && <p className="diary-notice" role="status">另一台设备也写了这天的日记，两段都放在这里了。</p>}
     <DiaryTextarea key={day} day={day} text={entry?.text ?? ''} disabled={disabled} store={store} />
     <TooLongPanel entry={entry} />
+    <DiaryMedia key={`media-${day}`} day={day} />
     {voice && <div className="diary-actions">{voice}</div>}
   </section>;
 };

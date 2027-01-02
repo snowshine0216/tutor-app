@@ -165,3 +165,6 @@ T175: [ASR:unit, SESSION:unit, PRIVACY:unit, H1:human]
 # T176 Push-to-talk voice button (default ON in 设置) + typing in 检查作业 Teaching Talk and 拍照读题 帮我读懂. Criteria from docs/SPEC-talk-push-to-talk.md; approved by the parent 2026-12-30.
 T176: [FLAG:unit, ASR:unit, PTT:unit, CHECK:ui, READ:ui, H1:human]
 T189: [HOLD:unit, SLEEP:ui, QUIET:unit, PANEL:ui, IPAD:human]
+
+# T174 Diary photos and videos via private Cloudflare R2 with parent-adjustable limits. Criteria from docs/SPEC-diary-media-r2.md; approved by the parent 2026-12-30.
+T174: [SIGN:unit, QUOTA:unit, SETTINGS:unit, STORE:unit, PAGE:ui, H1:human]

@@ -10,6 +10,7 @@ describe('settings defaults (SPEC §4.3)', () => {
       grade: 'g1', age: 7, textbook: '人教版', learnerNote: '',
       uiLang: 'zh', dailyLimitMin: 0, fxRate: 7.1, monthlyBudgetCny: 0,
       cacheGrading: false, readAloud: 'doubao', videoDemos: false, pushToTalk: true,
+      diaryMaxPhotos: 10, diaryMaxVideos: 5, diaryMaxVideoMb: 150,
     });
   });
   it('pushToTalk can be toggled and rejects non-boolean values', () => {

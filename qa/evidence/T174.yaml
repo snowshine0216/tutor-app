@@ -1,0 +1,55 @@
+task: T174
+since: db4252f961ed8660993caccd78bbbd29b471e7dd
+acs:
+  - id: SIGN
+    text: 'Pure SigV4 signer produces valid PUT/GET/HEAD/DELETE signatures and presigned URLs verified against test vectors and the local fake R2 server, with exact content-type/content-length enforcement and zero secret leaks in logs, DB, or Phoenix.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: produces deterministic AWS SigV4 presigned URLs and signed headers matching independent calculation'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: completes PUT, HEAD, GET Range 206, CORS OPTIONS, and DELETE round-trip against fake R2'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: rejects mismatched content-type, mismatched content-length, tampered signature, and expired URLs'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: ignores real process.env in testConfig and redacts keySecret in tracing'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: never stores secrets or signatures in SQLite or logs during an active round-trip'
+  - id: QUOTA
+    text: 'Server atomically enforces live configured photo/video daily caps (default 10/5, min 0, including pending slots), max 120 s video duration, max 4 MB photo / configured video MB cap, rejects invalid MIME/day/ids with 400, verifies R2 HEAD on commit, and sweeps expired pending and queued deleting R2 objects.'
+    kind: unit
+    evidence:
+      - 'test: shared/src/diary-media.test.ts :: refuses whole over-limit batch with clear Chinese message'
+      - 'test: shared/src/diary-media.test.ts :: refuses uploads when max is 0 with disabled message'
+      - 'test: backend/src/routes/diary-media.test.ts :: supports presign, PUT, HEAD-verified commit, list, single delete, and batch delete'
+      - 'test: backend/src/routes/diary-media.test.ts :: rejects commit when object is missing or size mismatches on R2 HEAD'
+      - 'test: backend/src/routes/diary-media.test.ts :: enforces live settings caps, preserves existing items when lowered, and blocks when cap is 0'
+      - 'test: backend/src/routes/diary-media.test.ts :: rejects untrusted MIME, invalid day, duration > 120s, oversize photo/thumb, and batch > 15'
+      - 'test: backend/src/routes/diary-media.test.ts :: retries transiently failed R2 deletes and sweeps expired pending rows'
+      - 'test: backend/src/diary/diary-media-quota.test.ts :: maintains atomic quota invariants across randomized reserve/commit/delete/expire sequences'
+  - id: SETTINGS
+    text: 'Settings validates and persists diaryMaxPhotos (0-50, default 10), diaryMaxVideos (0-20, default 5), and diaryMaxVideoMb (10-500, default 150); lowering a limit preserves existing media and blocks only new uploads above the cap.'
+    kind: unit
+    evidence:
+      - 'test: backend/src/routes/diary-media-settings.test.ts :: defaults diary media limits and keeps valid stored values'
+      - 'test: backend/src/routes/diary-media-settings.test.ts :: rejects out-of-range and non-integer values'
+      - 'test: backend/src/routes/diary-media-settings.test.ts :: persists valid limits and exposes diaryMedia.enabled on /api/settings'
+      - 'test: web/src/diary/diary-media.test.tsx :: renders parent-adjustable limits and validates integer bounds'
+  - id: STORE
+    text: 'diary_media migration survives rollback and re-migration without data loss, and leaving DIARY_MEDIA_* unset disables media cleanly without breaking text/voice diary (partial config fails startup naming the missing variable).'
+    kind: unit
+    evidence:
+      - 'test: backend/src/diary/diary-media-quota.test.ts :: survives rollback to previous schema_version and re-migration without data loss'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: returns undefined when all vars are unset and fails naming missing vars on partial config'
+      - 'test: backend/src/diary/diary-media-sign.test.ts :: validates endpoint scheme/shape and bucket name'
+      - 'test: backend/src/routes/diary-media.test.ts :: returns 503 diary_media_disabled cleanly when DIARY_MEDIA_* is unset'
+  - id: PAGE
+    text: 'In 今天 Diary and 设置 (desktop 1280 px & phone 390 px, backed by offline fake R2), parent can adjust limits (including setting photo max to 0), user can upload compressed photos and a short video with poster thumbnail, preview photo zoom and stream video via HTTP Range 206, see over-limit batch refusal message, toggle multi-select/unselect to bulk-remove items, single-remove an item, and persist across reload with zero console errors.'
+    kind: ui
+    evidence:
+      - 'journey: J29 :: 1 set-photo-limit-2'
+      - 'journey: J29 :: 2 refuse-batch-and-upload-media'
+      - 'journey: J29 :: 3 cap-zero-disables-add'
+      - 'journey: J29 :: 4 photo-zoom-and-video-range-206'
+      - 'journey: J29 :: 5 single-and-bulk-delete'
+      - 'journey: J29 :: 6 reload-and-mobile-390'
+  - id: H1
+    text: 'Parent approves this spec and confirms the R2 bucket/CORS setup and delivered Diary media UX.'
+    kind: human
+    evidence:
+      - 'parent: 2026-12-30 approved SPEC-diary-media-r2.md and settings limits in session'

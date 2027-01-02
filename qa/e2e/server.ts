@@ -22,6 +22,7 @@ import type { BrainSlot } from '../../backend/src/deps';
 import { imageSize, scriptedBrain, sha256Of, type ScriptedReply } from './fake-brain';
 import { applySeed } from './seed';
 import { QA_VIDEO_WORKSPACE, scriptedVideoFetch } from './fake-video';
+import { startFakeR2, type FakeR2 } from '../../backend/src/diary/fake-r2';
 
 export const FIXTURES = fileURLToPath(new URL('../fixtures', import.meta.url));
 
@@ -54,8 +55,16 @@ const scriptedSpeech = (): SpeechProvider => ({
   listen: async (wav) => ({ text: '今天去公圆玩', seconds: Math.max(1, Math.round(wav.length / 32_000)), audioTokens: 0, outputTokens: 0, latencyMs: 1 }),
 });
 
-export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider } = {}): Promise<FakeServer> => {
-  const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
+const r2EnvOf = (r2?: FakeR2): Record<string, string> => (r2 ? {
+  DIARY_MEDIA_ENDPOINT: r2.config.endpoint,
+  DIARY_MEDIA_BUCKET: r2.config.bucket,
+  DIARY_MEDIA_KEY_ID: r2.config.keyId,
+  DIARY_MEDIA_KEY_SECRET: r2.config.keySecret,
+} : {});
+
+export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider; fakeR2?: boolean } = {}): Promise<FakeServer> => {
+  const r2 = o.fakeR2 ? await startFakeR2() : undefined;
+  const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...r2EnvOf(r2), ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
   const db = openDb(join(config.dataDir, 'tutor.sqlite'));
   applySeed(db, o.now ?? new Date());
   const brainForProvider = (id: BrainProviderId) => scriptedBrain(loadReplies(undefined, id), id);
@@ -67,14 +76,14 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
     { serveWeb: true, tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
-  const close = async () => { await app.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
+  const close = async () => { await app.close(); await r2?.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
   return { app, dataDir: config.dataDir, db, brain, settings: () => loadSettings(db), close };
 };
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const port = Number(process.env.QA_PORT ?? 8788);
   if (!existsSync(fileURLToPath(new URL('../../web/dist', import.meta.url)))) console.warn('web/dist is missing: run npm run build first to serve the app');
-  const s = await bootFakeServer({ env: { ...PLACEHOLDER_KEYS } });
+  const s = await bootFakeServer({ env: { ...PLACEHOLDER_KEYS }, fakeR2: true });
   await s.app.listen({ port, host: '127.0.0.1' });
   console.log(`fake-mode tutor on http://127.0.0.1:${port} (dataDir ${s.dataDir}); Ctrl-C to stop`);
   const stop = async () => { await s.close(); process.exit(0); };

@@ -54,6 +54,7 @@ export type Settings = {
   grading: Choice; practice: Choice; voice: string; speed: number;
   childName: string; tutorName: string; uiLang: 'zh' | 'en'; dailyLimitMin: number; fxRate: number; monthlyBudgetCny: number;
   cacheGrading: boolean; readAloud: 'doubao' | 'browser'; videoDemos: boolean; pushToTalk: boolean;
+  diaryMaxPhotos?: number; diaryMaxVideos?: number; diaryMaxVideoMb?: number;
   grade?: string; age?: number; textbook?: string; learnerNote?: string;
 };
 export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
@@ -61,7 +62,7 @@ export type Voice = { id: string; label: string; lang: 'zh' | 'en' };
 export type SettingsResponse = {
   settings: Settings; voices: Voice[]; efforts: Effort[]; models: ModelInfo[];
   grades?: import('@tutor/shared').GradeOption[];
-  features?: { figures: boolean };
+  features?: { figures: boolean }; diaryMedia?: { enabled: boolean };
 };
 export const getSettings = () => call<SettingsResponse>('/api/settings');
 export const putSettings = (patch: Partial<Settings>) =>
