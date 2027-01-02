@@ -1,7 +1,7 @@
 // QA-owned boot of the real app on scripted providers (QD2): real routes, real calculator, real SQLite in a temp
 // dataDir, seeded synthetic history. Brain replies come from qa/fixtures/replies/; voice is scripted (fake-voice-script.ts).
 // backend/src/main.ts and every production path stay untouched. Run it: npm run qa:serve (port 8788).
-import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { FastifyInstance } from 'fastify';
@@ -62,6 +62,24 @@ const r2EnvOf = (r2?: FakeR2): Record<string, string> => (r2 ? {
   DIARY_MEDIA_KEY_SECRET: r2.config.keySecret,
 } : {});
 
+const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
+
+export const stripExternalFonts = (html: string): string =>
+  html.replace(/<link\b[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*/gi, '');
+
+const offlineWebRoot = (dataDir: string): string | undefined => {
+  if (!existsSync(WEB_DIST)) return undefined;
+  const webRoot = join(dataDir, 'web');
+  mkdirSync(webRoot, { recursive: true });
+  for (const entry of readdirSync(WEB_DIST)) {
+    const src = join(WEB_DIST, entry);
+    const dst = join(webRoot, entry);
+    if (entry === 'index.html') writeFileSync(dst, stripExternalFonts(readFileSync(src, 'utf8')));
+    else symlinkSync(src, dst);
+  }
+  return webRoot;
+};
+
 export const bootFakeServer = async (o: { env?: Record<string, string | undefined>; now?: Date; tracing?: TracingLoopOptions; voice?: () => VoiceProvider; speech?: () => SpeechProvider; fakeR2?: boolean } = {}): Promise<FakeServer> => {
   const r2 = o.fakeR2 ? await startFakeR2() : undefined;
   const config = testConfig({ HAPPY_WAN_WORKSPACE_ID: QA_VIDEO_WORKSPACE, ...r2EnvOf(r2), ...o.env }); // a fresh temp dataDir, asserted to be scratch (R2)
@@ -73,7 +91,7 @@ export const bootFakeServer = async (o: { env?: Record<string, string | undefine
   const brainFor = settingsBrainFor(db, pickBrain);
   const app = await buildServer(
     { config, db, brainFor, pickBrain, voice: o.voice ?? (() => fakeVoice().provider), speech: o.speech ?? (() => scriptedSpeech()), videoFetch: scriptedVideoFetch },
-    { serveWeb: true, tracing: o.tracing },
+    { serveWeb: true, webRoot: offlineWebRoot(config.dataDir), tracing: o.tracing },
   );
   const brain = (slot: BrainSlot) => { const p = brainFor(slot); if ('missing' in p) throw new Error(p.missing); return p.provider; };
   const close = async () => { await app.close(); await r2?.close(); db.close(); rmSync(config.dataDir, { recursive: true, force: true }); };
