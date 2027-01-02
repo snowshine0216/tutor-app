@@ -132,6 +132,9 @@ describe('SectionGroup and SectionManager markup', () => {
     expect(keptFormFor(fakeParent, day, null, [], [sec1])).not.toBeNull();
     const editParent = { ...fakeParent, editor: { day, task: mkTask('d', '已做', { done: true }), openId: 2, clientId: 'c2' } } as unknown as ParentTasks;
     expect(keptFormFor(editParent, day, undefined, [mkTask('d', '已做', { done: true })], [sec1])).not.toBeNull();
+    const orphanAdd = { ...fakeParent, editor: { day, sectionId: 's1', openId: 3, clientId: 'c3' } } as unknown as ParentTasks;
+    expect(keptFormFor(orphanAdd, day, null, [], [])).not.toBeNull();
+    expect(keptFormFor(orphanAdd, day, undefined, [mkTask('d', '已做', { done: true })], [])).toBeNull();
     const snap = {
       day, today: day, entries: {}, weeks: { [day]: { load: 'ready' as const, data: { days: [{ day, tasks: [mkTask('d', '已做', { done: true })] }] } } },
       epoch: 0, visible: true, heldPhotos: { [`${day}/d`]: { title: '已做', photo: { base64: 'x', mime: 'image/jpeg', dataUrl: 'data:image/jpeg;base64,x' }, message: '没传上去' } },

@@ -46,7 +46,9 @@ export const keptFormFor = (parent: ParentTasks, day: string, sectionId: string 
   if (parent.editor?.day !== day) return null;
   if (!parent.editor.task) {
     if (sectionId === undefined) return null;
-    return (parent.editor.sectionId ?? null) === sectionId ? <ParentForm key={parent.editor.openId} day={day} parent={parent} sections={sections} /> : null;
+    const raw = parent.editor.sectionId;
+    const target = raw && sections.some((s) => s.id === raw) ? raw : null;
+    return target === sectionId ? <ParentForm key={parent.editor.openId} day={day} parent={parent} sections={sections} /> : null;
   }
   const hit = tasks.some((t) => t.id === parent.editor?.task?.id);
   return hit ? <ParentForm key={parent.editor.openId} day={day} task={parent.editor.task} parent={parent} sections={sections} /> : null;
