@@ -4,18 +4,18 @@ import { addDays, weekdayIndex } from './days';
 type Scope = 'day' | 'onward';
 type TextFields = Pick<Task, 'title' | 'detail' | 'subject'>;
 type Schedule = Pick<Task, 'repeat' | 'weekdays' | 'endDay'>;
-type AddFields = TextFields & Schedule & { startDay: string; id?: string };
+type AddFields = TextFields & Schedule & { startDay: string; id?: string; sectionId?: string | null };
 type DeleteFields = { day: string; scope: Scope };
-type EditFields = DeleteFields & Partial<TextFields & Schedule> & { newId?: string };
+type EditFields = DeleteFields & Partial<TextFields & Schedule> & { newId?: string; sectionId?: string | null };
 
-export type FormDraft = Omit<AddFields, 'endDay'> & { endDay: string; scope: Scope };
+export type FormDraft = Omit<AddFields, 'endDay' | 'sectionId'> & { endDay: string; scope: Scope; sectionId: string | null };
 export type FormErrors = Partial<Record<keyof FormDraft, string>>;
 export type FormRequest =
   | { method: 'POST'; url: string; payload: AddFields | DeleteFields }
   | { method: 'PATCH'; url: string; payload: EditFields };
 type Result = { request?: FormRequest; errors?: FormErrors };
 
-export const formFor = (day: string, task?: Task): FormDraft => ({
+export const formFor = (day: string, task?: Task, defaultSectionId: string | null = null): FormDraft => ({
   title: task?.title ?? '',
   detail: task?.detail ?? '',
   subject: task?.subject ?? 'other',
@@ -24,6 +24,7 @@ export const formFor = (day: string, task?: Task): FormDraft => ({
   weekdays: task?.repeat === 'weekly' ? [...task.weekdays] : [weekdayIndex(day) + 1],
   endDay: task?.endDay ?? '',
   scope: task && task.repeat !== 'none' ? 'day' : 'onward',
+  sectionId: task?.sectionId ?? defaultSectionId ?? null,
 });
 
 const MAX_DAY = '2099-12-31';
@@ -62,7 +63,9 @@ const scheduleErrors = (start: string, { repeat, weekdays, endDay }: Schedule): 
 const addTask = (draft: FormDraft, text: TextFields, schedule: Schedule): Result => {
   const errors = { ...textErrors(text), ...scheduleErrors(draft.startDay, schedule) };
   if (Object.keys(errors).length) return { errors };
-  return { request: { method: 'POST', url: '/api/tasks', payload: { ...text, ...schedule, startDay: draft.startDay } } };
+  return { request: { method: 'POST', url: '/api/tasks', payload: {
+    ...text, ...schedule, startDay: draft.startDay, ...(draft.sectionId !== null ? { sectionId: draft.sectionId } : {}),
+  } } };
 };
 
 const hasAny = (keys: readonly string[], targets: readonly string[]) => targets.some((k) => keys.includes(k));
@@ -82,7 +85,8 @@ const editTask = (draft: FormDraft, day: string, task: Task, text: TextFields, s
   const start = day > task.startDay ? day : task.startDay;
   const errors = { ...textErrors(text), ...(changingSchedule ? scheduleErrors(start, schedule) : {}) };
   if (Object.keys(errors).length) return { errors };
-  const changed = { ...textChanges(task, text, force), ...(changingSchedule ? schedule : {}) };
+  const sectionChange = draft.sectionId !== (task.sectionId ?? null) || force.includes('sectionId') ? { sectionId: draft.sectionId } : {};
+  const changed = { ...textChanges(task, text, force), ...sectionChange, ...(changingSchedule ? schedule : {}) };
   const empty = !Object.keys(changed).length;
   if (empty && !force.length) return {};
   // After an unconfirmed try the form must hear from the server before it closes, also when nothing seems to have changed.

@@ -9,7 +9,7 @@ import type { createTodayStore } from './store';
 import { hasSavingNotice, isFormDirty, sameFormDraft, type ParentNotice } from './unsaved';
 import { newClientUuid } from './write-meta';
 
-type Edit = { day: string; task?: Task; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number; clientId: string; lastSubmitted?: LastSubmittedForm };
+type Edit = { day: string; task?: Task; sectionId?: string | null; draft?: FormDraft; noticeKey?: string; fromNotice?: boolean; openId: number; clientId: string; lastSubmitted?: LastSubmittedForm };
 type Store = ReturnType<typeof createTodayStore>;
 type Position = { editor?: Edit; focusReturn?: FocusReturn };
 type KeptDraft = { openId: number; draft: FormDraft };
@@ -25,7 +25,7 @@ type KeptSubmitted = { openId: number; info: LastSubmittedForm };
 
 const shouldKeepDraft = (editor: Edit, draft: FormDraft, lastSubmitted?: LastSubmittedForm) => {
   if (editor.fromNotice && editor.draft && sameFormDraft(draft, editor.draft)) return false;
-  return isFormDirty(draft, editor.day, editor.task)
+  return isFormDirty(draft, editor.day, editor.task, editor.sectionId ?? null)
     || differsFromSubmitted(draft, lastSubmitted)
     || Boolean(editor.fromNotice && editor.draft && !sameFormDraft(draft, editor.draft));
 };
@@ -133,8 +133,8 @@ const openNoticeEditor = (
   } });
 };
 
-const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>, day: string, task?: Task) => {
-  if (!task) { view.reset({ editor: { day, openId: view.nextId(), clientId: newClientUuid() } }); return; }
+const openTaskEditor = (store: Store, view: ReturnType<typeof useParentPosition>, day: string, task?: Task, sectionId: string | null = null) => {
+  if (!task) { view.reset({ editor: { day, sectionId, openId: view.nextId(), clientId: newClientUuid() } }); return; }
   store.actions(day, task).close();
   const kept = store.snapshot().parentNotices?.findLast((n) => n.day === day && n.task?.id === task.id);
   if (kept) {
@@ -179,9 +179,9 @@ export const useParentTasks = (store: Store) => {
   const running = useRef(false);
   const view = useParentPosition();
   useAutoDayNotice(store, view, running);
-  const open = (day: string, task?: Task) => {
+  const open = (day: string, task?: Task, sectionId: string | null = null) => {
     if (running.current || (task && taskBlocked(store.snapshot(), day, task))) return;
-    store.cancelCheck(); leaveEditor(store, view, running, {}); openTaskEditor(store, view, day, task);
+    store.cancelCheck(); leaveEditor(store, view, running, {}); openTaskEditor(store, view, day, task, sectionId);
   };
   const toggle = () => { if (!running.current) { store.cancelCheck(); leaveEditor(store, view, running, { resetWhenEmpty: true }); enable((previous) => !previous); } };
   return {

@@ -5,6 +5,8 @@ import { createPhotoActions, nextHeldPhotos, nextMessages, nextPhotoStates, type
 import { withoutTaskPhoto, withTaskPhotos, type HeldPhoto, type TaskPhotoState } from './photo-state';
 import { clearCheckMessagesMatching, dismissPhotoState, nextPhotoWeeks, recoveredEntries, remapPhotoRecord, remapUnsavableEntries, type TaskRenameInfo } from './photo-store-ops';
 import { isDayShown, stateBox, updateWeek, withoutTask, type AffectedTask, type Load, type TodaySnapshot, type WeekState } from './store-state';
+import type { SectionApi } from './sections-api';
+import { createSectionActions } from './store-layout';
 import { hasPending, weekDisposition, type Entry } from './saving';
 import { createNoticeActions, goneRecordFor, upsertGoneRecord } from './unsaved';
 import { waitForTask } from './wait-task';
@@ -34,7 +36,11 @@ function complete(reader: Reader, week: string, request: Request, data?: Week) {
   const result: WeekState = data
     ? { load: 'ready', data, overlapsSave: overlapsSave(state.entries, week) }
     : { ...state.weeks[week], load: 'failed' };
-  reader.publish({ weeks: { ...state.weeks, [week]: result }, entries: data ? recoveredEntries(state.entries, data) : state.entries });
+  reader.publish({
+    weeks: { ...state.weeks, [week]: result },
+    entries: data ? recoveredEntries(state.entries, data) : state.entries,
+    ...(data?.sections ? { sections: data.sections } : {}),
+  });
 }
 
 function load(reader: Reader, week: string) {
@@ -167,10 +173,10 @@ const writerFor = (reader: Reader, put: typeof putDay, makeMeta?: MetaProvider) 
   settled: (key, entry, task) => settled(reader, key, entry, task),
 });
 
-type TodayApi = { get: typeof getWeek; put: typeof putDay; makeMeta?: MetaProvider } & PhotoApi;
+type TodayApi = { get: typeof getWeek; put: typeof putDay; makeMeta?: MetaProvider; sections?: SectionApi } & PhotoApi;
 
 const buildStoreView = (reader: Reader, box: ReturnType<typeof stateBox>, writes: ReturnType<typeof writerFor>, resolved: TodayApi) => ({
-  ...writes, ...createNoticeActions(box), ...createPhotoActions(photoCallbacks(reader, resolved)),
+  ...writes, ...createNoticeActions(box), ...createPhotoActions(photoCallbacks(reader, resolved)), ...createSectionActions(box, resolved.sections),
   refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
   show: (today: string) => show(reader, today), select: (day: string) => select(reader, writes.closeEditors, day),
   leave: () => { cancelCheck(reader); box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },

@@ -42,7 +42,7 @@ export type ParentSaveAccess = {
   store: ParentSaveStore;
 };
 
-const SUBMITTED_FIELDS = ['title', 'detail', 'subject', 'startDay', 'repeat', 'weekdays', 'endDay', 'scope'] as const;
+const SUBMITTED_FIELDS = ['title', 'detail', 'subject', 'startDay', 'repeat', 'weekdays', 'endDay', 'scope', 'sectionId'] as const;
 const submittedValue = (draft: FormDraft, key: (typeof SUBMITTED_FIELDS)[number]): unknown => {
   if (key === 'title') return draft.title.trim();
   if (key === 'endDay') return draft.repeat === 'none' ? null : draft.endDay || null;

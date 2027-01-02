@@ -1,0 +1,99 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Task, Week } from './api';
+import { formFor, buildRequest } from './form';
+import { createTodayStore } from './store';
+import type { SectionApi } from './sections-api';
+import { TaskRequestError } from './api';
+import { isFormDirty } from './unsaved';
+
+const day = '2026-12-28';
+const nextWeek = '2027-01-04';
+const sec1 = { id: 's1', name: '晨读', sort: 1 };
+const sec2 = { id: 's2', name: '晚练', sort: 2 };
+
+const mkTask = (id: string, title: string, over: Partial<Task> = {}): Task => ({
+  id, title, subject: 'math', detail: '', repeat: 'daily', weekdays: [], startDay: day, endDay: null,
+  done: false, minutes: null, difficulty: null, note: '', sectionId: null, manualOrder: null, ...over,
+});
+
+const mkWeek = (d: string, tasks: Task[], sections = [sec1]): Week => ({
+  days: [{ day: d, tasks }], sections,
+});
+
+const makeStore = (weeks: Record<string, Week>, sectionApi?: SectionApi) =>
+  createTodayStore({
+    get: async (from) => weeks[from] ?? { days: [{ day: from, tasks: [] }], sections: [sec1] },
+    put: async () => { throw new Error('unused'); },
+    sections: sectionApi,
+  }, day);
+
+const waitTick = () => new Promise((resolve) => setTimeout(resolve, 10));
+
+describe('TodayStore sections and optimistic reorder', () => {
+  it('loads sections from week response and reorders optimistically across loaded weeks', async () => {
+    const putTaskOrder = vi.fn().mockResolvedValue({ sectionId: 's1', orderedIds: ['b', 'a'] });
+    const store = makeStore({
+      [day]: mkWeek(day, [mkTask('a', 'A'), mkTask('b', 'B')]),
+      [nextWeek]: mkWeek(nextWeek, [mkTask('a', 'A'), mkTask('b', 'B')]),
+    }, { postSection: vi.fn(), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder });
+    store.show(day);
+    store.watchWeeks([nextWeek]);
+    await waitTick();
+    expect(store.snapshot().sections).toEqual([sec1]);
+    await store.reorderTasks('s1', ['b', 'a'], 'b');
+    expect(putTaskOrder).toHaveBeenCalledWith('s1', ['b', 'a'], 'b');
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
+      .toEqual([['a', 's1', 1], ['b', 's1', 0]]);
+    expect(store.snapshot().weeks[nextWeek]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
+      .toEqual([['a', 's1', 1], ['b', 's1', 0]]);
+  });
+
+  it('rolls back loaded weeks and sets orderError when putTaskOrder fails', async () => {
+    const putTaskOrder = vi.fn().mockRejectedValue(new Error('network'));
+    const store = makeStore({ [day]: mkWeek(day, [mkTask('a', 'A'), mkTask('b', 'B')]) },
+      { postSection: vi.fn(), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder });
+    store.show(day);
+    await waitTick();
+    await store.reorderTasks('s1', ['b', 'a'], 'b');
+    expect(store.snapshot().orderError).toBe('排序没保存，请重试。');
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
+      .toEqual([['a', null, null], ['b', null, null]]);
+  });
+
+  it('creates, renames, handles duplicate error, and deletes section resetting tasks to default', async () => {
+    const api = {
+      postSection: vi.fn().mockResolvedValueOnce(sec2).mockRejectedValueOnce(new TaskRequestError(409, 'duplicate_name')),
+      patchSection: vi.fn().mockResolvedValue({ ...sec2, name: '睡前' }),
+      deleteSection: vi.fn().mockResolvedValue({ deleted: true as const }),
+      putTaskOrder: vi.fn(),
+    };
+    const store = makeStore({ [day]: mkWeek(day, [mkTask('a', 'A', { sectionId: 's1', manualOrder: 0 })]) }, api);
+    store.show(day);
+    await waitTick();
+    expect(await store.createSection('晚练')).toEqual({ ok: true, section: sec2 });
+    expect(store.snapshot().sections?.map((s) => s.id)).toEqual(['s1', 's2']);
+    expect(await store.createSection('晚练')).toMatchObject({ ok: false, code: 'duplicate_name', message: '已有同名分区。' });
+    expect(await store.renameSection('s2', '睡前')).toEqual({ ok: true, section: { ...sec2, name: '睡前' } });
+    expect(await store.deleteSection('s1')).toEqual({ ok: true });
+    expect(store.snapshot().sections?.map((s) => s.id)).toEqual(['s2']);
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks[0]).toMatchObject({ id: 'a', sectionId: null, manualOrder: null });
+  });
+});
+
+describe('form sectionId support', () => {
+  it('binds defaultSectionId, tracks dirtiness, and includes sectionId on POST/PATCH only when needed', () => {
+    const draft = formFor(day, undefined, 's1');
+    expect(draft.sectionId).toBe('s1');
+    expect(isFormDirty(draft, day, undefined, 's1')).toBe(false);
+    expect(isFormDirty({ ...draft, sectionId: 's2' }, day, undefined, 's1')).toBe(true);
+    expect(buildRequest({ ...draft, title: '读课文' }, day)).toMatchObject({ request: { method: 'POST', payload: { sectionId: 's1' } } });
+    const existing = mkTask('a', '读课文', { sectionId: 's1' });
+    expect(buildRequest(formFor(day, existing), day, existing)).toEqual({});
+    expect(buildRequest({ ...formFor(day, existing), sectionId: 's2' }, day, existing)).toEqual({
+      request: { method: 'PATCH', url: '/api/tasks/a', payload: { day, scope: 'day', sectionId: 's2' } },
+    });
+    expect(buildRequest({ ...formFor(day, existing), sectionId: null }, day, existing)).toEqual({
+      request: { method: 'PATCH', url: '/api/tasks/a', payload: { day, scope: 'day', sectionId: null } },
+    });
+  });
+});

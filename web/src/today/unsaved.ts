@@ -90,10 +90,10 @@ const sortedDays = (days: readonly number[]) => [...days].sort((a, b) => a - b).
 export const sameFormDraft = (a: FormDraft, b: FormDraft): boolean =>
   a.title === b.title && a.detail === b.detail && a.subject === b.subject
   && a.startDay === b.startDay && a.repeat === b.repeat && a.endDay === b.endDay
-  && a.scope === b.scope && sortedDays(a.weekdays) === sortedDays(b.weekdays);
+  && a.scope === b.scope && (a.sectionId ?? null) === (b.sectionId ?? null) && sortedDays(a.weekdays) === sortedDays(b.weekdays);
 
-export const isFormDirty = (draft: FormDraft, day: string, task?: Task): boolean =>
-  !sameFormDraft(draft, formFor(day, task));
+export const isFormDirty = (draft: FormDraft, day: string, task?: Task, defaultSectionId: string | null = null): boolean =>
+  !sameFormDraft(draft, formFor(day, task, defaultSectionId));
 
 const goneItem = (record: GoneRecord): UnsavedItem => ({
   kind: 'gone-record',

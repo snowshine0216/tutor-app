@@ -31,8 +31,8 @@ export type LastSubmittedForm = {
   laterPatchNewId?: string;
 };
 
-const ALL_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'startDay', 'endDay'] as const;
-const NON_SCHEDULE_KEYS = ['title', 'subject', 'detail'] as const;
+const ALL_KEYS = ['title', 'subject', 'detail', 'repeat', 'weekdays', 'startDay', 'endDay', 'sectionId'] as const;
+const NON_SCHEDULE_KEYS = ['title', 'subject', 'detail', 'sectionId'] as const;
 
 const isAddUrl = (req: FormRequest) => req.method === 'POST' && req.url === '/api/tasks';
 

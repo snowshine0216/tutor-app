@@ -1,12 +1,12 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { Task } from './api';
+import type { Task, TaskSection } from './api';
 import { buildDelete, buildRequest, formFor, type FormDraft, type FormErrors } from './form';
 import { MainFields, ScheduleFields, ScopeFields } from './ParentFields';
 import { sentFormKeys } from './parent-idempotency';
 import { isFormDirty } from './unsaved';
 import type { ParentTasks } from './useParentTasks';
 
-type Props = { day: string; task?: Task; parent: ParentTasks };
+type Props = { day: string; task?: Task; parent: ParentTasks; sections?: readonly TaskSection[] };
 
 const DeletePrompt = ({ task, confirm, cancel }: {
   task: Task; confirm: (scope: FormDraft['scope']) => void; cancel: () => void;
@@ -50,9 +50,10 @@ const useSyncDraft = (parent: ParentTasks, dirty: boolean, draft: FormDraft) => 
 };
 
 const useDraft = (day: string, task: Task | undefined, parent: ParentTasks) => {
-  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task));
+  const defaultSection = parent.editor?.sectionId ?? null;
+  const [draft, setDraft] = useState(() => parent.editor?.draft ?? formFor(day, task, defaultSection));
   const [errors, setErrors] = useState<FormErrors>({});
-  useSyncDraft(parent, isFormDirty(draft, day, task), draft);
+  useSyncDraft(parent, isFormDirty(draft, day, task, defaultSection), draft);
   const update = (patch: Partial<FormDraft>) => { setDraft((old) => ({ ...old, ...patch })); setErrors({}); };
   const save = () => {
     if (parent.busy || parent.feedback?.missing) return;
@@ -87,7 +88,7 @@ export const ParentForm = (props: Props) => {
     onSubmit={(event) => { event.preventDefault(); if (!deleting) save(); }}>
     <h3>{title}</h3>
     <fieldset className="today-parent-controls" disabled={parent.busy}>
-      <MainFields {...fields} day={day} task={task} focus={focus} />
+      <MainFields {...fields} day={day} task={task} focus={focus} sections={props.sections} />
       {(!scoped || fields.draft.scope === 'onward') && <ScheduleFields {...fields} />}
       {scoped && <ScopeFields {...fields} />}
       <Actions {...props} deleting={deleting} prompt={prompt} draft={fields.draft} />

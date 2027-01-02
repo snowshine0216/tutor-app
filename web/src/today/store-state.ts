@@ -1,4 +1,4 @@
-import type { Patch, Task, Week } from './api';
+import type { Patch, Task, TaskSection, Week } from './api';
 import { mondayOf } from './days';
 import type { HeldPhotos, PhotoStates } from './photo-state';
 import type { GoneRecord, ParentNotice } from './unsaved';
@@ -26,6 +26,8 @@ export type TodaySnapshot = {
   parentNotices?: readonly ParentNotice[];
   savingNoticeKeys?: ReadonlySet<string>;
   savingNoticeTitles?: Readonly<Record<string, string>>;
+  sections?: readonly TaskSection[];
+  orderError?: string;
 };
 
 export const isDayShown = (
@@ -53,6 +55,7 @@ const mergeTask = (old: Task, task: Task, sent?: Patch): Task =>
   sent ? { ...old, ...sent } : { ...task, ...(old.photos !== undefined ? { photos: old.photos } : {}) };
 
 export const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): Week => ({
+  ...data,
   days: data.days.map((row) => row.day !== day ? row : {
     ...row,
     tasks: row.tasks.map((old) => old.id === task.id ? mergeTask(old, task, sent) : old),
@@ -60,6 +63,7 @@ export const updateWeek = (data: Week, day: string, task: Task, sent?: Patch): W
 });
 
 export const withoutTask = (data: Week, affected: AffectedTask): Week => ({
+  ...data,
   days: data.days.map((row) => {
     const changed = affected.scope === 'day' ? row.day === affected.day : row.day >= affected.day;
     return changed ? { ...row, tasks: row.tasks.filter((task) => task.id !== affected.id) } : row;

@@ -1,5 +1,8 @@
+import type { TaskSection } from '@tutor/shared';
 import type { FormRequest } from './form';
 import type { WriteMeta } from './write-meta';
+
+export type { TaskSection };
 
 export type Difficulty = 'easy' | 'right' | 'hard';
 export type TaskPhoto = { name: string; url: string };
@@ -14,10 +17,12 @@ export type Task = Fields & {
   weekdays: number[];
   startDay: string;
   endDay: string | null;
+  sectionId?: string | null;
+  manualOrder?: number | null;
   photos?: readonly TaskPhoto[];
 };
 export type TaskPutReply = Task & { noteMerged?: boolean; noteOther?: string; stale?: readonly (keyof Fields)[] };
-export type Week = { days: { day: string; tasks: Task[] }[] };
+export type Week = { days: { day: string; tasks: Task[] }[]; sections?: TaskSection[] };
 
 const errorBody = async (response: Response) => {
   try {
@@ -29,13 +34,14 @@ const errorBody = async (response: Response) => {
   } catch { return {}; }
 };
 
-const json = async <T>(response: Response): Promise<T> => {
+export const parseTaskJson = async <T>(response: Response): Promise<T> => {
   if (!response.ok) {
     const { code, note } = await errorBody(response);
     throw new TaskRequestError(response.status, code, note);
   }
   return response.json() as Promise<T>;
 };
+const json = parseTaskJson;
 
 export class TaskRequestError extends Error {
   constructor(readonly status: number, readonly code?: string, readonly note?: string) { super('Task request failed'); }
