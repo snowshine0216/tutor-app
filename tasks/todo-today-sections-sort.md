@@ -4,6 +4,9 @@ Spec: [SPEC-today-sections-sort.md](../docs/SPEC-today-sections-sort.md) · Plan
 
 ## Tasks
 
+- [ ] **T192 Today tasks: alphabetical default, drag-and-drop sort, Done grouping & custom sections**
+  - Accept: SORT default alphabetical ordering (`zh-CN` natural) within active sections and `已完成`, with strict weak ordering when combined with `manualOrder` (unit); DRAG pure reorder computation, `PUT /api/tasks/order` persistence (within and across sections, concurrent-delete safe), and frontend optimistic/rollback handling (unit); GROUP marking done moves any task to collapsed `已完成`, sections expand/collapse cleanly, unchecking restores original section, and `去看看` expands collapsed section (ui); SECTIONS additive Migration 24 rollback safety, section CRUD & validation, deleting a section returns tasks to `待完成` without losing records, and repeat splits preserve section/order (unit); PAGE Playwright J24 (1280 px & 390 px) proves alphabetical default, drag-and-drop reorder within & across sections across reload & repeating days, done grouping/collapse/undo, and custom section create/rename/delete + section-scoped task creation (ui); MAP `.claude/skills/verify-tutor/features/j24-today.md`, `README.md`, and generated `qa/feature-map.yaml` match J24 (`feature-map.test.ts` and C6 pass) (unit); H1 parent approved SPEC-today-sections-sort.md and all 4 behavioural decisions 2027-01-02 (human).
+
 - [x] **Task 1 — Pure layout core (`shared/src/task-layout.ts`)**
   - Acceptance: `compareTaskTitle`, `compareTasksInSection`, `groupTasksForDay`, `computeReorder` pass unit & property tests (strict weak ordering, `zh-CN` natural collation, Done grouping, uncheck restoration, intra/cross-section reorder).
   - Verify: `npm test -w shared && npm run typecheck -w shared`
