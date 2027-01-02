@@ -13,7 +13,7 @@ import type { BrainChoice } from '../../backend/src/brain/defaults';
 import type { BrainProviderId } from '../../backend/src/brain/types';
 import { imageSize, scriptedBrain, sha256Of, type ScriptedReply } from './fake-brain';
 import { fakeVoice } from '../../backend/src/voice/fake-provider';
-import { loadReplies, PLACEHOLDER_KEYS } from './server';
+import { loadReplies, offlineWebRoot, PLACEHOLDER_KEYS } from './server';
 import { png, REPLIES } from './figure-sheets';
 
 const photoReply = ({ sheet, text }: (typeof REPLIES)[number]): ScriptedReply => {
@@ -30,7 +30,7 @@ const db = openDb(join(dataDir, 'tutor.sqlite'));
 const brainOf = (id: BrainProviderId) => scriptedBrain([...REPLIES.map(photoReply), ...loadReplies(undefined, id)], id);
 const brains = { qwen: brainOf('qwen'), deepseek: brainOf('deepseek') };
 const pickBrain = (c: BrainChoice) => ({ provider: brains[c.provider], effort: c.effort });
-const app = await buildServer({ config, db, brainFor: settingsBrainFor(db, pickBrain), pickBrain, voice: () => fakeVoice().provider }, { serveWeb: true });
+const app = await buildServer({ config, db, brainFor: settingsBrainFor(db, pickBrain), pickBrain, voice: () => fakeVoice().provider }, { serveWeb: true, webRoot: offlineWebRoot(dataDir) });
 await app.listen({ port, host: '127.0.0.1' });
 // A browser's keep-alive connection would hold a graceful close open: drop them first so the database always closes.
 const stop = async () => { app.server.closeAllConnections(); await app.close(); db.close(); process.exit(0); };

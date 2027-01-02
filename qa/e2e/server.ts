@@ -67,9 +67,10 @@ const WEB_DIST = fileURLToPath(new URL('../../web/dist', import.meta.url));
 export const stripExternalFonts = (html: string): string =>
   html.replace(/<link\b[^>]*href="https:\/\/fonts\.(?:googleapis|gstatic)\.com[^"]*"[^>]*>\s*/gi, '');
 
-const offlineWebRoot = (dataDir: string): string | undefined => {
+export const offlineWebRoot = (dataDir: string): string | undefined => {
   if (!existsSync(WEB_DIST)) return undefined;
   const webRoot = join(dataDir, 'web');
+  rmSync(webRoot, { recursive: true, force: true });
   mkdirSync(webRoot, { recursive: true });
   for (const entry of readdirSync(WEB_DIST)) {
     const src = join(WEB_DIST, entry);
