@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { computeReorder, groupTasksForDay, type ReorderPlan } from '@tutor/shared';
+import { computeKeyReorder, computeReorder, type ReorderPlan } from '@tutor/shared';
 import type { Task, TaskSection } from './api';
 
 const DRAG_THRESHOLD_PX = 6;
@@ -20,6 +20,7 @@ type Options = {
   sections: readonly TaskSection[];
   disabled: boolean;
   onReorder: (plan: ReorderPlan) => void;
+  onKeyMove?: (plan: ReorderPlan) => void;
 };
 
 const toLayout = (tasks: readonly Task[]) =>
@@ -48,15 +49,7 @@ export const findDropTarget = (
 
 export const computeKeyMove = (
   tasks: readonly Task[], sections: readonly TaskSection[], taskId: string, delta: -1 | 1,
-): ReorderPlan | null => {
-  const grouped = groupTasksForDay(toLayout(tasks), sections);
-  const group = [grouped.todo, ...grouped.custom].find((g) => g.tasks.some((t) => t.id === taskId));
-  if (!group) return null;
-  const idx = group.tasks.findIndex((t) => t.id === taskId);
-  const next = idx + delta;
-  if (next < 0 || next >= group.tasks.length) return null;
-  return computeReorder(toLayout(tasks), sections, taskId, group.id, next);
-};
+): ReorderPlan | null => computeKeyReorder(toLayout(tasks), sections, taskId, delta);
 
 const shouldStartPointer = (e: ReactPointerEvent<HTMLButtonElement>, disabled: boolean) =>
   !disabled && (e.pointerType === 'touch' || e.button === 0);
@@ -115,6 +108,13 @@ const makeHandleBinder = (
   },
 });
 
+const focusMovedHandle = (id: string) => {
+  requestAnimationFrame(() => {
+    const el = document.querySelector<HTMLButtonElement>(`[data-task-card="${id}"] .today-drag-handle`);
+    el?.focus();
+  });
+};
+
 export const useTaskDrag = (opts: Options) => {
   const ref = useRef<ActiveDrag | null>(null);
   const [draggingId, setDraggingId] = useState<string | null>(null);
@@ -124,7 +124,10 @@ export const useTaskDrag = (opts: Options) => {
   const moveByKey = (taskId: string, delta: -1 | 1) => {
     if (opts.disabled) return;
     const plan = computeKeyMove(opts.tasks, opts.sections, taskId, delta);
-    if (plan) opts.onReorder(plan);
+    if (!plan) return;
+    opts.onKeyMove?.(plan);
+    opts.onReorder(plan);
+    focusMovedHandle(plan.movedId);
   };
   const bindHandle = makeHandleBinder(ref, draggingId, opts, setDraggingId, setDropTarget, reset, moveByKey);
   return { draggingId, dropTarget, bindHandle, moveByKey };

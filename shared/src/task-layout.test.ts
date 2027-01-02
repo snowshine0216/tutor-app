@@ -3,6 +3,7 @@ import {
   applyOrderToTasks,
   compareTasksInSection,
   compareTaskTitle,
+  computeKeyReorder,
   computeReorder,
   groupTasksForDay,
   isValidSectionName,
@@ -125,7 +126,28 @@ describe('computeReorder and applyOrderToTasks', () => {
     const tasks = [item('a', 'A'), item('b', 'B'), item('c', 'C')];
     expect(computeReorder(tasks, [], 'a', null, 2)).toEqual({ sectionId: null, orderedIds: ['b', 'c', 'a'], movedId: 'a' });
     expect(computeReorder(tasks, [], 'c', null, -5)).toEqual({ sectionId: null, orderedIds: ['c', 'a', 'b'], movedId: 'c' });
+    expect(computeReorder(tasks, [], 'b', null, -1)).toEqual({ sectionId: null, orderedIds: ['b', 'a', 'c'], movedId: 'b' });
     expect(computeReorder(tasks, [], 'a', null, 99)).toEqual({ sectionId: null, orderedIds: ['b', 'c', 'a'], movedId: 'a' });
+  });
+
+  it('sorts done tasks alphabetically even when manualOrder is reversed', () => {
+    const tasks = [
+      item('z', 'Zebra', { done: true, manualOrder: 0 }),
+      item('a', 'Alpha', { done: true, manualOrder: 5 }),
+    ];
+    const { done } = groupTasksForDay(tasks, []);
+    expect(done.tasks.map((t) => t.id)).toEqual(['a', 'z']);
+  });
+
+  it('computes keyboard reorder within and across sections including empty custom sections', () => {
+    const secs = [section('s1', '空分区', 1), section('s2', '晚练', 2)];
+    const tasks = [item('a', 'A'), item('b', 'B'), item('c', 'C', { sectionId: 's2' }), item('d', 'D', { done: true })];
+    expect(computeKeyReorder(tasks, secs, 'a', -1)).toBeNull();
+    expect(computeKeyReorder(tasks, secs, 'a', 1)).toEqual({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'a' });
+    expect(computeKeyReorder(tasks, secs, 'b', 1)).toEqual({ sectionId: 's1', orderedIds: ['b'], movedId: 'b' });
+    expect(computeKeyReorder(tasks, secs, 'c', -1)).toEqual({ sectionId: 's1', orderedIds: ['c'], movedId: 'c' });
+    expect(computeKeyReorder(tasks, secs, 'c', 1)).toBeNull();
+    expect(computeKeyReorder(tasks, secs, 'd', -1)).toBeNull();
   });
 
   it('moves an active task into another or empty custom section', () => {

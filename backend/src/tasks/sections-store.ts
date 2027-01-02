@@ -82,11 +82,12 @@ export const upsertSeriesLayout = (db: Db, seriesId: string, sectionId: string |
     .run(seriesId, sectionId, manualOrder);
 };
 
-const existingSeriesIds = (db: Db, ids: readonly string[]): Set<string> => {
-  if (!ids.length) return new Set();
+const existingSeriesSections = (db: Db, ids: readonly string[]): Map<string, string | null> => {
+  if (!ids.length) return new Map();
   const placeholders = ids.map(() => '?').join(',');
-  const rows = db.prepare(`SELECT id FROM task_series WHERE id IN (${placeholders})`).all(...ids) as { id: string }[];
-  return new Set(rows.map((r) => r.id));
+  const rows = db.prepare(`SELECT s.id, l.section_id FROM task_series s
+    LEFT JOIN task_series_layout l ON l.series_id = s.id WHERE s.id IN (${placeholders})`).all(...ids) as { id: string; section_id: string | null }[];
+  return new Map(rows.map((r) => [r.id, r.section_id]));
 };
 
 export const reorderTasks = (
@@ -97,9 +98,9 @@ export const reorderTasks = (
 ): SectionOutcome<{ sectionId: string | null; orderedIds: string[] }> =>
   inTaskTx(db, () => {
     if (sectionId !== null && !getTaskSection(db, sectionId)) return { ok: false, code: 'not_found' };
-    if (movedId !== undefined && !existingSeriesIds(db, [movedId]).has(movedId)) return { ok: false, code: 'not_found' };
-    const alive = existingSeriesIds(db, orderedIds);
-    const kept = orderedIds.filter((id) => alive.has(id));
+    if (movedId !== undefined && !existingSeriesSections(db, [movedId]).has(movedId)) return { ok: false, code: 'not_found' };
+    const current = existingSeriesSections(db, orderedIds);
+    const kept = orderedIds.filter((id) => current.has(id) && (id === movedId || current.get(id) === sectionId));
     kept.forEach((id, idx) => upsertSeriesLayout(db, id, sectionId, idx));
     return { ok: true, value: { sectionId, orderedIds: kept } };
   });

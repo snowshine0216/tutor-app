@@ -14,10 +14,11 @@ import { sessionWriteMeta, type MetaProvider } from './write-meta';
 import { createWrites, type Entries } from './writes';
 
 export type { Load, TodaySnapshot };
-type Request = { epoch: number; week: number };
+type Request = { epoch: number; week: number; sectionsVersion: number };
+type LayoutCtrl = ReturnType<typeof createSectionActions>;
 type Reader = ReturnType<typeof stateBox> & {
   get: typeof getWeek; requests: Map<string, Request>; watched: Set<string>;
-  weekEpochs: Map<string, number>; loadedWeeks: Map<string, number>; checkToken: number;
+  weekEpochs: Map<string, number>; loadedWeeks: Map<string, number>; checkToken: number; layout: LayoutCtrl;
 };
 
 const wanted = (reader: Reader, state = reader.snapshot()) =>
@@ -33,19 +34,15 @@ function complete(reader: Reader, week: string, request: Request, data?: Week) {
   if (disposition === 'reload' || request.week !== weekEpochOf(reader.weekEpochs, week)) { load(reader, week); return; }
   reader.requests.delete(week);
   if (data) bumpWeek(reader.loadedWeeks, week);
-  const result: WeekState = data
-    ? { load: 'ready', data, overlapsSave: overlapsSave(state.entries, week) }
-    : { ...state.weeks[week], load: 'failed' };
-  reader.publish({
-    weeks: { ...state.weeks, [week]: result },
-    entries: data ? recoveredEntries(state.entries, data) : state.entries,
-    ...(data?.sections ? { sections: data.sections } : {}),
-  });
+  const nextData = data ? reader.layout.applyLoadedWeek(data) : undefined;
+  const result: WeekState = nextData ? { load: 'ready', data: nextData, overlapsSave: overlapsSave(state.entries, week) } : { ...state.weeks[week], load: 'failed' };
+  const freshSections = data?.sections && request.sectionsVersion === reader.layout.layoutVersion() ? { sections: data.sections } : {};
+  reader.publish({ weeks: { ...state.weeks, [week]: result }, entries: nextData ? recoveredEntries(state.entries, nextData) : state.entries, ...freshSections });
 }
 
 function load(reader: Reader, week: string) {
   const { epoch, weeks } = reader.snapshot();
-  const request = { epoch, week: weekEpochOf(reader.weekEpochs, week) };
+  const request = { epoch, week: weekEpochOf(reader.weekEpochs, week), sectionsVersion: reader.layout.layoutVersion() };
   reader.requests.set(week, request);
   reader.publish({ weeks: { ...weeks, [week]: { ...weeks[week], load: 'loading' } } });
   void reader.get(week, addDays(week, 6)).then((d) => complete(reader, week, request, d), () => complete(reader, week, request));
@@ -176,7 +173,7 @@ const writerFor = (reader: Reader, put: typeof putDay, makeMeta?: MetaProvider) 
 type TodayApi = { get: typeof getWeek; put: typeof putDay; makeMeta?: MetaProvider; sections?: SectionApi } & PhotoApi;
 
 const buildStoreView = (reader: Reader, box: ReturnType<typeof stateBox>, writes: ReturnType<typeof writerFor>, resolved: TodayApi) => ({
-  ...writes, ...createNoticeActions(box), ...createPhotoActions(photoCallbacks(reader, resolved)), ...createSectionActions(box, resolved.sections),
+  ...writes, ...createNoticeActions(box), ...createPhotoActions(photoCallbacks(reader, resolved)), ...reader.layout.actions,
   refresh: (affected?: AffectedTask) => refresh(reader, affected), subscribe: box.subscribe, snapshot: box.snapshot,
   show: (today: string) => show(reader, today), select: (day: string) => select(reader, writes.closeEditors, day),
   leave: () => { cancelCheck(reader); box.publish({ visible: false, goneNotice: undefined }); reader.requests.clear(); writes.closeEditors(); },
@@ -193,6 +190,7 @@ const buildStoreView = (reader: Reader, box: ReturnType<typeof stateBox>, writes
 export const createTodayStore = (api?: TodayApi, first = localDay(new Date())) => {
   const resolved: TodayApi = api ?? { get: getWeek, put: putDay, makeMeta: sessionWriteMeta };
   const box = stateBox(first);
-  const reader: Reader = { ...box, get: resolved.get, requests: new Map(), watched: new Set(), weekEpochs: new Map(), loadedWeeks: new Map(), checkToken: 0 };
+  const layout = createSectionActions(box, resolved.sections);
+  const reader: Reader = { ...box, get: resolved.get, requests: new Map(), watched: new Set(), weekEpochs: new Map(), loadedWeeks: new Map(), checkToken: 0, layout };
   return buildStoreView(reader, box, writerFor(reader, resolved.put, resolved.makeMeta), resolved);
 };

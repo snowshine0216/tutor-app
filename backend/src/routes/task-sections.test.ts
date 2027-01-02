@@ -82,7 +82,7 @@ describe('POST/PATCH /api/tasks sectionId and PUT /api/tasks/order', () => {
   it('persists PUT /api/tasks/order atomically and handles concurrent sibling deletion', () => withApp(async ({ app }) => {
     const s = (await postSec(app, { name: '数学' })).json() as { id: string };
     const a = (await postTask(app, { title: '口算10' })).json() as { id: string };
-    const b = (await postTask(app, { title: '口算2' })).json() as { id: string };
+    const b = (await postTask(app, { title: '口算2', sectionId: s.id })).json() as { id: string };
     const init = await getDay(app);
     expect(init.sections).toEqual([s]);
     expect(init.days[0].tasks.map((t) => t.id)).toEqual([b.id, a.id]);
@@ -107,5 +107,18 @@ describe('POST/PATCH /api/tasks sectionId and PUT /api/tasks/order', () => {
     for (const p of bads) expect((await putOrder(app, p)).statusCode, JSON.stringify(p)).toBe(400);
     expect((await putOrder(app, { sectionId: randomUUID(), orderedIds: [id] })).statusCode).toBe(404);
     expect((await putOrder(app, { sectionId: null, orderedIds: [id], movedId: randomUUID() })).statusCode).toBe(404);
+  }));
+
+  it('preserves another device section move on stale PUT /api/tasks/order (B5)', () => withApp(async ({ app }) => {
+    const s = (await postSec(app, { name: '晨读' })).json() as { id: string };
+    const a = (await postTask(app, { title: 'Alpha' })).json() as { id: string };
+    const b = (await postTask(app, { title: 'Beta' })).json() as { id: string };
+    expect((await putOrder(app, { sectionId: s.id, orderedIds: [a.id], movedId: a.id })).statusCode).toBe(200);
+    const stale = await putOrder(app, { sectionId: null, orderedIds: [b.id, a.id], movedId: b.id });
+    expect(stale.statusCode).toBe(200);
+    expect(stale.json()).toEqual({ sectionId: null, orderedIds: [b.id] });
+    const rows = (await getDay(app)).days[0].tasks;
+    expect(rows.find((t) => t.id === a.id)).toMatchObject({ sectionId: s.id, manualOrder: 0 });
+    expect(rows.find((t) => t.id === b.id)).toMatchObject({ sectionId: null, manualOrder: 0 });
   }));
 });

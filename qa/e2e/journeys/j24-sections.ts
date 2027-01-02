@@ -80,7 +80,8 @@ const checkCustomCrud = async (page: Page, day: string, tag: string) => {
   await createSectionUi(page, c2);
   await addTaskInSection(page, c1, taskName, addDays(day, 1));
   await mark(page, taskName).click();
-  await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'true');
+  await expect(secToggle(page, '已完成')).toHaveAttribute('aria-expanded', 'false');
+  await expandDone(page);
   await expect(section(page, '已完成').getByRole('heading', { name: taskName })).toBeVisible();
   await mark(page, taskName, true).click();
   await expect(section(page, c1).getByRole('heading', { name: taskName })).toBeVisible();

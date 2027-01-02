@@ -15,20 +15,25 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  min-width: 0;
 }
 .today-section-toggle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
+  max-width: 100%;
   min-height: 44px;
   padding: 4px 8px;
   border: 0;
   border-radius: 12px;
   background: transparent;
   color: inherit;
+  text-align: left;
   font: 700 18px/1.2 "Noto Sans SC", "PingFang SC", system-ui, sans-serif;
   cursor: pointer;
 }
+.today-section-title { min-width: 0; overflow-wrap: anywhere; word-break: break-word; }
 .today-section-chevron { font-size: 15px; color: var(--soft); }
 .today-section-count { font-size: 15px; color: var(--soft); font-weight: 600; }
 .today-section-actions { display: flex; flex-wrap: wrap; gap: 6px; }

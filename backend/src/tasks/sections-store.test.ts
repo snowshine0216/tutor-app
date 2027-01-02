@@ -148,4 +148,31 @@ describe('task store layout integration', () => {
     expect(updated.ok && { sectionId: updated.value.sectionId, manualOrder: updated.value.manualOrder })
       .toEqual({ sectionId: null, manualOrder: 0 });
   });
+
+  it('does not pull a sibling moved by another device back into a stale section reorder (B5)', () => {
+    const d = open();
+    const sec = createTaskSection(d, '晨读');
+    const a = createTaskSeries(d, taskInput({ title: 'Alpha' }));
+    const b = createTaskSeries(d, taskInput({ title: 'Beta' }));
+    if (!sec.ok || !a.ok || !b.ok) throw new Error('expected ok');
+    expect(reorderTasks(d, sec.value.id, [a.value.id], a.value.id).ok).toBe(true);
+    const stale = reorderTasks(d, null, [b.value.id, a.value.id], b.value.id);
+    expect(stale).toEqual({ ok: true, value: { sectionId: null, orderedIds: [b.value.id] } });
+    expect(getSeriesLayout(d, a.value.id)).toEqual({ sectionId: sec.value.id, manualOrder: 0 });
+    expect(getSeriesLayout(d, b.value.id)).toEqual({ sectionId: null, manualOrder: 0 });
+  });
+
+  it('rolls back reorderTasks atomically when a SQLite failure occurs mid-write and leaves task_days untouched', () => {
+    const d = open();
+    const t1 = createTaskSeries(d, taskInput({ title: 'A' }));
+    const t2 = createTaskSeries(d, taskInput({ title: 'B' }));
+    if (!t1.ok || !t2.ok) throw new Error('expected ok');
+    const dayCols = (d.prepare('PRAGMA table_info(task_days)').all() as { name: string }[]).map((c) => c.name);
+    expect(dayCols).toEqual(['series_id', 'day', 'done', 'minutes', 'difficulty', 'note', 'skipped']);
+    d.exec(`CREATE TRIGGER fail_second_layout BEFORE INSERT ON task_series_layout
+      WHEN (SELECT COUNT(*) FROM task_series_layout) >= 1 BEGIN SELECT RAISE(ABORT, 'boom'); END`);
+    expect(() => reorderTasks(d, null, [t1.value.id, t2.value.id], t1.value.id)).toThrow('boom');
+    expect(getSeriesLayout(d, t1.value.id)).toEqual({ sectionId: null, manualOrder: null });
+    expect(getSeriesLayout(d, t2.value.id)).toEqual({ sectionId: null, manualOrder: null });
+  });
 });

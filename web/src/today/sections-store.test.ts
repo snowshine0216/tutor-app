@@ -28,6 +28,12 @@ const makeStore = (weeks: Record<string, Week>, sectionApi?: SectionApi) =>
   }, day);
 
 const waitTick = () => new Promise((resolve) => setTimeout(resolve, 10));
+const deferred = <T,>() => {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej; });
+  return { promise, resolve, reject };
+};
 
 describe('TodayStore sections and optimistic reorder', () => {
   it('loads sections from week response and reorders optimistically across loaded weeks', async () => {
@@ -77,6 +83,43 @@ describe('TodayStore sections and optimistic reorder', () => {
     expect(await store.deleteSection('s1')).toEqual({ ok: true });
     expect(store.snapshot().sections?.map((s) => s.id)).toEqual(['s2']);
     expect(store.snapshot().weeks[day]?.data?.days[0].tasks[0]).toMatchObject({ id: 'a', sectionId: null, manualOrder: null });
+  });
+
+  it('applies optimistic reorder synchronously and reverts consecutive failed moves (B4)', async () => {
+    const d1 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
+    const d2 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
+    const putTaskOrder = vi.fn().mockReturnValueOnce(d1.promise).mockReturnValueOnce(d2.promise);
+    const base = [mkTask('a', 'A', { manualOrder: 0 }), mkTask('b', 'B', { manualOrder: 1 }), mkTask('c', 'C', { manualOrder: 2 })];
+    const store = makeStore({ [day]: mkWeek(day, base) }, { postSection: vi.fn(), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder });
+    store.show(day); await waitTick();
+    const p1 = store.reorderTasks('s1', ['a'], 'a');
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.find((t) => t.id === 'a')?.sectionId).toBe('s1');
+    const p2 = store.reorderTasks(null, ['c', 'b'], 'c');
+    d1.reject(new Error('fail1')); d2.reject(new Error('fail2'));
+    await Promise.all([p1, p2]);
+    expect(store.snapshot().orderError).toBe('排序没保存，请重试。');
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
+      .toEqual([['a', null, 0], ['b', null, 1], ['c', null, 2]]);
+  });
+
+  it('reverts only failed cross-section move and ignores stale GET sections (B4, N1)', async () => {
+    const dGet = deferred<Week>(); const d1 = deferred<{ sectionId: string | null; orderedIds: string[] }>();
+    const base = [mkTask('a', 'A', { manualOrder: 0 }), mkTask('b', 'B', { manualOrder: 1 }), mkTask('c', 'C', { manualOrder: 2 })];
+    const putTaskOrder = vi.fn().mockReturnValueOnce(d1.promise).mockResolvedValueOnce({ sectionId: null, orderedIds: ['c', 'b'] });
+    const store = createTodayStore({
+      get: vi.fn().mockResolvedValueOnce(mkWeek(day, base)).mockReturnValueOnce(dGet.promise),
+      put: async () => { throw new Error('unused'); },
+      sections: { postSection: vi.fn().mockResolvedValue(sec2), patchSection: vi.fn(), deleteSection: vi.fn(), putTaskOrder },
+    }, day);
+    store.show(day); await waitTick(); store.refresh(); await store.createSection('晚练');
+    dGet.resolve(mkWeek(day, base, [sec1])); await waitTick();
+    expect(store.snapshot().sections?.map((s) => s.id)).toEqual(['s1', 's2']);
+    const p1 = store.reorderTasks('s1', ['a'], 'a');
+    await store.reorderTasks(null, ['c', 'b'], 'c');
+    d1.reject(new Error('fail1')); await p1;
+    expect(store.snapshot().orderError).toBe('排序没保存，请重试。');
+    expect(store.snapshot().weeks[day]?.data?.days[0].tasks.map((t) => [t.id, t.sectionId, t.manualOrder]))
+      .toEqual([['a', null, 0], ['b', null, 1], ['c', null, 0]]);
   });
 });
 

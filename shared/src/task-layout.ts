@@ -120,6 +120,25 @@ export const computeReorder = <T extends TaskLayoutItem>(
   return { sectionId: targetSectionId, orderedIds: [...dest.slice(0, idx), dragId, ...dest.slice(idx)], movedId: dragId };
 };
 
+export const computeKeyReorder = <T extends TaskLayoutItem>(
+  tasks: readonly T[],
+  sections: readonly TaskSection[],
+  taskId: string,
+  delta: -1 | 1,
+): ReorderPlan | null => {
+  const { todo, custom } = groupTasksForDay(tasks, sections);
+  const groups = [todo, ...custom];
+  const gIdx = groups.findIndex((g) => g.tasks.some((t) => t.id === taskId));
+  const group = groups[gIdx];
+  if (!group) return null;
+  const tIdx = group.tasks.findIndex((t) => t.id === taskId);
+  const nextIdx = tIdx + delta;
+  if (nextIdx >= 0 && nextIdx < group.tasks.length) return computeReorder(tasks, sections, taskId, group.id, nextIdx);
+  const targetGroup = groups[gIdx + delta];
+  if (!targetGroup) return null;
+  return computeReorder(tasks, sections, taskId, targetGroup.id, delta === 1 ? 0 : targetGroup.tasks.length);
+};
+
 export const applyOrderToTasks = <T extends TaskLayoutItem>(
   tasks: readonly T[],
   sectionId: string | null,

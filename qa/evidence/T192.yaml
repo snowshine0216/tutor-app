@@ -9,6 +9,7 @@ acs:
       - 'test: shared/src/task-layout.test.ts :: tie-breaks collator-equal titles by raw title then id'
       - 'test: shared/src/task-layout.test.ts :: puts manualOrder ascending ahead of null tasks sorted alphabetically'
       - 'test: shared/src/task-layout.test.ts :: satisfies strict weak ordering over randomized inputs'
+      - 'test: shared/src/task-layout.test.ts :: sorts done tasks alphabetically even when manualOrder is reversed'
       - 'test: web/src/today/sections-ui.test.tsx :: orders WeekCell tasks via groupTasksForDay'
   - id: DRAG
     text: 'Pure reorder computation, PUT /api/tasks/order persistence (within and across sections, concurrent-delete safe), and frontend optimistic/rollback handling.'
@@ -18,13 +19,19 @@ acs:
       - 'test: shared/src/task-layout.test.ts :: moves an active task into another or empty custom section'
       - 'test: shared/src/task-layout.test.ts :: rejects unknown, done, or missing target section'
       - 'test: shared/src/task-layout.test.ts :: applies dense manualOrder and sectionId without mutating unrelated tasks'
+      - 'test: shared/src/task-layout.test.ts :: computes keyboard reorder within and across sections including empty custom sections'
       - 'test: backend/src/tasks/sections-store.test.ts :: reorders atomically, validates movedId/sectionId, ignores concurrently deleted siblings, and sorts range output'
+      - 'test: backend/src/tasks/sections-store.test.ts :: does not pull a sibling moved by another device back into a stale section reorder (B5)'
+      - 'test: backend/src/tasks/sections-store.test.ts :: rolls back reorderTasks atomically when a SQLite failure occurs mid-write and leaves task_days untouched'
       - 'test: backend/src/routes/task-sections.test.ts :: persists PUT /api/tasks/order atomically and handles concurrent sibling deletion'
+      - 'test: backend/src/routes/task-sections.test.ts :: preserves another device section move on stale PUT /api/tasks/order (B5)'
       - 'test: backend/src/routes/task-sections.test.ts :: rejects malformed, empty, duplicate, oversized, or missing order payloads'
       - 'test: web/src/today/sections-store.test.ts :: loads sections from week response and reorders optimistically across loaded weeks'
       - 'test: web/src/today/sections-store.test.ts :: rolls back loaded weeks and sets orderError when putTaskOrder fails'
+      - 'test: web/src/today/sections-store.test.ts :: applies optimistic reorder synchronously and reverts consecutive failed moves (B4)'
+      - 'test: web/src/today/sections-store.test.ts :: reverts only failed cross-section move and ignores stale GET sections (B4, N1)'
       - 'test: web/src/today/drag.test.tsx :: computes intra-section and empty custom section drop targets from bounding rects'
-      - 'test: web/src/today/drag.test.tsx :: computes keyboard ArrowUp/ArrowDown moves within the task section'
+      - 'test: web/src/today/drag.test.tsx :: computes keyboard ArrowUp/ArrowDown moves within and across sections including empty sections (B8)'
       - 'test: web/src/today/drag.test.tsx :: renders drag handle on active cards and omits it on done cards'
       - 'test: web/src/today/drag.test.tsx :: disables drag handle when locked or editing'
   - id: GROUP
@@ -63,6 +70,8 @@ acs:
       - 'test: web/src/today/sections-ui.test.tsx :: omits body when collapsed and omits drop target on done section'
       - 'test: web/src/today/sections-ui.test.tsx :: validates custom section names client-side and renders add button in SectionManager'
       - 'test: web/src/today/sections-ui.test.tsx :: renders 分区 select in ParentFields'
+      - 'test: web/src/today/sections-ui.test.tsx :: keeps open editor mounted hidden when collapsed (B1) and surfaces failed saves in collapsed sections (B2)'
+      - 'test: web/src/today/sections-ui.test.tsx :: expands target day section for 去看看 (B3) and resets done collapse when done count hits zero (B6)'
   - id: PAGE
     text: 'Playwright J24 (1280 px & 390 px) proves alphabetical default, drag-and-drop reorder within & across sections across reload & repeating days, done grouping/collapse/undo, and custom section create/rename/delete + section-scoped task creation.'
     kind: ui

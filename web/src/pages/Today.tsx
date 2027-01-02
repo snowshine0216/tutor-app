@@ -25,7 +25,7 @@ import type { DictationTarget } from '../dictation/store-types';
 import { activeTasks, dayTasks, missingPhotoNotice, todayLine } from '../today/view';
 import { taskKey } from '../today/writes';
 import { unsavedHandlers } from './today-handlers';
-import { GroupedTasks } from './today-sections';
+import { collapsedTaskIds, GroupedTasks } from './today-sections';
 import '../today/today.css';
 import '../today/sections.css';
 
@@ -112,7 +112,7 @@ const Tasks = ({
     <ParentTools view={view} parent={parent} />
     {orderError && <p className="today-save-status today-save-failed" role="alert">{orderError}</p>}
     {missingPhoto && <p className="today-save-status today-save-failed" role="status">{missingPhoto}</p>}
-    {showGroups && <GroupedTasks view={view} rows={rows} parent={parent} expanded={expanded} expand={expand}
+    {showGroups && <GroupedTasks view={view} rows={rows} load={load} parent={parent} expanded={expanded} expand={expand}
       collapse={collapse} check={check} dictation={dictation} />}
   </TaskSection>;
 };
@@ -127,9 +127,16 @@ const Calendar = ({ view, diary, cal }: { view: View; diary: DiaryView; cal: Tod
 const goToVoice = (view: View, cal: TodayView, expand: Expand, collapse: ReturnType<typeof useSectionCollapse>) => (target: DictationTarget) => {
   cal.onSelectDay(target.day);
   if (target.kind !== 'note') return;
-  const hit = dayTasks(view.state, target.day).find((t) => t.id === target.taskId);
-  if (hit) collapse.ensureExpanded(taskSectionKey(hit));
+  const hit = dayTasks(view.store.snapshot(), target.day).find((t) => t.id === target.taskId);
+  if (hit) collapse.expandOnDay(target.day, taskSectionKey(hit));
   expand((prev) => ({ ...prev, [taskKey(target.day, target.taskId)]: true }));
+};
+
+const todayUnsaved = (view: View, diary: DiaryView, parent: ParentTasks, cal: TodayView, collapse: ReturnType<typeof useSectionCollapse>) => {
+  const { day } = view.state;
+  const hiddenIds = collapsedTaskIds(dayTasks(view.state, day), view.state.sections ?? [], collapse.isCollapsed);
+  const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
+  return unsavedItems(view.state, diary.state.entries, editing, cal.zoom !== 'day' ? parent.currentNotice() : undefined, hiddenIds);
 };
 
 const TodayBody = ({ view, diary, parent, expanded, expand }: {
@@ -138,9 +145,9 @@ const TodayBody = ({ view, diary, parent, expanded, expand }: {
   const { day, today } = view.state;
   const cal = useTodayView(view, diary, parent);
   const collapse = useSectionCollapse(day);
-  const handlers = unsavedHandlers(view, diary, parent, expand, cal, collapse.ensureExpanded);
+  const handlers = unsavedHandlers(view, diary, parent, expand, cal, collapse.expandOnDay);
   const editing = parent.editor?.day === day && parent.editor.task ? { day, id: parent.editor.task.id } : undefined;
-  const items = unsavedItems(view.state, diary.state.entries, editing, cal.zoom !== 'day' ? parent.currentNotice() : undefined);
+  const items = todayUnsaved(view, diary, parent, cal, collapse);
   return <DictationProvider day={day} today={view} diary={diary} onGoTo={goToVoice(view, cal, expand, collapse)}>
     <div className="today-page" onInputCapture={() => view.store.cancelCheck()}>
       <Calendar view={view} diary={diary} cal={cal} />

@@ -39,11 +39,13 @@ describe('drag hit testing and keyboard reorder', () => {
     expect(findDropTarget(50, 500, 'a', root)).toBeNull();
   });
 
-  it('computes keyboard ArrowUp/ArrowDown moves within the task section', () => {
-    const tasks = [mkTask('a', 'A'), mkTask('b', 'B'), mkTask('c', 'C', { sectionId: 's1' }), mkTask('d', 'D', { done: true })];
+  it('computes keyboard ArrowUp/ArrowDown moves within and across sections including empty sections (B8)', () => {
+    const tasks = [mkTask('a', 'A'), mkTask('b', 'B'), mkTask('c', 'C', { sectionId: 's2' }), mkTask('d', 'D', { done: true })];
     expect(computeKeyMove(tasks, [sec1, sec2], 'a', -1)).toBeNull();
     expect(computeKeyMove(tasks, [sec1, sec2], 'a', 1)).toEqual({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'a' });
-    expect(computeKeyMove(tasks, [sec1, sec2], 'b', -1)).toEqual({ sectionId: null, orderedIds: ['b', 'a'], movedId: 'b' });
+    expect(computeKeyMove(tasks, [sec1, sec2], 'b', 1)).toEqual({ sectionId: 's1', orderedIds: ['b'], movedId: 'b' });
+    expect(computeKeyMove(tasks, [sec1, sec2], 'c', -1)).toEqual({ sectionId: 's1', orderedIds: ['c'], movedId: 'c' });
+    expect(computeKeyMove(tasks, [sec1, sec2], 'c', 1)).toBeNull();
     expect(computeKeyMove(tasks, [sec1, sec2], 'd', -1)).toBeNull();
   });
 });

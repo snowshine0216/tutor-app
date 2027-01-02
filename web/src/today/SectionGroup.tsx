@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import type { TaskSection } from './api';
 import { addTaskButtonId } from './parent-review';
 import { validateSectionNameClient } from './SectionManager';
@@ -20,6 +20,7 @@ type Props = {
   onAdd?: () => void;
   onRename?: (id: string, name: string) => Promise<SectionMutationResult>;
   onDelete?: (id: string) => Promise<SectionMutationResult>;
+  keptOpen?: ReactNode;
   children?: ReactNode;
 };
 
@@ -116,13 +117,16 @@ const SectionHeader = (props: Props & { onMode: (mode: Mode) => void }) => (
 );
 
 export const SectionGroup = (props: Props) => {
-  const { kind, section, title, count, collapsed, isDropTarget, emptyLabel, onRename, onDelete, children } = props;
+  const { kind, section, title, count, collapsed, isDropTarget, emptyLabel, parent, onRename, onDelete, keptOpen, children } = props;
   const [mode, setMode] = useState<Mode>('none');
+  const editing = Boolean(parent?.enabled);
+  useEffect(() => { if (!editing) setMode('none'); }, [editing]);
   const dropAttr = kind === 'done' ? undefined : (section?.id ?? 'default');
   return <section className={sectionClass(kind, isDropTarget)} data-section-drop={dropAttr} aria-label={title}>
     <SectionHeader {...props} onMode={(next) => setMode((cur) => (cur === next ? 'none' : next))} />
-    {mode === 'rename' && section && onRename && <SectionRenameForm section={section} onRename={onRename} onDone={() => setMode('none')} />}
-    {mode === 'delete' && section && onDelete && <SectionDeleteConfirm section={section} onDelete={onDelete} onDone={() => setMode('none')} />}
+    {editing && mode === 'rename' && section && onRename && <SectionRenameForm section={section} onRename={onRename} onDone={() => setMode('none')} />}
+    {editing && mode === 'delete' && section && onDelete && <SectionDeleteConfirm section={section} onDelete={onDelete} onDone={() => setMode('none')} />}
+    {keptOpen && <div hidden={collapsed}>{keptOpen}</div>}
     {!collapsed && <div className="today-section-body">
       {children}
       {count === 0 && emptyLabel && <p className="today-summary today-section-empty">{emptyLabel}</p>}

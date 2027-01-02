@@ -5,9 +5,12 @@ import type { Task, TaskSection } from './api';
 import { day, task } from './fixtures.test-helper';
 import { SectionGroup } from './SectionGroup';
 import { SectionManager, validateSectionNameClient } from './SectionManager';
-import { isSectionCollapsed, nextCollapseMap, taskSectionKey } from './useSectionCollapse';
+import { isSectionCollapsed, nextCollapseMap, taskSectionKey, withDoneCleared, withExpandedOnDay } from './useSectionCollapse';
 import { MainFields } from './ParentFields';
 import { formFor } from './form';
+import { begin, edit, entryFor, failed } from './saving';
+import { unsavedItems } from './unsaved';
+import { taskKey } from './writes';
 import { CalendarCard } from '../calendar/CalendarCard';
 
 const noop = () => undefined;
@@ -87,6 +90,33 @@ describe('SectionGroup and SectionManager markup', () => {
       info={(d) => ({ day: d, tasks: d === day ? tasks : [], hasDiary: false, diaryText: '' })}
       loadStatus="ready" weekStatus={() => 'ready'} onZoom={noop} onShift={noop} onSelectDay={noop} onRetry={noop} />);
     expect(calHtml.indexOf('口算2')).toBeLessThan(calHtml.indexOf('口算10'));
-    expect(calHtml.indexOf('口算10')).toBeLessThan(calHtml.indexOf('已做'));
+    expect(calHtml.indexOf('口算10')).toBeLessThan(calHtml.indexOf('朗读'));
+    expect(calHtml.indexOf('朗读')).toBeLessThan(calHtml.indexOf('已做'));
+  });
+
+  it('keeps open editor mounted hidden when collapsed (B1) and surfaces failed saves in collapsed sections (B2)', () => {
+    const html = renderToStaticMarkup(
+      <SectionGroup kind="custom" section={sec1} title="晨读" count={1} collapsed onToggle={noop}
+        keptOpen={<form aria-label="修改任务"><input defaultValue="草稿" /></form>}>
+        <p>普通卡片</p>
+      </SectionGroup>,
+    );
+    expect(html).toContain('hidden=""');
+    expect(html).toContain('草稿');
+    expect(html).not.toContain('普通卡片');
+    const fail = failed(begin(edit(entryFor(day, mkTask('a', 'Alpha')), { done: true })), 503);
+    const hidden = new Set(['a']);
+    const shown = unsavedItems({ day, today: day, entries: { [taskKey(day, 'a')]: fail }, weeks: {}, epoch: 0, visible: true }, undefined, undefined, undefined, hidden);
+    expect(shown.map((i) => i.kind)).toEqual(['failed']);
+    const expanded = unsavedItems({ day, today: day, entries: { [taskKey(day, 'a')]: fail }, weeks: {}, epoch: 0, visible: true });
+    expect(expanded).toEqual([]);
+  });
+
+  it('expands target day section for 去看看 (B3) and resets done collapse when done count hits zero (B6)', () => {
+    const opened = withExpandedOnDay({ day: '2026-12-29', map: { s1: true } }, day, 'done');
+    expect(opened.day).toBe(day);
+    expect(isSectionCollapsed(opened.map, 'done')).toBe(false);
+    const cleared = withDoneCleared(opened, day, true);
+    expect(isSectionCollapsed(cleared.map, 'done')).toBe(true);
   });
 });
